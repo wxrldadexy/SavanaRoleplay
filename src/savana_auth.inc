@@ -63,7 +63,7 @@ public AuthAccountLoaded(playerid, generation)
         "Hesap parolanizi girin.", "Giris", "Cikis");
     return 1;
 }
-stock AuthDialog(playerid, dialogid, response, const inputtext[])
+stock AuthDialog(playerid, dialogid, response, inputtext[])
 {
     if (dialogid == DIALOG_REGISTER && gAuthState[playerid] == AUTH_REGISTER)
     {
@@ -152,7 +152,7 @@ public AuthWhitelistLoaded(playerid, generation)
     gAuthTimer[playerid] = 0;
     gAuthState[playerid] = AUTH_READY;
     printf("[SAVANA][AUTH] Login approved account=%d", gAccountId[playerid]);
-    SetSpawnInfo(playerid, 0, 0, 1481.0, -1771.0, 18.8, 0.0, 0, 0, 0, 0, 0, 0);
+    SetSpawnInfo(playerid, NO_TEAM, 0, 1481.0, -1771.0, 18.8, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
     TogglePlayerSpectating(playerid, false);
     SpawnPlayer(playerid);
     return 1;

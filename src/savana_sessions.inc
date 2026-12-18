@@ -41,11 +41,11 @@ stock SessionEnd(playerid)
     gPasswordHash[playerid][0] = EOS;
     return 1;
 }
-stock bool:SessionMatches(playerid, generation, E_AUTH_STATE:state)
+stock bool:SessionMatches(playerid, generation, E_AUTH_STATE:expected)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS) return false;
     return IsPlayerConnected(playerid) && gGeneration[playerid] == generation &&
-           gAuthState[playerid] == state;
+           gAuthState[playerid] == expected;
 }
 stock bool:SessionReady(playerid)
 {

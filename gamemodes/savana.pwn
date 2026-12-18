@@ -14,7 +14,7 @@ public OnGameModeInit()
     SetGameModeText("Savana Roleplay v0.1.0");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
-    AddPlayerClass(0, 1481.0, -1771.0, 18.8, 0.0, 0, 0, 0, 0, 0, 0);
+    AddPlayerClass(0, 1481.0, -1771.0, 18.8, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
     DatabaseStart();
     printf("[SAVANA] CORE v0.1.0 | DB ready=%d", DatabaseReady());
     return 1;
