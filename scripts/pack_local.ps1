@@ -24,6 +24,7 @@ $server = Join-Path $pack 'server'
 $plugins = Join-Path $server 'plugins'
 $notices = Join-Path $pack 'third-party-notices'
 New-Item -ItemType Directory -Force -Path $pack,$server,$plugins,$notices,(Join-Path $server 'gamemodes'),(Join-Path $server 'scriptfiles'),(Join-Path $server 'filterscripts'),(Join-Path $server 'models'),(Join-Path $pack 'sql') | Out-Null
+'Place owned or licensed DFF/TXD files here. Register them using AddCharModel or AddSimpleModel; none are included.' | Set-Content (Join-Path $server 'models/README.txt') -Encoding ASCII
 Copy-Item $omp.FullName $server
 Get-ChildItem $ompRoot -Filter '*.dll' -File | Copy-Item -Destination $server
 Copy-Item (Join-Path $ompRoot 'components') $server -Recurse

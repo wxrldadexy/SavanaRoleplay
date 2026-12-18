@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.2.4-dev
+# Savana Roleplay • v0.2.5-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -44,15 +44,18 @@ Test planı docs/TEST_PLAN.md. Canlı istemci ve DB bütünleşme testi gereklid
 ## v0.1 yerel testten geçiş
 Sunucuyu ve MariaDB'yi tamamen kapat. Eski local-data klasörünün yedeğini al. Yeni ZIP ayrı klasöre çıkarıldıktan sonra eski local-data klasörünü eksiksiz kopyala. Baslat.cmd migration dosyalarını veri silmeden uygular. Eski hesap adın ve parolanla bağlan.
 
-## v0.2.4 arayüz
+## v0.2.0 arayüz
 Karakter ekranı: sol slot seçimi, orta döndürülebilir skin modeli, sağ tıklanabilir 7 profil alanı. Saç, göz ve geçmiş yeni kayıtlarda alınmaz; eski DB sütunları ve kayıtları korunur. Metin girişi yerel SA-MP diyalogları ile yapılır.
 V0.2.0 geçişinde de aynı local-data yedekleme ve kopyalama yöntemi geçerli.
 
-## v0.2.4 sinematik sahne
+## v0.2.1 sinematik sahne
 Her oyuncu için ayrı sanal dünyada Actor, PED duruş/konuşma animasyonları, slot başına kamera geçişi ve iki aşamalı oyuna giriş kamerası. Actor oluşturulamazsa eski model paneli yedek olarak görünür. DB şeması aynı; local-data korunur.
 
-## v0.2.4 çift karakter sahnesi
+## v0.2.2 çift karakter sahnesi
 İki ayrı Actor aynı özel iç mekânda bulunur. Boş slotta kayıtlı olmayan sahte karakter gösterilmez. Slot seçimi kamera ve bakış hedefini birlikte yumuşakça değiştirir; iki karakteri göster butonu genel kamera planına döner. Oluşturma sırasında sadece seçili slotun skin önizlemesi değişir. Oyuna girişte iç mekân sıfırlanır ve oyuncu Los Santos merkezinde doğar.
 
 ## v0.2.4 sahne görünürlüğü düzeltmesi
 Tam ekran sprite kaldırıldı. Kapalı interior yerine açık kamera tarafı bulunan oyuncuya özel stüdyo nesneleri kullanılır. Alt panel 448 birimlik güvenli yükseklik içinde. /sahnetest yerel konsola Actor stream, konum ve dünya tanısı yazar.
+
+## v0.2.5 artwork ve karakter etkileşimi
+0.3.DL istemcisi gerekir (network.allow_037_clients=false). artwork.enable=true, models_path=models, model HTTP sunucusu loopback TCP 7777. Henüz yeni DFF/TXD dosyası kayıtlı değildir; özgün ve izinli modeller ileride eklenebilir. Eski hesaplar ve standart skinler korunur. Genel planda liste yoktur: karakter üstündeki tıklama bölgeleri veya isimler seçilir, kimlik alanları sonra görünür.

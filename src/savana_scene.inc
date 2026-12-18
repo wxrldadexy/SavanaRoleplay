@@ -3,10 +3,10 @@
 #define SCENE_Y (-1771.0)
 #define SCENE_Z (500.0)
 #define SCENE_INTERIOR (0)
-#define SCENE_OBJECT_COUNT (4)
+#define SCENE_OBJECT_COUNT (8)
 #define SCENE_WORLD_BASE (1000)
 #define SCENE_SLOT_COUNT (2)
-#define SCENE_SPACING (1.15)
+#define SCENE_SPACING (1.40)
 #define SCENE_GROUP_RADIUS (6.2)
 #define SCENE_CAM_RADIUS (3.9)
 #define SCENE_CAM_Z (501.25)
@@ -32,8 +32,8 @@ forward SceneCheck(playerid, generation, attempt);
 
 stock Float:SceneSlotX(slot)
 {
-    if (slot == 1) return SCENE_X-SCENE_SPACING;
-    if (slot == 2) return SCENE_X+SCENE_SPACING;
+    if (slot == 1) return SCENE_X+SCENE_SPACING;
+    if (slot == 2) return SCENE_X-SCENE_SPACING;
     return SCENE_X;
 }
 stock SceneRemoveActor(playerid, index)
@@ -78,13 +78,26 @@ stock SceneStudioObject(playerid, index, Float:x, Float:y, Float:z, Float:ry, Fl
     SetPlayerObjectMaterial(playerid, obj, 0, -1, "none", "none", colour);
     return 1;
 }
+stock SceneStudioProp(playerid, index, model, Float:x, Float:y, Float:z, Float:rz)
+{
+    new obj = CreatePlayerObject(playerid, model, x, y, z, 0.0, 0.0, rz, 80.0);
+    if (obj == INVALID_OBJECT_ID) return 0;
+    gSceneObjects[playerid][index] = obj+1;
+    return 1;
+}
 stock SceneStudioBuild(playerid)
 {
     // Wide floor, back wall and side wings; the camera-facing side stays open.
-    SceneStudioObject(playerid, 0, SCENE_X, SCENE_Y+1.5, SCENE_Z-1.0, 90.0, 0.0, 0xFF57514A);
-    SceneStudioObject(playerid, 1, SCENE_X, SCENE_Y-3.8, SCENE_Z+1.6, 0.0, 90.0, 0xFF35332E);
-    SceneStudioObject(playerid, 2, SCENE_X-5.2, SCENE_Y+1.0, SCENE_Z+1.6, 0.0, 0.0, 0xFF4B4640);
-    SceneStudioObject(playerid, 3, SCENE_X+5.2, SCENE_Y+1.0, SCENE_Z+1.6, 0.0, 0.0, 0xFF4B4640);
+    SceneStudioObject(playerid, 0, SCENE_X, SCENE_Y+1.5, SCENE_Z-1.0, 90.0, 0.0, 0xFF8C7861);
+    SceneStudioObject(playerid, 1, SCENE_X, SCENE_Y-3.8, SCENE_Z+1.6, 0.0, 90.0, 0xFF666057);
+    SceneStudioObject(playerid, 2, SCENE_X-5.2, SCENE_Y+1.0, SCENE_Z+1.6, 0.0, 0.0, 0xFFB3A28B);
+    SceneStudioObject(playerid, 3, SCENE_X+5.2, SCENE_Y+1.0, SCENE_Z+1.6, 0.0, 0.0, 0xFFB3A28B);
+    // Original lounge arrangement using available game props, behind both actors.
+    SceneStudioProp(playerid, 4, 1702, SCENE_X-1.0, SCENE_Y-3.0, SCENE_Z-0.9, 0.0);
+    SceneStudioProp(playerid, 5, 2240, SCENE_X-4.1, SCENE_Y-2.7, SCENE_Z-0.45, 0.0);
+    SceneStudioProp(playerid, 6, 2240, SCENE_X+4.1, SCENE_Y-2.7, SCENE_Z-0.45, 0.0);
+    // Ceiling stays above the camera and actors; front remains open.
+    SceneStudioObject(playerid, 7, SCENE_X, SCENE_Y+1.5, SCENE_Z+4.2, 90.0, 0.0, 0xFFD3C2A4);
     return 1;
 }
 stock ScenePrepare(playerid)

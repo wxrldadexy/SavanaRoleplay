@@ -44,7 +44,11 @@ assert "gCharFocused[playerid] = false" in chars
 assert "CreatePlayerObject(" in scene and "DestroyPlayerObject(" in scene
 assert "IsActorStreamedIn(" in scene and "SceneReport(" in game
 assert "640.0, 480.0," not in chars
-assert "321.0, 616.0, 115.0" in chars
+assert "CharHitRegion(playerid, 60+i" in chars and "CharDisplayName(" in chars
+assert "321.0, 616.0, 115.0" not in chars
+assert config["network"]["allow_037_clients"] is False
+assert config["artwork"]["enable"] is True and config["artwork"]["web_server_bind"] == "127.0.0.1"
+assert config["artwork"]["models_path"] == "models"
 assert "CharMatches(playerid, generation, CHAR_ENTERING)" in chars
 assert "TogglePlayerSpectating(playerid, false)" in chars
 assert "SetCameraBehindPlayer(playerid);" in game

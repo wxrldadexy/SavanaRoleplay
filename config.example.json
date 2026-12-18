@@ -5,7 +5,8 @@
   "announce": false,
   "network": {
     "port": 7777,
-    "bind": "127.0.0.1"
+    "bind": "127.0.0.1",
+    "allow_037_clients": false
   },
   "rcon": {
     "enable": false,
@@ -21,6 +22,10 @@
     ]
   },
   "artwork": {
-    "enable": false
+    "enable": true,
+    "models_path": "models",
+    "port": 7777,
+    "web_server_bind": "127.0.0.1",
+    "cdn": ""
   }
 }

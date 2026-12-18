@@ -92,6 +92,7 @@ if ($Mode -eq 'Approve') {
 if (!(Test-Path (Join-Path $server 'omp-server.exe'))) { throw 'Sunucu dosyalari eksik.' }
 if (Port-Open $dbPort) { throw "Yerel DB portu $dbPort dolu. Baska bir sunucuya baglanilmayacak." }
 if (Get-NetUDPEndpoint -LocalPort $gamePort -ErrorAction SilentlyContinue) { throw "Oyun portu $gamePort dolu." }
+if (Port-Open $gamePort) { throw "0.3.DL model sunucusunun TCP portu $gamePort dolu." }
 Install-MariaDB
 if (Test-Path $secretFile) {
     $credentials = Get-Content $secretFile -Raw | ConvertFrom-Json
@@ -144,16 +145,27 @@ GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birth
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.2.4 | DB ready=1')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.2.5 | DB ready=1')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }
         Get-Content $stdout -ErrorAction SilentlyContinue | Write-Host
         Get-Content $stderr -ErrorAction SilentlyContinue | Write-Host
         if (!$ready) { throw 'Gercek open.mp + DB baslangic testi basarisiz.' }
-        Write-Host 'PASS: open.mp gamemode ve MySQL semasi hazir.'
+        $artworkReady = $false
+        for ($i=0; $i -lt 10; $i++) {
+            $listeners = @(Get-NetTCPConnection -LocalPort $gamePort -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -eq $serverProcess.Id })
+            if ($listeners.Count -gt 0) {
+                if (@($listeners | Where-Object { $_.LocalAddress -ne '127.0.0.1' }).Count -gt 0) { throw 'Model sunucusu loopback disinda dinliyor.' }
+                $artworkReady = $true
+                break
+            }
+            Start-Sleep -Seconds 1
+        }
+        if (!$artworkReady) { throw '0.3.DL model HTTP sunucusu dinlemiyor.' }
+        Write-Host 'PASS: open.mp gamemode, MySQL semasi ve yerel 0.3.DL model sunucusu hazir.'
     } else {
-        Write-Host 'Savana aciliyor: 127.0.0.1:7777 (sadece bu bilgisayar).'
+        Write-Host 'Savana 0.3.DL aciliyor: 127.0.0.1:7777 (sadece bu bilgisayar).'
         Write-Host 'Yeni hesap icin Whitelist_Onayla.cmd dosyasini ikinci pencerede acin.'
         Push-Location $server
         try { & (Join-Path $server 'omp-server.exe') } finally { Pop-Location }

@@ -1,4 +1,4 @@
-# v0.2.4 kabul kriterleri (istemci testi gerekir)
+# v0.2.5 kabul kriterleri (istemci testi gerekir)
 - Boş DB / yanlış migration / DB bağlantısının olmaması girişe izin vermemeli.
 - Benzersiz hesap kaydı bcrypt hash saklamalı, whitelist 0 olmalı.
 - İki aynı isim kaydı tek hesap oluşturmalı (büyük/küçük harf dahil).
@@ -25,5 +25,8 @@
 
 - Sinematik sahne: Actor görünürlüğü, idle animasyonu, skin değişimi, kamera okları, slot değişimi, oyuna giriş ve bağlantı kesilince Actor/Timer temizliği. İki oyuncu birbirlerinin sahne Actor nesnesini görmemeli.
 
-- İki kayıtlı karakter aynı anda aynı özel odada görünür; birine tıklandığında diğeri silinmez. İki karakteri göster butonu genel plana döner. Boş slot, skin taslağı, vazgeçme ve tekrar bağlanma denenir.
+- İki kayıtlı karakter aynı anda aynı özel odada görünür; birine tıklandığında diğeri silinmez. Karakterlere dön butonu genel plana döner. Boş slot, skin taslağı, vazgeçme ve tekrar bağlanma denenir.
 - Oyuna giriş sonrası interior 0 ve virtual world 0, LS spawn ve oyuncu kontrolü doğrulanır.
+
+- 0.3.DL istemcisi bağlanır, 0.3.7 reddedilir; model HTTP portu yalnızca loopback adresini dinler. Henüz özel model yok.
+- Genel planda liste ve profil paneli yok; iki karakterin adı ve gövdesi ayrı seçilebilir. Tıklama bölgeleri farklı çözünürlük ve en-boy oranlarında doğrulanır.
