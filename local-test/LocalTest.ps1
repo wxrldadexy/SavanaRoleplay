@@ -44,9 +44,10 @@ function Install-MariaDB {
     $base = "https://archive.mariadb.org/mariadb-$version/winx64-packages"
     $checksums = (Invoke-WebRequest -UseBasicParsing "$base/sha256sums.txt").Content
     if ($checksums -is [byte[]]) { $checksums = [Text.Encoding]::UTF8.GetString($checksums) }
-    $pattern = '(?im)^([a-f0-9]{64})\s+\*?' + [regex]::Escape($name) + '\s*$'
+    $pattern = '(?im)^([a-f0-9]{64})\s+\*?(?:\./)?' + [regex]::Escape($name) + '\s*$'
     $m = [regex]::Match([string]$checksums, $pattern)
     if (!$m.Success) { throw 'Resmi SHA256 listesinde MariaDB paketi bulunamadi.' }
+    if ($m.Groups[1].Value -ne '9d9b410eb7b65f6616f29d933d76ee90cf7af4ba179a2d437e0f09f5bf6650df') { throw 'MariaDB yayinlanan SHA256 degeri beklenen surumden farkli.' }
     if (!(Test-Path $zip)) { Invoke-WebRequest -UseBasicParsing "$base/$name" -OutFile $zip }
     if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $m.Groups[1].Value) {
         throw "MariaDB SHA256 dogrulamasi basarisiz. local-data icindeki zipi kontrol edin."
