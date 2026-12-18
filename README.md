@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.2.5-dev
+# Savana Roleplay • v0.2.6-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -59,3 +59,6 @@ Tam ekran sprite kaldırıldı. Kapalı interior yerine açık kamera tarafı bu
 
 ## v0.2.5 artwork ve karakter etkileşimi
 0.3.DL istemcisi gerekir (network.allow_037_clients=false). artwork.enable=true, models_path=models, ilk model kaydedildiğinde model HTTP sunucusu loopback TCP 7777 üzerinden başlar. Henüz yeni DFF/TXD dosyası kayıtlı değildir; özgün ve izinli modeller ileride eklenebilir. Eski hesaplar ve standart skinler korunur. Genel planda liste yoktur: karakter üstündeki tıklama bölgeleri veya isimler seçilir, kimlik alanları sonra görünür.
+
+## v0.2.6 gece terası ve kompakt UI
+Downtown Los Santos üzerinde özel açık teras, 21:00, alçak parapet, ışık ve bitkiler. Karakter adı genel planda baş hizasında kutusuz; boş yerde yalnızca tıklanabilir yeni karakter metni. Profil paneli ve kontroller küçültülüp kontroller ortalandı. DB şeması değişmedi. Gerçek istemcide ışık, şehir görünümü ve tıklama hizaları doğrulanmalıdır.

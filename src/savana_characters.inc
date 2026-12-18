@@ -167,10 +167,43 @@ stock CharDisplayName(const source[], label[], size)
     for (new i = 0; label[i] != EOS; i++) if (label[i] == '_') label[i] = ' ';
     return 1;
 }
+// A narrower native Bank Gothic font, centred horizontally, without a backing box.
+stock CharCenteredLabel(playerid, n, Float:x, Float:y, const label[], Float:sx, Float:sy, colour, bool:clickable = false, Float:width = 140.0)
+{
+    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, label);
+    gCharUI[playerid][n] = td;
+    PlayerTextDrawFont(playerid, td, TEXT_DRAW_FONT_2);
+    PlayerTextDrawAlignment(playerid, td, TEXT_DRAW_ALIGN_CENTER);
+    PlayerTextDrawLetterSize(playerid, td, sx, sy);
+    PlayerTextDrawColour(playerid, td, colour);
+    PlayerTextDrawBackgroundColour(playerid, td, 0x111111D0);
+    PlayerTextDrawSetOutline(playerid, td, 1);
+    PlayerTextDrawSetShadow(playerid, td, 0);
+    PlayerTextDrawSetProportional(playerid, td, true);
+    PlayerTextDrawUseBox(playerid, td, false);
+    if (clickable)
+    {
+        // For centre alignment TextSize uses height followed by total width.
+        PlayerTextDrawTextSize(playerid, td, 18.0, width);
+        PlayerTextDrawSetSelectable(playerid, td, true);
+    }
+    PlayerTextDrawShow(playerid, td);
+}
+stock CharCompactButton(playerid, n, Float:x, Float:y, Float:w, Float:h, const label[], bool:primary = false)
+{
+    CharRect(playerid, n, x, y, w, h, primary ? UI_GOLD : UI_ROW, true);
+    CharCenteredLabel(playerid, n+1, x+w/2.0, y+(h-10.0)/2.0, label, 0.22, 1.05, primary ? 0x1B1814FF : UI_LIGHT);
+    // Avoid a dark outline on the primary gold button.
+    if (primary)
+    {
+        PlayerTextDrawSetOutline(playerid, gCharUI[playerid][n+1], 0);
+        PlayerTextDrawShow(playerid, gCharUI[playerid][n+1]);
+    }
+}
 stock CharHitRegion(playerid, n, Float:x, Float:y, Float:w, Float:h)
 {
-    // A non-box textdraw provides an invisible clickable area. The separate name
-    // button is a reliable alternate click target, without a full-screen sprite.
+    // A non-box textdraw provides an invisible clickable body area. The floating
+    // name label is a separate click target, without a full-screen sprite.
     new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, "_");
     gCharUI[playerid][n] = td;
     PlayerTextDrawFont(playerid, td, TEXT_DRAW_FONT_1);
@@ -187,26 +220,28 @@ stock CharMenuLayout(playerid)
 {
     CharBeginUI(playerid);
     CharScenePair(playerid, false);
-    CharText(playerid, 3, 259.0, 17.0, "SAVANA", 0.52, 2.4, UI_GOLD);
-    CharText(playerid, 4, 261.0, 44.0, "R O L E P L A Y", 0.23, 1.1, UI_LIGHT);
-    CharText(playerid, 6, 470.0, 27.0, "KARAKTER SECIMI", 0.30, 1.5, UI_GOLD);
+    CharCenteredLabel(playerid, 3, 320.0, 17.0, "SAVANA", 0.52, 2.4, UI_GOLD);
+    CharCenteredLabel(playerid, 4, 320.0, 45.0, "R O L E P L A Y", 0.24, 1.05, UI_LIGHT);
     new line[70];
     if (!gCharFocused[playerid])
     {
-        // Overview: no slot panel or identity panel. The clickable regions sit
-        // on the two figures and each name is independently selectable.
+        // General camera uses the validated slot screen positions (219/421).
+        // Names sit immediately above heads; there is no slot card or heading.
         for (new i = 0; i < CHAR_SLOTS; i++)
         {
             new Float:center = i == 0 ? 219.0 : 421.0;
             if (gSlotId[playerid][i])
             {
-                CharHitRegion(playerid, 60+i, center-82.0, 150.0, 164.0, 223.0);
+                CharHitRegion(playerid, 60+i, center-50.0, 194.0, 100.0, 180.0);
                 CharDisplayName(gSlotName[playerid][i], line, sizeof line);
-                CharButton(playerid, 10+i*2, center-78.0, 382.0, 156.0, 28.0, line, true);
+                CharCenteredLabel(playerid, 10+i*2, center, 178.0, line, 0.24, 1.22, UI_LIGHT, true, 150.0);
             }
-            else CharButton(playerid, 10+i*2, center-78.0, 382.0, 156.0, 28.0, "+ Yeni karakter");
+            else
+            {
+                // Empty slots stay reachable by a small text-only action.
+                CharCenteredLabel(playerid, 10+i*2, center, 259.0, "+ Yeni karakter", 0.22, 1.10, UI_LIGHT, true, 120.0);
+            }
         }
-        CharText(playerid, 7, 244.0, 423.0, "Karaktere veya adina tikla", 0.22, 1.05, UI_LIGHT);
         SelectTextDraw(playerid, 0xFFFFFFFF);
         return 1;
     }
@@ -221,34 +256,33 @@ stock CharMenuLayout(playerid)
         PlayerTextDrawSetPreviewRot(playerid, gCharUI[playerid][14], 0.0, 0.0, -15.0, 0.90);
         PlayerTextDrawShow(playerid, gCharUI[playerid][14]);
     }
-    CharButton(playerid, 58, 16.0, 403.0, 150.0, 30.0, "< Karakterlere don");
-    // The information panel is revealed only after selecting a person.
-    CharRect(playerid, 1, 445.0, 95.0, 183.0, 306.0, UI_PANEL);
-    CharRect(playerid, 5, 445.0, 95.0, 183.0, 1.2, UI_GOLD);
+    CharCompactButton(playerid, 58, 16.0, 409.0, 104.0, 20.0, "< Karakterlere don");
+    // Compact right card: 147 x 207, reduced from 183 x 306.
+    CharRect(playerid, 1, 475.0, 129.0, 147.0, 207.0, UI_PANEL);
+    CharRect(playerid, 5, 475.0, 129.0, 147.0, 1.0, UI_GOLD);
     if (hasProfile)
     {
         CharDisplayName(gSlotName[playerid][gCharSlot[playerid]-1], line, sizeof line);
-        CharText(playerid, 7, 453.0, 107.0, line, 0.27, 1.5, UI_GOLD);
-        // Name is the heading, so the remaining six fields are displayed once.
+        CharText(playerid, 7, 483.0, 139.0, line, 0.23, 1.22, UI_GOLD);
         for (new i = 1; i < CHAR_FIELD_COUNT; i++)
         {
             new n = 25+i*3;
-            new Float:y = 137.0+float(i-1)*42.0;
-            CharText(playerid, n+1, 453.0, y, gCharFieldLabels[i], 0.20, 0.95, UI_MUTED);
+            new Float:y = 162.0+float(i-1)*27.5;
+            CharText(playerid, n+1, 483.0, y, gCharFieldLabels[i], 0.18, 0.82, UI_MUTED);
             CharFieldValue(playerid, i, line, sizeof line);
-            if (strlen(line) > 27) { line[24] = '.'; line[25] = '.'; line[26] = '.'; line[27] = EOS; }
-            CharText(playerid, n+2, 453.0, y+14.0, line, 0.23, 1.1, UI_LIGHT);
+            if (strlen(line) > 24) { line[21] = '.'; line[22] = '.'; line[23] = '.'; line[24] = EOS; }
+            CharText(playerid, n+2, 483.0, y+10.0, line, 0.21, 1.02, UI_LIGHT);
         }
-        CharButton(playerid, 20, 213.0, 402.0, 46.0, 30.0, "<");
-        CharButton(playerid, 22, 377.0, 402.0, 46.0, 30.0, ">");
-        CharButton(playerid, 54, 445.0, 407.0, 183.0, 30.0, "OYUNA BASLA", true);
+        CharCompactButton(playerid, 20, 245.0, 409.0, 25.0, 20.0, "<");
+        CharCompactButton(playerid, 22, 370.0, 409.0, 25.0, 20.0, ">");
+        CharCompactButton(playerid, 54, 475.0, 342.0, 147.0, 22.0, "OYUNA BASLA", true);
     }
     else
     {
-        CharText(playerid, 7, 453.0, 107.0, "YENI KARAKTER", 0.27, 1.5, UI_GOLD);
-        CharText(playerid, 16, 453.0, 140.0, "Kimligini ve gorunumunu", 0.22, 1.1, UI_LIGHT);
-        CharText(playerid, 17, 453.0, 158.0, "bir sonraki ekranda belirle.", 0.22, 1.1, UI_MUTED);
-        CharButton(playerid, 54, 445.0, 407.0, 183.0, 30.0, "KARAKTER OLUSTUR", true);
+        CharText(playerid, 7, 483.0, 139.0, "YENI KARAKTER", 0.23, 1.22, UI_GOLD);
+        CharText(playerid, 16, 483.0, 167.0, "Kimligini ve gorunumunu", 0.20, 1.02, UI_LIGHT);
+        CharText(playerid, 17, 483.0, 181.0, "bir sonraki ekranda belirle.", 0.19, 0.95, UI_MUTED);
+        CharCompactButton(playerid, 54, 475.0, 342.0, 147.0, 22.0, "KARAKTER OLUSTUR", true);
     }
     SelectTextDraw(playerid, 0xFFFFFFFF);
     return 1;

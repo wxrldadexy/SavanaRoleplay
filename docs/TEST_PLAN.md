@@ -1,4 +1,4 @@
-# v0.2.5 kabul kriterleri (istemci testi gerekir)
+# v0.2.6 kabul kriterleri (istemci testi gerekir)
 - Boş DB / yanlış migration / DB bağlantısının olmaması girişe izin vermemeli.
 - Benzersiz hesap kaydı bcrypt hash saklamalı, whitelist 0 olmalı.
 - İki aynı isim kaydı tek hesap oluşturmalı (büyük/küçük harf dahil).
@@ -30,3 +30,5 @@
 
 - 0.3.DL istemcisi bağlanır, 0.3.7 reddedilir; model HTTP portu ilk özel model kaydedildiğinde yalnızca loopback adresini dinlemeli. Henüz özel model yok, HTTP indirme testi ileride yapılacak.
 - Genel planda liste ve profil paneli yok; iki karakterin adı ve gövdesi ayrı seçilebilir. Tıklama bölgeleri farklı çözünürlük ve en-boy oranlarında doğrulanır.
+
+- v0.2.6: Downtown terasında saat 21:00, şehir silueti, çatı görünürlüğü ve zemin/Actor hizası. Genel planda isimler baş hizasında ve kutusuz; boş konumda yeni karakter metni; profil kartı ve ortalanmış kompakt kontroller. Kamera yakın plan, dönüş, ESC ve oyun içine geçişte saat 12:00.

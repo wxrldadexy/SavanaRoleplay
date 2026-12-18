@@ -46,6 +46,12 @@ assert "IsActorStreamedIn(" in scene and "SceneReport(" in game
 assert "640.0, 480.0," not in chars
 assert "CharHitRegion(playerid, 60+i" in chars and "CharDisplayName(" in chars
 assert "321.0, 616.0, 115.0" not in chars
+menu=chars.split("stock CharMenuLayout(",1)[1].split("stock CharLayout(",1)[0]
+assert "KARAKTER SECIMI" not in menu and "CharCenteredLabel(playerid, 10+i*2, center, 178.0" in menu
+assert "CharCompactButton(playerid, 58" in menu and "475.0, 129.0, 147.0, 207.0" in menu
+assert "SceneTerraceBuild(playerid)" in scene and "SetPlayerTime(playerid, 21, 0)" in scene
+assert "SetPlayerTime(playerid, 12, 0)" in game
+assert "TEXT_DRAW_ALIGN_CENTER" in chars and "TEXT_DRAW_FONT_2" in chars
 assert config["network"]["allow_037_clients"] is False
 assert config["artwork"]["enable"] is True and config["artwork"]["web_server_bind"] == "127.0.0.1"
 assert config["artwork"]["models_path"] == "models"

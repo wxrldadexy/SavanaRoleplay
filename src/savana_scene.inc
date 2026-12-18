@@ -1,16 +1,16 @@
-// Two independent Actor slots in an open-sided studio built from private player objects.
-#define SCENE_X (1481.0)
-#define SCENE_Y (-1771.0)
-#define SCENE_Z (500.0)
+// Private rooftop stage overlooking the existing downtown Los Santos skyline.
+#define SCENE_X (1482.62)
+#define SCENE_Y (-1201.95)
+#define SCENE_Z (86.5)
 #define SCENE_INTERIOR (0)
-#define SCENE_OBJECT_COUNT (8)
+#define SCENE_OBJECT_COUNT (11)
 #define SCENE_WORLD_BASE (1000)
 #define SCENE_SLOT_COUNT (2)
 #define SCENE_SPACING (1.40)
 #define SCENE_GROUP_RADIUS (6.2)
-#define SCENE_CAM_RADIUS (3.9)
-#define SCENE_CAM_Z (501.25)
-#define SCENE_LOOK_Z (500.70)
+#define SCENE_CAM_RADIUS (4.35)
+#define SCENE_CAM_Z (SCENE_Z+1.25)
+#define SCENE_LOOK_Z (SCENE_Z+0.70)
 #define SAVANA_SPAWN_X (1481.0)
 #define SAVANA_SPAWN_Y (-1771.0)
 #define SAVANA_SPAWN_Z (18.8)
@@ -70,34 +70,38 @@ stock SceneLoginCamera(playerid)
     SetPlayerCameraLookAt(playerid, SAVANA_SPAWN_X, SAVANA_SPAWN_Y, 19.65);
     ApplyAnimation(playerid, "PED", "null", 4.1, false, false, false, false, 0);
 }
-stock SceneStudioObject(playerid, index, Float:x, Float:y, Float:z, Float:ry, Float:rz, colour)
+stock SceneTerracePanel(playerid, index, model, Float:x, Float:y, Float:z, Float:ry, Float:rz, colour)
 {
-    new obj = CreatePlayerObject(playerid, 19379, x, y, z, 0.0, ry, rz, 80.0);
+    new obj = CreatePlayerObject(playerid, model, x, y, z, 0.0, ry, rz, 80.0);
     if (obj == INVALID_OBJECT_ID) return 0;
     gSceneObjects[playerid][index] = obj+1;
     SetPlayerObjectMaterial(playerid, obj, 0, -1, "none", "none", colour);
     return 1;
 }
-stock SceneStudioProp(playerid, index, model, Float:x, Float:y, Float:z, Float:rz)
+stock SceneTerraceProp(playerid, index, model, Float:x, Float:y, Float:z, Float:rz)
 {
     new obj = CreatePlayerObject(playerid, model, x, y, z, 0.0, 0.0, rz, 80.0);
     if (obj == INVALID_OBJECT_ID) return 0;
     gSceneObjects[playerid][index] = obj+1;
     return 1;
 }
-stock SceneStudioBuild(playerid)
+stock SceneTerraceBuild(playerid)
 {
-    // Wide floor, back wall and side wings; the camera-facing side stays open.
-    SceneStudioObject(playerid, 0, SCENE_X, SCENE_Y+1.5, SCENE_Z-1.0, 90.0, 0.0, 0xFF8C7861);
-    SceneStudioObject(playerid, 1, SCENE_X, SCENE_Y-3.8, SCENE_Z+1.6, 0.0, 90.0, 0xFF666057);
-    SceneStudioObject(playerid, 2, SCENE_X-5.2, SCENE_Y+1.0, SCENE_Z+1.6, 0.0, 0.0, 0xFFB3A28B);
-    SceneStudioObject(playerid, 3, SCENE_X+5.2, SCENE_Y+1.0, SCENE_Z+1.6, 0.0, 0.0, 0xFFB3A28B);
-    // Original lounge arrangement using available game props, behind both actors.
-    SceneStudioProp(playerid, 4, 1702, SCENE_X-1.0, SCENE_Y-3.0, SCENE_Z-0.9, 0.0);
-    SceneStudioProp(playerid, 5, 2240, SCENE_X-4.1, SCENE_Y-2.7, SCENE_Z-0.45, 0.0);
-    SceneStudioProp(playerid, 6, 2240, SCENE_X+4.1, SCENE_Y-2.7, SCENE_Z-0.45, 0.0);
-    // Ceiling stays above the camera and actors; front remains open.
-    SceneStudioObject(playerid, 7, SCENE_X, SCENE_Y+1.5, SCENE_Z+4.2, 90.0, 0.0, 0xFFD3C2A4);
+    // Two private deck panels cover the entire camera path. The scenery is the actual
+    // exterior world, not a skybox. No roof or tall back wall blocks the city.
+    SceneTerracePanel(playerid, 0, 19377, SCENE_X, SCENE_Y-0.8, SCENE_Z-1.0, 90.0, 0.0, 0xFFC5C0B9);
+    SceneTerracePanel(playerid, 1, 19377, SCENE_X, SCENE_Y+8.8, SCENE_Z-1.0, 90.0, 0.0, 0xFFC5C0B9);
+    // Sink the standard 3.5m wall models under the deck; only the low parapet is visible.
+    SceneTerracePanel(playerid, 2, 19450, SCENE_X, SCENE_Y-4.85, SCENE_Z-2.0, 0.0, 90.0, 0xFF9E9B94);
+    SceneTerracePanel(playerid, 3, 19450, SCENE_X-4.81, SCENE_Y-0.03, SCENE_Z-2.0, 0.0, 0.0, 0xFF9E9B94);
+    SceneTerracePanel(playerid, 4, 19450, SCENE_X+4.81, SCENE_Y-0.03, SCENE_Z-2.0, 0.0, 0.0, 0xFF9E9B94);
+    // Low shrubs and lights stay off the character and camera axes.
+    SceneTerraceProp(playerid, 5, 638, SCENE_X-4.0, SCENE_Y-3.0, SCENE_Z-0.25, 0.0);
+    SceneTerraceProp(playerid, 6, 638, SCENE_X+4.0, SCENE_Y-3.0, SCENE_Z-0.25, 0.0);
+    SceneTerraceProp(playerid, 7, 1215, SCENE_X-3.2, SCENE_Y-3.2, SCENE_Z-0.35, 0.0);
+    SceneTerraceProp(playerid, 8, 1215, SCENE_X+3.2, SCENE_Y-3.2, SCENE_Z-0.35, 0.0);
+    SceneTerraceProp(playerid, 9, 1215, SCENE_X-3.6, SCENE_Y+2.8, SCENE_Z-0.35, 0.0);
+    SceneTerraceProp(playerid, 10, 1215, SCENE_X+3.6, SCENE_Y+2.8, SCENE_Z-0.35, 0.0);
     return 1;
 }
 stock ScenePrepare(playerid)
@@ -105,10 +109,10 @@ stock ScenePrepare(playerid)
     if (gSceneStarted[playerid]) return 1;
     SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
     SetPlayerInterior(playerid, SCENE_INTERIOR);
-    // Use the exterior engine world and a fully private open-sided studio.
+    // Exterior engine world with a fully private rooftop stage.
     SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z);
-    SetPlayerTime(playerid, 12, 0);
-    SceneStudioBuild(playerid);
+    SetPlayerTime(playerid, 21, 0);
+    SceneTerraceBuild(playerid);
     new Float:x = SCENE_X, Float:y = SCENE_Y+SCENE_GROUP_RADIUS, Float:z = SCENE_CAM_Z;
     SetPlayerCameraPos(playerid, x, y, z);
     SetPlayerCameraLookAt(playerid, SCENE_X, SCENE_Y, SCENE_LOOK_Z);
