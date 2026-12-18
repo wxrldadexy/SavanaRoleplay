@@ -1,14 +1,14 @@
-# Savana Roleplay • v0.1.0-dev
+# Savana Roleplay • v0.2.0-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
 ## İçerik
-- open.mp Pawn modüler kaynak: config, database, sessions, auth.
+- open.mp Pawn modüler kaynak: config, database, sessions, auth, characters.
 - MySQL R41-4 sürüm numaralı schema migration.
 - bcrypt maliyet 12, 12–64 karakter; bekleyen whitelist ile yeni hesap kaydı.
 - Asenkron işlerde oturum nesli kontrolü; giriş süresi ve deneme sınırı.
 - Onaysız hesapların spawn/komut/sohbet erişimi kapalı.
-- Onaylı hesap yalnızca izole, dondurulmuş geliştirme alanına girer. Karakter sistemi v0.2.
+- Onaylı hesap iki karakter slotuna, profil formuna ve model önizlemesine erişir. Seçilen karakter Los Santos merkezinde doğar. Rol ekonomisi ve sohbet sonraki sürümlere bırakılmıştır.
 - Türkçe eski SA-MP istemci uyumluluğu için oyun mesajlarında ASCII yazım.
 
 ## Yerel kurulum (Windows)
@@ -16,10 +16,10 @@ Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
    bcrypt-samp 2.2.3 uygun Windows x86 DLL'lerini ve include dosyalarını
    kendi resmi yayınlarından kur (bunlar repoda dağıtılmıyor).
 2. Ayrı bir MySQL/MariaDB geliştirme veritabanı `savana` oluştur.
-   Yönetici hesabıyla `sql/001_core.sql` dosyasını uygula.
+   Yönetici hesabıyla `sql/001_core.sql` ve `sql/002_characters.sql` dosyalarını sırasıyla uygula.
 3. Ayrı uygulama kullanıcısı oluştur ve yalnızca
    schema_migrations SELECT, accounts SELECT ve account_name/password_hash INSERT
-   yetkilerini ver. Whitelist yetkisini verme. DB şifresini commit etme.
+   yetkilerini, ayrıca characters SELECT ve karakter alanlarına INSERT yetkilerini ver. Whitelist yetkisini verme. DB şifresini commit etme.
 4. mysql.ini.example dosyasını mysql.ini olarak sunucu ana dizinine
    kopyala, yerel değerleri gir. config.example.json dosyasını config.json olarak
    kopyala; RCON kapalı ve sunucu duyurusu kapalı kalsın.
@@ -40,3 +40,6 @@ Test planı docs/TEST_PLAN.md. Canlı istemci ve DB bütünleşme testi gereklid
 - https://github.com/openmultiplayer/open.mp/releases
 - https://github.com/pBlueG/SA-MP-MySQL/releases/tag/R41-4
 - https://github.com/lassir/bcrypt-samp/releases
+
+## v0.1 yerel testten geçiş
+Sunucuyu ve MariaDB'yi tamamen kapat. Eski local-data klasörünün yedeğini al. Yeni ZIP ayrı klasöre çıkarıldıktan sonra eski local-data klasörünü eksiksiz kopyala. Baslat.cmd migration dosyalarını veri silmeden uygular. Eski hesap adın ve parolanla bağlan.

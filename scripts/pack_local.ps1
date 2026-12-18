@@ -36,7 +36,7 @@ foreach ($name in @('libmariadb.dll','log-core.dll')) {
 Copy-Item $bcrypt.FullName $plugins
 Copy-Item 'build/savana.amx' (Join-Path $server 'gamemodes')
 Copy-Item 'local-test/*' $pack
-Copy-Item 'sql/001_core.sql' (Join-Path $pack 'sql')
+Copy-Item 'sql/*.sql' (Join-Path $pack 'sql')
 Copy-Item 'config.example.json' $pack
 Copy-Item 'README.md' $pack
 Copy-Item 'docs/TEST_PLAN.md' $pack

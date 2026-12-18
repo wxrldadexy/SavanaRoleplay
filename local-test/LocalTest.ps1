@@ -113,7 +113,7 @@ try {
     $argsList = @('--no-defaults', "--basedir=`"$dist`"", "--datadir=`"$database`"", "--port=$dbPort", '--bind-address=127.0.0.1', "--log-error=`"$log`"", '--console')
     $dbProcess = Start-Process -FilePath $daemon -ArgumentList $argsList -WorkingDirectory $dist -PassThru -NoNewWindow
     Wait-Db $dbProcess
-    $schema = Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw
+    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw)
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -124,9 +124,13 @@ CREATE USER IF NOT EXISTS 'savana_app'@'127.0.0.1' IDENTIFIED BY '$app';
 GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'localhost';
 GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'localhost';
+GRANT SELECT ON savana.characters TO 'savana_app'@'localhost';
+GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) ON savana.characters TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'127.0.0.1';
 GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'127.0.0.1';
+GRANT SELECT ON savana.characters TO 'savana_app'@'127.0.0.1';
+GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) ON savana.characters TO 'savana_app'@'127.0.0.1';
 "@
     Invoke-Sql $init | Out-Null
     @('hostname = 127.0.0.1','username = savana_app',"password = $app",'database = savana',"server_port = $dbPort") | Set-Content (Join-Path $server 'mysql.ini') -Encoding ASCII
@@ -140,7 +144,7 @@ GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'12
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.1.0 | DB ready=1')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.2.0 | DB ready=1')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

@@ -18,7 +18,20 @@ assert "gGeneration[playerid] == generation" in session
 for name in ("AuthAccountLoaded","AuthPasswordHashed","AuthAccountCreated","AuthPasswordChecked","AuthWhitelistLoaded"):
     body=auth.split("public "+name,1)[1].split("public ",1)[0]
     assert "SessionMatches(playerid, generation," in body, name
-assert "return SessionReady(playerid);" in game
+assert "return CharacterReady(playerid);" in game
+chars=read("src/savana_characters.inc")
+migration=read("sql/002_characters.sql")
+assert "CHAR_ACTIVE" in chars and "SessionReady(playerid)" in chars
+assert "UNIQUE KEY uq_account_slot(account_id,slot)" in migration
+assert "FOREIGN KEY(account_id) REFERENCES accounts(id)" in migration
+assert "WHERE account_id=%d AND slot=%d" in chars
+assert "INSERT IGNORE INTO characters(account_id,slot," in chars
+assert "DROP " not in migration.upper()
+assert "return CharacterStart(playerid);" in auth
+for name in ("CharLoaded","CharSaved","CharSelected"):
+    body=chars.split("public "+name,1)[1].split("public ",1)[0]
+    assert "CharMatches(playerid, generation," in body, name
+assert "sql/002_characters.sql" in read("local-test/LocalTest.ps1")
 assert config["announce"] is False and config["rcon"]["enable"] is False
 assert "mysql.ini" in read(".gitignore")
 assert not (p/"mysql.ini").exists()

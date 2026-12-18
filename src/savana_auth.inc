@@ -154,8 +154,5 @@ public AuthWhitelistLoaded(playerid, generation)
     gAuthTimer[playerid] = 0;
     gAuthState[playerid] = AUTH_READY;
     printf("[SAVANA][AUTH] Login approved account=%d", gAccountId[playerid]);
-    SetSpawnInfo(playerid, NO_TEAM, 0, 1481.0, -1771.0, 18.8, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
-    TogglePlayerSpectating(playerid, false);
-    SpawnPlayer(playerid);
-    return 1;
+    return CharacterStart(playerid);
 }
