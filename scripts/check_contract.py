@@ -36,6 +36,11 @@ assert "CreateActor(" in scene and "ApplyActorAnimation(" in scene
 assert "SetActorVirtualWorld(actorid, SCENE_WORLD_BASE + playerid)" in scene
 assert "InterpolateCameraPos(" in scene and "InterpolateCameraLookAt(" in scene
 assert "DestroyActor(" in scene and "SceneReset(playerid);" in chars
+assert "gSceneActor[MAX_PLAYERS][SCENE_SLOT_COUNT]" in scene
+assert "SceneEnsureActor(playerid, 0, model1)" in scene and "SceneEnsureActor(playerid, 1, model2)" in scene
+assert "SceneSlotX(index+1)" in scene and "ScenePresentPair(" in chars
+assert "SetPlayerInterior(playerid, SCENE_INTERIOR)" in scene and "SetPlayerInterior(playerid, 0)" in game
+assert "gCharFocused[playerid] = false" in chars
 assert "CharMatches(playerid, generation, CHAR_ENTERING)" in chars
 assert "TogglePlayerSpectating(playerid, false)" in chars
 assert "SetCameraBehindPlayer(playerid);" in game
