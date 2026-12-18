@@ -1,4 +1,4 @@
-SAVANA ROLEPLAY v0.2.9-dev / WINDOWS YEREL TEST
+SAVANA ROLEPLAY v0.2.10-dev / WINDOWS YEREL TEST
 -------------------------------------------------
 1. ZIP dosyasinin tamamini ayri bir klasore cikarin.
 2. Baslat.cmd dosyasini calistirin. Ilk sefer internet gerekir:
@@ -38,5 +38,8 @@ dosyasi dahil degildir, model aktarim altyapisi hazirdir.
 Genel planda karaktere veya adina tikla; yeni karakter icin + Yeni
 karakter dugmesini kullan. Secim sonrasi sagda kimlik bilgileri gelir.
 
-V0.2.9: Gercek NPC modelleri. /sahnekontrol eski konumla teras arasinda
+V0.2.10: Gercek NPC modelleri. /sahnekontrol eski konumla teras arasinda
  gecer; /sahnetest NPC ve kamera loglarini gosterir.
+
+V0.2.10: Kontrol terasi varsayilan; giriste otomatik sahne yenilenir.
+Karakter formu kompakt, her alan ayri dialog ID kullanir.

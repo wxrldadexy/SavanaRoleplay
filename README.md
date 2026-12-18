@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.2.9-dev
+# Savana Roleplay • v0.2.10-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -72,3 +72,10 @@ TextDraw model önizlemesi kaldırıldı. Whitelist doğrulandıktan sonra oyunc
 ## v0.2.9: canlı NPC sahnesi
 
 Actor yerine open.mp yerleşik NPC kullanılır. Şehir terası varsayılandır; /sahnekontrol eski konuma geçer ve tekrar terası açar. Model önizlemesi yoktur. NPC havuzu 16, toplam oyuncu kapasitesi 50; NPC’ler de slot tüketir.
+
+## v0.2.10
+
+- Önceki kontrol terası varsayılan, gece sahnesi.
+- İlk NPC sahnesi girişte 2,2 saniye ısıtılır, menü açılmadan tam yenilenir.
+- Karakter formu: sol panel kaldırıldı, sağ alanlar küçüldü, kontroller ortalandı.
+- Her alan ayrı dialog ID; kapanış ve kısa gecikme ile açılış.

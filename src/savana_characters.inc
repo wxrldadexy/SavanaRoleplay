@@ -9,16 +9,15 @@
 #define UI_PANEL 0x181817E8
 #define UI_ROW 0x302D28ED
 #define UI_HOVER 0x8E7655FF
-#define DIALOG_CHAR_SLOTS (1100)
-#define DIALOG_CHAR_STEP (1101)
-#define DIALOG_CHAR_GENDER (1102)
-#define DIALOG_CHAR_SKIN (1103)
+#define DIALOG_CHAR_FIELD_BASE (1120)
 enum E_CHAR_PHASE { CHAR_NONE, CHAR_LOADING, CHAR_STAGE, CHAR_MENU, CHAR_FORM, CHAR_PREVIEW, CHAR_SAVING, CHAR_SELECTING, CHAR_ENTERING, CHAR_ACTIVE }
 enum E_CHAR_STEP { STEP_NAME, STEP_BIRTH, STEP_GENDER, STEP_NATION, STEP_PLACE, STEP_HEIGHT, STEP_WEIGHT }
 new E_CHAR_PHASE:gCharPhase[MAX_PLAYERS];
 new E_CHAR_STEP:gCharStep[MAX_PLAYERS];
 new gCharEnterTimer[MAX_PLAYERS], gCharStageTimer[MAX_PLAYERS];
 new bool:gCharStageAnchored[MAX_PLAYERS];
+new gCharDialogTimer[MAX_PLAYERS], gCharDialogId[MAX_PLAYERS];
+new bool:gCharDialogBank[MAX_PLAYERS];
 new gCharTimer[MAX_PLAYERS], gCharSlot[MAX_PLAYERS], gCharId[MAX_PLAYERS];
 new gSlotId[MAX_PLAYERS][CHAR_SLOTS], gSlotName[MAX_PLAYERS][CHAR_SLOTS][25];
 new gCharName[MAX_PLAYERS][25], gBirth[MAX_PLAYERS][11], gGender[MAX_PLAYERS];
@@ -37,6 +36,7 @@ new bool:gCharUIVisible[MAX_PLAYERS];
 new gCharCursorTimer[MAX_PLAYERS];
 forward CharRestoreCursor(playerid, generation);
 forward CharStageReady(playerid, generation);
+forward CharShowField(playerid, generation, dialogid);
 
 forward CharLoaded(playerid, generation);
 forward CharSaved(playerid, generation);
@@ -94,6 +94,10 @@ stock CharHideUI(playerid)
 stock CharacterReset(playerid)
 {
     CharClearTimer(playerid);
+    if (gCharDialogTimer[playerid]) KillTimer(gCharDialogTimer[playerid]);
+    gCharDialogTimer[playerid] = 0;
+    gCharDialogId[playerid] = -1;
+    gCharDialogBank[playerid] = false;
     CharHideUI(playerid);
     if (gCharEnterTimer[playerid]) KillTimer(gCharEnterTimer[playerid]);
     gCharEnterTimer[playerid] = 0;
@@ -319,61 +323,40 @@ stock CharMenuLayout(playerid)
     CharStartSelection(playerid);
     return 1;
 }
-stock CharLayout(playerid, bool:editing)
+stock CharLayout(playerid)
 {
     CharBeginUI(playerid);
-    CharRect(playerid, 1, 12.0, 71.0, 182.0, 330.0, UI_PANEL);
-    CharRect(playerid, 2, 439.0, 71.0, 189.0, 330.0, UI_PANEL);
-    CharText(playerid, 3, 259.0, 17.0, "SAVANA", 0.55, 2.6, UI_GOLD);
-    CharText(playerid, 4, 261.0, 44.0, "R O L E P L A Y", 0.25, 1.1, UI_LIGHT);
-    CharRect(playerid, 5, 190.0, 61.0, 250.0, 1.0, UI_GOLD);
-    CharText(playerid, 6, 447.0, 30.0, editing ? ("KARAKTER OLUSTUR") : ("KARAKTER SEC"), 0.30, 1.55, UI_GOLD);
-    CharText(playerid, 7, 22.0, 83.0, "KARAKTER OLUSTUR", 0.31, 1.55, UI_LIGHT);
-    CharText(playerid, 8, 449.0, 83.0, "KARAKTER BILGILERI", 0.29, 1.55, UI_LIGHT);
-    CharRect(playerid, 9, 449.0, 107.0, 169.0, 1.0, UI_GOLD);
+    CharCenteredLabel(playerid, 3, 320.0, 17.0, "SAVANA", 0.52, 2.4, UI_GOLD, false, 140.0, TEXT_DRAW_FONT_2);
+    CharCenteredLabel(playerid, 4, 320.0, 45.0, "R O L E P L A Y", 0.24, 1.05, UI_LIGHT, false, 140.0, TEXT_DRAW_FONT_2);
+    // No left instructions panel: leave the terrace and both characters visible.
+    CharText(playerid, 6, 475.0, 89.0, "KARAKTER OLUSTUR", 0.23, 1.1, UI_GOLD);
+    CharRect(playerid, 2, 475.0, 107.0, 147.0, 230.0, UI_PANEL);
+    CharText(playerid, 8, 483.0, 113.0, "KARAKTER BILGILERI", 0.20, 1.05, UI_LIGHT);
+    CharRect(playerid, 9, 483.0, 124.0, 131.0, 1.0, UI_GOLD);
     new line[70];
-    CharRect(playerid, 15, 22.0, 201.0, 162.0, 1.0, UI_GOLD);
-    CharText(playerid, 16, 24.0, 218.0, editing ? ("KIMLIK VE GORUNUM") : ("LOS SANTOS"), 0.27, 1.4, UI_GOLD);
-    CharText(playerid, 17, 24.0, 242.0, editing ? ("Sagdan alanlari doldur.") : ("Bir karakter slotu sec."), 0.23, 1.2, UI_MUTED);
-    CharText(playerid, 18, 24.0, 261.0, editing ? ("Skin sec ve kaydet.") : ("Yeni karakter olustur"), 0.23, 1.2, UI_MUTED);
-    CharText(playerid, 19, 24.0, 280.0, editing ? ("Tum alanlar zorunlu.") : ("veya mevcut karakterle gir."), 0.23, 1.2, UI_MUTED);
-    new bool:hasProfile = editing || gSlotId[playerid][gCharSlot[playerid]-1] > 0;
-    new model = hasProfile ? (editing ? CharSkin(playerid) : gSlotSkin[playerid][gCharSlot[playerid]-1]) : -1;
-    CharScenePair(playerid, editing);
-    if (hasProfile)
-    {
-        CharButton(playerid, 20, 217.0, 373.0, 45.0, 25.0, "<");
-        CharButton(playerid, 22, 374.0, 373.0, 45.0, 25.0, ">");
-        format(line, sizeof line, "MODEL %d", model);
-        CharText(playerid, 24, 289.0, 377.0, line, 0.25, 1.3, UI_GOLD);
-        if (editing)
-        {
-            CharButton(playerid, 48, 209.0, 397.0, 92.0, 25.0, "Onceki skin");
-            CharButton(playerid, 50, 334.0, 397.0, 92.0, 25.0, "Sonraki skin");
-        }
-    }
-    else
-    {
-        CharText(playerid, 24, 260.0, 220.0, "BOS KARAKTER SLOTU", 0.30, 1.5, UI_GOLD);
-    }
+    CharScenePair(playerid, true);
+
+    // Separate compact camera and model controls; keep all four existing actions.
+    CharCompactButton(playerid, 20, 255.0, 377.0, 25.0, 20.0, "<");
+    CharCenteredLabel(playerid, 24, 320.0, 382.0, "Kamera", 0.18, 0.95, UI_GOLD);
+    CharCompactButton(playerid, 22, 360.0, 377.0, 25.0, 20.0, ">");
+    CharCompactButton(playerid, 48, 237.0, 405.0, 58.0, 20.0, "< Skin");
+    format(line, sizeof line, "MODEL %d", CharSkin(playerid));
+    CharCenteredLabel(playerid, 16, 320.0, 410.0, line, 0.18, 0.95, UI_GOLD);
+    CharCompactButton(playerid, 50, 345.0, 405.0, 58.0, 20.0, "Skin >");
+
     for (new i = 0; i < CHAR_FIELD_COUNT; i++)
     {
         new n = 25+i*3;
-        new Float:y = 115.0+float(i)*39.0;
-        CharRect(playerid, n, 449.0, y, 169.0, 34.0, UI_ROW, editing);
-        CharText(playerid, n+1, 456.0, y+3.0, gCharFieldLabels[i], 0.20, 1.0, UI_MUTED);
-        if (hasProfile) CharFieldValue(playerid, i, line, sizeof line);
-        else format(line, sizeof line, "-");
-        if (strlen(line) > 32) { line[29] = '.'; line[30] = '.'; line[31] = '.'; line[32] = EOS; }
-        CharText(playerid, n+2, 456.0, y+16.0, line, 0.22, 1.1, UI_LIGHT);
+        new Float:y = 129.0+float(i)*29.0;
+        CharRect(playerid, n, 483.0, y, 131.0, 24.0, UI_ROW, true);
+        CharText(playerid, n+1, 489.0, y+2.0, gCharFieldLabels[i], 0.16, 0.80, UI_MUTED);
+        CharFieldValue(playerid, i, line, sizeof line);
+        if (strlen(line) > 24) { line[21] = '.'; line[22] = '.'; line[23] = '.'; line[24] = EOS; }
+        CharText(playerid, n+2, 489.0, y+12.0, line, 0.19, 0.95, UI_LIGHT);
     }
-    if (editing)
-    {
-        CharButton(playerid, 52, 439.0, 401.0, 54.0, 29.0, "Geri");
-        CharButton(playerid, 54, 499.0, 401.0, 129.0, 29.0, "KARAKTERI KAYDET", true);
-    }
-    else CharButton(playerid, 54, 439.0, 401.0, 189.0, 29.0, hasProfile ? ("OYUNA BASLA") : ("KARAKTER OLUSTUR"), true);
-    CharText(playerid, 56, 22.0, 409.0, "/karakter - Menyu", 0.20, 1.0, UI_MUTED);
+    CharCompactButton(playerid, 52, 475.0, 344.0, 43.0, 22.0, "Geri");
+    CharCompactButton(playerid, 54, 524.0, 344.0, 98.0, 22.0, "KARAKTERI KAYDET", true);
     CharStartSelection(playerid);
     return 1;
 }
@@ -424,9 +407,13 @@ stock CharStageSpawn(playerid)
     SetPlayerHealth(playerid, 100.0);
     ScenePrepare(playerid);
     SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_ANCHOR_RADIUS, SCENE_Z);
-    // Wait for the actual spawn/camera update before sending the live Actor scene.
+    // Warm up live NPCs while the client streams the actual private terrace.
+    CharScenePair(playerid, false);
+    CharBeginUI(playerid);
+    CharCenteredLabel(playerid, 3, 320.0, 17.0, "SAVANA", 0.52, 2.4, UI_GOLD, false, 140.0, TEXT_DRAW_FONT_2);
+    CharCenteredLabel(playerid, 4, 320.0, 405.0, "Karakterler hazirlaniyor...", 0.20, 1.0, UI_LIGHT);
     if (gCharStageTimer[playerid]) KillTimer(gCharStageTimer[playerid]);
-    gCharStageTimer[playerid] = SetTimerEx("CharStageReady", 650, false, "ii", playerid, gGeneration[playerid]);
+    gCharStageTimer[playerid] = SetTimerEx("CharStageReady", 2200, false, "ii", playerid, gGeneration[playerid]);
     return 1;
 }
 public CharStageReady(playerid, generation)
@@ -435,10 +422,10 @@ public CharStageReady(playerid, generation)
     gCharStageTimer[playerid] = 0;
     CharClearTimer(playerid);
     gCharStageAnchored[playerid] = true;
-    SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_ANCHOR_RADIUS, SCENE_Z);
+    // Same full rebuild as /sahneyenile, before enabling interaction.
+    SceneReset(playerid);
     TogglePlayerControllable(playerid, false);
-    SetPlayerCameraPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_CAM_Z);
-    SetPlayerCameraLookAt(playerid, SCENE_X, SCENE_Y, SCENE_LOOK_Z);
+    printf("[SAVANA][SCENE] initial refresh player=%d", playerid);
     return CharMenu(playerid);
 }
 stock AuthBackdrop(playerid)
@@ -544,18 +531,32 @@ stock CharForm(playerid)
     gCharPhase[playerid] = CHAR_FORM;
     CharStopUITimers(playerid);
     CancelSelectTextDraw(playerid);
-    new prompt[160];
+    // Legacy client sometimes retains its edit box when the dialog ID is reused.
+    // Close first, alternate ID bank, use a distinct ID for each field and delay reopening.
+    HidePlayerDialog(playerid);
+    if (gCharDialogTimer[playerid]) KillTimer(gCharDialogTimer[playerid]);
+    gCharDialogBank[playerid] = !gCharDialogBank[playerid];
+    gCharDialogId[playerid] = DIALOG_CHAR_FIELD_BASE + _:gCharStep[playerid] + (gCharDialogBank[playerid] ? CHAR_FIELD_COUNT : 0);
+    gCharDialogTimer[playerid] = SetTimerEx("CharShowField", 180, false, "iii", playerid, gGeneration[playerid], gCharDialogId[playerid]);
+    return 1;
+}
+public CharShowField(playerid, generation, dialogid)
+{
+    if (!CharMatches(playerid, generation, CHAR_FORM) || dialogid != gCharDialogId[playerid]) return 1;
+    gCharDialogTimer[playerid] = 0;
+    new prompt[160], caption[64];
     switch (gCharStep[playerid])
     {
-        case STEP_NAME: format(prompt, sizeof prompt, "1/7 | Ad_Soyad (ornek: Daniel_Morgan, 5-24 harf)");
-        case STEP_BIRTH: format(prompt, sizeof prompt, "2/7 | Dogum tarihi (YYYY-AA-GG), yas 18-80");
-        case STEP_GENDER: return ShowPlayerDialog(playerid, DIALOG_CHAR_GENDER, DIALOG_STYLE_LIST, "Savana | 3/7 Cinsiyet", "Erkek\nKadin", "Sec", "Iptal");
-        case STEP_NATION: format(prompt, sizeof prompt, "4/7 | Uyruk (2-32 karakter)");
-        case STEP_PLACE: format(prompt, sizeof prompt, "5/7 | Dogum yeri (2-40 karakter)");
-        case STEP_HEIGHT: format(prompt, sizeof prompt, "6/7 | Boy (140-210 cm)");
-        case STEP_WEIGHT: format(prompt, sizeof prompt, "7/7 | Kilo (45-160 kg)");
+        case STEP_NAME: format(prompt, sizeof prompt, "Ad_Soyad (ornek: Daniel_Morgan, 5-24 harf)");
+        case STEP_BIRTH: format(prompt, sizeof prompt, "Dogum tarihi (YYYY-AA-GG), yas 18-80");
+        case STEP_GENDER: return ShowPlayerDialog(playerid, dialogid, DIALOG_STYLE_LIST, "Savana | Cinsiyet", "Erkek\nKadin", "Sec", "Iptal");
+        case STEP_NATION: format(prompt, sizeof prompt, "Uyruk (2-32 karakter)");
+        case STEP_PLACE: format(prompt, sizeof prompt, "Dogum yeri (2-40 karakter)");
+        case STEP_HEIGHT: format(prompt, sizeof prompt, "Boy (140-210 cm)");
+        case STEP_WEIGHT: format(prompt, sizeof prompt, "Kilo (45-160 kg)");
     }
-    return ShowPlayerDialog(playerid, DIALOG_CHAR_STEP, DIALOG_STYLE_INPUT, "Savana | Karakter olustur", prompt, "Ileri", "Iptal");
+    format(caption, sizeof caption, "Savana | %s", gCharFieldLabels[_:gCharStep[playerid]]);
+    return ShowPlayerDialog(playerid, dialogid, DIALOG_STYLE_INPUT, caption, prompt, "Kaydet", "Iptal");
 }
 stock CharSkin(playerid)
 {
@@ -565,7 +566,7 @@ stock CharSkin(playerid)
 stock CharPreview(playerid)
 {
     gCharPhase[playerid] = CHAR_PREVIEW;
-    return CharLayout(playerid, true);
+    return CharLayout(playerid);
 }
 stock CharSave(playerid)
 {
@@ -604,6 +605,12 @@ stock CharChoose(playerid, slot)
     if (!gSlotId[playerid][slot-1])
     {
         gCharMask[playerid] = 0;
+        gCharName[playerid][0] = EOS;
+        gBirth[playerid][0] = EOS;
+        gNation[playerid][0] = EOS;
+        gBirthplace[playerid][0] = EOS;
+        gHeight[playerid] = 0;
+        gWeight[playerid] = 0;
         gGender[playerid] = 0;
         gSkinIndex[playerid] = 0;
         return CharPreview(playerid);
@@ -665,8 +672,9 @@ stock CharInvalid(playerid)
 stock CharDialog(playerid, dialogid, response, listitem, const inputtext[])
 {
     if (!SessionReady(playerid) || gCharPhase[playerid] != CHAR_FORM) return 0;
-    if (dialogid != DIALOG_CHAR_STEP && dialogid != DIALOG_CHAR_GENDER) return 0;
-    if ((gCharStep[playerid] == STEP_GENDER) != (dialogid == DIALOG_CHAR_GENDER)) return 1;
+    if (dialogid < DIALOG_CHAR_FIELD_BASE || dialogid >= DIALOG_CHAR_FIELD_BASE+2*CHAR_FIELD_COUNT) return 0;
+    if (dialogid != gCharDialogId[playerid] || gCharDialogTimer[playerid]) return 1;
+    gCharDialogId[playerid] = -1;
     if (!response) return CharPreview(playerid);
     switch (gCharStep[playerid])
     {

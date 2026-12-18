@@ -38,3 +38,5 @@
 - v0.2.8: whitelist onaysız kullanıcı özel sahneye spawn edilmemeli; onaylı kullanıcı donmuş halde özel dünyada kamera arkasında spawn olur. Actor gerçek model olarak görünür; önizleme yok. /sahneyenile gerçek Actor sahnesini yeniden kurar. Menüden seçilen skin ile gerçek oyun spawnı yapılır, kontrol açılır ve özel sahne silinir.
 
 - v0.2.9: Sunucu açılışında NPC ready=1, gerçek NPC görünürlüğü 0.3.DL istemcisinde; /sahnekontrol ile eski konum ve teras karşılaştırılır. Çıkışta NPC silinir; whitelist ve kayıtlı karakter korunur.
+
+- v0.2.10: ilk girişte komut olmadan karakter görünmeli; 500 yükseklikte eski kontrol terası varsayılan. Karakter formu tüm yedi alan, kamera ve skin düğmeleri, boşluklar ve ESC. Ad girip doğum tarihi aç; önceki alanın metni taşınmamalı. Kaydet ve yeniden bağlan.

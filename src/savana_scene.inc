@@ -1,7 +1,7 @@
-// Private rooftop stage overlooking the existing downtown Los Santos skyline.
-#define SCENE_X (1482.62)
-#define SCENE_Y (-1201.95)
-#define SCENE_Z (86.5)
+// Private night terrace at the previously verified control coordinates.
+#define SCENE_X (1481.0)
+#define SCENE_Y (-1771.0)
+#define SCENE_Z (500.0)
 #define SCENE_INTERIOR (0)
 #define SCENE_OBJECT_COUNT (9)
 #define SCENE_WORLD_BASE (1000)
@@ -32,9 +32,9 @@ new gSceneStartTick[MAX_PLAYERS], gSceneDuration[MAX_PLAYERS];
 forward SceneIdle(playerid, generation);
 forward SceneCheck(playerid, generation, attempt);
 
-stock Float:SceneX(playerid) { return gSceneControl[playerid] ? 1481.0 : SCENE_X; }
-stock Float:SceneY(playerid) { return gSceneControl[playerid] ? -1771.0 : SCENE_Y; }
-stock Float:SceneZ(playerid) { return gSceneControl[playerid] ? 500.0 : SCENE_Z; }
+stock Float:SceneX(playerid) { return gSceneControl[playerid] ? 1482.62 : SCENE_X; }
+stock Float:SceneY(playerid) { return gSceneControl[playerid] ? -1201.95 : SCENE_Y; }
+stock Float:SceneZ(playerid) { return gSceneControl[playerid] ? 86.5 : SCENE_Z; }
 stock Float:SceneCamZ(playerid) { return SceneZ(playerid)+1.25; }
 stock Float:SceneLookZ(playerid) { return SceneZ(playerid)+0.70; }
 

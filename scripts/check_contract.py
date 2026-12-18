@@ -78,4 +78,11 @@ assert "mysql.ini" in read(".gitignore")
 assert not (p/"mysql.ini").exists()
 assert config["max_bots"] >= 2 and "NPC_Spawn(npcid)" in scene
 assert "IsPlayerNPC(playerid)" in game and "/sahnekontrol" in game
+layout=chars.split("stock CharLayout(",1)[1].split("stock CharLoadProfile(",1)[0]
+assert "CharRect(playerid, 1," not in layout and "KIMLIK VE GORUNUM" not in layout
+assert "131.0, 24.0" in layout and "float(i)*29.0" in layout and "CharCompactButton" in layout
+assert "#define SCENE_Z (500.0)" in scene and "#define SCENE_Y (-1771.0)" in scene
+assert "CharStageReady\", 2200" in chars and "initial refresh player=" in chars
+assert "HidePlayerDialog(playerid)" in chars and "DIALOG_CHAR_FIELD_BASE + _:gCharStep[playerid]" in chars
+assert "dialogid != gCharDialogId[playerid]" in chars and "CharShowField" in chars
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
