@@ -1,19 +1,30 @@
 // Character creation is server-authoritative; the account ID never comes from input.
 #define CHAR_SLOTS (2)
-#define CHAR_UI (5)
+#define CHAR_UI (64)
+#define CHAR_FIELD_COUNT (7)
+#define CHAR_COMPLETE_MASK (127)
+#define UI_GOLD 0xD8B474FF
+#define UI_LIGHT 0xF5E9D3FF
+#define UI_MUTED 0xB9B0A3FF
+#define UI_PANEL 0x181817E8
+#define UI_ROW 0x302D28ED
 #define DIALOG_CHAR_SLOTS (1100)
 #define DIALOG_CHAR_STEP (1101)
 #define DIALOG_CHAR_GENDER (1102)
 #define DIALOG_CHAR_SKIN (1103)
 enum E_CHAR_PHASE { CHAR_NONE, CHAR_LOADING, CHAR_MENU, CHAR_FORM, CHAR_PREVIEW, CHAR_SAVING, CHAR_SELECTING, CHAR_ACTIVE }
-enum E_CHAR_STEP { STEP_NAME, STEP_BIRTH, STEP_GENDER, STEP_NATION, STEP_PLACE, STEP_HEIGHT, STEP_WEIGHT, STEP_HAIR, STEP_EYES, STEP_STORY }
+enum E_CHAR_STEP { STEP_NAME, STEP_BIRTH, STEP_GENDER, STEP_NATION, STEP_PLACE, STEP_HEIGHT, STEP_WEIGHT }
 new E_CHAR_PHASE:gCharPhase[MAX_PLAYERS];
 new E_CHAR_STEP:gCharStep[MAX_PLAYERS];
 new gCharTimer[MAX_PLAYERS], gCharSlot[MAX_PLAYERS], gCharId[MAX_PLAYERS];
 new gSlotId[MAX_PLAYERS][CHAR_SLOTS], gSlotName[MAX_PLAYERS][CHAR_SLOTS][25];
 new gCharName[MAX_PLAYERS][25], gBirth[MAX_PLAYERS][11], gGender[MAX_PLAYERS];
 new gNation[MAX_PLAYERS][33], gBirthplace[MAX_PLAYERS][41], gHeight[MAX_PLAYERS], gWeight[MAX_PLAYERS];
-new gHair[MAX_PLAYERS][25], gEyes[MAX_PLAYERS][25], gStory[MAX_PLAYERS][241];
+new gSlotBirth[MAX_PLAYERS][CHAR_SLOTS][11], gSlotGender[MAX_PLAYERS][CHAR_SLOTS];
+new gSlotNation[MAX_PLAYERS][CHAR_SLOTS][33], gSlotPlace[MAX_PLAYERS][CHAR_SLOTS][41];
+new gSlotHeight[MAX_PLAYERS][CHAR_SLOTS], gSlotWeight[MAX_PLAYERS][CHAR_SLOTS], gSlotSkin[MAX_PLAYERS][CHAR_SLOTS];
+new gCharMask[MAX_PLAYERS], Float:gCharRotation[MAX_PLAYERS];
+new const gCharFieldLabels[][] = {"Ad Soyad", "Dogum tarihi / Yas", "Cinsiyet", "Uyruk", "Dogum yeri", "Boy", "Kilo"};
 new gSkinIndex[MAX_PLAYERS], gActiveSkin[MAX_PLAYERS];
 new const gMaleSkins[] = {7, 15, 20, 21, 23, 24, 25, 28, 29, 46, 47, 48, 59, 60, 72, 78, 79, 101, 121, 147, 170, 188, 217, 250, 258, 259, 290};
 new const gFemaleSkins[] = {9, 10, 12, 13, 31, 40, 41, 54, 55, 56, 63, 64, 69, 76, 85, 90, 91, 93, 129, 131, 150, 169, 172, 193, 211, 216, 233};
@@ -75,24 +86,36 @@ public CharTimeout(playerid, generation)
 stock CharacterCamera(playerid)
 {
     SetPlayerVirtualWorld(playerid, 1000 + playerid);
-    SetPlayerCameraPos(playerid, 1471.0, -1705.0, 55.0);
+    SetPlayerCameraPos(playerid, 1471.0, -1705.0, 30.0);
     SetPlayerCameraLookAt(playerid, 1481.0, -1771.0, 20.0);
     return 1;
 }
-stock CharText(playerid, n, Float:x, Float:y, const label[], bool:clickable)
+stock CharRect(playerid, n, Float:x, Float:y, Float:w, Float:h, colour, bool:clickable = false)
 {
-    gCharUI[playerid][n] = CreatePlayerTextDraw(playerid, x, y, label);
-    PlayerTextDrawLetterSize(playerid, gCharUI[playerid][n], 0.28, 1.35);
-    PlayerTextDrawColour(playerid, gCharUI[playerid][n], 0xEAD7A6FF);
-    PlayerTextDrawSetOutline(playerid, gCharUI[playerid][n], 1);
-    if (clickable)
-    {
-        PlayerTextDrawUseBox(playerid, gCharUI[playerid][n], true);
-        PlayerTextDrawBoxColour(playerid, gCharUI[playerid][n], 0x181C22EE);
-        PlayerTextDrawTextSize(playerid, gCharUI[playerid][n], x + 175.0, 20.0);
-        PlayerTextDrawSetSelectable(playerid, gCharUI[playerid][n], true);
-    }
-    PlayerTextDrawShow(playerid, gCharUI[playerid][n]);
+    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, "LD_SPAC:white");
+    gCharUI[playerid][n] = td;
+    PlayerTextDrawFont(playerid, td, TEXT_DRAW_FONT_SPRITE_DRAW);
+    PlayerTextDrawTextSize(playerid, td, w, h);
+    PlayerTextDrawColour(playerid, td, colour);
+    if (clickable) PlayerTextDrawSetSelectable(playerid, td, true);
+    PlayerTextDrawShow(playerid, td);
+}
+stock CharText(playerid, n, Float:x, Float:y, const label[], Float:sx = 0.23, Float:sy = 1.10, colour = UI_LIGHT)
+{
+    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, label);
+    gCharUI[playerid][n] = td;
+    PlayerTextDrawFont(playerid, td, TEXT_DRAW_FONT_1);
+    PlayerTextDrawLetterSize(playerid, td, sx, sy);
+    PlayerTextDrawColour(playerid, td, colour);
+    PlayerTextDrawSetOutline(playerid, td, 0);
+    PlayerTextDrawSetShadow(playerid, td, 0);
+    PlayerTextDrawSetProportional(playerid, td, true);
+    PlayerTextDrawShow(playerid, td);
+}
+stock CharButton(playerid, n, Float:x, Float:y, Float:w, Float:h, const label[], bool:primary = false)
+{
+    CharRect(playerid, n, x, y, w, h, primary ? UI_GOLD : UI_ROW, true);
+    CharText(playerid, n+1, x+6.0, y+6.0, label, 0.23, 1.15, primary ? 0x1B1814FF : UI_LIGHT);
 }
 stock CharBeginUI(playerid)
 {
@@ -100,21 +123,139 @@ stock CharBeginUI(playerid)
     for (new i = 0; i < CHAR_UI; i++) gCharUI[playerid][i] = PlayerText:INVALID_TEXT_DRAW;
     gCharUIVisible[playerid] = true;
 }
+stock CharAge(const birth[])
+{
+    new y,m,d;
+    getdate(y,m,d);
+    new age = y-strval(birth);
+    new month = (birth[5]-'0')*10+birth[6]-'0', day = (birth[8]-'0')*10+birth[9]-'0';
+    if (m < month || (m == month && d < day)) age--;
+    return age;
+}
+stock CharFieldValue(playerid, i, value[], size)
+{
+    if (!(gCharMask[playerid] & (1 << i))) return format(value, size, "Tikla ve duzenle");
+    switch (E_CHAR_STEP:i)
+    {
+        case STEP_NAME: format(value, size, "%s", gCharName[playerid]);
+        case STEP_BIRTH: format(value, size, "%s  /  %d", gBirth[playerid], CharAge(gBirth[playerid]));
+        case STEP_GENDER: format(value, size, "%s", gGender[playerid] == 0 ? ("Erkek") : ("Kadin"));
+        case STEP_NATION: format(value, size, "%s", gNation[playerid]);
+        case STEP_PLACE: format(value, size, "%s", gBirthplace[playerid]);
+        case STEP_HEIGHT: format(value, size, "%d cm", gHeight[playerid]);
+        case STEP_WEIGHT: format(value, size, "%d kg", gWeight[playerid]);
+    }
+    return 1;
+}
+stock CharLayout(playerid, bool:editing)
+{
+    CharBeginUI(playerid);
+    CharRect(playerid, 0, 0.0, 0.0, 640.0, 480.0, 0x100E0B55);
+    CharRect(playerid, 1, 12.0, 71.0, 182.0, 330.0, UI_PANEL);
+    CharRect(playerid, 2, 439.0, 71.0, 189.0, 330.0, UI_PANEL);
+    CharText(playerid, 3, 20.0, 24.0, "SAVANA", 0.55, 2.6, UI_GOLD);
+    CharText(playerid, 4, 22.0, 51.0, "R O L E P L A Y", 0.25, 1.1, UI_LIGHT);
+    CharRect(playerid, 5, 200.0, 40.0, 235.0, 1.0, UI_GOLD);
+    CharText(playerid, 6, 447.0, 30.0, editing ? ("KARAKTER OLUSTUR") : ("KARAKTER SEC"), 0.30, 1.55, UI_GOLD);
+    CharText(playerid, 7, 22.0, 83.0, "KARAKTERLER", 0.31, 1.55, UI_LIGHT);
+    CharText(playerid, 8, 449.0, 83.0, "KARAKTER BILGILERI", 0.29, 1.55, UI_LIGHT);
+    CharRect(playerid, 9, 449.0, 107.0, 169.0, 1.0, UI_GOLD);
+    new line[70];
+    for (new i = 0; i < CHAR_SLOTS; i++)
+    {
+        if (gSlotId[playerid][i]) format(line, sizeof line, "%d  %s", i+1, gSlotName[playerid][i]);
+        else format(line, sizeof line, "%d  Bos slot", i+1);
+        if (!editing) CharButton(playerid, 10+i*2, 22.0, 117.0+float(i)*37.0, 162.0, 29.0, line, gCharSlot[playerid] == i+1);
+        else
+        {
+            CharRect(playerid, 10+i*2, 22.0, 117.0+float(i)*37.0, 162.0, 29.0, gCharSlot[playerid] == i+1 ? UI_GOLD : UI_ROW);
+            CharText(playerid, 11+i*2, 28.0, 123.0+float(i)*37.0, line, 0.23, 1.15, gCharSlot[playerid] == i+1 ? 0x1B1814FF : UI_LIGHT);
+        }
+    }
+    CharRect(playerid, 15, 22.0, 201.0, 162.0, 1.0, UI_GOLD);
+    CharText(playerid, 16, 24.0, 218.0, editing ? ("KIMLIK VE GORUNUM") : ("LOS SANTOS"), 0.27, 1.4, UI_GOLD);
+    CharText(playerid, 17, 24.0, 242.0, editing ? ("Sagdan alanlari doldur.") : ("Bir karakter slotu sec."), 0.23, 1.2, UI_MUTED);
+    CharText(playerid, 18, 24.0, 261.0, editing ? ("Skin sec ve kaydet.") : ("Yeni karakter olustur"), 0.23, 1.2, UI_MUTED);
+    CharText(playerid, 19, 24.0, 280.0, editing ? ("Tum alanlar zorunlu.") : ("veya mevcut karakterle gir."), 0.23, 1.2, UI_MUTED);
+    new bool:hasProfile = editing || gSlotId[playerid][gCharSlot[playerid]-1] > 0;
+    if (hasProfile)
+    {
+        new model = editing ? CharSkin(playerid) : gSlotSkin[playerid][gCharSlot[playerid]-1];
+        gCharUI[playerid][14] = CreatePlayerTextDraw(playerid, 200.0, 83.0, "_");
+        PlayerTextDrawFont(playerid, gCharUI[playerid][14], TEXT_DRAW_FONT_MODEL_PREVIEW);
+        PlayerTextDrawTextSize(playerid, gCharUI[playerid][14], 235.0, 280.0);
+        PlayerTextDrawBackgroundColour(playerid, gCharUI[playerid][14], 0x00000000);
+        PlayerTextDrawSetPreviewModel(playerid, gCharUI[playerid][14], model);
+        PlayerTextDrawSetPreviewRot(playerid, gCharUI[playerid][14], 0.0, 0.0, gCharRotation[playerid], 0.90);
+        PlayerTextDrawShow(playerid, gCharUI[playerid][14]);
+        CharButton(playerid, 20, 217.0, 373.0, 45.0, 25.0, "<");
+        CharButton(playerid, 22, 374.0, 373.0, 45.0, 25.0, ">");
+        format(line, sizeof line, "MODEL %d", model);
+        CharText(playerid, 24, 289.0, 377.0, line, 0.25, 1.3, UI_GOLD);
+        if (editing)
+        {
+            CharButton(playerid, 48, 209.0, 408.0, 92.0, 25.0, "Onceki skin");
+            CharButton(playerid, 50, 334.0, 408.0, 92.0, 25.0, "Sonraki skin");
+        }
+    }
+    else
+    {
+        CharText(playerid, 24, 260.0, 220.0, "BOS KARAKTER SLOTU", 0.30, 1.5, UI_GOLD);
+    }
+    for (new i = 0; i < CHAR_FIELD_COUNT; i++)
+    {
+        new n = 25+i*3;
+        new Float:y = 115.0+float(i)*39.0;
+        CharRect(playerid, n, 449.0, y, 169.0, 34.0, UI_ROW, editing);
+        CharText(playerid, n+1, 456.0, y+3.0, gCharFieldLabels[i], 0.20, 1.0, UI_MUTED);
+        if (hasProfile) CharFieldValue(playerid, i, line, sizeof line);
+        else format(line, sizeof line, "-");
+        if (strlen(line) > 32) { line[29] = '.'; line[30] = '.'; line[31] = '.'; line[32] = EOS; }
+        CharText(playerid, n+2, 456.0, y+16.0, line, 0.22, 1.1, UI_LIGHT);
+    }
+    if (editing)
+    {
+        CharButton(playerid, 52, 439.0, 415.0, 54.0, 29.0, "Geri");
+        CharButton(playerid, 54, 499.0, 415.0, 129.0, 29.0, "KARAKTERI KAYDET", true);
+    }
+    else CharButton(playerid, 54, 439.0, 415.0, 189.0, 29.0, hasProfile ? ("OYUNA BASLA") : ("KARAKTER OLUSTUR"), true);
+    CharText(playerid, 56, 22.0, 421.0, "/karakter - Menyu", 0.20, 1.0, UI_MUTED);
+    SelectTextDraw(playerid, 0xFFFFFFFF);
+    return 1;
+}
+stock CharLoadProfile(playerid, slot)
+{
+    gCharSlot[playerid] = slot;
+    new i = slot-1;
+    gCharRotation[playerid] = -15.0;
+    if (!gSlotId[playerid][i])
+    {
+        gCharMask[playerid] = 0;
+        return 1;
+    }
+    gCharMask[playerid] = CHAR_COMPLETE_MASK;
+    format(gCharName[playerid], 25, "%s", gSlotName[playerid][i]);
+    format(gBirth[playerid], 11, "%s", gSlotBirth[playerid][i]);
+    format(gNation[playerid], 33, "%s", gSlotNation[playerid][i]);
+    format(gBirthplace[playerid], 41, "%s", gSlotPlace[playerid][i]);
+    gGender[playerid] = gSlotGender[playerid][i];
+    gHeight[playerid] = gSlotHeight[playerid][i];
+    gWeight[playerid] = gSlotWeight[playerid][i];
+    return 1;
+}
 stock CharMenu(playerid)
 {
     gCharPhase[playerid] = CHAR_MENU;
+    return CharLayout(playerid, false);
+}
+stock AuthBackdrop(playerid)
+{
     CharBeginUI(playerid);
-    CharText(playerid, 0, 50.0, 115.0, "SAVANA ROLEPLAY", false);
-    CharText(playerid, 1, 50.0, 137.0, "Karakterini sec", false);
-    new line[64];
-    for (new i = 0; i < CHAR_SLOTS; i++)
-    {
-        if (gSlotId[playerid][i]) format(line, sizeof line, "%d | %s", i + 1, gSlotName[playerid][i]);
-        else format(line, sizeof line, "%d | Karakter olustur", i + 1);
-        CharText(playerid, i + 2, 50.0, 165.0 + float(i) * 35.0, line, true);
-    }
-    CharText(playerid, 4, 50.0, 250.0, "/karakter - Menu", false);
-    SelectTextDraw(playerid, 0xFFFFFFFF);
+    CharRect(playerid, 0, 0.0, 0.0, 640.0, 480.0, 0x100E0B66);
+    CharText(playerid, 3, 20.0, 24.0, "SAVANA", 0.55, 2.6, UI_GOLD);
+    CharText(playerid, 4, 22.0, 51.0, "R O L E P L A Y", 0.25, 1.1, UI_LIGHT);
+    CharRect(playerid, 5, 200.0, 40.0, 235.0, 1.0, UI_GOLD);
+    CharText(playerid, 6, 447.0, 30.0, "HESAP GIRISI", 0.30, 1.55, UI_GOLD);
     return 1;
 }
 stock CharacterStart(playerid)
@@ -122,8 +263,8 @@ stock CharacterStart(playerid)
     if (!SessionReady(playerid) || gAccountId[playerid] <= 0) return 1;
     CharHideUI(playerid);
     CharWait(playerid, CHAR_LOADING);
-    new query[180];
-    mysql_format(gDB, query, sizeof query, "SELECT id,slot,character_name FROM characters WHERE account_id=%d ORDER BY slot", gAccountId[playerid]);
+    new query[300];
+    mysql_format(gDB, query, sizeof query, "SELECT id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,skin FROM characters WHERE account_id=%d ORDER BY slot", gAccountId[playerid]);
     mysql_tquery(gDB, query, "CharLoaded", "ii", playerid, gGeneration[playerid]);
     return 1;
 }
@@ -140,7 +281,15 @@ public CharLoaded(playerid, generation)
         slot--;
         cache_get_value_name_int(i, "id", gSlotId[playerid][slot]);
         cache_get_value_name(i, "character_name", gSlotName[playerid][slot], 25);
+        cache_get_value_name(i, "birth_date", gSlotBirth[playerid][slot], 11);
+        cache_get_value_name_int(i, "gender", gSlotGender[playerid][slot]);
+        cache_get_value_name(i, "nationality", gSlotNation[playerid][slot], 33);
+        cache_get_value_name(i, "birthplace", gSlotPlace[playerid][slot], 41);
+        cache_get_value_name_int(i, "height_cm", gSlotHeight[playerid][slot]);
+        cache_get_value_name_int(i, "weight_kg", gSlotWeight[playerid][slot]);
+        cache_get_value_name_int(i, "skin", gSlotSkin[playerid][slot]);
     }
+    CharLoadProfile(playerid, gSlotId[playerid][0] || !gSlotId[playerid][1] ? 1 : 2);
     return CharMenu(playerid);
 }
 stock bool:CharValidName(const value[])
@@ -200,19 +349,17 @@ stock bool:CharSafeText(const value[], min, max)
 stock CharForm(playerid)
 {
     gCharPhase[playerid] = CHAR_FORM;
+    CancelSelectTextDraw(playerid);
     new prompt[160];
     switch (gCharStep[playerid])
     {
-        case STEP_NAME: format(prompt, sizeof prompt, "1/10 | Ad_Soyad (ornek: Daniel_Morgan, 5-24 harf)");
-        case STEP_BIRTH: format(prompt, sizeof prompt, "2/10 | Dogum tarihi (YYYY-AA-GG), yas 18-80");
-        case STEP_GENDER: return ShowPlayerDialog(playerid, DIALOG_CHAR_GENDER, DIALOG_STYLE_LIST, "Savana | 3/10 Cinsiyet", "Erkek\nKadin", "Sec", "Iptal");
-        case STEP_NATION: format(prompt, sizeof prompt, "4/10 | Uyruk (2-32 karakter)");
-        case STEP_PLACE: format(prompt, sizeof prompt, "5/10 | Dogum yeri (2-40 karakter)");
-        case STEP_HEIGHT: format(prompt, sizeof prompt, "6/10 | Boy (140-210 cm)");
-        case STEP_WEIGHT: format(prompt, sizeof prompt, "7/10 | Kilo (45-160 kg)");
-        case STEP_HAIR: format(prompt, sizeof prompt, "8/10 | Sac rengi (2-24 karakter)");
-        case STEP_EYES: format(prompt, sizeof prompt, "9/10 | Goz rengi (2-24 karakter)");
-        case STEP_STORY: format(prompt, sizeof prompt, "10/10 | Karakter gecmisi (30-240 karakter)");
+        case STEP_NAME: format(prompt, sizeof prompt, "1/7 | Ad_Soyad (ornek: Daniel_Morgan, 5-24 harf)");
+        case STEP_BIRTH: format(prompt, sizeof prompt, "2/7 | Dogum tarihi (YYYY-AA-GG), yas 18-80");
+        case STEP_GENDER: return ShowPlayerDialog(playerid, DIALOG_CHAR_GENDER, DIALOG_STYLE_LIST, "Savana | 3/7 Cinsiyet", "Erkek\nKadin", "Sec", "Iptal");
+        case STEP_NATION: format(prompt, sizeof prompt, "4/7 | Uyruk (2-32 karakter)");
+        case STEP_PLACE: format(prompt, sizeof prompt, "5/7 | Dogum yeri (2-40 karakter)");
+        case STEP_HEIGHT: format(prompt, sizeof prompt, "6/7 | Boy (140-210 cm)");
+        case STEP_WEIGHT: format(prompt, sizeof prompt, "7/7 | Kilo (45-160 kg)");
     }
     return ShowPlayerDialog(playerid, DIALOG_CHAR_STEP, DIALOG_STYLE_INPUT, "Savana | Karakter olustur", prompt, "Ileri", "Iptal");
 }
@@ -224,30 +371,26 @@ stock CharSkin(playerid)
 stock CharPreview(playerid)
 {
     gCharPhase[playerid] = CHAR_PREVIEW;
-    CharBeginUI(playerid);
-    CharText(playerid, 0, 50.0, 100.0, gCharName[playerid], false);
-    gCharUI[playerid][1] = CreatePlayerTextDraw(playerid, 85.0, 125.0, "_");
-    PlayerTextDrawFont(playerid, gCharUI[playerid][1], TEXT_DRAW_FONT_MODEL_PREVIEW);
-    PlayerTextDrawTextSize(playerid, gCharUI[playerid][1], 125.0, 150.0);
-    PlayerTextDrawBackgroundColour(playerid, gCharUI[playerid][1], 0x181C22DD);
-    PlayerTextDrawSetPreviewModel(playerid, gCharUI[playerid][1], CharSkin(playerid));
-    PlayerTextDrawSetPreviewRot(playerid, gCharUI[playerid][1], 0.0, 0.0, -15.0, 1.0);
-    PlayerTextDrawShow(playerid, gCharUI[playerid][1]);
-    CharText(playerid, 2, 50.0, 285.0, "Onceki", true);
-    CharText(playerid, 3, 50.0, 310.0, "Sonraki", true);
-    CharText(playerid, 4, 50.0, 335.0, "Karakteri kaydet", true);
-    SelectTextDraw(playerid, 0xFFFFFFFF);
-    return 1;
+    return CharLayout(playerid, true);
 }
 stock CharSave(playerid)
 {
+    if (gCharMask[playerid] != CHAR_COMPLETE_MASK)
+    {
+        for (new i = 0; i < CHAR_FIELD_COUNT; i++)
+            if (!(gCharMask[playerid] & (1 << i)))
+            {
+                gCharStep[playerid] = E_CHAR_STEP:i;
+                return CharForm(playerid);
+            }
+    }
     CharHideUI(playerid);
     CharWait(playerid, CHAR_SAVING);
     new query[2048];
     mysql_format(gDB, query, sizeof query,
-        "INSERT IGNORE INTO characters(account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) VALUES(%d,%d,'%e','%e',%d,'%e','%e',%d,%d,'%e','%e','%e',%d)",
+        "INSERT IGNORE INTO characters(account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) VALUES(%d,%d,'%e','%e',%d,'%e','%e',%d,%d,'','','',%d)",
         gAccountId[playerid], gCharSlot[playerid], gCharName[playerid], gBirth[playerid], gGender[playerid],
-        gNation[playerid], gBirthplace[playerid], gHeight[playerid], gWeight[playerid], gHair[playerid], gEyes[playerid], gStory[playerid], CharSkin(playerid));
+        gNation[playerid], gBirthplace[playerid], gHeight[playerid], gWeight[playerid], CharSkin(playerid));
     mysql_tquery(gDB, query, "CharSaved", "ii", playerid, gGeneration[playerid]);
     return 1;
 }
@@ -266,8 +409,11 @@ stock CharChoose(playerid, slot)
     gCharSlot[playerid] = slot;
     if (!gSlotId[playerid][slot-1])
     {
-        gCharStep[playerid] = STEP_NAME;
-        return CharForm(playerid);
+        gCharMask[playerid] = 0;
+        gGender[playerid] = 0;
+        gSkinIndex[playerid] = 0;
+        gCharRotation[playerid] = -15.0;
+        return CharPreview(playerid);
     }
     CharWait(playerid, CHAR_SELECTING);
     new query[200];
@@ -306,7 +452,7 @@ stock CharDialog(playerid, dialogid, response, listitem, const inputtext[])
     if (!SessionReady(playerid) || gCharPhase[playerid] != CHAR_FORM) return 0;
     if (dialogid != DIALOG_CHAR_STEP && dialogid != DIALOG_CHAR_GENDER) return 0;
     if ((gCharStep[playerid] == STEP_GENDER) != (dialogid == DIALOG_CHAR_GENDER)) return 1;
-    if (!response) return CharacterStart(playerid);
+    if (!response) return CharPreview(playerid);
     switch (gCharStep[playerid])
     {
         case STEP_NAME:
@@ -344,47 +490,56 @@ stock CharDialog(playerid, dialogid, response, listitem, const inputtext[])
             if (!CharDigits(inputtext, 45, 160)) return CharInvalid(playerid);
             gWeight[playerid] = strval(inputtext);
         }
-        case STEP_HAIR:
-        {
-            if (!CharSafeText(inputtext, 2, 24)) return CharInvalid(playerid);
-            format(gHair[playerid], 25, "%s", inputtext);
-        }
-        case STEP_EYES:
-        {
-            if (!CharSafeText(inputtext, 2, 24)) return CharInvalid(playerid);
-            format(gEyes[playerid], 25, "%s", inputtext);
-        }
-        case STEP_STORY:
-        {
-            if (!CharSafeText(inputtext, 30, 240)) return CharInvalid(playerid);
-            format(gStory[playerid], 241, "%s", inputtext);
-        }
     }
-    if (gCharStep[playerid] == STEP_STORY)
-    {
-        gSkinIndex[playerid] = 0;
-        return CharPreview(playerid);
-    }
-    gCharStep[playerid] = E_CHAR_STEP:(_:gCharStep[playerid] + 1);
-    return CharForm(playerid);
+    gCharMask[playerid] |= (1 << _:gCharStep[playerid]);
+    if (gCharStep[playerid] == STEP_GENDER) gSkinIndex[playerid] = 0;
+    return CharPreview(playerid);
 }
 stock CharClick(playerid, PlayerText:clicked)
 {
     if (!SessionReady(playerid) || !gCharUIVisible[playerid]) return 1;
+    if (gCharPhase[playerid] != CHAR_MENU && gCharPhase[playerid] != CHAR_PREVIEW) return 1;
     if (gCharPhase[playerid] == CHAR_MENU)
     {
-        if (clicked == gCharUI[playerid][2]) return CharChoose(playerid, 1);
-        if (clicked == gCharUI[playerid][3]) return CharChoose(playerid, 2);
+        for (new i = 0; i < CHAR_SLOTS; i++)
+            if (clicked == gCharUI[playerid][10+i*2])
+            {
+                CharLoadProfile(playerid, i+1);
+                return CharMenu(playerid);
+            }
+        if (clicked == gCharUI[playerid][54]) return CharChoose(playerid, gCharSlot[playerid]);
     }
-    if (gCharPhase[playerid] == CHAR_PREVIEW)
+    else
     {
-        if (clicked == gCharUI[playerid][4]) return CharSave(playerid);
+        if (clicked == gCharUI[playerid][52]) return CharacterStart(playerid);
+        if (clicked == gCharUI[playerid][54]) return CharSave(playerid);
+        for (new i = 0; i < CHAR_FIELD_COUNT; i++)
+            if (clicked == gCharUI[playerid][25+i*3])
+            {
+                gCharStep[playerid] = E_CHAR_STEP:i;
+                return CharForm(playerid);
+            }
         new count = gGender[playerid] == 0 ? sizeof gMaleSkins : sizeof gFemaleSkins;
-        if (clicked == gCharUI[playerid][2]) gSkinIndex[playerid] = (gSkinIndex[playerid] + count - 1) % count;
-        else if (clicked == gCharUI[playerid][3]) gSkinIndex[playerid] = (gSkinIndex[playerid] + 1) % count;
+        if (clicked == gCharUI[playerid][48])
+        {
+            gSkinIndex[playerid] = (gSkinIndex[playerid] + count - 1) % count;
+            return CharPreview(playerid);
+        }
+        if (clicked == gCharUI[playerid][50])
+        {
+            gSkinIndex[playerid] = (gSkinIndex[playerid] + 1) % count;
+            return CharPreview(playerid);
+        }
+    }
+    if (gCharUI[playerid][14] != PlayerText:INVALID_TEXT_DRAW)
+    {
+        if (clicked == gCharUI[playerid][20]) gCharRotation[playerid] -= 30.0;
+        else if (clicked == gCharUI[playerid][22]) gCharRotation[playerid] += 30.0;
         else return 1;
-        PlayerTextDrawSetPreviewModel(playerid, gCharUI[playerid][1], CharSkin(playerid));
-        PlayerTextDrawShow(playerid, gCharUI[playerid][1]);
+        if (gCharRotation[playerid] > 180.0) gCharRotation[playerid] -= 360.0;
+        if (gCharRotation[playerid] < -180.0) gCharRotation[playerid] += 360.0;
+        PlayerTextDrawSetPreviewRot(playerid, gCharUI[playerid][14], 0.0, 0.0, gCharRotation[playerid], 0.90);
+        PlayerTextDrawShow(playerid, gCharUI[playerid][14]);
     }
     return 1;
 }

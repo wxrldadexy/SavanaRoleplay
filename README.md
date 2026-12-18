@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.2.0-dev
+# Savana Roleplay • v0.2.1-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -43,3 +43,7 @@ Test planı docs/TEST_PLAN.md. Canlı istemci ve DB bütünleşme testi gereklid
 
 ## v0.1 yerel testten geçiş
 Sunucuyu ve MariaDB'yi tamamen kapat. Eski local-data klasörünün yedeğini al. Yeni ZIP ayrı klasöre çıkarıldıktan sonra eski local-data klasörünü eksiksiz kopyala. Baslat.cmd migration dosyalarını veri silmeden uygular. Eski hesap adın ve parolanla bağlan.
+
+## v0.2.1 arayüz
+Karakter ekranı: sol slot seçimi, orta döndürülebilir skin modeli, sağ tıklanabilir 7 profil alanı. Saç, göz ve geçmiş yeni kayıtlarda alınmaz; eski DB sütunları ve kayıtları korunur. Metin girişi yerel SA-MP diyalogları ile yapılır.
+V0.2.0 geçişinde de aynı local-data yedekleme ve kopyalama yöntemi geçerli.

@@ -1,4 +1,4 @@
-SAVANA ROLEPLAY v0.2.0-dev / WINDOWS YEREL TEST
+SAVANA ROLEPLAY v0.2.1-dev / WINDOWS YEREL TEST
 -------------------------------------------------
 1. ZIP dosyasinin tamamini ayri bir klasore cikarin.
 2. Baslat.cmd dosyasini calistirin. Ilk sefer internet gerekir:
@@ -11,7 +11,8 @@ SAVANA ROLEPLAY v0.2.0-dev / WINDOWS YEREL TEST
 5. Sunucu hala acikken Whitelist_Onayla.cmd dosyasini acin,
    az once kaydoldugunuz hesap adini girin.
 6. Tekrar baglanin ve dogru parolayi girin. Iki karakter slotundan
-   birini secin, profili tamamlayin, skin secin, kaydedin.
+   birini secin. Bos slotta Karakter Olustur, sagdaki 7 alani
+   tiklayarak doldurun. Skin secin ve Karakteri Kaydet.
    Kaydedilen karakteri secerek Los Santos merkezinde dogun.
    /durum komutu oturumu gosterir. /karakter menuyu yeniden acar.
 7. Sunucu penceresi kapaninca yerel DB kapanir. local-data klasoru
@@ -25,7 +26,7 @@ Engellemeyi kaldir secenegini kullanin. Sistem politikasini degistirmeyin.
 VC++ x86 calisma zamani yoksa Microsoft'un resmi Visual C++
 Redistributable x86 paketini kurmak gerekebilir.
 
-V0.1 GECISI: Eski sunucu ve MariaDB tamamen kapaliyken local-data
+V0.1 / V0.2.0 GECISI: Eski sunucu ve MariaDB tamamen kapaliyken local-data
 klasorunu yedekleyin. Yeni ZIP dosyasini ayri klasore acip eski
 local-data klasorunu yeni klasore eksiksiz kopyalayin. Baslat.cmd
 mevcut hesaplari silmeden yeni karakter tablosunu olusturur.

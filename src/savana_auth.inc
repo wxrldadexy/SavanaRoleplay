@@ -46,6 +46,7 @@ stock AuthStart(playerid)
 public AuthAccountLoaded(playerid, generation)
 {
     if (!SessionMatches(playerid, generation, AUTH_LOOKUP)) return 1;
+    AuthBackdrop(playerid);
     if (cache_num_rows() == 0)
     {
         gAuthState[playerid] = AUTH_REGISTER;

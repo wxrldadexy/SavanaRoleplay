@@ -26,6 +26,11 @@ assert "UNIQUE KEY uq_account_slot(account_id,slot)" in migration
 assert "FOREIGN KEY(account_id) REFERENCES accounts(id)" in migration
 assert "WHERE account_id=%d AND slot=%d" in chars
 assert "INSERT IGNORE INTO characters(account_id,slot," in chars
+assert "CHAR_FIELD_COUNT (7)" in chars and "CHAR_COMPLETE_MASK (127)" in chars
+assert "STEP_HAIR" not in chars and "STEP_EYES" not in chars and "STEP_STORY" not in chars
+assert "PlayerTextDrawSetPreviewRot" in chars and "CHAR_PREVIEW" in chars
+assert "gCharMask[playerid] != CHAR_COMPLETE_MASK" in chars
+assert "AuthBackdrop(playerid);" in auth
 assert "DROP " not in migration.upper()
 assert "return CharacterStart(playerid);" in auth
 for name in ("CharLoaded","CharSaved","CharSelected"):

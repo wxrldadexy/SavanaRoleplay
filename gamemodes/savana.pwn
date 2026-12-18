@@ -12,12 +12,12 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.2.0");
+    SetGameModeText("Savana Roleplay v0.2.1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, 1481.0, -1771.0, 18.8, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
     DatabaseStart();
-    printf("[SAVANA] CORE v0.2.0 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.2.1 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -82,16 +82,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!SessionReady(playerid)) return 1;
     if (!strcmp(cmdtext, "/karakter", true) && !CharacterReady(playerid))
     {
-        if (gCharPhase[playerid] == CHAR_MENU || gCharPhase[playerid] == CHAR_FORM || gCharPhase[playerid] == CHAR_PREVIEW) CharacterStart(playerid);
+        if (gCharPhase[playerid] == CHAR_MENU) CharMenu(playerid);
+        else if (gCharPhase[playerid] == CHAR_PREVIEW) CharPreview(playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.2.0 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.2.1 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.2.0'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.2.1'da kullanilamiyor.");
     return 1;
 }
 
