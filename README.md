@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.2.7-dev
+# Savana Roleplay • v0.2.8-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -65,3 +65,6 @@ Downtown Los Santos üzerinde özel açık teras, 21:00, alçak parapet, ışık
 
 ## v0.2.7 sahne yükleme ve imleç
 Seyirci başlangıcı çatıya taşındı; gece 23:30, yakındaki fazla parlak ışıklar kaldırıldı. Actor stream edilmediyse otomatik kayıtlı skin önizlemesi; stream olunca önizleme kalkar. /sahnemodel istemcide görüntü yoksa elle önizleme modunu açar; /sahnetest stream tanısı yazar. ESC yalnızca karakter menüsünde imleci geri getirir; form ve oyun girişinde kapalı kalır. Fontlar küçültüldü, doğal koyu altın hover rengi. DB değişmedi.
+
+## v0.2.8 gerçek Actor sahnesi
+TextDraw model önizlemesi kaldırıldı. Whitelist doğrulandıktan sonra oyuncu özel dünyada kamera arkasına gerçek spawn edilir ve dondurulur; Actor yayınlama gerçek oyuncu konumundan yapılır. Normal oyun girişinde seçilen karakter ayrı spawn edilir. /sahneyenile gerçek Actor sahnesini yeniden kurar; /sahnetest her Actor kimliği, dünya, konum ve stream durumunu yazar. İsimler ve kompakt tuşlarda doğal küçük harf destekli ortak font, mat hover ve ESC korundu. Oyun içi HUD seçime eşlik edebilir; sahne görünümü istemcide doğrulanmalı.

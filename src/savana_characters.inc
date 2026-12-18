@@ -13,11 +13,12 @@
 #define DIALOG_CHAR_STEP (1101)
 #define DIALOG_CHAR_GENDER (1102)
 #define DIALOG_CHAR_SKIN (1103)
-enum E_CHAR_PHASE { CHAR_NONE, CHAR_LOADING, CHAR_MENU, CHAR_FORM, CHAR_PREVIEW, CHAR_SAVING, CHAR_SELECTING, CHAR_ENTERING, CHAR_ACTIVE }
+enum E_CHAR_PHASE { CHAR_NONE, CHAR_LOADING, CHAR_STAGE, CHAR_MENU, CHAR_FORM, CHAR_PREVIEW, CHAR_SAVING, CHAR_SELECTING, CHAR_ENTERING, CHAR_ACTIVE }
 enum E_CHAR_STEP { STEP_NAME, STEP_BIRTH, STEP_GENDER, STEP_NATION, STEP_PLACE, STEP_HEIGHT, STEP_WEIGHT }
 new E_CHAR_PHASE:gCharPhase[MAX_PLAYERS];
 new E_CHAR_STEP:gCharStep[MAX_PLAYERS];
-new gCharEnterTimer[MAX_PLAYERS];
+new gCharEnterTimer[MAX_PLAYERS], gCharStageTimer[MAX_PLAYERS];
+new bool:gCharStageAnchored[MAX_PLAYERS];
 new gCharTimer[MAX_PLAYERS], gCharSlot[MAX_PLAYERS], gCharId[MAX_PLAYERS];
 new gSlotId[MAX_PLAYERS][CHAR_SLOTS], gSlotName[MAX_PLAYERS][CHAR_SLOTS][25];
 new gCharName[MAX_PLAYERS][25], gBirth[MAX_PLAYERS][11], gGender[MAX_PLAYERS];
@@ -26,16 +27,16 @@ new gSlotBirth[MAX_PLAYERS][CHAR_SLOTS][11], gSlotGender[MAX_PLAYERS][CHAR_SLOTS
 new gSlotNation[MAX_PLAYERS][CHAR_SLOTS][33], gSlotPlace[MAX_PLAYERS][CHAR_SLOTS][41];
 new gSlotHeight[MAX_PLAYERS][CHAR_SLOTS], gSlotWeight[MAX_PLAYERS][CHAR_SLOTS], gSlotSkin[MAX_PLAYERS][CHAR_SLOTS];
 new bool:gCharFocused[MAX_PLAYERS];
-new gCharMask[MAX_PLAYERS], Float:gCharRotation[MAX_PLAYERS];
+new gCharMask[MAX_PLAYERS];
 new const gCharFieldLabels[][] = {"Ad Soyad", "Dogum tarihi / Yas", "Cinsiyet", "Uyruk", "Dogum yeri", "Boy", "Kilo"};
 new gSkinIndex[MAX_PLAYERS], gActiveSkin[MAX_PLAYERS];
 new const gMaleSkins[] = {7, 15, 20, 21, 23, 24, 25, 28, 29, 46, 47, 48, 59, 60, 72, 78, 79, 101, 121, 147, 170, 188, 217, 250, 258, 259, 290};
 new const gFemaleSkins[] = {9, 10, 12, 13, 31, 40, 41, 54, 55, 56, 63, 64, 69, 76, 85, 90, 91, 93, 129, 131, 150, 169, 172, 193, 211, 216, 233};
 new PlayerText:gCharUI[MAX_PLAYERS][CHAR_UI];
-new bool:gCharUIVisible[MAX_PLAYERS], bool:gCharForcePreview[MAX_PLAYERS];
-new gCharCursorTimer[MAX_PLAYERS], gCharModelTimer[MAX_PLAYERS];
+new bool:gCharUIVisible[MAX_PLAYERS];
+new gCharCursorTimer[MAX_PLAYERS];
 forward CharRestoreCursor(playerid, generation);
-forward CharModelTick(playerid, generation);
+forward CharStageReady(playerid, generation);
 
 forward CharLoaded(playerid, generation);
 forward CharSaved(playerid, generation);
@@ -56,9 +57,7 @@ stock CharClearTimer(playerid)
 stock CharStopUITimers(playerid)
 {
     if (gCharCursorTimer[playerid]) KillTimer(gCharCursorTimer[playerid]);
-    if (gCharModelTimer[playerid]) KillTimer(gCharModelTimer[playerid]);
     gCharCursorTimer[playerid] = 0;
-    gCharModelTimer[playerid] = 0;
 }
 stock bool:CharCanSelect(playerid)
 {
@@ -102,7 +101,9 @@ stock CharacterReset(playerid)
     gCharPhase[playerid] = CHAR_NONE;
     gCharId[playerid] = 0;
     gCharFocused[playerid] = false;
-    gCharForcePreview[playerid] = false;
+    if (gCharStageTimer[playerid]) KillTimer(gCharStageTimer[playerid]);
+    gCharStageTimer[playerid] = 0;
+    gCharStageAnchored[playerid] = false;
     gCharName[playerid][0] = EOS;
     gSlotId[playerid][0] = 0;
     gSlotId[playerid][1] = 0;
@@ -122,7 +123,7 @@ public CharTimeout(playerid, generation)
 {
     if (!SessionMatches(playerid, generation, AUTH_READY)) return 1;
     gCharTimer[playerid] = 0;
-    if (gCharPhase[playerid] == CHAR_LOADING || gCharPhase[playerid] == CHAR_SAVING || gCharPhase[playerid] == CHAR_SELECTING)
+    if (gCharPhase[playerid] == CHAR_LOADING || gCharPhase[playerid] == CHAR_STAGE || gCharPhase[playerid] == CHAR_SAVING || gCharPhase[playerid] == CHAR_SELECTING)
         AuthClose(playerid, "Karakter veritabani yanit vermedi. Tekrar baglanin.");
     return 1;
 }
@@ -202,12 +203,12 @@ stock CharDisplayName(const source[], label[], size)
     for (new i = 0; label[i] != EOS; i++) if (label[i] == '_') label[i] = ' ';
     return 1;
 }
-// A narrower native Bank Gothic font, centred horizontally, without a backing box.
-stock CharCenteredLabel(playerid, n, Float:x, Float:y, const label[], Float:sx, Float:sy, colour, bool:clickable = false, Float:width = 140.0)
+// Mixed-case native Aharoni font, compact and centred, without a backing box.
+stock CharCenteredLabel(playerid, n, Float:x, Float:y, const label[], Float:sx, Float:sy, colour, bool:clickable = false, Float:width = 140.0, TEXT_DRAW_FONT:font = TEXT_DRAW_FONT_1)
 {
     new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, label);
     gCharUI[playerid][n] = td;
-    PlayerTextDrawFont(playerid, td, TEXT_DRAW_FONT_2);
+    PlayerTextDrawFont(playerid, td, font);
     PlayerTextDrawAlignment(playerid, td, TEXT_DRAW_ALIGN_CENTER);
     PlayerTextDrawLetterSize(playerid, td, sx, sy);
     PlayerTextDrawColour(playerid, td, colour);
@@ -227,7 +228,7 @@ stock CharCenteredLabel(playerid, n, Float:x, Float:y, const label[], Float:sx, 
 stock CharCompactButton(playerid, n, Float:x, Float:y, Float:w, Float:h, const label[], bool:primary = false)
 {
     CharRect(playerid, n, x, y, w, h, primary ? UI_GOLD : UI_ROW, true);
-    CharCenteredLabel(playerid, n+1, x+w/2.0, y+(h-8.0)/2.0, label, 0.18, 0.86, primary ? 0x1B1814FF : UI_LIGHT);
+    CharCenteredLabel(playerid, n+1, x+w/2.0, y+(h-8.0)/2.0, label, 0.18, 0.95, primary ? 0x1B1814FF : UI_LIGHT);
     // Avoid a dark outline on the primary gold button.
     if (primary)
     {
@@ -252,79 +253,16 @@ stock CharHitRegion(playerid, n, Float:x, Float:y, Float:w, Float:h)
     PlayerTextDrawSetSelectable(playerid, td, true);
     PlayerTextDrawShow(playerid, td);
 }
-stock CharDropModel(playerid, n)
-{
-    if (gCharUI[playerid][n] == PlayerText:INVALID_TEXT_DRAW) return 1;
-    PlayerTextDrawDestroy(playerid, gCharUI[playerid][n]);
-    gCharUI[playerid][n] = PlayerText:INVALID_TEXT_DRAW;
-    return 1;
-}
-stock CharFallbackModel(playerid, n, model, Float:x, Float:y, Float:w, Float:h)
-{
-    if (model < 0) return CharDropModel(playerid, n);
-    if (gCharUI[playerid][n] != PlayerText:INVALID_TEXT_DRAW) return 1;
-    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, "_");
-    gCharUI[playerid][n] = td;
-    PlayerTextDrawFont(playerid, td, TEXT_DRAW_FONT_MODEL_PREVIEW);
-    PlayerTextDrawTextSize(playerid, td, w, h);
-    PlayerTextDrawBackgroundColour(playerid, td, 0x00000000);
-    PlayerTextDrawColour(playerid, td, 0xFFFFFFFF);
-    PlayerTextDrawSetPreviewModel(playerid, td, model);
-    PlayerTextDrawSetPreviewRot(playerid, td, 0.0, 0.0, -15.0, 0.90);
-    PlayerTextDrawShow(playerid, td);
-    return 1;
-}
-stock CharSyncSceneModels(playerid)
-{
-    if (!CharCanSelect(playerid)) return 1;
-    if (gCharPhase[playerid] == CHAR_MENU && !gCharFocused[playerid])
-    {
-        for (new i = 0; i < CHAR_SLOTS; i++)
-        {
-            if (gSlotId[playerid][i] && (gCharForcePreview[playerid] || !SceneActorVisible(playerid, i)))
-            {
-                new Float:center = i == 0 ? 219.0 : 421.0;
-                new bool:wasMissing = gCharUI[playerid][16+i] == PlayerText:INVALID_TEXT_DRAW;
-                CharFallbackModel(playerid, 16+i, gSlotSkin[playerid][i], center-61.0, 194.0, 122.0, 180.0);
-                // Keep the body hit region above the newly created preview.
-                if (wasMissing && gCharUI[playerid][60+i] != PlayerText:INVALID_TEXT_DRAW)
-                {
-                    PlayerTextDrawHide(playerid, gCharUI[playerid][60+i]);
-                    PlayerTextDrawShow(playerid, gCharUI[playerid][60+i]);
-                }
-            }
-            else CharDropModel(playerid, 16+i);
-        }
-    }
-    else
-    {
-        new i = gCharSlot[playerid]-1;
-        if (i < 0 || i >= CHAR_SLOTS) return 1;
-        new model = gCharPhase[playerid] == CHAR_PREVIEW ? CharSkin(playerid) : (gSlotId[playerid][i] ? gSlotSkin[playerid][i] : -1);
-        if (model >= 0 && (gCharForcePreview[playerid] || !SceneActorVisible(playerid, i)))
-            CharFallbackModel(playerid, 14, model, 220.0, 118.0, 200.0, 280.0);
-        else CharDropModel(playerid, 14);
-    }
-    return 1;
-}
-public CharModelTick(playerid, generation)
-{
-    if (!SessionMatches(playerid, generation, AUTH_READY) || !CharCanSelect(playerid)) return 1;
-    return CharSyncSceneModels(playerid);
-}
 stock CharStartSelection(playerid)
 {
     SelectTextDraw(playerid, UI_HOVER);
-    CharSyncSceneModels(playerid);
-    if (gCharModelTimer[playerid]) KillTimer(gCharModelTimer[playerid]);
-    gCharModelTimer[playerid] = SetTimerEx("CharModelTick", 900, true, "ii", playerid, gGeneration[playerid]);
 }
 stock CharMenuLayout(playerid)
 {
     CharBeginUI(playerid);
     CharScenePair(playerid, false);
-    CharCenteredLabel(playerid, 3, 320.0, 17.0, "SAVANA", 0.52, 2.4, UI_GOLD);
-    CharCenteredLabel(playerid, 4, 320.0, 45.0, "R O L E P L A Y", 0.24, 1.05, UI_LIGHT);
+    CharCenteredLabel(playerid, 3, 320.0, 17.0, "SAVANA", 0.52, 2.4, UI_GOLD, false, 140.0, TEXT_DRAW_FONT_2);
+    CharCenteredLabel(playerid, 4, 320.0, 45.0, "R O L E P L A Y", 0.24, 1.05, UI_LIGHT, false, 140.0, TEXT_DRAW_FONT_2);
     new line[70];
     if (!gCharFocused[playerid])
     {
@@ -337,12 +275,12 @@ stock CharMenuLayout(playerid)
             {
                 CharHitRegion(playerid, 60+i, center-50.0, 194.0, 100.0, 180.0);
                 CharDisplayName(gSlotName[playerid][i], line, sizeof line);
-                CharCenteredLabel(playerid, 10+i*2, center, 185.0, line, 0.18, 0.94, UI_LIGHT, true, 150.0);
+                CharCenteredLabel(playerid, 10+i*2, center, 185.0, line, 0.20, 1.04, UI_LIGHT, true, 150.0);
             }
             else
             {
                 // Empty slots stay reachable by a small text-only action.
-                CharCenteredLabel(playerid, 10+i*2, center, 259.0, "+ Yeni karakter", 0.18, 0.94, UI_LIGHT, true, 120.0);
+                CharCenteredLabel(playerid, 10+i*2, center, 259.0, "+ Yeni karakter", 0.19, 1.0, UI_LIGHT, true, 120.0);
             }
         }
         CharStartSelection(playerid);
@@ -442,7 +380,6 @@ stock CharLoadProfile(playerid, slot)
 {
     gCharSlot[playerid] = slot;
     new i = slot-1;
-    gCharRotation[playerid] = -15.0;
     if (!gSlotId[playerid][i])
     {
         gCharMask[playerid] = 0;
@@ -462,6 +399,46 @@ stock CharMenu(playerid)
 {
     gCharPhase[playerid] = CHAR_MENU;
     return CharMenuLayout(playerid);
+}
+stock CharStageBegin(playerid)
+{
+    if (!SessionReady(playerid) || gAccountId[playerid] <= 0) return 1;
+    if (gCharStageAnchored[playerid]) return CharMenu(playerid);
+    CharWait(playerid, CHAR_STAGE);
+    SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
+    SetPlayerInterior(playerid, SCENE_INTERIOR);
+    SetSpawnInfo(playerid, NO_TEAM, 0, SCENE_X, SCENE_Y+SCENE_ANCHOR_RADIUS, SCENE_Z, 180.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
+    TogglePlayerControllable(playerid, false);
+    // Disabling spectate automatically spawns with the private anchor spawn info.
+    TogglePlayerSpectating(playerid, false);
+    return 1;
+}
+stock CharStageSpawn(playerid)
+{
+    if (!SessionReady(playerid) || gCharPhase[playerid] != CHAR_STAGE) return 0;
+    SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
+    SetPlayerInterior(playerid, SCENE_INTERIOR);
+    TogglePlayerControllable(playerid, false);
+    ResetPlayerWeapons(playerid);
+    SetPlayerHealth(playerid, 100.0);
+    ScenePrepare(playerid);
+    SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_ANCHOR_RADIUS, SCENE_Z);
+    // Wait for the actual spawn/camera update before sending the live Actor scene.
+    if (gCharStageTimer[playerid]) KillTimer(gCharStageTimer[playerid]);
+    gCharStageTimer[playerid] = SetTimerEx("CharStageReady", 650, false, "ii", playerid, gGeneration[playerid]);
+    return 1;
+}
+public CharStageReady(playerid, generation)
+{
+    if (!CharMatches(playerid, generation, CHAR_STAGE)) return 1;
+    gCharStageTimer[playerid] = 0;
+    CharClearTimer(playerid);
+    gCharStageAnchored[playerid] = true;
+    SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_ANCHOR_RADIUS, SCENE_Z);
+    TogglePlayerControllable(playerid, false);
+    SetPlayerCameraPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_CAM_Z);
+    SetPlayerCameraLookAt(playerid, SCENE_X, SCENE_Y, SCENE_LOOK_Z);
+    return CharMenu(playerid);
 }
 stock AuthBackdrop(playerid)
 {
@@ -505,7 +482,7 @@ public CharLoaded(playerid, generation)
     }
     CharLoadProfile(playerid, gSlotId[playerid][0] || !gSlotId[playerid][1] ? 1 : 2);
     gCharFocused[playerid] = false;
-    return CharMenu(playerid);
+    return CharStageBegin(playerid);
 }
 stock bool:CharValidName(const value[])
 {
@@ -628,8 +605,7 @@ stock CharChoose(playerid, slot)
         gCharMask[playerid] = 0;
         gGender[playerid] = 0;
         gSkinIndex[playerid] = 0;
-        gCharRotation[playerid] = -15.0;
-        return CharPreview(playerid);
+            return CharPreview(playerid);
     }
     CharWait(playerid, CHAR_SELECTING);
     new query[200];
@@ -674,8 +650,9 @@ public CharEnterFinish(playerid, generation)
     SceneReset(playerid);
     gCharPhase[playerid] = CHAR_ACTIVE;
     SetPlayerInterior(playerid, 0);
-    // open.mp automatically spawns the player when spectating is disabled.
-    TogglePlayerSpectating(playerid, false);
+    // The private stage used a real frozen spawn; explicitly spawn the selected character.
+    gCharStageAnchored[playerid] = false;
+    SpawnPlayer(playerid);
     return 1;
 }
 stock CharInvalid(playerid)
@@ -777,16 +754,7 @@ stock CharClick(playerid, PlayerText:clicked)
     if (clicked == gCharUI[playerid][20] || clicked == gCharUI[playerid][22])
     {
         new Float:delta = clicked == gCharUI[playerid][20] ? -25.0 : 25.0;
-        if (gCharUI[playerid][14] == PlayerText:INVALID_TEXT_DRAW && gSceneActor[playerid][gCharSlot[playerid]-1])
-            return SceneOrbit(playerid, delta);
-        if (gCharUI[playerid][14] != PlayerText:INVALID_TEXT_DRAW)
-        {
-            gCharRotation[playerid] += delta;
-            if (gCharRotation[playerid] > 180.0) gCharRotation[playerid] -= 360.0;
-            if (gCharRotation[playerid] < -180.0) gCharRotation[playerid] += 360.0;
-            PlayerTextDrawSetPreviewRot(playerid, gCharUI[playerid][14], 0.0, 0.0, gCharRotation[playerid], 0.90);
-            PlayerTextDrawShow(playerid, gCharUI[playerid][14]);
-        }
+        return SceneOrbit(playerid, delta);
     }
     return 1;
 }

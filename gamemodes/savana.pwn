@@ -13,12 +13,12 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.2.7");
+    SetGameModeText("Savana Roleplay v0.2.8");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
     DatabaseStart();
-    printf("[SAVANA] CORE v0.2.7 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.2.8 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -52,10 +52,11 @@ public OnPlayerRequestClass(playerid, classid)
 }
 public OnPlayerRequestSpawn(playerid)
 {
-    return CharacterReady(playerid);
+    return CharacterReady(playerid) || (SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE);
 }
 public OnPlayerSpawn(playerid)
 {
+    if (SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE) return CharStageSpawn(playerid);
     if (!CharacterReady(playerid))
     {
         TogglePlayerSpectating(playerid, true);
@@ -71,6 +72,13 @@ public OnPlayerSpawn(playerid)
     SetCameraBehindPlayer(playerid);
     TogglePlayerControllable(playerid, true);
     SendClientMessage(playerid, COLOR_INFO, "Savana | Karakteriniz ile Los Santos'a hos geldiniz.");
+    return 1;
+}
+public OnPlayerDeath(playerid, killerid, WEAPON:reason)
+{
+    #pragma unused killerid, reason
+    if (SessionReady(playerid) && !CharacterReady(playerid))
+        return AuthClose(playerid, "Sahne oturumu sonlandi. Tekrar baglanin.");
     return 1;
 }
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
@@ -98,13 +106,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         return 1;
     }
-    if (!strcmp(cmdtext, "/sahnemodel", true) && !CharacterReady(playerid))
+    if (!strcmp(cmdtext, "/sahneyenile", true) && !CharacterReady(playerid))
     {
         if (gCharPhase[playerid] == CHAR_MENU || gCharPhase[playerid] == CHAR_PREVIEW)
         {
-            gCharForcePreview[playerid] = !gCharForcePreview[playerid];
-            CharSyncSceneModels(playerid);
-            SendClientMessage(playerid, COLOR_INFO, gCharForcePreview[playerid] ? "Savana | Model onizleme modu acik." : "Savana | Canli sahne modu acik.");
+            SceneReset(playerid);
+            if (gCharPhase[playerid] == CHAR_MENU) return CharMenu(playerid);
+            return CharPreview(playerid);
         }
         return 1;
     }
@@ -116,11 +124,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.2.7 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.2.8 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.2.7'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.2.8'da kullanilamiyor.");
     return 1;
 }
 

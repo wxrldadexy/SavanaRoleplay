@@ -28,7 +28,7 @@ assert "WHERE account_id=%d AND slot=%d" in chars
 assert "INSERT IGNORE INTO characters(account_id,slot," in chars
 assert "CHAR_FIELD_COUNT (7)" in chars and "CHAR_COMPLETE_MASK (127)" in chars
 assert "STEP_HAIR" not in chars and "STEP_EYES" not in chars and "STEP_STORY" not in chars
-assert "PlayerTextDrawSetPreviewRot" in chars and "CHAR_PREVIEW" in chars
+assert "TEXT_DRAW_FONT_MODEL_PREVIEW" not in chars and "PlayerTextDrawSetPreviewRot" not in chars and "CHAR_PREVIEW" in chars
 assert "gCharMask[playerid] != CHAR_COMPLETE_MASK" in chars
 assert "AuthBackdrop(playerid);" in auth
 scene=read("src/savana_scene.inc")
@@ -55,7 +55,11 @@ assert "TEXT_DRAW_ALIGN_CENTER" in chars and "TEXT_DRAW_FONT_2" in chars
 assert "UI_HOVER" in chars and "SelectTextDraw(playerid, 0xFFFFFFFF)" not in chars
 assert "public OnPlayerClickTextDraw" in game and "CharCursorCancelled(playerid)" in game
 assert "CharCanSelect(playerid)" in chars and "CharStopUITimers(playerid)" in chars
-assert "CharFallbackModel(" in chars and "SceneActorVisible(" in scene and "CharModelTick" in chars
+assert "CharFallbackModel(" not in chars and "CharModelTick" not in chars
+assert "CharStageBegin(" in chars and "CharStageSpawn(" in game and "CharStageReady" in chars
+assert "SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE" in game
+assert "TogglePlayerControllable(playerid, false)" in chars and "SpawnPlayer(playerid)" in chars
+assert "SCENE_ANCHOR_RADIUS" in scene and "GetActorVirtualWorld(actorid)" in scene
 assert "SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z" in game
 assert config["network"]["allow_037_clients"] is False
 assert config["artwork"]["enable"] is True and config["artwork"]["web_server_bind"] == "127.0.0.1"
