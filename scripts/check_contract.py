@@ -41,6 +41,10 @@ assert "SceneEnsureActor(playerid, 0, model1)" in scene and "SceneEnsureActor(pl
 assert "SceneSlotX(index+1)" in scene and "ScenePresentPair(" in chars
 assert "SetPlayerInterior(playerid, SCENE_INTERIOR)" in scene and "SetPlayerInterior(playerid, 0)" in game
 assert "gCharFocused[playerid] = false" in chars
+assert "CreatePlayerObject(" in scene and "DestroyPlayerObject(" in scene
+assert "IsActorStreamedIn(" in scene and "SceneReport(" in game
+assert "640.0, 480.0," not in chars
+assert "321.0, 616.0, 115.0" in chars
 assert "CharMatches(playerid, generation, CHAR_ENTERING)" in chars
 assert "TogglePlayerSpectating(playerid, false)" in chars
 assert "SetCameraBehindPlayer(playerid);" in game

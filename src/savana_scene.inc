@@ -1,19 +1,22 @@
-// Two independent Actor slots in a private, indoor character-selection stage.
-#define SCENE_X (1412.1472)
-#define SCENE_Y (-2.2836)
-#define SCENE_Z (1000.9241)
-#define SCENE_INTERIOR (1)
+// Two independent Actor slots in an open-sided studio built from private player objects.
+#define SCENE_X (1481.0)
+#define SCENE_Y (-1771.0)
+#define SCENE_Z (500.0)
+#define SCENE_INTERIOR (0)
+#define SCENE_OBJECT_COUNT (4)
 #define SCENE_WORLD_BASE (1000)
 #define SCENE_SLOT_COUNT (2)
 #define SCENE_SPACING (1.15)
 #define SCENE_GROUP_RADIUS (6.2)
 #define SCENE_CAM_RADIUS (3.9)
-#define SCENE_CAM_Z (1002.15)
-#define SCENE_LOOK_Z (1001.65)
+#define SCENE_CAM_Z (501.25)
+#define SCENE_LOOK_Z (500.70)
 #define SAVANA_SPAWN_X (1481.0)
 #define SAVANA_SPAWN_Y (-1771.0)
 #define SAVANA_SPAWN_Z (18.8)
 
+new gSceneObjects[MAX_PLAYERS][SCENE_OBJECT_COUNT];
+new gSceneCheckTimer[MAX_PLAYERS];
 new gSceneActor[MAX_PLAYERS][SCENE_SLOT_COUNT]; // stored ID + 1, zero = none
 new gSceneSkin[MAX_PLAYERS][SCENE_SLOT_COUNT];
 new bool:gScenePose[MAX_PLAYERS][SCENE_SLOT_COUNT];
@@ -25,6 +28,7 @@ new Float:gSceneLookFrom[MAX_PLAYERS][3], Float:gSceneLookTo[MAX_PLAYERS][3];
 new gSceneStartTick[MAX_PLAYERS], gSceneDuration[MAX_PLAYERS];
 
 forward SceneIdle(playerid, generation);
+forward SceneCheck(playerid, generation, attempt);
 
 stock Float:SceneSlotX(slot)
 {
@@ -44,6 +48,13 @@ stock SceneRemoveActor(playerid, index)
 }
 stock SceneReset(playerid)
 {
+    if (gSceneCheckTimer[playerid]) KillTimer(gSceneCheckTimer[playerid]);
+    gSceneCheckTimer[playerid] = 0;
+    for (new i = 0; i < SCENE_OBJECT_COUNT; i++)
+    {
+        if (gSceneObjects[playerid][i]) DestroyPlayerObject(playerid, gSceneObjects[playerid][i]-1);
+        gSceneObjects[playerid][i] = 0;
+    }
     if (gSceneIdleTimer[playerid]) KillTimer(gSceneIdleTimer[playerid]);
     gSceneIdleTimer[playerid] = 0;
     for (new i = 0; i < SCENE_SLOT_COUNT; i++) SceneRemoveActor(playerid, i);
@@ -59,13 +70,32 @@ stock SceneLoginCamera(playerid)
     SetPlayerCameraLookAt(playerid, SAVANA_SPAWN_X, SAVANA_SPAWN_Y, 19.65);
     ApplyAnimation(playerid, "PED", "null", 4.1, false, false, false, false, 0);
 }
+stock SceneStudioObject(playerid, index, Float:x, Float:y, Float:z, Float:ry, Float:rz, colour)
+{
+    new obj = CreatePlayerObject(playerid, 19379, x, y, z, 0.0, ry, rz, 80.0);
+    if (obj == INVALID_OBJECT_ID) return 0;
+    gSceneObjects[playerid][index] = obj+1;
+    SetPlayerObjectMaterial(playerid, obj, 0, -1, "none", "none", colour);
+    return 1;
+}
+stock SceneStudioBuild(playerid)
+{
+    // Wide floor, back wall and side wings; the camera-facing side stays open.
+    SceneStudioObject(playerid, 0, SCENE_X, SCENE_Y+1.5, SCENE_Z-1.0, 90.0, 0.0, 0xFF57514A);
+    SceneStudioObject(playerid, 1, SCENE_X, SCENE_Y-3.8, SCENE_Z+1.6, 0.0, 90.0, 0xFF35332E);
+    SceneStudioObject(playerid, 2, SCENE_X-5.2, SCENE_Y+1.0, SCENE_Z+1.6, 0.0, 0.0, 0xFF4B4640);
+    SceneStudioObject(playerid, 3, SCENE_X+5.2, SCENE_Y+1.0, SCENE_Z+1.6, 0.0, 0.0, 0xFF4B4640);
+    return 1;
+}
 stock ScenePrepare(playerid)
 {
     if (gSceneStarted[playerid]) return 1;
     SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
     SetPlayerInterior(playerid, SCENE_INTERIOR);
-    // Move the spectator's streaming origin into the same interior as both actors.
+    // Use the exterior engine world and a fully private open-sided studio.
     SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z);
+    SetPlayerTime(playerid, 12, 0);
+    SceneStudioBuild(playerid);
     new Float:x = SCENE_X, Float:y = SCENE_Y+SCENE_GROUP_RADIUS, Float:z = SCENE_CAM_Z;
     SetPlayerCameraPos(playerid, x, y, z);
     SetPlayerCameraLookAt(playerid, SCENE_X, SCENE_Y, SCENE_LOOK_Z);
@@ -83,6 +113,40 @@ stock ScenePrepare(playerid)
     gSceneLookTo[playerid][2] = SCENE_LOOK_Z;
     gSceneDuration[playerid] = 0;
     gSceneStarted[playerid] = true;
+    gSceneCheckTimer[playerid] = SetTimerEx("SceneCheck", 1800, false, "iii", playerid, gGeneration[playerid], 0);
+    return 1;
+}
+stock SceneReport(playerid)
+{
+    new created, streamed;
+    for (new i = 0; i < SCENE_SLOT_COUNT; i++)
+    {
+        if (!gSceneActor[playerid][i]) continue;
+        created++;
+        if (IsActorStreamedIn(gSceneActor[playerid][i]-1, playerid)) streamed++;
+    }
+    new Float:x, Float:y, Float:z, Float:px, Float:py, Float:pz;
+    GetPlayerCameraPos(playerid, x, y, z);
+    GetPlayerPos(playerid, px, py, pz);
+    printf("[SAVANA][SCENE] player=%d world=%d interior=%d actors=%d streamed=%d camera=%.1f,%.1f,%.1f playerpos=%.1f,%.1f,%.1f",
+        playerid, GetPlayerVirtualWorld(playerid), GetPlayerInterior(playerid), created, streamed, x, y, z, px, py, pz);
+    return created-streamed;
+}
+public SceneCheck(playerid, generation, attempt)
+{
+    if (!SessionMatches(playerid, generation, AUTH_READY) || !gSceneStarted[playerid]) return 1;
+    gSceneCheckTimer[playerid] = 0;
+    if (SceneReport(playerid) > 0 && attempt == 0)
+    {
+        // One retry after the first stream cycle; do not repeatedly reset the view.
+        SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
+        SetPlayerInterior(playerid, SCENE_INTERIOR);
+        SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z);
+        SetPlayerCameraPos(playerid, gSceneTo[playerid][0], gSceneTo[playerid][1], gSceneTo[playerid][2]);
+        SetPlayerCameraLookAt(playerid, gSceneLookTo[playerid][0], gSceneLookTo[playerid][1], gSceneLookTo[playerid][2]);
+        gSceneDuration[playerid] = 0;
+        gSceneCheckTimer[playerid] = SetTimerEx("SceneCheck", 1800, false, "iii", playerid, generation, 1);
+    }
     return 1;
 }
 stock SceneApplyPose(playerid, index)

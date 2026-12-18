@@ -165,23 +165,32 @@ stock CharMenuLayout(playerid)
 {
     CharBeginUI(playerid);
     CharScenePair(playerid, false);
-    CharRect(playerid, 0, 0.0, 0.0, 640.0, 480.0, 0x100E0B18);
-    CharText(playerid, 3, 18.0, 20.0, "SAVANA", 0.52, 2.4, UI_GOLD);
-    CharText(playerid, 4, 20.0, 48.0, "R O L E P L A Y", 0.23, 1.1, UI_LIGHT);
+    if (gCharFocused[playerid] && gSlotId[playerid][gCharSlot[playerid]-1] && !gSceneActor[playerid][gCharSlot[playerid]-1])
+    {
+        gCharUI[playerid][14] = CreatePlayerTextDraw(playerid, 220.0, 75.0, "_");
+        PlayerTextDrawFont(playerid, gCharUI[playerid][14], TEXT_DRAW_FONT_MODEL_PREVIEW);
+        PlayerTextDrawTextSize(playerid, gCharUI[playerid][14], 200.0, 240.0);
+        PlayerTextDrawBackgroundColour(playerid, gCharUI[playerid][14], 0x00000000);
+        PlayerTextDrawSetPreviewModel(playerid, gCharUI[playerid][14], gSlotSkin[playerid][gCharSlot[playerid]-1]);
+        PlayerTextDrawSetPreviewRot(playerid, gCharUI[playerid][14], 0.0, 0.0, -15.0, 0.90);
+        PlayerTextDrawShow(playerid, gCharUI[playerid][14]);
+    }
+    CharText(playerid, 3, 259.0, 17.0, "SAVANA", 0.52, 2.4, UI_GOLD);
+    CharText(playerid, 4, 261.0, 44.0, "R O L E P L A Y", 0.23, 1.1, UI_LIGHT);
     CharText(playerid, 6, 465.0, 27.0, "KARAKTER SECIMI", 0.30, 1.5, UI_GOLD);
-    CharRect(playerid, 1, 12.0, 348.0, 616.0, 115.0, UI_PANEL);
-    CharRect(playerid, 5, 12.0, 348.0, 616.0, 1.2, UI_GOLD);
-    CharText(playerid, 7, 22.0, 355.0, "KARAKTERLER", 0.24, 1.1, UI_GOLD);
+    CharRect(playerid, 1, 12.0, 321.0, 616.0, 115.0, UI_PANEL);
+    CharRect(playerid, 5, 12.0, 321.0, 616.0, 1.2, UI_GOLD);
+    CharText(playerid, 7, 22.0, 328.0, "KARAKTERLER", 0.24, 1.1, UI_GOLD);
     new line[70];
     for (new i = 0; i < CHAR_SLOTS; i++)
     {
         if (gSlotId[playerid][i]) format(line, sizeof line, "%d  %s", i+1, gSlotName[playerid][i]);
         else format(line, sizeof line, "%d  Bos slot", i+1);
-        CharButton(playerid, 10+i*2, 22.0, 371.0+float(i)*29.0, 170.0, 25.0, line, gCharFocused[playerid] && gCharSlot[playerid] == i+1);
+        CharButton(playerid, 10+i*2, 22.0, 344.0+float(i)*29.0, 170.0, 25.0, line, gCharFocused[playerid] && gCharSlot[playerid] == i+1);
     }
-    CharButton(playerid, 58, 22.0, 429.0, 170.0, 25.0, "Iki karakteri goster", !gCharFocused[playerid]);
-    CharRect(playerid, 2, 200.0, 358.0, 1.0, 94.0, UI_GOLD);
-    CharRect(playerid, 9, 459.0, 358.0, 1.0, 94.0, UI_GOLD);
+    CharButton(playerid, 58, 22.0, 402.0, 170.0, 25.0, "Iki karakteri goster", !gCharFocused[playerid]);
+    CharRect(playerid, 2, 200.0, 331.0, 1.0, 94.0, UI_GOLD);
+    CharRect(playerid, 9, 459.0, 331.0, 1.0, 94.0, UI_GOLD);
     new bool:hasProfile = gSlotId[playerid][gCharSlot[playerid]-1] > 0;
     if (gCharFocused[playerid] && hasProfile)
     {
@@ -189,7 +198,7 @@ stock CharMenuLayout(playerid)
         {
             new n = 25+i*3;
             new Float:x = 209.0+float(i/4)*126.0;
-            new Float:y = 355.0+float(i%4)*25.0;
+            new Float:y = 328.0+float(i%4)*25.0;
             CharText(playerid, n+1, x, y, gCharFieldLabels[i], 0.18, 0.90, UI_MUTED);
             CharFieldValue(playerid, i, line, sizeof line);
             if (strlen(line) > 23) { line[20] = '.'; line[21] = '.'; line[22] = '.'; line[23] = EOS; }
@@ -198,33 +207,32 @@ stock CharMenuLayout(playerid)
     }
     else
     {
-        CharText(playerid, 8, 209.0, 366.0, gCharFocused[playerid] ? ("BOS KARAKTER SLOTU") : ("SAVANA | KARAKTER SEC"), 0.25, 1.3, UI_GOLD);
-        CharText(playerid, 16, 209.0, 389.0, gCharFocused[playerid] ? ("Yeni bir karakter olusturabilirsin.") : ("Bir slota tikla."), 0.22, 1.15, UI_LIGHT);
-        CharText(playerid, 17, 209.0, 408.0, gCharFocused[playerid] ? ("Bilgilerini ve gorunumunu belirle.") : ("Kamera sectigin karaktere yaklasir."), 0.22, 1.15, UI_MUTED);
+        CharText(playerid, 8, 209.0, 339.0, gCharFocused[playerid] ? ("BOS KARAKTER SLOTU") : ("SAVANA | KARAKTER SEC"), 0.25, 1.3, UI_GOLD);
+        CharText(playerid, 16, 209.0, 362.0, gCharFocused[playerid] ? ("Yeni bir karakter olusturabilirsin.") : ("Bir slota tikla."), 0.22, 1.15, UI_LIGHT);
+        CharText(playerid, 17, 209.0, 381.0, gCharFocused[playerid] ? ("Bilgilerini ve gorunumunu belirle.") : ("Kamera sectigin karaktere yaklasir."), 0.22, 1.15, UI_MUTED);
     }
     if (gCharFocused[playerid])
     {
-        CharButton(playerid, 54, 470.0, 420.0, 148.0, 31.0, hasProfile ? ("OYUNA BASLA") : ("KARAKTER OLUSTUR"), true);
+        CharButton(playerid, 54, 470.0, 393.0, 148.0, 31.0, hasProfile ? ("OYUNA BASLA") : ("KARAKTER OLUSTUR"), true);
         if (hasProfile)
         {
-            CharButton(playerid, 20, 470.0, 371.0, 66.0, 28.0, "<");
-            CharButton(playerid, 22, 552.0, 371.0, 66.0, 28.0, ">");
+            CharButton(playerid, 20, 470.0, 344.0, 66.0, 28.0, "<");
+            CharButton(playerid, 22, 552.0, 344.0, 66.0, 28.0, ">");
         }
-        else CharText(playerid, 18, 471.0, 382.0, "Bos slot", 0.25, 1.2, UI_MUTED);
+        else CharText(playerid, 18, 471.0, 355.0, "Bos slot", 0.25, 1.2, UI_MUTED);
     }
-    else CharText(playerid, 18, 471.0, 397.0, "Slot secin", 0.25, 1.2, UI_GOLD);
+    else CharText(playerid, 18, 471.0, 370.0, "Slot secin", 0.25, 1.2, UI_GOLD);
     SelectTextDraw(playerid, 0xFFFFFFFF);
     return 1;
 }
 stock CharLayout(playerid, bool:editing)
 {
     CharBeginUI(playerid);
-    CharRect(playerid, 0, 0.0, 0.0, 640.0, 480.0, 0x100E0B22);
     CharRect(playerid, 1, 12.0, 71.0, 182.0, 330.0, UI_PANEL);
     CharRect(playerid, 2, 439.0, 71.0, 189.0, 330.0, UI_PANEL);
-    CharText(playerid, 3, 20.0, 24.0, "SAVANA", 0.55, 2.6, UI_GOLD);
-    CharText(playerid, 4, 22.0, 51.0, "R O L E P L A Y", 0.25, 1.1, UI_LIGHT);
-    CharRect(playerid, 5, 200.0, 40.0, 235.0, 1.0, UI_GOLD);
+    CharText(playerid, 3, 259.0, 17.0, "SAVANA", 0.55, 2.6, UI_GOLD);
+    CharText(playerid, 4, 261.0, 44.0, "R O L E P L A Y", 0.25, 1.1, UI_LIGHT);
+    CharRect(playerid, 5, 190.0, 61.0, 250.0, 1.0, UI_GOLD);
     CharText(playerid, 6, 447.0, 30.0, editing ? ("KARAKTER OLUSTUR") : ("KARAKTER SEC"), 0.30, 1.55, UI_GOLD);
     CharText(playerid, 7, 22.0, 83.0, "KARAKTERLER", 0.31, 1.55, UI_LIGHT);
     CharText(playerid, 8, 449.0, 83.0, "KARAKTER BILGILERI", 0.29, 1.55, UI_LIGHT);
@@ -267,8 +275,8 @@ stock CharLayout(playerid, bool:editing)
         CharText(playerid, 24, 289.0, 377.0, line, 0.25, 1.3, UI_GOLD);
         if (editing)
         {
-            CharButton(playerid, 48, 209.0, 408.0, 92.0, 25.0, "Onceki skin");
-            CharButton(playerid, 50, 334.0, 408.0, 92.0, 25.0, "Sonraki skin");
+            CharButton(playerid, 48, 209.0, 397.0, 92.0, 25.0, "Onceki skin");
+            CharButton(playerid, 50, 334.0, 397.0, 92.0, 25.0, "Sonraki skin");
         }
     }
     else
@@ -288,11 +296,11 @@ stock CharLayout(playerid, bool:editing)
     }
     if (editing)
     {
-        CharButton(playerid, 52, 439.0, 415.0, 54.0, 29.0, "Geri");
-        CharButton(playerid, 54, 499.0, 415.0, 129.0, 29.0, "KARAKTERI KAYDET", true);
+        CharButton(playerid, 52, 439.0, 401.0, 54.0, 29.0, "Geri");
+        CharButton(playerid, 54, 499.0, 401.0, 129.0, 29.0, "KARAKTERI KAYDET", true);
     }
-    else CharButton(playerid, 54, 439.0, 415.0, 189.0, 29.0, hasProfile ? ("OYUNA BASLA") : ("KARAKTER OLUSTUR"), true);
-    CharText(playerid, 56, 22.0, 421.0, "/karakter - Menyu", 0.20, 1.0, UI_MUTED);
+    else CharButton(playerid, 54, 439.0, 401.0, 189.0, 29.0, hasProfile ? ("OYUNA BASLA") : ("KARAKTER OLUSTUR"), true);
+    CharText(playerid, 56, 22.0, 409.0, "/karakter - Menyu", 0.20, 1.0, UI_MUTED);
     SelectTextDraw(playerid, 0xFFFFFFFF);
     return 1;
 }
@@ -324,7 +332,6 @@ stock CharMenu(playerid)
 stock AuthBackdrop(playerid)
 {
     CharBeginUI(playerid);
-    CharRect(playerid, 0, 0.0, 0.0, 640.0, 480.0, 0x100E0B66);
     CharText(playerid, 3, 20.0, 24.0, "SAVANA", 0.55, 2.6, UI_GOLD);
     CharText(playerid, 4, 22.0, 51.0, "R O L E P L A Y", 0.25, 1.1, UI_LIGHT);
     CharRect(playerid, 5, 200.0, 40.0, 235.0, 1.0, UI_GOLD);

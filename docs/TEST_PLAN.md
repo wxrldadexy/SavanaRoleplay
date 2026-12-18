@@ -1,4 +1,4 @@
-# v0.2.3 kabul kriterleri (istemci testi gerekir)
+# v0.2.4 kabul kriterleri (istemci testi gerekir)
 - Boş DB / yanlış migration / DB bağlantısının olmaması girişe izin vermemeli.
 - Benzersiz hesap kaydı bcrypt hash saklamalı, whitelist 0 olmalı.
 - İki aynı isim kaydı tek hesap oluşturmalı (büyük/küçük harf dahil).
