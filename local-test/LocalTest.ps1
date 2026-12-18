@@ -152,18 +152,13 @@ GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birth
         Get-Content $stdout -ErrorAction SilentlyContinue | Write-Host
         Get-Content $stderr -ErrorAction SilentlyContinue | Write-Host
         if (!$ready) { throw 'Gercek open.mp + DB baslangic testi basarisiz.' }
-        $artworkReady = $false
-        for ($i=0; $i -lt 10; $i++) {
-            $listeners = @(Get-NetTCPConnection -LocalPort $gamePort -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -eq $serverProcess.Id })
-            if ($listeners.Count -gt 0) {
-                if (@($listeners | Where-Object { $_.LocalAddress -ne '127.0.0.1' }).Count -gt 0) { throw 'Model sunucusu loopback disinda dinliyor.' }
-                $artworkReady = $true
-                break
-            }
-            Start-Sleep -Seconds 1
-        }
-        if (!$artworkReady) { throw '0.3.DL model HTTP sunucusu dinlemiyor.' }
-        Write-Host 'PASS: open.mp gamemode, MySQL semasi ve yerel 0.3.DL model sunucusu hazir.'
+        # open.mp starts its artwork HTTP service lazily on the first registered model.
+        $registeredAssets = @(Get-ChildItem (Join-Path $server 'models') -File -Recurse | Where-Object { $_.Extension -in @('.dff','.txd') })
+        $listeners = @(Get-NetTCPConnection -LocalPort $gamePort -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -eq $serverProcess.Id })
+        if (@($listeners | Where-Object { $_.LocalAddress -ne '127.0.0.1' }).Count -gt 0) { throw 'Model sunucusu loopback disinda dinliyor.' }
+        if ($registeredAssets.Count -gt 0 -and $listeners.Count -eq 0) { throw 'Model dosyalari var ama model HTTP sunucusu dinlemiyor.' }
+        if ($registeredAssets.Count -eq 0) { Write-Host 'INFO: 0.3.DL artwork etkin; ozel model kaydi yok, HTTP sunucusu ilk modelle baslar.' }
+        Write-Host 'PASS: open.mp gamemode ve MySQL semasi hazir; DL yapilandirmasi etkin.' 
     } else {
         Write-Host 'Savana 0.3.DL aciliyor: 127.0.0.1:7777 (sadece bu bilgisayar).'
         Write-Host 'Yeni hesap icin Whitelist_Onayla.cmd dosyasini ikinci pencerede acin.'
