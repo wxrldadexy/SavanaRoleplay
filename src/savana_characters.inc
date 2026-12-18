@@ -83,12 +83,12 @@ stock CharText(playerid, n, Float:x, Float:y, const label[], bool:clickable)
 {
     gCharUI[playerid][n] = CreatePlayerTextDraw(playerid, x, y, label);
     PlayerTextDrawLetterSize(playerid, gCharUI[playerid][n], 0.28, 1.35);
-    PlayerTextDrawColor(playerid, gCharUI[playerid][n], 0xEAD7A6FF);
+    PlayerTextDrawColour(playerid, gCharUI[playerid][n], 0xEAD7A6FF);
     PlayerTextDrawSetOutline(playerid, gCharUI[playerid][n], 1);
     if (clickable)
     {
         PlayerTextDrawUseBox(playerid, gCharUI[playerid][n], true);
-        PlayerTextDrawBoxColor(playerid, gCharUI[playerid][n], 0x181C22EE);
+        PlayerTextDrawBoxColour(playerid, gCharUI[playerid][n], 0x181C22EE);
         PlayerTextDrawTextSize(playerid, gCharUI[playerid][n], x + 175.0, 20.0);
         PlayerTextDrawSetSelectable(playerid, gCharUI[playerid][n], true);
     }
@@ -229,7 +229,7 @@ stock CharPreview(playerid)
     gCharUI[playerid][1] = CreatePlayerTextDraw(playerid, 85.0, 125.0, "_");
     PlayerTextDrawFont(playerid, gCharUI[playerid][1], TEXT_DRAW_FONT_MODEL_PREVIEW);
     PlayerTextDrawTextSize(playerid, gCharUI[playerid][1], 125.0, 150.0);
-    PlayerTextDrawBackgroundColor(playerid, gCharUI[playerid][1], 0x181C22DD);
+    PlayerTextDrawBackgroundColour(playerid, gCharUI[playerid][1], 0x181C22DD);
     PlayerTextDrawSetPreviewModel(playerid, gCharUI[playerid][1], CharSkin(playerid));
     PlayerTextDrawSetPreviewRot(playerid, gCharUI[playerid][1], 0.0, 0.0, -15.0, 1.0);
     PlayerTextDrawShow(playerid, gCharUI[playerid][1]);
@@ -296,30 +296,69 @@ public CharSelected(playerid, generation)
     SpawnPlayer(playerid);
     return 1;
 }
+stock CharInvalid(playerid)
+{
+    SendClientMessage(playerid, COLOR_ERROR, "Gecersiz deger. Turkce karakter yerine ASCII harf kullanin.");
+    return CharForm(playerid);
+}
 stock CharDialog(playerid, dialogid, response, listitem, const inputtext[])
 {
     if (!SessionReady(playerid) || gCharPhase[playerid] != CHAR_FORM) return 0;
     if (dialogid != DIALOG_CHAR_STEP && dialogid != DIALOG_CHAR_GENDER) return 0;
     if ((gCharStep[playerid] == STEP_GENDER) != (dialogid == DIALOG_CHAR_GENDER)) return 1;
     if (!response) return CharacterStart(playerid);
-    new bool:valid = false;
     switch (gCharStep[playerid])
     {
-        case STEP_NAME: if ((valid = CharValidName(inputtext))) format(gCharName[playerid], 25, "%s", inputtext);
-        case STEP_BIRTH: if ((valid = CharValidBirth(inputtext))) format(gBirth[playerid], 11, "%s", inputtext);
-        case STEP_GENDER: if ((valid = (listitem == 0 || listitem == 1))) gGender[playerid] = listitem;
-        case STEP_NATION: if ((valid = CharSafeText(inputtext, 2, 32))) format(gNation[playerid], 33, "%s", inputtext);
-        case STEP_PLACE: if ((valid = CharSafeText(inputtext, 2, 40))) format(gBirthplace[playerid], 41, "%s", inputtext);
-        case STEP_HEIGHT: if ((valid = CharDigits(inputtext, 140, 210))) gHeight[playerid] = strval(inputtext);
-        case STEP_WEIGHT: if ((valid = CharDigits(inputtext, 45, 160))) gWeight[playerid] = strval(inputtext);
-        case STEP_HAIR: if ((valid = CharSafeText(inputtext, 2, 24))) format(gHair[playerid], 25, "%s", inputtext);
-        case STEP_EYES: if ((valid = CharSafeText(inputtext, 2, 24))) format(gEyes[playerid], 25, "%s", inputtext);
-        case STEP_STORY: if ((valid = CharSafeText(inputtext, 30, 240))) format(gStory[playerid], 241, "%s", inputtext);
-    }
-    if (!valid)
-    {
-        SendClientMessage(playerid, COLOR_ERROR, "Gecersiz deger. Turkce karakter yerine ASCII harf kullanin.");
-        return CharForm(playerid);
+        case STEP_NAME:
+        {
+            if (!CharValidName(inputtext)) return CharInvalid(playerid);
+            format(gCharName[playerid], 25, "%s", inputtext);
+        }
+        case STEP_BIRTH:
+        {
+            if (!CharValidBirth(inputtext)) return CharInvalid(playerid);
+            format(gBirth[playerid], 11, "%s", inputtext);
+        }
+        case STEP_GENDER:
+        {
+            if (listitem != 0 && listitem != 1) return CharInvalid(playerid);
+            gGender[playerid] = listitem;
+        }
+        case STEP_NATION:
+        {
+            if (!CharSafeText(inputtext, 2, 32)) return CharInvalid(playerid);
+            format(gNation[playerid], 33, "%s", inputtext);
+        }
+        case STEP_PLACE:
+        {
+            if (!CharSafeText(inputtext, 2, 40)) return CharInvalid(playerid);
+            format(gBirthplace[playerid], 41, "%s", inputtext);
+        }
+        case STEP_HEIGHT:
+        {
+            if (!CharDigits(inputtext, 140, 210)) return CharInvalid(playerid);
+            gHeight[playerid] = strval(inputtext);
+        }
+        case STEP_WEIGHT:
+        {
+            if (!CharDigits(inputtext, 45, 160)) return CharInvalid(playerid);
+            gWeight[playerid] = strval(inputtext);
+        }
+        case STEP_HAIR:
+        {
+            if (!CharSafeText(inputtext, 2, 24)) return CharInvalid(playerid);
+            format(gHair[playerid], 25, "%s", inputtext);
+        }
+        case STEP_EYES:
+        {
+            if (!CharSafeText(inputtext, 2, 24)) return CharInvalid(playerid);
+            format(gEyes[playerid], 25, "%s", inputtext);
+        }
+        case STEP_STORY:
+        {
+            if (!CharSafeText(inputtext, 30, 240)) return CharInvalid(playerid);
+            format(gStory[playerid], 241, "%s", inputtext);
+        }
     }
     if (gCharStep[playerid] == STEP_STORY)
     {
