@@ -12,10 +12,11 @@
 #define DIALOG_CHAR_STEP (1101)
 #define DIALOG_CHAR_GENDER (1102)
 #define DIALOG_CHAR_SKIN (1103)
-enum E_CHAR_PHASE { CHAR_NONE, CHAR_LOADING, CHAR_MENU, CHAR_FORM, CHAR_PREVIEW, CHAR_SAVING, CHAR_SELECTING, CHAR_ACTIVE }
+enum E_CHAR_PHASE { CHAR_NONE, CHAR_LOADING, CHAR_MENU, CHAR_FORM, CHAR_PREVIEW, CHAR_SAVING, CHAR_SELECTING, CHAR_ENTERING, CHAR_ACTIVE }
 enum E_CHAR_STEP { STEP_NAME, STEP_BIRTH, STEP_GENDER, STEP_NATION, STEP_PLACE, STEP_HEIGHT, STEP_WEIGHT }
 new E_CHAR_PHASE:gCharPhase[MAX_PLAYERS];
 new E_CHAR_STEP:gCharStep[MAX_PLAYERS];
+new gCharEnterTimer[MAX_PLAYERS];
 new gCharTimer[MAX_PLAYERS], gCharSlot[MAX_PLAYERS], gCharId[MAX_PLAYERS];
 new gSlotId[MAX_PLAYERS][CHAR_SLOTS], gSlotName[MAX_PLAYERS][CHAR_SLOTS][25];
 new gCharName[MAX_PLAYERS][25], gBirth[MAX_PLAYERS][11], gGender[MAX_PLAYERS];
@@ -34,6 +35,8 @@ forward CharLoaded(playerid, generation);
 forward CharSaved(playerid, generation);
 forward CharSelected(playerid, generation);
 forward CharTimeout(playerid, generation);
+forward CharEnterSide(playerid, generation);
+forward CharEnterFinish(playerid, generation);
 
 stock bool:CharacterReady(playerid)
 {
@@ -58,6 +61,9 @@ stock CharacterReset(playerid)
 {
     CharClearTimer(playerid);
     CharHideUI(playerid);
+    if (gCharEnterTimer[playerid]) KillTimer(gCharEnterTimer[playerid]);
+    gCharEnterTimer[playerid] = 0;
+    SceneReset(playerid);
     gCharPhase[playerid] = CHAR_NONE;
     gCharId[playerid] = 0;
     gCharName[playerid][0] = EOS;
@@ -85,9 +91,7 @@ public CharTimeout(playerid, generation)
 }
 stock CharacterCamera(playerid)
 {
-    SetPlayerVirtualWorld(playerid, 1000 + playerid);
-    SetPlayerCameraPos(playerid, 1471.0, -1705.0, 30.0);
-    SetPlayerCameraLookAt(playerid, 1481.0, -1771.0, 20.0);
+    SceneLoginCamera(playerid);
     return 1;
 }
 stock CharRect(playerid, n, Float:x, Float:y, Float:w, Float:h, colour, bool:clickable = false)
@@ -150,7 +154,7 @@ stock CharFieldValue(playerid, i, value[], size)
 stock CharLayout(playerid, bool:editing)
 {
     CharBeginUI(playerid);
-    CharRect(playerid, 0, 0.0, 0.0, 640.0, 480.0, 0x100E0B55);
+    CharRect(playerid, 0, 0.0, 0.0, 640.0, 480.0, 0x100E0B22);
     CharRect(playerid, 1, 12.0, 71.0, 182.0, 330.0, UI_PANEL);
     CharRect(playerid, 2, 439.0, 71.0, 189.0, 330.0, UI_PANEL);
     CharText(playerid, 3, 20.0, 24.0, "SAVANA", 0.55, 2.6, UI_GOLD);
@@ -178,9 +182,12 @@ stock CharLayout(playerid, bool:editing)
     CharText(playerid, 18, 24.0, 261.0, editing ? ("Skin sec ve kaydet.") : ("Yeni karakter olustur"), 0.23, 1.2, UI_MUTED);
     CharText(playerid, 19, 24.0, 280.0, editing ? ("Tum alanlar zorunlu.") : ("veya mevcut karakterle gir."), 0.23, 1.2, UI_MUTED);
     new bool:hasProfile = editing || gSlotId[playerid][gCharSlot[playerid]-1] > 0;
+    new model = hasProfile ? (editing ? CharSkin(playerid) : gSlotSkin[playerid][gCharSlot[playerid]-1]) : -1;
+    new actorAvailable = ScenePresent(playerid, model, gCharSlot[playerid]);
     if (hasProfile)
     {
-        new model = editing ? CharSkin(playerid) : gSlotSkin[playerid][gCharSlot[playerid]-1];
+        if (!actorAvailable)
+        {
         gCharUI[playerid][14] = CreatePlayerTextDraw(playerid, 200.0, 83.0, "_");
         PlayerTextDrawFont(playerid, gCharUI[playerid][14], TEXT_DRAW_FONT_MODEL_PREVIEW);
         PlayerTextDrawTextSize(playerid, gCharUI[playerid][14], 235.0, 280.0);
@@ -188,6 +195,7 @@ stock CharLayout(playerid, bool:editing)
         PlayerTextDrawSetPreviewModel(playerid, gCharUI[playerid][14], model);
         PlayerTextDrawSetPreviewRot(playerid, gCharUI[playerid][14], 0.0, 0.0, gCharRotation[playerid], 0.90);
         PlayerTextDrawShow(playerid, gCharUI[playerid][14]);
+        }
         CharButton(playerid, 20, 217.0, 373.0, 45.0, 25.0, "<");
         CharButton(playerid, 22, 374.0, 373.0, 45.0, 25.0, ">");
         format(line, sizeof line, "MODEL %d", model);
@@ -436,10 +444,29 @@ public CharSelected(playerid, generation)
         SendClientMessage(playerid, COLOR_ERROR, "Bu karakter adi su anda kullaniliyor.");
         return CharacterStart(playerid);
     }
+    gCharPhase[playerid] = CHAR_ENTERING;
+    SetSpawnInfo(playerid, NO_TEAM, gActiveSkin[playerid], SCENE_X, SCENE_Y, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
+    SceneEnsureActor(playerid, gActiveSkin[playerid]);
+    SceneMove(playerid, gSceneAngle[playerid] < 0.0 ? -90.0 : 90.0, 700);
+    gCharEnterTimer[playerid] = SetTimerEx("CharEnterSide", 750, false, "ii", playerid, generation);
+    return 1;
+}
+public CharEnterSide(playerid, generation)
+{
+    if (!CharMatches(playerid, generation, CHAR_ENTERING)) return 1;
+    gCharEnterTimer[playerid] = 0;
+    SceneMove(playerid, gSceneAngle[playerid] < 0.0 ? -180.0 : 180.0, 900);
+    gCharEnterTimer[playerid] = SetTimerEx("CharEnterFinish", 950, false, "ii", playerid, generation);
+    return 1;
+}
+public CharEnterFinish(playerid, generation)
+{
+    if (!CharMatches(playerid, generation, CHAR_ENTERING)) return 1;
+    gCharEnterTimer[playerid] = 0;
+    SceneReset(playerid);
     gCharPhase[playerid] = CHAR_ACTIVE;
-    SetSpawnInfo(playerid, NO_TEAM, gActiveSkin[playerid], 1481.0, -1771.0, 18.8, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
+    // open.mp automatically spawns the player when spectating is disabled.
     TogglePlayerSpectating(playerid, false);
-    SpawnPlayer(playerid);
     return 1;
 }
 stock CharInvalid(playerid)
@@ -531,15 +558,19 @@ stock CharClick(playerid, PlayerText:clicked)
             return CharPreview(playerid);
         }
     }
-    if (gCharUI[playerid][14] != PlayerText:INVALID_TEXT_DRAW)
+    if (clicked == gCharUI[playerid][20] || clicked == gCharUI[playerid][22])
     {
-        if (clicked == gCharUI[playerid][20]) gCharRotation[playerid] -= 30.0;
-        else if (clicked == gCharUI[playerid][22]) gCharRotation[playerid] += 30.0;
-        else return 1;
-        if (gCharRotation[playerid] > 180.0) gCharRotation[playerid] -= 360.0;
-        if (gCharRotation[playerid] < -180.0) gCharRotation[playerid] += 360.0;
-        PlayerTextDrawSetPreviewRot(playerid, gCharUI[playerid][14], 0.0, 0.0, gCharRotation[playerid], 0.90);
-        PlayerTextDrawShow(playerid, gCharUI[playerid][14]);
+        new Float:delta = clicked == gCharUI[playerid][20] ? -25.0 : 25.0;
+        if (gSceneActor[playerid])
+            return SceneOrbit(playerid, delta);
+        if (gCharUI[playerid][14] != PlayerText:INVALID_TEXT_DRAW)
+        {
+            gCharRotation[playerid] += delta;
+            if (gCharRotation[playerid] > 180.0) gCharRotation[playerid] -= 360.0;
+            if (gCharRotation[playerid] < -180.0) gCharRotation[playerid] += 360.0;
+            PlayerTextDrawSetPreviewRot(playerid, gCharUI[playerid][14], 0.0, 0.0, gCharRotation[playerid], 0.90);
+            PlayerTextDrawShow(playerid, gCharUI[playerid][14]);
+        }
     }
     return 1;
 }

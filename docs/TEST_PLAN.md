@@ -1,4 +1,4 @@
-# v0.2.1 kabul kriterleri (istemci testi gerekir)
+# v0.2.2 kabul kriterleri (istemci testi gerekir)
 - Boş DB / yanlış migration / DB bağlantısının olmaması girişe izin vermemeli.
 - Benzersiz hesap kaydı bcrypt hash saklamalı, whitelist 0 olmalı.
 - İki aynı isim kaydı tek hesap oluşturmalı (büyük/küçük harf dahil).
@@ -22,3 +22,5 @@
 
 - Yeni UI: slot seçimi, mevcut profil görüntüleme, düzenlenebilir 7 alan, eksik form kaydedilememesi, skin döndürme ve seçim, iptal sonrası menüye dönüş.
 - Saç, göz ve geçmiş alanları sorulmamalı; önceki kayıtlar korunmalı.
+
+- Sinematik sahne: Actor görünürlüğü, idle animasyonu, skin değişimi, kamera okları, slot değişimi, oyuna giriş ve bağlantı kesilince Actor/Timer temizliği. İki oyuncu birbirlerinin sahne Actor nesnesini görmemeli.

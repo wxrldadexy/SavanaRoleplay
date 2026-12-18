@@ -1,4 +1,4 @@
-SAVANA ROLEPLAY v0.2.1-dev / WINDOWS YEREL TEST
+SAVANA ROLEPLAY v0.2.2-dev / WINDOWS YEREL TEST
 -------------------------------------------------
 1. ZIP dosyasinin tamamini ayri bir klasore cikarin.
 2. Baslat.cmd dosyasini calistirin. Ilk sefer internet gerekir:

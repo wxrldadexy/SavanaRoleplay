@@ -31,6 +31,14 @@ assert "STEP_HAIR" not in chars and "STEP_EYES" not in chars and "STEP_STORY" no
 assert "PlayerTextDrawSetPreviewRot" in chars and "CHAR_PREVIEW" in chars
 assert "gCharMask[playerid] != CHAR_COMPLETE_MASK" in chars
 assert "AuthBackdrop(playerid);" in auth
+scene=read("src/savana_scene.inc")
+assert "CreateActor(" in scene and "ApplyActorAnimation(" in scene
+assert "SetActorVirtualWorld(actorid, SCENE_WORLD_BASE + playerid)" in scene
+assert "InterpolateCameraPos(" in scene and "InterpolateCameraLookAt(" in scene
+assert "DestroyActor(" in scene and "SceneReset(playerid);" in chars
+assert "CharMatches(playerid, generation, CHAR_ENTERING)" in chars
+assert "TogglePlayerSpectating(playerid, false)" in chars
+assert "SetCameraBehindPlayer(playerid);" in game
 assert "DROP " not in migration.upper()
 assert "return CharacterStart(playerid);" in auth
 for name in ("CharLoaded","CharSaved","CharSelected"):

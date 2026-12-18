@@ -5,6 +5,7 @@
 #include <savana_config>
 #include <savana_database>
 #include <savana_sessions>
+#include <savana_scene>
 #include <savana_auth>
 #include <savana_characters>
 
@@ -12,12 +13,12 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.2.1");
+    SetGameModeText("Savana Roleplay v0.2.2");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, 1481.0, -1771.0, 18.8, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
     DatabaseStart();
-    printf("[SAVANA] CORE v0.2.1 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.2.2 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -62,6 +63,7 @@ public OnPlayerSpawn(playerid)
     SetPlayerFacingAngle(playerid, 0.0);
     ResetPlayerWeapons(playerid);
     SetPlayerSkin(playerid, gActiveSkin[playerid]);
+    SetCameraBehindPlayer(playerid);
     TogglePlayerControllable(playerid, true);
     SendClientMessage(playerid, COLOR_INFO, "Savana | Karakteriniz ile Los Santos'a hos geldiniz.");
     return 1;
@@ -88,15 +90,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.2.1 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.2.2 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.2.1'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.2.2'da kullanilamiyor.");
     return 1;
 }
 
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
     return CharClick(playerid, playertextid);
+}
+
+public OnActorStreamIn(actorid, forplayerid)
+{
+    return SceneStreamIn(actorid, forplayerid);
 }
