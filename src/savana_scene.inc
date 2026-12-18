@@ -140,6 +140,7 @@ stock ScenePrepare(playerid)
     gSceneLookTo[playerid][1] = SceneY(playerid);
     gSceneLookTo[playerid][2] = SceneLookZ(playerid);
     gSceneDuration[playerid] = 0;
+    gSceneSlot[playerid] = 0;
     gSceneStarted[playerid] = true;
     gSceneCheckTimer[playerid] = SetTimerEx("SceneCheck", 1800, false, "iii", playerid, gGeneration[playerid], 0);
     return 1;
@@ -172,13 +173,7 @@ public SceneCheck(playerid, generation, attempt)
     gSceneCheckTimer[playerid] = 0;
     if (SceneReport(playerid) > 0 && attempt < 2)
     {
-        // Bounded retries for spectator streaming; never loop indefinitely.
-        SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
-        SetPlayerInterior(playerid, SCENE_INTERIOR);
-        SetPlayerPos(playerid, SceneX(playerid), SceneY(playerid)+SCENE_ANCHOR_RADIUS, SceneZ(playerid));
-        SetPlayerCameraPos(playerid, gSceneTo[playerid][0], gSceneTo[playerid][1], gSceneTo[playerid][2]);
-        SetPlayerCameraLookAt(playerid, gSceneLookTo[playerid][0], gSceneLookTo[playerid][1], gSceneLookTo[playerid][2]);
-        gSceneDuration[playerid] = 0;
+        // Diagnostics only: never reposition the player or snap the active camera.
         gSceneCheckTimer[playerid] = SetTimerEx("SceneCheck", 1800, false, "iii", playerid, generation, attempt+1);
     }
     return 1;

@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.2.10-dev
+# Savana Roleplay • v0.2.11-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -79,3 +79,7 @@ Actor yerine open.mp yerleşik NPC kullanılır. Şehir terası varsayılandır;
 - İlk NPC sahnesi girişte 2,2 saniye ısıtılır, menü açılmadan tam yenilenir.
 - Karakter formu: sol panel kaldırıldı, sağ alanlar küçüldü, kontroller ortalandı.
 - Her alan ayrı dialog ID; kapanış ve kısa gecikme ile açılış.
+
+## v0.2.11
+
+Kesintisiz başlangıç: sahne yenilemesi opak yükleme maskesi altında, kamera ve NPC’ler menüye geçerken korunur. İsimler yalnızca bilgi kartında; karakter gövdesine tıklanır. Native SA-MP imleci. Yerel IC/OOC RP sohbeti, /me /do /b /s /w, /rpkomutlar. Mesafe, interior ve sanal dünya kontrolleri; 850 ms mesaj bekleme süresi ve 100 karakter sınırı.

@@ -8,18 +8,19 @@
 #include <savana_scene>
 #include <savana_auth>
 #include <savana_characters>
+#include <savana_rpchat>
 
 main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.2.10");
+    SetGameModeText("Savana Roleplay v0.2.11");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
     printf("[SAVANA] NPC ready=%d", SceneNPCSmoke());
     DatabaseStart();
-    printf("[SAVANA] CORE v0.2.10 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.2.11 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -31,6 +32,7 @@ public OnPlayerConnect(playerid)
 {
     if (IsPlayerNPC(playerid)) return 1;
     SessionStart(playerid);
+    RPChatReset(playerid);
     CharacterReset(playerid);
     SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
     SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z);
@@ -95,13 +97,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 }
 public OnPlayerText(playerid, text[])
 {
-    #pragma unused playerid, text
-    // No global chat in the pre-character core.
+    if (CharacterReady(playerid)) RPChatSend(playerid, RP_IC, text);
     return 0;
 }
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!SessionReady(playerid)) return 1;
+    if (RPChatCommand(playerid, cmdtext)) return 1;
     if (!strcmp(cmdtext, "/sahnetest", true) && !CharacterReady(playerid))
     {
         if (gSceneStarted[playerid])
@@ -143,11 +145,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.2.10 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.2.11 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.2.10'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.2.11'da kullanilamiyor.");
     return 1;
 }
 
@@ -159,4 +161,10 @@ public OnPlayerClickTextDraw(playerid, Text:clickedid)
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
     return CharClick(playerid, playertextid);
+}
+
+public OnPlayerStreamIn(playerid, forplayerid)
+{
+    if (IsPlayerNPC(playerid)) ShowPlayerNameTagForPlayer(forplayerid, playerid, false);
+    return 1;
 }

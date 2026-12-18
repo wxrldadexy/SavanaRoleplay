@@ -40,3 +40,6 @@
 - v0.2.9: Sunucu açılışında NPC ready=1, gerçek NPC görünürlüğü 0.3.DL istemcisinde; /sahnekontrol ile eski konum ve teras karşılaştırılır. Çıkışta NPC silinir; whitelist ve kayıtlı karakter korunur.
 
 - v0.2.10: ilk girişte komut olmadan karakter görünmeli; 500 yükseklikte eski kontrol terası varsayılan. Karakter formu tüm yedi alan, kamera ve skin düğmeleri, boşluklar ve ESC. Ad girip doğum tarihi aç; önceki alanın metni taşınmamalı. Kaydet ve yeniden bağlan.
+
+- v0.2.11: girişten menüye NPC kaybolması olmamalı; yükleme maskesi menüden önce kalkmalı, isim olmadan her karakter ve boş slot tıklanabilir, ESC native imleci geri getirir.
+- RP sohbet: iki onaylı aktif karakterle aynı dünya/interior ve 5/20/40m eşiklerinde IC ve komutları dene; uzak, farklı world/interior, login veya NPC alıcı mesajı almamalı. Boş, uzun ve hızlı mesajların reddini kontrol et.

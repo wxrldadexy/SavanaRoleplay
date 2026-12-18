@@ -43,11 +43,11 @@ assert "SetPlayerInterior(playerid, SCENE_INTERIOR)" in scene and "SetPlayerInte
 assert "gCharFocused[playerid] = false" in chars
 assert "CreatePlayerObject(" in scene and "DestroyPlayerObject(" in scene
 assert "NPC_IsStreamedIn(" in scene and "SceneReport(" in game
-assert "640.0, 480.0," not in chars
+assert "640.0, 480.0," in chars # opaque stage loading mask only
 assert "CharHitRegion(playerid, 60+i" in chars and "CharDisplayName(" in chars
 assert "321.0, 616.0, 115.0" not in chars
 menu=chars.split("stock CharMenuLayout(",1)[1].split("stock CharLayout(",1)[0]
-assert "KARAKTER SECIMI" not in menu and "CharCenteredLabel(playerid, 10+i*2, center, 185.0" in menu
+assert "KARAKTER SECIMI" not in menu and "CharCenteredLabel(playerid, 10+i*2, center, 185.0" not in menu
 assert "CharCompactButton(playerid, 58" in menu and "475.0, 129.0, 147.0, 207.0" in menu
 assert "SceneTerraceBuild(playerid)" in scene and "SetPlayerTime(playerid, 23, 30)" in scene
 assert "SetPlayerTime(playerid, 12, 0)" in game
@@ -85,4 +85,14 @@ assert "#define SCENE_Z (500.0)" in scene and "#define SCENE_Y (-1771.0)" in sce
 assert "CharStageReady\", 2200" in chars and "initial refresh player=" in chars
 assert "HidePlayerDialog(playerid)" in chars and "DIALOG_CHAR_FIELD_BASE + _:gCharStep[playerid]" in chars
 assert "dialogid != gCharDialogId[playerid]" in chars and "CharShowField" in chars
+assert "640.0, 480.0," not in menu
+assert "CharStageReveal" in chars and 'SetTimerEx("CharStageReveal", 1200' in chars
+reveal=chars.split("public CharStageReveal(",1)[1].split("stock AuthBackdrop(",1)[0]
+assert "SceneReset" not in reveal and "return CharMenu(playerid)" in reveal
+assert "if (CharCanSelect(playerid)) CharStartSelection(playerid);" in chars
+chat=read("src/savana_rpchat.inc")
+assert "CharacterReady(playerid)" in chat and "!CharacterReady(i)" in chat and "IsPlayerNPC(i)" in chat
+assert "GetPlayerVirtualWorld(i) != world" in chat and "GetPlayerInterior(i) != interior" in chat
+assert "IsPlayerInRangeOfPoint(i, radius" in chat and "RPChatSend(playerid, RP_IC, text)" in game
+assert "RPChatCommand(playerid, cmdtext)" in game and "RP_CHAT_MAX (100)" in chat
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")

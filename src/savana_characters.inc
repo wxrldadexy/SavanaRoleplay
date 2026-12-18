@@ -36,6 +36,7 @@ new bool:gCharUIVisible[MAX_PLAYERS];
 new gCharCursorTimer[MAX_PLAYERS];
 forward CharRestoreCursor(playerid, generation);
 forward CharStageReady(playerid, generation);
+forward CharStageReveal(playerid, generation);
 forward CharShowField(playerid, generation, dialogid);
 
 forward CharLoaded(playerid, generation);
@@ -77,7 +78,7 @@ public CharRestoreCursor(playerid, generation)
 {
     if (!SessionMatches(playerid, generation, AUTH_READY)) return 1;
     gCharCursorTimer[playerid] = 0;
-    if (CharCanSelect(playerid)) SelectTextDraw(playerid, UI_HOVER);
+    if (CharCanSelect(playerid)) CharStartSelection(playerid);
     return 1;
 }
 stock CharHideUI(playerid)
@@ -244,8 +245,7 @@ stock CharCompactButton(playerid, n, Float:x, Float:y, Float:w, Float:h, const l
 }
 stock CharHitRegion(playerid, n, Float:x, Float:y, Float:w, Float:h)
 {
-    // A non-box textdraw provides an invisible clickable body area. The floating
-    // name label is a separate click target, without a full-screen sprite.
+    // A non-box textdraw provides an invisible native clickable body area.
     new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, "_");
     gCharUI[playerid][n] = td;
     PlayerTextDrawFont(playerid, td, TEXT_DRAW_FONT_1);
@@ -260,7 +260,8 @@ stock CharHitRegion(playerid, n, Float:x, Float:y, Float:w, Float:h)
 }
 stock CharStartSelection(playerid)
 {
-    SelectTextDraw(playerid, UI_HOVER);
+    // Native SA-MP/open.mp cursor; the colour argument affects hover, not cursor art.
+    if (CharCanSelect(playerid)) SelectTextDraw(playerid, UI_HOVER);
 }
 stock CharMenuLayout(playerid)
 {
@@ -272,15 +273,13 @@ stock CharMenuLayout(playerid)
     if (!gCharFocused[playerid])
     {
         // General camera uses the validated slot screen positions (219/421).
-        // Names sit immediately above heads; there is no slot card or heading.
+        // Existing characters are selected directly, without floating names.
         for (new i = 0; i < CHAR_SLOTS; i++)
         {
             new Float:center = i == 0 ? 219.0 : 421.0;
             if (gSlotId[playerid][i])
             {
-                CharHitRegion(playerid, 60+i, center-50.0, 194.0, 100.0, 180.0);
-                CharDisplayName(gSlotName[playerid][i], line, sizeof line);
-                CharCenteredLabel(playerid, 10+i*2, center, 185.0, line, 0.20, 1.04, UI_LIGHT, true, 150.0);
+                CharHitRegion(playerid, 60+i, center-56.0, 172.0, 112.0, 208.0);
             }
             else
             {
@@ -389,6 +388,11 @@ stock CharStageBegin(playerid)
     if (!SessionReady(playerid) || gAccountId[playerid] <= 0) return 1;
     if (gCharStageAnchored[playerid]) return CharMenu(playerid);
     CharWait(playerid, CHAR_STAGE);
+    // Cover the full warm-up and rebuild; do not remove this mask until settled.
+    CharBeginUI(playerid);
+    CharRect(playerid, 0, 0.0, 0.0, 640.0, 480.0, 0x121110FF);
+    CharCenteredLabel(playerid, 3, 320.0, 211.0, "SAVANA", 0.52, 2.4, UI_GOLD, false, 140.0, TEXT_DRAW_FONT_2);
+    CharCenteredLabel(playerid, 4, 320.0, 248.0, "Karakterler hazirlaniyor...", 0.20, 1.0, UI_LIGHT);
     SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
     SetPlayerInterior(playerid, SCENE_INTERIOR);
     SetSpawnInfo(playerid, NO_TEAM, 0, SCENE_X, SCENE_Y+SCENE_ANCHOR_RADIUS, SCENE_Z, 180.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
@@ -409,9 +413,6 @@ stock CharStageSpawn(playerid)
     SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_ANCHOR_RADIUS, SCENE_Z);
     // Warm up live NPCs while the client streams the actual private terrace.
     CharScenePair(playerid, false);
-    CharBeginUI(playerid);
-    CharCenteredLabel(playerid, 3, 320.0, 17.0, "SAVANA", 0.52, 2.4, UI_GOLD, false, 140.0, TEXT_DRAW_FONT_2);
-    CharCenteredLabel(playerid, 4, 320.0, 405.0, "Karakterler hazirlaniyor...", 0.20, 1.0, UI_LIGHT);
     if (gCharStageTimer[playerid]) KillTimer(gCharStageTimer[playerid]);
     gCharStageTimer[playerid] = SetTimerEx("CharStageReady", 2200, false, "ii", playerid, gGeneration[playerid]);
     return 1;
@@ -420,12 +421,21 @@ public CharStageReady(playerid, generation)
 {
     if (!CharMatches(playerid, generation, CHAR_STAGE)) return 1;
     gCharStageTimer[playerid] = 0;
-    CharClearTimer(playerid);
-    gCharStageAnchored[playerid] = true;
-    // Same full rebuild as /sahneyenile, before enabling interaction.
+    // Preserve the proven initial refresh, but do it entirely behind the mask.
     SceneReset(playerid);
     TogglePlayerControllable(playerid, false);
+    CharScenePair(playerid, false);
     printf("[SAVANA][SCENE] initial refresh player=%d", playerid);
+    gCharStageTimer[playerid] = SetTimerEx("CharStageReveal", 1200, false, "ii", playerid, generation);
+    return 1;
+}
+public CharStageReveal(playerid, generation)
+{
+    if (!CharMatches(playerid, generation, CHAR_STAGE)) return 1;
+    gCharStageTimer[playerid] = 0;
+    CharClearTimer(playerid);
+    gCharStageAnchored[playerid] = true;
+    // CharMenu replaces the loading mask only; the NPCs, objects and camera remain.
     return CharMenu(playerid);
 }
 stock AuthBackdrop(playerid)
@@ -725,8 +735,8 @@ stock CharClick(playerid, PlayerText:clicked)
     if (gCharPhase[playerid] == CHAR_MENU)
     {
         for (new i = 0; i < CHAR_SLOTS; i++)
-            if (!gCharFocused[playerid] && (clicked == gCharUI[playerid][10+i*2] ||
-                (gSlotId[playerid][i] && clicked == gCharUI[playerid][60+i])))
+            if (!gCharFocused[playerid] && ((gSlotId[playerid][i] && clicked == gCharUI[playerid][60+i]) ||
+                (!gSlotId[playerid][i] && clicked == gCharUI[playerid][10+i*2])))
             {
                 CharLoadProfile(playerid, i+1);
                 gCharFocused[playerid] = true;
