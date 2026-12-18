@@ -1,0 +1,25 @@
+"""Static acceptance checks. Not a replacement for Pawn or game runtime tests."""
+from pathlib import Path
+import json
+p=Path(__file__).resolve().parents[1]
+read=lambda f:(p/f).read_text(encoding='utf-8')
+sql=read("sql/001_core.sql")
+auth=read("src/auth.inc")
+session=read("src/sessions.inc")
+game=read("gamemodes/savana.pwn")
+config=json.loads(read("config.example.json"))
+assert "whitelist_status TINYINT UNSIGNED NOT NULL DEFAULT 0" in sql
+assert "COLLATE ascii_general_ci NOT NULL UNIQUE" in sql
+assert "password_hash CHAR(60)" in sql
+assert "INSERT IGNORE INTO accounts(account_name,password_hash)" in auth
+assert "if (approval != 1)" in auth and auth.index("if (approval != 1)") < auth.index("gAuthState[playerid] = AUTH_READY")
+assert "bcrypt_hash(inputtext, AUTH_COST" in auth and "bcrypt_check(inputtext," in auth
+assert "gGeneration[playerid] == generation" in session
+for name in ("AuthAccountLoaded","AuthPasswordHashed","AuthAccountCreated","AuthPasswordChecked","AuthWhitelistLoaded"):
+    body=auth.split("public "+name,1)[1].split("public ",1)[0]
+    assert "SessionMatches(playerid, generation," in body, name
+assert "return SessionReady(playerid);" in game
+assert config["announce"] is False and config["rcon"]["enable"] is False
+assert "mysql.ini" in read(".gitignore")
+assert not (p/"mysql.ini").exists()
+print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")

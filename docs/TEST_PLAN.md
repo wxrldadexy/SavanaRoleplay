@@ -1,0 +1,12 @@
+# v0.1.0 kabul kriterleri (henüz entegrasyon testi yapılmadı)
+- Boş DB / yanlış migration / DB bağlantısının olmaması girişe izin vermemeli.
+- Benzersiz hesap kaydı bcrypt hash saklamalı, whitelist 0 olmalı.
+- İki aynı isim kaydı tek hesap oluşturmalı (büyük/küçük harf dahil).
+- 3 geçersiz giriş denemesi oturumu kapatmalı.
+- Geçersiz parola, onaysız veya reddedilmiş whitelist oyuncuyu oyuna almamalı.
+- Onaylı hesap doğru parolayla yalnızca izole test odasına girmeli.
+- Bağlantı kopup aynı slot yeniden kullanıldığında eski SQL/bcrypt callback'i etkisiz kalmalı.
+- Kayıt/giriş ekranından spawn, komut, chat kullanılamamalı.
+- 60 saniyelik auth timeout çalışmalı.
+- DB servis kesintisi, çift callback ve yeniden bağlanma senaryoları denenmeli.
+- Parolalar loglarda veya repo dosyalarında yer almamalı.

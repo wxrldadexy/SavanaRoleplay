@@ -1,0 +1,8 @@
+*.amx
+mysql.ini
+config.json
+*.log
+server/
+deps/
+build/
+__pycache__/

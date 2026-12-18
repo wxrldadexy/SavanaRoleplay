@@ -1,0 +1,69 @@
+name: Savana v0.1 Pawn build
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'gamemodes/**'
+      - 'src/**'
+      - 'sql/**'
+      - 'scripts/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: savana-build
+  cancel-in-progress: true
+jobs:
+  compile:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check source contracts
+        shell: pwsh
+        run: python scripts/check_contract.py
+      - name: Fetch official pinned toolchain and includes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path deps,build -Force | Out-Null
+          gh release download v1.5.8.3079 --repo openmultiplayer/open.mp --pattern 'open.mp-win-x86.zip' --dir deps
+          if ($LASTEXITCODE) { throw 'open.mp download failed' }
+          Expand-Archive deps/open.mp-win-x86.zip deps/omp -Force
+          gh release download R41-4 --repo pBlueG/SA-MP-MySQL --pattern '*.zip' --dir deps/mysql
+          if ($LASTEXITCODE) { throw 'MySQL release download failed' }
+          Get-ChildItem deps/mysql -Filter *.zip | ForEach-Object {
+            Expand-Archive $_.FullName (Join-Path deps/mysql $_.BaseName) -Force
+          }
+          $compiler = Get-ChildItem deps/omp -Recurse -Filter pawncc.exe | Select-Object -First 1
+          if (!$compiler) { throw 'Pawn compiler missing' }
+          $include = Join-Path $compiler.Directory.FullName 'include'
+          if (!(Test-Path (Join-Path $include 'open.mp.inc'))) { throw 'open.mp includes missing' }
+          $mysql = Get-ChildItem deps/mysql -Recurse -Filter a_mysql.inc | Select-Object -First 1
+          if (!$mysql) { throw 'MySQL include missing' }
+          Copy-Item $mysql.FullName $include
+          Invoke-WebRequest 'https://raw.githubusercontent.com/lassir/bcrypt-samp/v2.2.3/pawn/bcrypt.inc' -OutFile (Join-Path $include 'bcrypt.inc')
+      - name: Compile Pawn gamemode
+        shell: pwsh
+        run: |
+          $compiler = Get-ChildItem deps/omp -Recurse -Filter pawncc.exe | Select-Object -First 1
+          $include = Join-Path $compiler.Directory.FullName 'include'
+          $out = Join-Path $PWD 'build/savana.amx'
+          & $compiler.FullName 'gamemodes/savana.pwn' "-i$include" "-o$out" '-d3'
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $out)) { throw 'Pawn compilation failed' }
+          Get-Item $out | Format-List Name,Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SavanaRoleplay-v0.1.0-dev
+          path: |
+            build/savana.amx
+            sql/001_core.sql
+            config.example.json
+            mysql.ini.example
+            docs/TEST_PLAN.md
+            README.md
+          if-no-files-found: error
+          retention-days: 7

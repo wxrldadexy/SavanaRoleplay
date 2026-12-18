@@ -1,0 +1,27 @@
+#define SAVANA_SCHEMA_VERSION (1)
+#define AUTH_TIMEOUT_MS (60000)
+#define AUTH_MAX_ATTEMPTS (3)
+#define AUTH_COST (12)
+#define COLOR_INFO 0x7EC8FFFF
+#define COLOR_ERROR 0xE98989FF
+#define DIALOG_LOGIN (1000)
+#define DIALOG_REGISTER (1001)
+
+stock bool:ValidAccountName(const name[])
+{
+    new len = strlen(name);
+    if (len < 3 || len > MAX_PLAYER_NAME) return false;
+    for (new i = 0; i < len; i++)
+    {
+        new c = name[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') || c == '_')) return false;
+    }
+    return true;
+}
+stock bool:ValidPassword(const password[])
+{
+    // bcrypt has a 72-byte limit. The legacy client uses single-byte text.
+    new len = strlen(password);
+    return len >= 12 && len <= 64;
+}

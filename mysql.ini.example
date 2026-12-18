@@ -1,0 +1,5 @@
+hostname = 127.0.0.1
+username = savana_app
+password = REPLACE_LOCALLY
+database = savana
+server_port = 3306

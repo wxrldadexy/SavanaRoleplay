@@ -1,0 +1,12 @@
+{
+  "name": "Savana Roleplay | Gelistirme",
+  "language": "Turkish",
+  "max_players": 50,
+  "announce": false,
+  "network": {"port": 7777},
+  "rcon": {"enable": false, "password": "REPLACE_LOCALLY"},
+  "pawn": {
+    "main_scripts": ["savana 1"],
+    "legacy_plugins": ["mysql", "bcrypt-samp"]
+  }
+}
