@@ -98,6 +98,7 @@ stock CharacterReset(playerid)
     if (gCharEnterTimer[playerid]) KillTimer(gCharEnterTimer[playerid]);
     gCharEnterTimer[playerid] = 0;
     SceneReset(playerid);
+    gSceneControl[playerid] = false;
     gCharPhase[playerid] = CHAR_NONE;
     gCharId[playerid] = 0;
     gCharFocused[playerid] = false;
@@ -630,7 +631,7 @@ public CharSelected(playerid, generation)
     }
     gCharPhase[playerid] = CHAR_ENTERING;
     SetSpawnInfo(playerid, NO_TEAM, gActiveSkin[playerid], SAVANA_SPAWN_X, SAVANA_SPAWN_Y, SAVANA_SPAWN_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
-    SceneEnsureActor(playerid, gCharSlot[playerid]-1, gActiveSkin[playerid]);
+    SceneEnsureNPC(playerid, gCharSlot[playerid]-1, gActiveSkin[playerid]);
     SceneMove(playerid, gCharSlot[playerid], 20.0, 700, 3.4);
     gCharEnterTimer[playerid] = SetTimerEx("CharEnterSide", 750, false, "ii", playerid, generation);
     return 1;
@@ -648,6 +649,7 @@ public CharEnterFinish(playerid, generation)
     if (!CharMatches(playerid, generation, CHAR_ENTERING)) return 1;
     gCharEnterTimer[playerid] = 0;
     SceneReset(playerid);
+    gSceneControl[playerid] = false;
     gCharPhase[playerid] = CHAR_ACTIVE;
     SetPlayerInterior(playerid, 0);
     // The private stage used a real frozen spawn; explicitly spawn the selected character.

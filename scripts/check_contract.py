@@ -32,17 +32,17 @@ assert "TEXT_DRAW_FONT_MODEL_PREVIEW" not in chars and "PlayerTextDrawSetPreview
 assert "gCharMask[playerid] != CHAR_COMPLETE_MASK" in chars
 assert "AuthBackdrop(playerid);" in auth
 scene=read("src/savana_scene.inc")
-assert "CreateActor(" in scene and "ApplyActorAnimation(" in scene
-assert "SetActorVirtualWorld(actorid, SCENE_WORLD_BASE + playerid)" in scene
+assert "NPC_Create(" in scene and "NPC_ApplyAnimation(" in scene
+assert "SceneNPCSpawn(npcid, model, SCENE_WORLD_BASE + playerid" in scene
 assert "InterpolateCameraPos(" in scene and "InterpolateCameraLookAt(" in scene
-assert "DestroyActor(" in scene and "SceneReset(playerid);" in chars
-assert "gSceneActor[MAX_PLAYERS][SCENE_SLOT_COUNT]" in scene
-assert "SceneEnsureActor(playerid, 0, model1)" in scene and "SceneEnsureActor(playerid, 1, model2)" in scene
-assert "SceneSlotX(index+1)" in scene and "ScenePresentPair(" in chars
+assert "NPC_Destroy(" in scene and "SceneReset(playerid);" in chars
+assert "gSceneNPC[MAX_PLAYERS][SCENE_SLOT_COUNT]" in scene
+assert "SceneEnsureNPC(playerid, 0, model1)" in scene and "SceneEnsureNPC(playerid, 1, model2)" in scene
+assert "SceneSlotX(playerid, index+1)" in scene and "ScenePresentPair(" in chars
 assert "SetPlayerInterior(playerid, SCENE_INTERIOR)" in scene and "SetPlayerInterior(playerid, 0)" in game
 assert "gCharFocused[playerid] = false" in chars
 assert "CreatePlayerObject(" in scene and "DestroyPlayerObject(" in scene
-assert "IsActorStreamedIn(" in scene and "SceneReport(" in game
+assert "NPC_IsStreamedIn(" in scene and "SceneReport(" in game
 assert "640.0, 480.0," not in chars
 assert "CharHitRegion(playerid, 60+i" in chars and "CharDisplayName(" in chars
 assert "321.0, 616.0, 115.0" not in chars
@@ -59,7 +59,7 @@ assert "CharFallbackModel(" not in chars and "CharModelTick" not in chars
 assert "CharStageBegin(" in chars and "CharStageSpawn(" in game and "CharStageReady" in chars
 assert "SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE" in game
 assert "TogglePlayerControllable(playerid, false)" in chars and "SpawnPlayer(playerid)" in chars
-assert "SCENE_ANCHOR_RADIUS" in scene and "GetActorVirtualWorld(actorid)" in scene
+assert "SCENE_ANCHOR_RADIUS" in scene and "NPC_GetVirtualWorld(npcid)" in scene
 assert "SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z" in game
 assert config["network"]["allow_037_clients"] is False
 assert config["artwork"]["enable"] is True and config["artwork"]["web_server_bind"] == "127.0.0.1"
@@ -76,4 +76,6 @@ assert "sql/002_characters.sql" in read("local-test/LocalTest.ps1")
 assert config["announce"] is False and config["rcon"]["enable"] is False
 assert "mysql.ini" in read(".gitignore")
 assert not (p/"mysql.ini").exists()
+assert config["max_bots"] >= 2 and "NPC_Spawn(npcid)" in scene
+assert "IsPlayerNPC(playerid)" in game and "/sahnekontrol" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")

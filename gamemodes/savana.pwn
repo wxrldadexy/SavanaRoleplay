@@ -13,12 +13,13 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.2.8");
+    SetGameModeText("Savana Roleplay v0.2.9");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
+    printf("[SAVANA] NPC ready=%d", SceneNPCSmoke());
     DatabaseStart();
-    printf("[SAVANA] CORE v0.2.8 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.2.9 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -28,6 +29,7 @@ public OnGameModeExit()
 }
 public OnPlayerConnect(playerid)
 {
+    if (IsPlayerNPC(playerid)) return 1;
     SessionStart(playerid);
     CharacterReset(playerid);
     SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
@@ -40,6 +42,7 @@ public OnPlayerConnect(playerid)
 }
 public OnPlayerDisconnect(playerid, reason)
 {
+    if (IsPlayerNPC(playerid)) return 1;
     #pragma unused reason
     CharacterReset(playerid);
     SessionEnd(playerid);
@@ -47,15 +50,18 @@ public OnPlayerDisconnect(playerid, reason)
 }
 public OnPlayerRequestClass(playerid, classid)
 {
+    if (IsPlayerNPC(playerid)) return 1;
     #pragma unused classid
     return CharacterReady(playerid);
 }
 public OnPlayerRequestSpawn(playerid)
 {
+    if (IsPlayerNPC(playerid)) return 1;
     return CharacterReady(playerid) || (SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE);
 }
 public OnPlayerSpawn(playerid)
 {
+    if (IsPlayerNPC(playerid)) return 1;
     if (SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE) return CharStageSpawn(playerid);
     if (!CharacterReady(playerid))
     {
@@ -76,6 +82,7 @@ public OnPlayerSpawn(playerid)
 }
 public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
+    if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid, reason
     if (SessionReady(playerid) && !CharacterReady(playerid))
         return AuthClose(playerid, "Sahne oturumu sonlandi. Tekrar baglanin.");
@@ -101,8 +108,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             new missing = SceneReport(playerid);
             new msg[96];
-            format(msg, sizeof msg, "Savana | Sahne tanisi: gorunurluk bekleyen actor=%d. Konsol logunu kontrol edin.", missing);
+            format(msg, sizeof msg, "Savana | Sahne tanisi: gorunurluk bekleyen NPC=%d. Konsol logunu kontrol edin.", missing);
             SendClientMessage(playerid, COLOR_INFO, msg);
+        }
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/sahnekontrol", true) && !CharacterReady(playerid))
+    {
+        if (gCharPhase[playerid] == CHAR_MENU || gCharPhase[playerid] == CHAR_PREVIEW)
+        {
+            SceneReset(playerid);
+            gSceneControl[playerid] = !gSceneControl[playerid];
+            SendClientMessage(playerid, COLOR_INFO, gSceneControl[playerid] ? "Savana | Eski sahne konumu - kontrol." : "Savana | Sehir terasi.");
+            if (gCharPhase[playerid] == CHAR_MENU) return CharMenu(playerid);
+            return CharPreview(playerid);
         }
         return 1;
     }
@@ -124,11 +143,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.2.8 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.2.9 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.2.8'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.2.9'da kullanilamiyor.");
     return 1;
 }
 
@@ -140,9 +159,4 @@ public OnPlayerClickTextDraw(playerid, Text:clickedid)
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
     return CharClick(playerid, playertextid);
-}
-
-public OnActorStreamIn(actorid, forplayerid)
-{
-    return SceneStreamIn(actorid, forplayerid);
 }

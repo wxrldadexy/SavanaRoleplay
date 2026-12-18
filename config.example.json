@@ -27,5 +27,6 @@
     "port": 7777,
     "web_server_bind": "127.0.0.1",
     "cdn": ""
-  }
+  },
+  "max_bots": 16
 }

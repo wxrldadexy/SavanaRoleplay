@@ -36,3 +36,5 @@
 - v0.2.8: ESC menu ve preview ekranlarında imleci geri getirir; diyalogda ve oyun girişinde geri getirmemeli. Hover beyaz değil koyu altın, küçültülmüş isim ve buton fontu. Actor yayınlanamazsa kayıtlı skin önizlemesi görünür, stream geldiğinde kalkar. /sahnemodel ile yerel görüntü tanısı. Gece 23:30 ve skyline; /sahnetest loglarını kontrol et.
 
 - v0.2.8: whitelist onaysız kullanıcı özel sahneye spawn edilmemeli; onaylı kullanıcı donmuş halde özel dünyada kamera arkasında spawn olur. Actor gerçek model olarak görünür; önizleme yok. /sahneyenile gerçek Actor sahnesini yeniden kurar. Menüden seçilen skin ile gerçek oyun spawnı yapılır, kontrol açılır ve özel sahne silinir.
+
+- v0.2.9: Sunucu açılışında NPC ready=1, gerçek NPC görünürlüğü 0.3.DL istemcisinde; /sahnekontrol ile eski konum ve teras karşılaştırılır. Çıkışta NPC silinir; whitelist ve kayıtlı karakter korunur.

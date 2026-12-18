@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.2.8-dev
+# Savana Roleplay • v0.2.9-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -68,3 +68,7 @@ Seyirci başlangıcı çatıya taşındı; gece 23:30, yakındaki fazla parlak �
 
 ## v0.2.8 gerçek Actor sahnesi
 TextDraw model önizlemesi kaldırıldı. Whitelist doğrulandıktan sonra oyuncu özel dünyada kamera arkasına gerçek spawn edilir ve dondurulur; Actor yayınlama gerçek oyuncu konumundan yapılır. Normal oyun girişinde seçilen karakter ayrı spawn edilir. /sahneyenile gerçek Actor sahnesini yeniden kurar; /sahnetest her Actor kimliği, dünya, konum ve stream durumunu yazar. İsimler ve kompakt tuşlarda doğal küçük harf destekli ortak font, mat hover ve ESC korundu. Oyun içi HUD seçime eşlik edebilir; sahne görünümü istemcide doğrulanmalı.
+
+## v0.2.9: canlı NPC sahnesi
+
+Actor yerine open.mp yerleşik NPC kullanılır. Şehir terası varsayılandır; /sahnekontrol eski konuma geçer ve tekrar terası açar. Model önizlemesi yoktur. NPC havuzu 16, toplam oyuncu kapasitesi 50; NPC’ler de slot tüketir.
