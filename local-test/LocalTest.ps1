@@ -38,10 +38,10 @@ function Find-MariaExe([string[]]$names) {
 }
 function Install-MariaDB {
     if (Test-Path (Join-Path $dist 'bin/mariadbd.exe')) { return }
-    Write-Host 'Ilk kurulum: MariaDB portable resmi aynadan indiriliyor...'
+    Write-Host 'Ilk kurulum: MariaDB portable resmi arsivden indiriliyor...'
     $name = "mariadb-$version-winx64.zip"
     $zip = Join-Path $runtime $name
-    $base = "https://mirror.mariadb.org/mariadb-$version/winx64-packages"
+    $base = "https://archive.mariadb.org/mariadb-$version/winx64-packages"
     $checksums = (Invoke-WebRequest -UseBasicParsing "$base/sha256sums.txt").Content
     if ($checksums -is [byte[]]) { $checksums = [Text.Encoding]::UTF8.GetString($checksums) }
     $pattern = '(?im)^([a-f0-9]{64})\s+\*?' + [regex]::Escape($name) + '\s*$'
