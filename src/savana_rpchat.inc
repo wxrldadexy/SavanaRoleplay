@@ -49,7 +49,7 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[])
     {
         case RP_IC: format(line, sizeof line, "%s: %s", name, clean);
         case RP_ME: { colour = 0xC3A2E8FF; format(line, sizeof line, "* %s %s", name, clean); }
-        case RP_DO: { colour = 0xC3A2E8FF; format(line, sizeof line, "* %s (( %s ))", clean, name); }
+        case RP_DO: { colour = 0x92D39AFF; format(line, sizeof line, "* %s (( %s ))", clean, name); }
         case RP_OOC: { colour = 0xB0B0B0FF; format(line, sizeof line, "(( %s: %s ))", name, clean); }
         case RP_SHOUT: { radius = 40.0; format(line, sizeof line, "%s bagirir: %s", name, clean); }
         case RP_WHISPER: { radius = 5.0; colour = 0xD5D5D5FF; format(line, sizeof line, "%s fisildar: %s", name, clean); }

@@ -1,4 +1,4 @@
-SAVANA ROLEPLAY v0.2.11-dev / WINDOWS YEREL TEST
+SAVANA ROLEPLAY v0.2.12-dev / WINDOWS YEREL TEST
 -------------------------------------------------
 1. ZIP dosyasinin tamamini ayri bir klasore cikarin.
 2. Baslat.cmd dosyasini calistirin. Ilk sefer internet gerekir:
@@ -46,3 +46,5 @@ Karakter formu kompakt, her alan ayri dialog ID kullanir.
 
 V0.2.11: Giris sahnesi yukleme maskesi arkasinda yenilenir, karakterlere
  dogrudan tiklanir. Oyun ici /rpkomutlar ile yerel RP sohbet komutlari.
+
+V0.2.12: /do yesil, /me mor; kamera sag ve sol ok yonleri duzeltildi.

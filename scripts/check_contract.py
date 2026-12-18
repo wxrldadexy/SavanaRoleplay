@@ -95,4 +95,6 @@ assert "CharacterReady(playerid)" in chat and "!CharacterReady(i)" in chat and "
 assert "GetPlayerVirtualWorld(i) != world" in chat and "GetPlayerInterior(i) != interior" in chat
 assert "IsPlayerInRangeOfPoint(i, radius" in chat and "RPChatSend(playerid, RP_IC, text)" in game
 assert "RPChatCommand(playerid, cmdtext)" in game and "RP_CHAT_MAX (100)" in chat
+assert "case RP_DO: { colour = 0x92D39AFF" in chat and "case RP_ME: { colour = 0xC3A2E8FF" in chat
+assert "clicked == gCharUI[playerid][20] ? 25.0 : -25.0" in chars
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")

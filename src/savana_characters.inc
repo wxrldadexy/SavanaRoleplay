@@ -773,7 +773,7 @@ stock CharClick(playerid, PlayerText:clicked)
     }
     if (clicked == gCharUI[playerid][20] || clicked == gCharUI[playerid][22])
     {
-        new Float:delta = clicked == gCharUI[playerid][20] ? -25.0 : 25.0;
+        new Float:delta = clicked == gCharUI[playerid][20] ? 25.0 : -25.0;
         return SceneOrbit(playerid, delta);
     }
     return 1;
