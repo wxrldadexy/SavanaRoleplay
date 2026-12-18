@@ -1,0 +1,165 @@
+param(
+    [ValidateSet('Start','Approve','Smoke')][string]$Mode = 'Start'
+)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+Set-Location $PSScriptRoot
+$server = Join-Path $PSScriptRoot 'server'
+$runtime = Join-Path $PSScriptRoot 'local-data'
+$dbPort = 33307
+$gamePort = 7777
+$version = '11.4.14'
+New-Item -ItemType Directory -Path $runtime -Force | Out-Null
+$secretFile = Join-Path $runtime 'credentials.json'
+$rootCnf = Join-Path $runtime 'root-client.ini'
+$database = Join-Path $runtime 'database'
+$dist = Join-Path $runtime "mariadb-$version-winx64"
+$log = Join-Path $runtime 'mariadb.log'
+$serverProcess = $null
+$dbProcess = $null
+
+function New-Secret {
+    $bytes = New-Object byte[] 24
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+    return ([BitConverter]::ToString($bytes) -replace '-','').ToLowerInvariant()
+}
+function Port-Open([int]$port) {
+    $tcp = New-Object System.Net.Sockets.TcpClient
+    try { $tcp.Connect('127.0.0.1', $port); return $true } catch { return $false } finally { $tcp.Dispose() }
+}
+function Find-MariaExe([string[]]$names) {
+    foreach ($name in $names) {
+        $p = Join-Path $dist "bin/$name"
+        if (Test-Path $p) { return $p }
+    }
+    throw "MariaDB programi bulunamadi: $($names -join ', ')"
+}
+function Install-MariaDB {
+    if (Test-Path (Join-Path $dist 'bin/mariadbd.exe')) { return }
+    Write-Host 'Ilk kurulum: MariaDB portable resmi aynadan indiriliyor...'
+    $name = "mariadb-$version-winx64.zip"
+    $zip = Join-Path $runtime $name
+    $base = "https://mirror.mariadb.org/mariadb-$version/winx64-packages"
+    $checksums = (Invoke-WebRequest -UseBasicParsing "$base/sha256sums.txt").Content
+    if ($checksums -is [byte[]]) { $checksums = [Text.Encoding]::UTF8.GetString($checksums) }
+    $pattern = '(?im)^([a-f0-9]{64})\s+\*?' + [regex]::Escape($name) + '\s*$'
+    $m = [regex]::Match([string]$checksums, $pattern)
+    if (!$m.Success) { throw 'Resmi SHA256 listesinde MariaDB paketi bulunamadi.' }
+    if (!(Test-Path $zip)) { Invoke-WebRequest -UseBasicParsing "$base/$name" -OutFile $zip }
+    if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $m.Groups[1].Value) {
+        throw "MariaDB SHA256 dogrulamasi basarisiz. local-data icindeki zipi kontrol edin."
+    }
+    Expand-Archive $zip $runtime -Force
+    if (!(Test-Path (Join-Path $dist 'bin/mariadbd.exe'))) { throw 'MariaDB arsivi beklenen yapida degil.' }
+}
+function Invoke-Sql([string]$sql, [switch]$Quiet) {
+    $client = Find-MariaExe @('mariadb.exe','mysql.exe')
+    $sql | & $client "--defaults-extra-file=$rootCnf" --protocol=tcp --host=127.0.0.1 "--port=$dbPort" --batch --skip-column-names
+    if ($LASTEXITCODE -ne 0) { throw 'Yerel SQL islemi basarisiz.' }
+}
+function Write-RootConfig($credentials) {
+    @("[client]","user=root","password=$($credentials.root)") | Set-Content -Path $rootCnf -Encoding ASCII
+}
+function Wait-Db($process) {
+    $client = Find-MariaExe @('mariadb.exe','mysql.exe')
+    for ($i=0; $i -lt 60; $i++) {
+        if ($process.HasExited) { throw "MariaDB kapandi. $log dosyasini kontrol edin." }
+        if (Port-Open $dbPort) {
+            try {
+                $result = & $client "--defaults-extra-file=$rootCnf" --protocol=tcp --host=127.0.0.1 "--port=$dbPort" --batch --skip-column-names --execute="SELECT 1" 2>$null
+                if ($LASTEXITCODE -eq 0 -and $result -eq '1') { return }
+            } catch {}
+        }
+        Start-Sleep -Seconds 1
+    }
+    throw "MariaDB baslamadi: $log"
+}
+if ($Mode -eq 'Approve') {
+    if (!(Test-Path $secretFile) -or !(Test-Path $rootCnf) -or !(Port-Open $dbPort)) {
+        throw 'Once Baslat.cmd ile Savana yerel sunucusunu acin.'
+    }
+    $account = Read-Host 'Onaylanacak mevcut oyun hesap adi'
+    if ($account -cnotmatch '^[A-Za-z0-9_]{3,24}$') { throw 'Gecersiz hesap adi.' }
+    $result = Invoke-Sql "UPDATE savana.accounts SET whitelist_status=1 WHERE account_name='$account'; SELECT ROW_COUNT(); SELECT CONCAT(account_name, ': ', whitelist_status) FROM savana.accounts WHERE account_name='$account';"
+    if (!$result -or @($result).Count -lt 2) { Write-Host 'Hesap bulunamadi. Once oyundan kayit olun.'; exit 1 }
+    Write-Host ($result | Out-String)
+    Write-Host 'Whitelist onaylandi. Oyuna tekrar baglanin.'
+    exit 0
+}
+if (!(Test-Path (Join-Path $server 'omp-server.exe'))) { throw 'Sunucu dosyalari eksik.' }
+if (Port-Open $dbPort) { throw "Yerel DB portu $dbPort dolu. Baska bir sunucuya baglanilmayacak." }
+if (Get-NetUDPEndpoint -LocalPort $gamePort -ErrorAction SilentlyContinue) { throw "Oyun portu $gamePort dolu." }
+Install-MariaDB
+if (Test-Path $secretFile) {
+    $credentials = Get-Content $secretFile -Raw | ConvertFrom-Json
+} else {
+    if (Test-Path $database) { throw 'DB klasoru var ancak kimlik bilgileri eksik; veriler silinmedi.' }
+    $credentials = [PSCustomObject]@{ root=(New-Secret); app=(New-Secret) }
+    $credentials | ConvertTo-Json | Set-Content $secretFile -Encoding ASCII
+}
+if ($credentials.root -cnotmatch '^[0-9a-f]{48}$' -or $credentials.app -cnotmatch '^[0-9a-f]{48}$') { throw 'Yerel kimlik bilgileri gecersiz.' }
+Write-RootConfig $credentials
+if (!(Test-Path (Join-Path $database 'mysql'))) {
+    if (Test-Path $database) { throw 'Kismen olusmus DB var. Veriler korunarak kurulum durduruldu.' }
+    $installer = Find-MariaExe @('mariadb-install-db.exe','mysql_install_db.exe')
+    & $installer "--datadir=$database" "--password=$($credentials.root)" "--port=$dbPort"
+    if ($LASTEXITCODE -ne 0) { throw 'MariaDB sistem tablolari olusturulamadi.' }
+}
+try {
+    $daemon = Find-MariaExe @('mariadbd.exe','mysqld.exe')
+    $argsList = @('--no-defaults', "--basedir=`"$dist`"", "--datadir=`"$database`"", "--port=$dbPort", '--bind-address=127.0.0.1', "--log-error=`"$log`"", '--console')
+    $dbProcess = Start-Process -FilePath $daemon -ArgumentList $argsList -WorkingDirectory $dist -PassThru -NoNewWindow
+    Wait-Db $dbProcess
+    $schema = Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw
+    $app = $credentials.app
+    $init = @"
+CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
+USE savana;
+$schema
+CREATE USER IF NOT EXISTS 'savana_app'@'localhost' IDENTIFIED BY '$app';
+CREATE USER IF NOT EXISTS 'savana_app'@'127.0.0.1' IDENTIFIED BY '$app';
+GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'localhost';
+GRANT SELECT ON savana.accounts TO 'savana_app'@'localhost';
+GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'localhost';
+GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'127.0.0.1';
+GRANT SELECT ON savana.accounts TO 'savana_app'@'127.0.0.1';
+GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'127.0.0.1';
+"@
+    Invoke-Sql $init | Out-Null
+    @('hostname = 127.0.0.1','username = savana_app',"password = $app",'database = savana',"server_port = $dbPort") | Set-Content (Join-Path $server 'mysql.ini') -Encoding ASCII
+    $cfg = Get-Content (Join-Path $PSScriptRoot 'config.example.json') -Raw | ConvertFrom-Json
+    $cfg.rcon.password = New-Secret
+    $cfg | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $server 'config.json') -Encoding ASCII
+    if ($Mode -eq 'Smoke') {
+        $stdout = Join-Path $runtime 'omp-smoke-stdout.txt'
+        $stderr = Join-Path $runtime 'omp-smoke-stderr.txt'
+        $serverProcess = Start-Process -FilePath (Join-Path $server 'omp-server.exe') -WorkingDirectory $server -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $ready = $false
+        for ($i=0; $i -lt 40; $i++) {
+            $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
+            if ($output -and $output.Contains('[SAVANA] CORE v0.1.0 | DB ready=1')) { $ready = $true; break }
+            if ($serverProcess.HasExited) { break }
+            Start-Sleep -Seconds 1
+        }
+        Get-Content $stdout -ErrorAction SilentlyContinue | Write-Host
+        Get-Content $stderr -ErrorAction SilentlyContinue | Write-Host
+        if (!$ready) { throw 'Gercek open.mp + DB baslangic testi basarisiz.' }
+        Write-Host 'PASS: open.mp gamemode ve MySQL semasi hazir.'
+    } else {
+        Write-Host 'Savana aciliyor: 127.0.0.1:7777 (sadece bu bilgisayar).'
+        Write-Host 'Yeni hesap icin Whitelist_Onayla.cmd dosyasini ikinci pencerede acin.'
+        Push-Location $server
+        try { & (Join-Path $server 'omp-server.exe') } finally { Pop-Location }
+    }
+} finally {
+    if ($null -ne $serverProcess -and !$serverProcess.HasExited) { $serverProcess.Kill(); $serverProcess.WaitForExit() }
+    if ($null -ne $dbProcess -and !$dbProcess.HasExited) {
+        try {
+            $admin = Find-MariaExe @('mariadb-admin.exe','mysqladmin.exe')
+            & $admin "--defaults-extra-file=$rootCnf" --protocol=tcp --host=127.0.0.1 "--port=$dbPort" shutdown
+        } catch { Write-Warning "MariaDB kapanis istegi basarisiz: $_" }
+        if (!$dbProcess.WaitForExit(15000)) { Write-Warning 'MariaDB hala acik. Kendi surecinizi kontrol edin; veri guvenligi icin zorla kapatilmadi.' }
+    }
+}

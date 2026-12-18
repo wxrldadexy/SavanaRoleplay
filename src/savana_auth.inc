@@ -75,7 +75,8 @@ stock AuthDialog(playerid, dialogid, response, inputtext[])
             return 1;
         }
         gAuthState[playerid] = AUTH_HASHING;
-        bcrypt_hash(inputtext, AUTH_COST, "AuthPasswordHashed", "ii", playerid, gGeneration[playerid]);
+        new callback[] = "AuthPasswordHashed", args[] = "ii";
+        bcrypt_hash(inputtext, AUTH_COST, callback, args, playerid, gGeneration[playerid]);
         return 1;
     }
     if (dialogid == DIALOG_LOGIN && gAuthState[playerid] == AUTH_LOGIN)
@@ -91,7 +92,8 @@ stock AuthDialog(playerid, dialogid, response, inputtext[])
             return 1;
         }
         gAuthState[playerid] = AUTH_VERIFYING;
-        bcrypt_check(inputtext, gPasswordHash[playerid], "AuthPasswordChecked", "ii", playerid, gGeneration[playerid]);
+        new callback[] = "AuthPasswordChecked", args[] = "ii";
+        bcrypt_check(inputtext, gPasswordHash[playerid], callback, args, playerid, gGeneration[playerid]);
         return 1;
     }
     return 0;

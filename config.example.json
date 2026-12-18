@@ -3,10 +3,24 @@
   "language": "Turkish",
   "max_players": 50,
   "announce": false,
-  "network": {"port": 7777},
-  "rcon": {"enable": false, "password": "REPLACE_LOCALLY"},
+  "network": {
+    "port": 7777,
+    "bind": "127.0.0.1"
+  },
+  "rcon": {
+    "enable": false,
+    "password": "REPLACE_LOCALLY"
+  },
   "pawn": {
-    "main_scripts": ["savana 1"],
-    "legacy_plugins": ["mysql", "bcrypt-samp"]
+    "main_scripts": [
+      "savana 1"
+    ],
+    "legacy_plugins": [
+      "mysql",
+      "bcrypt-samp"
+    ]
+  },
+  "artwork": {
+    "enable": false
   }
 }

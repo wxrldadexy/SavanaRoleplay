@@ -1,0 +1,25 @@
+SAVANA ROLEPLAY v0.1.0-dev / WINDOWS YEREL TEST
+-------------------------------------------------
+1. ZIP dosyasinin tamamini ayri bir klasore cikarin.
+2. Baslat.cmd dosyasini calistirin. Ilk sefer internet gerekir:
+   resmi MariaDB ZIP ve SHA256 listesi indirilir, kontrol edilir.
+   Yonetici izni veya Windows hizmeti kurulumu gerekmez.
+3. open.mp/SA-MP istemcisinde 127.0.0.1:7777 adresini ekleyin.
+4. Hesap adi (3-24 ASCII harf/rakam/alt cizgi) ile baglanip
+   12-64 karakterlik, BASKA HICBIR YERDE kullanmadiginiz test parolasi
+   olusturun. Whitelist olmadigi icin sunucudan ayrilirsiniz.
+5. Sunucu hala acikken Whitelist_Onayla.cmd dosyasini acin,
+   az once kaydoldugunuz hesap adini girin.
+6. Tekrar baglanin ve dogru parolayi girin. v0.1 karakter sistemi
+   olmadigi icin izole, donmus test alanina girersiniz.
+   /durum komutu oturumu gosterir.
+7. Sunucu penceresi kapaninca yerel DB kapanir. local-data klasoru
+   hesaplari saklar. Klasoru paylasmayin, silmek hesaplari kaybettirir.
+
+Yerel test disinda kullanmayin. Portlar: oyun UDP 7777, DB TCP 33307.
+Guvenlik duvari portu acmaniz gerekmez, internete yayin kapali.
+PowerShell imza politikasi indirilmis betigi engellerse, once betigi
+inceleyin; yalnizca bu bilinen LocalTest.ps1 dosyasinin ozelliklerindeki
+Engellemeyi kaldir secenegini kullanin. Sistem politikasini degistirmeyin.
+VC++ x86 calisma zamani yoksa Microsoft'un resmi Visual C++
+Redistributable x86 paketini kurmak gerekebilir.

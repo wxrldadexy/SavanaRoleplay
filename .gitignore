@@ -6,3 +6,6 @@ server/
 deps/
 build/
 __pycache__/
+local-data/
+credentials.json
+root-client.ini

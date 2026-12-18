@@ -7,6 +7,8 @@ on:
       - 'src/**'
       - 'sql/**'
       - 'scripts/**'
+      - 'local-test/**'
+      - 'config.example.json'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 permissions:
@@ -17,7 +19,7 @@ concurrency:
 jobs:
   compile:
     runs-on: windows-2022
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -33,8 +35,13 @@ jobs:
           gh release download v1.5.8.3079 --repo openmultiplayer/open.mp --pattern 'open.mp-win-x86.zip' --dir deps
           if ($LASTEXITCODE) { throw 'open.mp download failed' }
           Expand-Archive deps/open.mp-win-x86.zip deps/omp -Force
-          gh release download R41-4 --repo pBlueG/SA-MP-MySQL --pattern '*.zip' --dir deps/mysql
+          gh release download R41-4 --repo pBlueG/SA-MP-MySQL --pattern '*win*.zip' --dir deps/mysql
           if ($LASTEXITCODE) { throw 'MySQL release download failed' }
+          gh release download v2.2.3 --repo lassir/bcrypt-samp --pattern '*' --dir deps/bcrypt
+          if ($LASTEXITCODE) { throw 'bcrypt release download failed' }
+          Get-ChildItem deps/bcrypt -Filter *.zip | ForEach-Object {
+            Expand-Archive $_.FullName (Join-Path deps/bcrypt $_.BaseName) -Force
+          }
           Get-ChildItem deps/mysql -Filter *.zip | ForEach-Object {
             Expand-Archive $_.FullName (Join-Path deps/mysql $_.BaseName) -Force
           }
@@ -53,18 +60,23 @@ jobs:
           $include = Join-Path $compiler.Directory.FullName 'include'
           $out = Join-Path $PWD 'build/savana.amx'
           $modules = Join-Path $PWD 'src'
-          & $compiler.FullName 'gamemodes/savana.pwn' "-i$include" "-i$modules" "-o$out" '-d3'
-          if ($LASTEXITCODE -ne 0 -or !(Test-Path $out)) { throw 'Pawn compilation failed' }
+          $compilerLog = & $compiler.FullName 'gamemodes/savana.pwn' "-i$include" "-i$modules" "-o$out" '-d3' 2>&1
+          $exit = $LASTEXITCODE
+          $compilerLog | Write-Host
+          if ($exit -ne 0 -or !(Test-Path $out)) { throw 'Pawn compilation failed' }
+          if (($compilerLog | Out-String) -match '(?i)warning\s+\d+:') { throw 'Pawn compilation produced warnings' }
           Get-Item $out | Format-List Name,Length
+      - name: Assemble Windows local test package
+        shell: pwsh
+        run: ./scripts/pack_local.ps1
+      - name: Boot local open.mp and portable database
+        shell: pwsh
+        run: |
+          Copy-Item build/SavanaRoleplay-LocalTest build/smoke -Recurse
+          ./build/smoke/LocalTest.ps1 -Mode Smoke
       - uses: actions/upload-artifact@v4
         with:
-          name: SavanaRoleplay-v0.1.0-dev
-          path: |
-            build/savana.amx
-            sql/001_core.sql
-            config.example.json
-            mysql.ini.example
-            docs/TEST_PLAN.md
-            README.md
+          name: SavanaRoleplay-v0.1.0-LocalTest-Windows
+          path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7
