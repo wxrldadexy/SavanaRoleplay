@@ -605,7 +605,7 @@ stock CharChoose(playerid, slot)
         gCharMask[playerid] = 0;
         gGender[playerid] = 0;
         gSkinIndex[playerid] = 0;
-            return CharPreview(playerid);
+        return CharPreview(playerid);
     }
     CharWait(playerid, CHAR_SELECTING);
     new query[200];
