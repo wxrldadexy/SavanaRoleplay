@@ -24,7 +24,9 @@ Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
    kopyala, yerel değerleri gir. config.example.json dosyasını config.json olarak
    kopyala; RCON kapalı ve sunucu duyurusu kapalı kalsın.
 5. qawno include dizinine a_mysql.inc ve bcrypt.inc yerleştir.
-   Kaynağı qawno ile derle (gamemodes/savana.pwn). AMX'i sunucunun gamemodes
+   qawno include dizinine src/savana_*.inc modüllerini de kopyala veya compiler
+   komutuna -i<proje>/src parametresi ekle. Kaynağı derle
+   (gamemodes/savana.pwn). AMX'i sunucunun gamemodes
    klasörüne kopyala, sonra omp-server başlat.
 
 Whitelist incelemesi: yönetici kullanıcı, başvuru sahibini doğruladıktan sonra

@@ -2,10 +2,10 @@
 #include <a_mysql>
 #include <bcrypt>
 
-#include "../src/config.inc"
-#include "../src/database.inc"
-#include "../src/sessions.inc"
-#include "../src/auth.inc"
+#include <savana_config>
+#include <savana_database>
+#include <savana_sessions>
+#include <savana_auth>
 
 main() {}
 

@@ -52,7 +52,8 @@ jobs:
           $compiler = Get-ChildItem deps/omp -Recurse -Filter pawncc.exe | Select-Object -First 1
           $include = Join-Path $compiler.Directory.FullName 'include'
           $out = Join-Path $PWD 'build/savana.amx'
-          & $compiler.FullName 'gamemodes/savana.pwn' "-i$include" "-o$out" '-d3'
+          $modules = Join-Path $PWD 'src'
+          & $compiler.FullName 'gamemodes/savana.pwn' "-i$include" "-i$modules" "-o$out" '-d3'
           if ($LASTEXITCODE -ne 0 -or !(Test-Path $out)) { throw 'Pawn compilation failed' }
           Get-Item $out | Format-List Name,Length
       - uses: actions/upload-artifact@v4

@@ -4,8 +4,8 @@ import json
 p=Path(__file__).resolve().parents[1]
 read=lambda f:(p/f).read_text(encoding='utf-8')
 sql=read("sql/001_core.sql")
-auth=read("src/auth.inc")
-session=read("src/sessions.inc")
+auth=read("src/savana_auth.inc")
+session=read("src/savana_sessions.inc")
 game=read("gamemodes/savana.pwn")
 config=json.loads(read("config.example.json"))
 assert "whitelist_status TINYINT UNSIGNED NOT NULL DEFAULT 0" in sql
