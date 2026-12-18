@@ -3,7 +3,7 @@
 #define SCENE_Y (-1201.95)
 #define SCENE_Z (86.5)
 #define SCENE_INTERIOR (0)
-#define SCENE_OBJECT_COUNT (11)
+#define SCENE_OBJECT_COUNT (9)
 #define SCENE_WORLD_BASE (1000)
 #define SCENE_SLOT_COUNT (2)
 #define SCENE_SPACING (1.40)
@@ -66,8 +66,12 @@ stock SceneReset(playerid)
 stock SceneLoginCamera(playerid)
 {
     SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
-    SetPlayerCameraPos(playerid, 1471.0, -1705.0, 30.0);
-    SetPlayerCameraLookAt(playerid, SAVANA_SPAWN_X, SAVANA_SPAWN_Y, 19.65);
+    // Keep the client and actor streamer near the selection scene from login onward.
+    SetPlayerInterior(playerid, SCENE_INTERIOR);
+    SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z);
+    SetPlayerTime(playerid, 23, 30);
+    SetPlayerCameraPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_CAM_Z);
+    SetPlayerCameraLookAt(playerid, SCENE_X, SCENE_Y, SCENE_LOOK_Z);
     ApplyAnimation(playerid, "PED", "null", 4.1, false, false, false, false, 0);
 }
 stock SceneTerracePanel(playerid, index, model, Float:x, Float:y, Float:z, Float:ry, Float:rz, colour)
@@ -100,8 +104,6 @@ stock SceneTerraceBuild(playerid)
     SceneTerraceProp(playerid, 6, 638, SCENE_X+4.0, SCENE_Y-3.0, SCENE_Z-0.25, 0.0);
     SceneTerraceProp(playerid, 7, 1215, SCENE_X-3.2, SCENE_Y-3.2, SCENE_Z-0.35, 0.0);
     SceneTerraceProp(playerid, 8, 1215, SCENE_X+3.2, SCENE_Y-3.2, SCENE_Z-0.35, 0.0);
-    SceneTerraceProp(playerid, 9, 1215, SCENE_X-3.6, SCENE_Y+2.8, SCENE_Z-0.35, 0.0);
-    SceneTerraceProp(playerid, 10, 1215, SCENE_X+3.6, SCENE_Y+2.8, SCENE_Z-0.35, 0.0);
     return 1;
 }
 stock ScenePrepare(playerid)
@@ -111,7 +113,7 @@ stock ScenePrepare(playerid)
     SetPlayerInterior(playerid, SCENE_INTERIOR);
     // Exterior engine world with a fully private rooftop stage.
     SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z);
-    SetPlayerTime(playerid, 21, 0);
+    SetPlayerTime(playerid, 23, 30);
     SceneTerraceBuild(playerid);
     new Float:x = SCENE_X, Float:y = SCENE_Y+SCENE_GROUP_RADIUS, Float:z = SCENE_CAM_Z;
     SetPlayerCameraPos(playerid, x, y, z);
@@ -133,6 +135,11 @@ stock ScenePrepare(playerid)
     gSceneCheckTimer[playerid] = SetTimerEx("SceneCheck", 1800, false, "iii", playerid, gGeneration[playerid], 0);
     return 1;
 }
+stock bool:SceneActorVisible(playerid, index)
+{
+    if (index < 0 || index >= SCENE_SLOT_COUNT || !gSceneActor[playerid][index]) return false;
+    return IsActorStreamedIn(gSceneActor[playerid][index]-1, playerid);
+}
 stock SceneReport(playerid)
 {
     new created, streamed;
@@ -153,16 +160,16 @@ public SceneCheck(playerid, generation, attempt)
 {
     if (!SessionMatches(playerid, generation, AUTH_READY) || !gSceneStarted[playerid]) return 1;
     gSceneCheckTimer[playerid] = 0;
-    if (SceneReport(playerid) > 0 && attempt == 0)
+    if (SceneReport(playerid) > 0 && attempt < 2)
     {
-        // One retry after the first stream cycle; do not repeatedly reset the view.
+        // Bounded retries for spectator streaming; never loop indefinitely.
         SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
         SetPlayerInterior(playerid, SCENE_INTERIOR);
         SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z);
         SetPlayerCameraPos(playerid, gSceneTo[playerid][0], gSceneTo[playerid][1], gSceneTo[playerid][2]);
         SetPlayerCameraLookAt(playerid, gSceneLookTo[playerid][0], gSceneLookTo[playerid][1], gSceneLookTo[playerid][2]);
         gSceneDuration[playerid] = 0;
-        gSceneCheckTimer[playerid] = SetTimerEx("SceneCheck", 1800, false, "iii", playerid, generation, 1);
+        gSceneCheckTimer[playerid] = SetTimerEx("SceneCheck", 1800, false, "iii", playerid, generation, attempt+1);
     }
     return 1;
 }

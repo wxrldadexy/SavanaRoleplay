@@ -145,7 +145,7 @@ GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birth
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.2.6 | DB ready=1')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.2.7 | DB ready=1')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

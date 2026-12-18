@@ -8,6 +8,7 @@
 #define UI_MUTED 0xB9B0A3FF
 #define UI_PANEL 0x181817E8
 #define UI_ROW 0x302D28ED
+#define UI_HOVER 0x8E7655FF
 #define DIALOG_CHAR_SLOTS (1100)
 #define DIALOG_CHAR_STEP (1101)
 #define DIALOG_CHAR_GENDER (1102)
@@ -31,7 +32,11 @@ new gSkinIndex[MAX_PLAYERS], gActiveSkin[MAX_PLAYERS];
 new const gMaleSkins[] = {7, 15, 20, 21, 23, 24, 25, 28, 29, 46, 47, 48, 59, 60, 72, 78, 79, 101, 121, 147, 170, 188, 217, 250, 258, 259, 290};
 new const gFemaleSkins[] = {9, 10, 12, 13, 31, 40, 41, 54, 55, 56, 63, 64, 69, 76, 85, 90, 91, 93, 129, 131, 150, 169, 172, 193, 211, 216, 233};
 new PlayerText:gCharUI[MAX_PLAYERS][CHAR_UI];
-new bool:gCharUIVisible[MAX_PLAYERS];
+new bool:gCharUIVisible[MAX_PLAYERS], bool:gCharForcePreview[MAX_PLAYERS];
+new gCharCursorTimer[MAX_PLAYERS], gCharModelTimer[MAX_PLAYERS];
+forward CharRestoreCursor(playerid, generation);
+forward CharModelTick(playerid, generation);
+
 forward CharLoaded(playerid, generation);
 forward CharSaved(playerid, generation);
 forward CharSelected(playerid, generation);
@@ -48,8 +53,37 @@ stock CharClearTimer(playerid)
     if (gCharTimer[playerid]) KillTimer(gCharTimer[playerid]);
     gCharTimer[playerid] = 0;
 }
+stock CharStopUITimers(playerid)
+{
+    if (gCharCursorTimer[playerid]) KillTimer(gCharCursorTimer[playerid]);
+    if (gCharModelTimer[playerid]) KillTimer(gCharModelTimer[playerid]);
+    gCharCursorTimer[playerid] = 0;
+    gCharModelTimer[playerid] = 0;
+}
+stock bool:CharCanSelect(playerid)
+{
+    return SessionReady(playerid) && gCharUIVisible[playerid] &&
+        (gCharPhase[playerid] == CHAR_MENU || gCharPhase[playerid] == CHAR_PREVIEW);
+}
+stock CharCursorCancelled(playerid)
+{
+    // ESC invokes the global click callback. Explicit server-side CancelSelectTextDraw
+    // also invokes it, but hidden UIs and form phases must never restore the cursor.
+    if (!CharCanSelect(playerid)) return 0;
+    if (gCharCursorTimer[playerid]) KillTimer(gCharCursorTimer[playerid]);
+    gCharCursorTimer[playerid] = SetTimerEx("CharRestoreCursor", 220, false, "ii", playerid, gGeneration[playerid]);
+    return 1;
+}
+public CharRestoreCursor(playerid, generation)
+{
+    if (!SessionMatches(playerid, generation, AUTH_READY)) return 1;
+    gCharCursorTimer[playerid] = 0;
+    if (CharCanSelect(playerid)) SelectTextDraw(playerid, UI_HOVER);
+    return 1;
+}
 stock CharHideUI(playerid)
 {
+    CharStopUITimers(playerid);
     if (!gCharUIVisible[playerid]) return 1;
     gCharUIVisible[playerid] = false;
     CancelSelectTextDraw(playerid);
@@ -68,6 +102,7 @@ stock CharacterReset(playerid)
     gCharPhase[playerid] = CHAR_NONE;
     gCharId[playerid] = 0;
     gCharFocused[playerid] = false;
+    gCharForcePreview[playerid] = false;
     gCharName[playerid][0] = EOS;
     gSlotId[playerid][0] = 0;
     gSlotId[playerid][1] = 0;
@@ -177,8 +212,8 @@ stock CharCenteredLabel(playerid, n, Float:x, Float:y, const label[], Float:sx, 
     PlayerTextDrawLetterSize(playerid, td, sx, sy);
     PlayerTextDrawColour(playerid, td, colour);
     PlayerTextDrawBackgroundColour(playerid, td, 0x111111D0);
-    PlayerTextDrawSetOutline(playerid, td, 1);
-    PlayerTextDrawSetShadow(playerid, td, 0);
+    PlayerTextDrawSetOutline(playerid, td, 0);
+    PlayerTextDrawSetShadow(playerid, td, 1);
     PlayerTextDrawSetProportional(playerid, td, true);
     PlayerTextDrawUseBox(playerid, td, false);
     if (clickable)
@@ -192,11 +227,12 @@ stock CharCenteredLabel(playerid, n, Float:x, Float:y, const label[], Float:sx, 
 stock CharCompactButton(playerid, n, Float:x, Float:y, Float:w, Float:h, const label[], bool:primary = false)
 {
     CharRect(playerid, n, x, y, w, h, primary ? UI_GOLD : UI_ROW, true);
-    CharCenteredLabel(playerid, n+1, x+w/2.0, y+(h-10.0)/2.0, label, 0.22, 1.05, primary ? 0x1B1814FF : UI_LIGHT);
+    CharCenteredLabel(playerid, n+1, x+w/2.0, y+(h-8.0)/2.0, label, 0.18, 0.86, primary ? 0x1B1814FF : UI_LIGHT);
     // Avoid a dark outline on the primary gold button.
     if (primary)
     {
         PlayerTextDrawSetOutline(playerid, gCharUI[playerid][n+1], 0);
+        PlayerTextDrawSetShadow(playerid, gCharUI[playerid][n+1], 0);
         PlayerTextDrawShow(playerid, gCharUI[playerid][n+1]);
     }
 }
@@ -216,6 +252,73 @@ stock CharHitRegion(playerid, n, Float:x, Float:y, Float:w, Float:h)
     PlayerTextDrawSetSelectable(playerid, td, true);
     PlayerTextDrawShow(playerid, td);
 }
+stock CharDropModel(playerid, n)
+{
+    if (gCharUI[playerid][n] == PlayerText:INVALID_TEXT_DRAW) return 1;
+    PlayerTextDrawDestroy(playerid, gCharUI[playerid][n]);
+    gCharUI[playerid][n] = PlayerText:INVALID_TEXT_DRAW;
+    return 1;
+}
+stock CharFallbackModel(playerid, n, model, Float:x, Float:y, Float:w, Float:h)
+{
+    if (model < 0) return CharDropModel(playerid, n);
+    if (gCharUI[playerid][n] != PlayerText:INVALID_TEXT_DRAW) return 1;
+    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, "_");
+    gCharUI[playerid][n] = td;
+    PlayerTextDrawFont(playerid, td, TEXT_DRAW_FONT_MODEL_PREVIEW);
+    PlayerTextDrawTextSize(playerid, td, w, h);
+    PlayerTextDrawBackgroundColour(playerid, td, 0x00000000);
+    PlayerTextDrawColour(playerid, td, 0xFFFFFFFF);
+    PlayerTextDrawSetPreviewModel(playerid, td, model);
+    PlayerTextDrawSetPreviewRot(playerid, td, 0.0, 0.0, -15.0, 0.90);
+    PlayerTextDrawShow(playerid, td);
+    return 1;
+}
+stock CharSyncSceneModels(playerid)
+{
+    if (!CharCanSelect(playerid)) return 1;
+    if (gCharPhase[playerid] == CHAR_MENU && !gCharFocused[playerid])
+    {
+        for (new i = 0; i < CHAR_SLOTS; i++)
+        {
+            if (gSlotId[playerid][i] && (gCharForcePreview[playerid] || !SceneActorVisible(playerid, i)))
+            {
+                new Float:center = i == 0 ? 219.0 : 421.0;
+                new bool:wasMissing = gCharUI[playerid][16+i] == PlayerText:INVALID_TEXT_DRAW;
+                CharFallbackModel(playerid, 16+i, gSlotSkin[playerid][i], center-61.0, 194.0, 122.0, 180.0);
+                // Keep the body hit region above the newly created preview.
+                if (wasMissing && gCharUI[playerid][60+i] != PlayerText:INVALID_TEXT_DRAW)
+                {
+                    PlayerTextDrawHide(playerid, gCharUI[playerid][60+i]);
+                    PlayerTextDrawShow(playerid, gCharUI[playerid][60+i]);
+                }
+            }
+            else CharDropModel(playerid, 16+i);
+        }
+    }
+    else
+    {
+        new i = gCharSlot[playerid]-1;
+        if (i < 0 || i >= CHAR_SLOTS) return 1;
+        new model = gCharPhase[playerid] == CHAR_PREVIEW ? CharSkin(playerid) : (gSlotId[playerid][i] ? gSlotSkin[playerid][i] : -1);
+        if (model >= 0 && (gCharForcePreview[playerid] || !SceneActorVisible(playerid, i)))
+            CharFallbackModel(playerid, 14, model, 220.0, 118.0, 200.0, 280.0);
+        else CharDropModel(playerid, 14);
+    }
+    return 1;
+}
+public CharModelTick(playerid, generation)
+{
+    if (!SessionMatches(playerid, generation, AUTH_READY) || !CharCanSelect(playerid)) return 1;
+    return CharSyncSceneModels(playerid);
+}
+stock CharStartSelection(playerid)
+{
+    SelectTextDraw(playerid, UI_HOVER);
+    CharSyncSceneModels(playerid);
+    if (gCharModelTimer[playerid]) KillTimer(gCharModelTimer[playerid]);
+    gCharModelTimer[playerid] = SetTimerEx("CharModelTick", 900, true, "ii", playerid, gGeneration[playerid]);
+}
 stock CharMenuLayout(playerid)
 {
     CharBeginUI(playerid);
@@ -234,28 +337,18 @@ stock CharMenuLayout(playerid)
             {
                 CharHitRegion(playerid, 60+i, center-50.0, 194.0, 100.0, 180.0);
                 CharDisplayName(gSlotName[playerid][i], line, sizeof line);
-                CharCenteredLabel(playerid, 10+i*2, center, 178.0, line, 0.24, 1.22, UI_LIGHT, true, 150.0);
+                CharCenteredLabel(playerid, 10+i*2, center, 185.0, line, 0.18, 0.94, UI_LIGHT, true, 150.0);
             }
             else
             {
                 // Empty slots stay reachable by a small text-only action.
-                CharCenteredLabel(playerid, 10+i*2, center, 259.0, "+ Yeni karakter", 0.22, 1.10, UI_LIGHT, true, 120.0);
+                CharCenteredLabel(playerid, 10+i*2, center, 259.0, "+ Yeni karakter", 0.18, 0.94, UI_LIGHT, true, 120.0);
             }
         }
-        SelectTextDraw(playerid, 0xFFFFFFFF);
+        CharStartSelection(playerid);
         return 1;
     }
     new bool:hasProfile = gSlotId[playerid][gCharSlot[playerid]-1] > 0;
-    if (hasProfile && !gSceneActor[playerid][gCharSlot[playerid]-1])
-    {
-        gCharUI[playerid][14] = CreatePlayerTextDraw(playerid, 190.0, 68.0, "_");
-        PlayerTextDrawFont(playerid, gCharUI[playerid][14], TEXT_DRAW_FONT_MODEL_PREVIEW);
-        PlayerTextDrawTextSize(playerid, gCharUI[playerid][14], 238.0, 280.0);
-        PlayerTextDrawBackgroundColour(playerid, gCharUI[playerid][14], 0x00000000);
-        PlayerTextDrawSetPreviewModel(playerid, gCharUI[playerid][14], gSlotSkin[playerid][gCharSlot[playerid]-1]);
-        PlayerTextDrawSetPreviewRot(playerid, gCharUI[playerid][14], 0.0, 0.0, -15.0, 0.90);
-        PlayerTextDrawShow(playerid, gCharUI[playerid][14]);
-    }
     CharCompactButton(playerid, 58, 16.0, 409.0, 104.0, 20.0, "< Karakterlere don");
     // Compact right card: 147 x 207, reduced from 183 x 306.
     CharRect(playerid, 1, 475.0, 129.0, 147.0, 207.0, UI_PANEL);
@@ -284,7 +377,7 @@ stock CharMenuLayout(playerid)
         CharText(playerid, 17, 483.0, 181.0, "bir sonraki ekranda belirle.", 0.19, 0.95, UI_MUTED);
         CharCompactButton(playerid, 54, 475.0, 342.0, 147.0, 22.0, "KARAKTER OLUSTUR", true);
     }
-    SelectTextDraw(playerid, 0xFFFFFFFF);
+    CharStartSelection(playerid);
     return 1;
 }
 stock CharLayout(playerid, bool:editing)
@@ -307,19 +400,9 @@ stock CharLayout(playerid, bool:editing)
     CharText(playerid, 19, 24.0, 280.0, editing ? ("Tum alanlar zorunlu.") : ("veya mevcut karakterle gir."), 0.23, 1.2, UI_MUTED);
     new bool:hasProfile = editing || gSlotId[playerid][gCharSlot[playerid]-1] > 0;
     new model = hasProfile ? (editing ? CharSkin(playerid) : gSlotSkin[playerid][gCharSlot[playerid]-1]) : -1;
-    new actorAvailable = CharScenePair(playerid, editing);
+    CharScenePair(playerid, editing);
     if (hasProfile)
     {
-        if (!actorAvailable)
-        {
-        gCharUI[playerid][14] = CreatePlayerTextDraw(playerid, 200.0, 83.0, "_");
-        PlayerTextDrawFont(playerid, gCharUI[playerid][14], TEXT_DRAW_FONT_MODEL_PREVIEW);
-        PlayerTextDrawTextSize(playerid, gCharUI[playerid][14], 235.0, 280.0);
-        PlayerTextDrawBackgroundColour(playerid, gCharUI[playerid][14], 0x00000000);
-        PlayerTextDrawSetPreviewModel(playerid, gCharUI[playerid][14], model);
-        PlayerTextDrawSetPreviewRot(playerid, gCharUI[playerid][14], 0.0, 0.0, gCharRotation[playerid], 0.90);
-        PlayerTextDrawShow(playerid, gCharUI[playerid][14]);
-        }
         CharButton(playerid, 20, 217.0, 373.0, 45.0, 25.0, "<");
         CharButton(playerid, 22, 374.0, 373.0, 45.0, 25.0, ">");
         format(line, sizeof line, "MODEL %d", model);
@@ -352,7 +435,7 @@ stock CharLayout(playerid, bool:editing)
     }
     else CharButton(playerid, 54, 439.0, 401.0, 189.0, 29.0, hasProfile ? ("OYUNA BASLA") : ("KARAKTER OLUSTUR"), true);
     CharText(playerid, 56, 22.0, 409.0, "/karakter - Menyu", 0.20, 1.0, UI_MUTED);
-    SelectTextDraw(playerid, 0xFFFFFFFF);
+    CharStartSelection(playerid);
     return 1;
 }
 stock CharLoadProfile(playerid, slot)
@@ -481,6 +564,7 @@ stock bool:CharSafeText(const value[], min, max)
 stock CharForm(playerid)
 {
     gCharPhase[playerid] = CHAR_FORM;
+    CharStopUITimers(playerid);
     CancelSelectTextDraw(playerid);
     new prompt[160];
     switch (gCharStep[playerid])
@@ -693,7 +777,7 @@ stock CharClick(playerid, PlayerText:clicked)
     if (clicked == gCharUI[playerid][20] || clicked == gCharUI[playerid][22])
     {
         new Float:delta = clicked == gCharUI[playerid][20] ? -25.0 : 25.0;
-        if (gSceneActor[playerid][gCharSlot[playerid]-1])
+        if (gCharUI[playerid][14] == PlayerText:INVALID_TEXT_DRAW && gSceneActor[playerid][gCharSlot[playerid]-1])
             return SceneOrbit(playerid, delta);
         if (gCharUI[playerid][14] != PlayerText:INVALID_TEXT_DRAW)
         {
