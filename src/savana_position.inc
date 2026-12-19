@@ -15,17 +15,10 @@ stock bool:PositionValid(Float:x,Float:y,Float:z,Float:a,world,interior)
     if (world == 0 && interior == 0) return true;
     return world > MARKET_WORLD && world <= MARKET_WORLD+MARKET_COUNT && interior == MARKET_INTERIOR && z > 990.0 && z < 1020.0 && x > -60.0 && x < 10.0 && y > -220.0 && y < -140.0;
 }
-stock PositionCapture(playerid)
+// Server-approved transitions update the cache immediately, even before the next client update.
+stock PositionRemember(playerid,Float:x,Float:y,Float:z,Float:a,world,interior)
 {
-    if (!gPositionArmed[playerid] || !CharacterReady(playerid)) return 1;
-    new PLAYER_STATE:playerState = GetPlayerState(playerid);
-    if (playerState != PLAYER_STATE_ONFOOT && playerState != PLAYER_STATE_DRIVER && playerState != PLAYER_STATE_PASSENGER) return 1;
-    new now = GetTickCount();
-    if (gPositionCached[playerid] && now-gPositionLast[playerid] < 1000) return 1;
-    new Float:x,Float:y,Float:z,Float:a,world=GetPlayerVirtualWorld(playerid),interior=GetPlayerInterior(playerid);
-    GetPlayerPos(playerid,x,y,z);
-    GetPlayerFacingAngle(playerid,a);
-    if (!PositionValid(x,y,z,a,world,interior)) return 1;
+    if (!gPositionArmed[playerid] || !CharacterReady(playerid) || !PositionValid(x,y,z,a,world,interior)) return 0;
     gPositionXYZ[playerid][0]=x;
     gPositionXYZ[playerid][1]=y;
     gPositionXYZ[playerid][2]=z;
@@ -33,7 +26,21 @@ stock PositionCapture(playerid)
     gPositionWorld[playerid]=world;
     gPositionInterior[playerid]=interior;
     gPositionCached[playerid]=true;
-    gPositionLast[playerid]=now;
+    gPositionLast[playerid]=GetTickCount();
+    return 1;
+}
+stock PositionCapture(playerid,bool:force=false)
+{
+    if (!gPositionArmed[playerid] || !CharacterReady(playerid)) return 1;
+    new PLAYER_STATE:playerState = GetPlayerState(playerid);
+    if (playerState != PLAYER_STATE_ONFOOT && playerState != PLAYER_STATE_DRIVER && playerState != PLAYER_STATE_PASSENGER) return 1;
+    new now = GetTickCount();
+    if (!force && gPositionCached[playerid] && now-gPositionLast[playerid] < 1000) return 1;
+    new Float:x,Float:y,Float:z,Float:a,world=GetPlayerVirtualWorld(playerid),interior=GetPlayerInterior(playerid);
+    GetPlayerPos(playerid,x,y,z);
+    GetPlayerFacingAngle(playerid,a);
+    if (gVehicleMode[playerid]==4) return 1;
+    PositionRemember(playerid,x,y,z,a,world,interior);
     return 1;
 }
 stock PositionSave(playerid)
@@ -106,7 +113,7 @@ stock PositionStart()
 public PositionAutosave()
 {
     for (new i; i < MAX_PLAYERS; i++)
-        if (IsPlayerConnected(i) && !IsPlayerNPC(i) && gPositionArmed[i]) PositionSave(i);
+        if (IsPlayerConnected(i) && !IsPlayerNPC(i) && gPositionArmed[i]) { PositionCapture(i);PositionSave(i); }
     return 1;
 }
 stock PositionStop()

@@ -117,6 +117,7 @@ stock SavanaCefOpenMode(playerid,mode)
     printf("[SAVANA][CEF] player=%d mode=%d browser=%d",playerid,mode,gCefBrowser[playerid]);
     SendClientMessage(playerid,COLOR_INFO,"Savana | CEF yukleniyor...");
     gCefTimer[playerid] = SetTimerEx("SavanaCefTimeout",SAVANA_CEF_TIMEOUT_MS,false,"iii",playerid,gGeneration[playerid],gCefBrowser[playerid]);
+    if (!gCefTimer[playerid]) return SavanaCefFail(playerid,3);
     return SavanaCefTryCreate(playerid);
 }
 stock bool:SavanaCefValid(playerid,browserid)

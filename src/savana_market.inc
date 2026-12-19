@@ -222,6 +222,8 @@ stock MarketInteract(playerid)
         SetPlayerInterior(playerid,0);
         SetPlayerVirtualWorld(playerid,0);
         SetPlayerPos(playerid,gMarketPos[biz-1][0],gMarketPos[biz-1][1],gMarketPos[biz-1][2]);
+        new Float:a;GetPlayerFacingAngle(playerid,a);
+        PositionRemember(playerid,gMarketPos[biz-1][0],gMarketPos[biz-1][1],gMarketPos[biz-1][2],a,0,0);
         SetCameraBehindPlayer(playerid);
         return 1;
     }
@@ -232,6 +234,8 @@ stock MarketInteract(playerid)
         SetPlayerVirtualWorld(playerid,MARKET_WORLD+biz);
         SetPlayerInterior(playerid,MARKET_INTERIOR);
         SetPlayerPos(playerid,-25.7220,-187.8216,1003.5469);
+        new Float:a;GetPlayerFacingAngle(playerid,a);
+        PositionRemember(playerid,-25.7220,-187.8216,1003.5469,a,MARKET_WORLD+biz,MARKET_INTERIOR);
         SetCameraBehindPlayer(playerid);
     }
     gMarketBiz[playerid] = biz;

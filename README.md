@@ -196,3 +196,11 @@ alanını sürükleyerek kamerayı aracın etrafında 360° dolaştırın. Araç
 renk seçimlerinde kamera açısı korunur. Menü kapanınca gerçek galeri konumuna
 ve önceki oyun saatine dönülür; satın alma ve test sürüşü konumları değişmez.
 Yeni CEF kaynağı savana072 otomatik dağıtılır; eski local-data korunmalıdır.
+
+## v0.8.0 — Stabilizasyon
+- GTA varsayılan sarı interior giriş/çıkışları open.mp ayarı ve başlangıç çağrısıyla kapalı. Savana'nın Y ile marketleri ve diğer özel geçişleri açık.
+- Galeri ve test sürüşü kapanışı, ölüm/bağlantı kesilmesi ve başarısız timer/araç girişleri temizlenir. Özel dünyalar son konum olarak kaydedilmez; özel market geçişi önbelleğe hemen işlenir.
+- Checkpoint başlangıç durumu, boş karakter textdraw metni ve geçersiz textdraw kontrolü, animasyon temizliği.
+- CEF zamanlayıcı oluşturulamazsa menü kapanır ve normal oyun geri gelir; kapatma sırasında oturum ve arayüzler temizlenir.
+- pawn-lang/sa-mp-fixes listesinde yer alan ilgili düzeltme kategorileri incelenerek yerel open.mp uyumlu korumalar uygulanmıştır; tüm eski SA-MP include'u eklenmemiştir. İstemci motoru hatalarının tamamını gamemode düzeltemez.
+- Meslek sistemi ertelendi. Şema 10 ve CEF kaynağı savana072 değişmedi; mevcut veriler korunur.

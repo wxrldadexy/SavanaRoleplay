@@ -219,3 +219,14 @@ assert "gCefMode[playerid]!=4" in cef and "gVehOrbitTick[playerid]<40" in vehicl
 assert ".gallery .details{overflow:hidden" in read("cef/savana/vehicle.css")
 assert "gallery-orbit.js" in read("cef/savana/gallery.html")
 print("Gallery orbit contract OK")
+
+assert config["game"]["use_entry_exit_markers"] is False
+assert "DisableInteriorEnterExits();" in game.split("public OnGameModeInit()",1)[1].split("public OnGameModeExit()",1)[0]
+assert "DisablePlayerCheckpoint(playerid);" in game and "DisablePlayerRaceCheckpoint(playerid);" in game
+assert "VehicleClose(playerid,false)" in vehicle and "nextState!=PLAYER_STATE_WASTED" in vehicle
+assert "PositionCapture(playerid,true)" in vehicle and "PutPlayerInVehicle(playerid,vid,0))" in vehicle
+assert "PositionRemember(playerid" in read("src/savana_market.inc") and "stock PositionRemember" in read("src/savana_position.inc")
+assert "if (!gItemAnimTimer[playerid])" in read("src/savana_itemanim.inc")
+assert "if (!gCefTimer[playerid]) return SavanaCefFail" in cef
+assert 'Vanilla interior markers disabled=1' in read("local-test/LocalTest.ps1")
+print("PASS: vanilla entrance disable, saved transitions and lifecycle cleanup source contracts.")

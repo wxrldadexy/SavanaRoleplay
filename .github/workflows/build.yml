@@ -1,4 +1,4 @@
-name: Savana v0.7.2 Pawn build
+name: Savana v0.8.0 Pawn build
 on:
   push:
     branches: [main]
@@ -93,7 +93,7 @@ jobs:
           ./build/smoke/LocalTest.ps1 -Mode Smoke
       - uses: actions/upload-artifact@v4
         with:
-          name: SavanaRoleplay-v0.7.2-LocalTest-Windows
+          name: SavanaRoleplay-v0.8.0-LocalTest-Windows
           path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7

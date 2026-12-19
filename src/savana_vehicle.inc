@@ -164,6 +164,7 @@ stock VehicleStart()
 stock VehicleStop()
 {
     if (gVehTimer) KillTimer(gVehTimer);
+    gVehTimer=0;gVehReady=false;
     for (new i; i<VEH_LIMIT; i++) if (gVehicles[i][V_DB]) {VehicleCapture(i,false);VehicleSave(i);}
 }
 stock bool:VehicleHasKey(playerid,slot)
@@ -223,6 +224,8 @@ stock VehicleReturn(playerid)
 {
     SetPlayerVirtualWorld(playerid,0);SetPlayerInterior(playerid,0);
     SetPlayerPos(playerid,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z);
+    new Float:a;GetPlayerFacingAngle(playerid,a);
+    PositionRemember(playerid,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,a,0,0);
     SetCameraBehindPlayer(playerid);TogglePlayerControllable(playerid,true);
 }
 stock VehicleOrbitCamera(playerid)
@@ -244,7 +247,7 @@ stock VehiclePreview(playerid,modelIndex,color)
     VehicleOrbitCamera(playerid);
     return 1;
 }
-stock VehicleClose(playerid)
+stock VehicleClose(playerid,bool:returnPlayer=true)
 {
     new mode=gVehicleMode[playerid];
     gVehicleMode[playerid]=0;gVehRevision[playerid]++;
@@ -252,7 +255,7 @@ stock VehicleClose(playerid)
     gVehPreview[playerid]=0;
     SavanaCefVehicleClose(playerid);
     if (mode==4) VehicleRestoreLight(playerid);
-    if (mode==4 && IsPlayerConnected(playerid) && CharacterReady(playerid)) VehicleReturn(playerid);
+    if (mode==4 && returnPlayer && IsPlayerConnected(playerid) && CharacterReady(playerid) && GetPlayerState(playerid)!=PLAYER_STATE_WASTED) VehicleReturn(playerid);
     return 1;
 }
 stock VehicleTestEnd(playerid,bool:returnPlayer)
@@ -261,8 +264,12 @@ stock VehicleTestEnd(playerid,bool:returnPlayer)
     gVehTest[playerid]=0;gVehTestToken[playerid]++;
     if (gVehTestTimer[playerid]) KillTimer(gVehTestTimer[playerid]);
     gVehTestTimer[playerid]=0;
-    if (vid && IsValidVehicle(vid)) DestroyVehicle(vid);
-    if (vid && returnPlayer && IsPlayerConnected(playerid) && CharacterReady(playerid))
+    if (vid && IsValidVehicle(vid))
+    {
+        if (returnPlayer && IsPlayerConnected(playerid) && IsPlayerInAnyVehicle(playerid) && GetPlayerVehicleID(playerid)==vid) RemovePlayerFromVehicle(playerid);
+        DestroyVehicle(vid);
+    }
+    if (vid && returnPlayer && IsPlayerConnected(playerid) && CharacterReady(playerid) && GetPlayerState(playerid)!=PLAYER_STATE_WASTED)
     {
         VehicleReturn(playerid);VehicleNotice(playerid,"Test surusu tamamlandi.");
     }
@@ -271,7 +278,7 @@ stock VehicleTestEnd(playerid,bool:returnPlayer)
 stock VehicleReset(playerid)
 {
     VehicleTestEnd(playerid,false);
-    VehicleClose(playerid);
+    VehicleClose(playerid,false);
     gVehDriverSlot[playerid]=-1;gVehManaged[playerid]=-1;gVehSelected[playerid]=0;gVehColor[playerid]=0;
 }
 stock bool:VehicleModalValid(playerid,mode)
@@ -283,6 +290,7 @@ stock bool:VehicleModalValid(playerid,mode)
 stock VehicleGallery(playerid)
 {
     if (!VehicleModalFree(playerid) || !VehicleDealerNear(playerid) || !gBankReady[playerid]) return VehicleNotice(playerid,"Galeri markerina yaklasin, cuzdani ve diger menuleri kontrol edin.");
+    PositionCapture(playerid,true);
     gVehicleMode[playerid]=4;gVehSelected[playerid]=0;gVehColor[playerid]=0;
     gVehOrbit[playerid]=VEH_ORBIT_INITIAL;gVehOrbitTick[playerid]=0;
     GetPlayerTime(playerid,gVehOldHour[playerid],gVehOldMinute[playerid]);gVehSceneTime[playerid]=true;
@@ -420,7 +428,8 @@ stock VehicleTestStart(playerid,revision)
     if (vid==INVALID_VEHICLE_ID || vid<=0) return VehicleNotice(playerid,"Test araci olusturulamadi.");
     gVehTest[playerid]=vid;gVehTestToken[playerid]++;
     SetPlayerVirtualWorld(playerid,VEH_TEST_WORLD+playerid);SetVehicleVirtualWorld(vid,VEH_TEST_WORLD+playerid);
-    SetPlayerPos(playerid,VEH_DELIVERY_X,VEH_DELIVERY_Y,VEH_DELIVERY_Z+1.0);PutPlayerInVehicle(playerid,vid,0);
+    SetPlayerPos(playerid,VEH_DELIVERY_X,VEH_DELIVERY_Y,VEH_DELIVERY_Z+1.0);
+    if (!PutPlayerInVehicle(playerid,vid,0)) return VehicleTestEnd(playerid,true);
     SetVehicleParamsEx(vid,1,0,0,0,0,0,0);
     gVehTestTimer[playerid]=SetTimerEx("VehicleTestTimeout",60000,false,"iii",playerid,gGeneration[playerid],gVehTestToken[playerid]);
     if (!gVehTestTimer[playerid]) return VehicleTestEnd(playerid,true);
@@ -428,7 +437,7 @@ stock VehicleTestStart(playerid,revision)
 }
 public VehicleTestTimeout(playerid,generation,token)
 {
-    if (generation==gGeneration[playerid] && token==gVehTestToken[playerid] && gVehTest[playerid]) VehicleTestEnd(playerid,true);
+    if (SessionMatches(playerid,generation,AUTH_READY) && token==gVehTestToken[playerid] && gVehTest[playerid]) VehicleTestEnd(playerid,true);
     return 1;
 }
 stock VehicleSelect(playerid,cat,color,revision)
@@ -557,8 +566,8 @@ stock VehicleCommand(playerid,const cmdtext[])
 }
 stock VehiclePlayerState(playerid,PLAYER_STATE:nextState,PLAYER_STATE:oldState)
 {
-    if (gVehicleMode[playerid]) VehicleClose(playerid);
-    if (gVehTest[playerid] && oldState==PLAYER_STATE_DRIVER && nextState!=PLAYER_STATE_DRIVER) return VehicleTestEnd(playerid,true);
+    if (gVehicleMode[playerid]) VehicleClose(playerid,nextState!=PLAYER_STATE_WASTED);
+    if (gVehTest[playerid] && oldState==PLAYER_STATE_DRIVER && nextState!=PLAYER_STATE_DRIVER) return VehicleTestEnd(playerid,nextState!=PLAYER_STATE_WASTED);
     if (gVehDriverSlot[playerid]>=0 && oldState==PLAYER_STATE_DRIVER && nextState!=PLAYER_STATE_DRIVER)
     {
         new slot=gVehDriverSlot[playerid];gVehDriverSlot[playerid]=-1;

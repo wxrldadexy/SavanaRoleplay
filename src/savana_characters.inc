@@ -142,6 +142,7 @@ stock CharRect(playerid, n, Float:x, Float:y, Float:w, Float:h, colour, bool:cli
 {
     new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, "LD_SPAC:white");
     gCharUI[playerid][n] = td;
+    if (td == PlayerText:INVALID_TEXT_DRAW) return;
     PlayerTextDrawFont(playerid, td, TEXT_DRAW_FONT_SPRITE_DRAW);
     PlayerTextDrawTextSize(playerid, td, w, h);
     PlayerTextDrawColour(playerid, td, colour);
@@ -150,8 +151,9 @@ stock CharRect(playerid, n, Float:x, Float:y, Float:w, Float:h, colour, bool:cli
 }
 stock CharText(playerid, n, Float:x, Float:y, const label[], Float:sx = 0.23, Float:sy = 1.10, colour = UI_LIGHT)
 {
-    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, label);
+    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, label[0] ? label : "_");
     gCharUI[playerid][n] = td;
+    if (td == PlayerText:INVALID_TEXT_DRAW) return;
     PlayerTextDrawFont(playerid, td, TEXT_DRAW_FONT_1);
     PlayerTextDrawLetterSize(playerid, td, sx, sy);
     PlayerTextDrawColour(playerid, td, colour);
@@ -212,8 +214,9 @@ stock CharDisplayName(const source[], label[], size)
 // Mixed-case native Aharoni font, compact and centred, without a backing box.
 stock CharCenteredLabel(playerid, n, Float:x, Float:y, const label[], Float:sx, Float:sy, colour, bool:clickable = false, Float:width = 140.0, TEXT_DRAW_FONT:font = TEXT_DRAW_FONT_1)
 {
-    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, label);
+    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, label[0] ? label : "_");
     gCharUI[playerid][n] = td;
+    if (td == PlayerText:INVALID_TEXT_DRAW) return;
     PlayerTextDrawFont(playerid, td, font);
     PlayerTextDrawAlignment(playerid, td, TEXT_DRAW_ALIGN_CENTER);
     PlayerTextDrawLetterSize(playerid, td, sx, sy);
@@ -236,7 +239,7 @@ stock CharCompactButton(playerid, n, Float:x, Float:y, Float:w, Float:h, const l
     CharRect(playerid, n, x, y, w, h, primary ? UI_GOLD : UI_ROW, true);
     CharCenteredLabel(playerid, n+1, x+w/2.0, y+(h-8.0)/2.0, label, 0.18, 0.95, primary ? 0x1B1814FF : UI_LIGHT);
     // Avoid a dark outline on the primary gold button.
-    if (primary)
+    if (primary && gCharUI[playerid][n+1] != PlayerText:INVALID_TEXT_DRAW)
     {
         PlayerTextDrawSetOutline(playerid, gCharUI[playerid][n+1], 0);
         PlayerTextDrawSetShadow(playerid, gCharUI[playerid][n+1], 0);
@@ -248,6 +251,7 @@ stock CharHitRegion(playerid, n, Float:x, Float:y, Float:w, Float:h)
     // A non-box textdraw provides an invisible native clickable body area.
     new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, "_");
     gCharUI[playerid][n] = td;
+    if (td == PlayerText:INVALID_TEXT_DRAW) return;
     PlayerTextDrawFont(playerid, td, TEXT_DRAW_FONT_1);
     PlayerTextDrawLetterSize(playerid, td, 0.01, 0.01);
     PlayerTextDrawColour(playerid, td, 0xFFFFFF00);

@@ -150,3 +150,14 @@
 - Satın alma, test sürüşü, ESC ve bağlantı kesilmesinde önizleme silinmeli;
   teslim konumu ve oyuncunun eski saati korunmalı. CEF kaynak sürümü savana072.
 - 1080p ve 720p istemcide bildirim, renkler, satın alma ve test sürüşü butonlarını kontrol et.
+
+## v0.8.0
+1. Sunucu konsolu: Vanilla interior markers disabled=1 ve DB ready=1.
+2. GTA'nın orijinal sarı girişleri görünmemeli ve otomatik geçiş olmamalı. Savana marketinin Y ile girişi/çıkışı, ATM ve galeri çalışmalı.
+3. Marketten hemen çıkış sonrası bağlantıyı kapatıp açın; doğru dış mekan. Markete giriş sonrası tekrar bağlantı; doğru özel market.
+4. Galeride kapat/ESC; kamera, hava, kontrol, gerçek konum geri gelmeli. Galeri açıkken bağlantıyı kesip tekrar girin; önizleme sahnesine doğmamalı.
+5. Test sürüşünü süre, araçtan inme, araç hasarı/ölüm, bağlantı kesme ile bitirin. Geçici araç ve zamanlayıcı kalmamalı.
+6. Yiyecek/içecek animasyonu sırasında ölüm ve yeniden doğuş; aksesuar/animasyon takılmamalı.
+7. Karakter seçimi, HUD, envanter, ATM, araç satın alım ve yönetim önceki sürüm gibi çalışmalı.
+8. İki oyuncuyla karakter seçimi, market ve test sürüşü dünyalarının birbirine karışmadığını kontrol edin.
+9. Meslek paneli yoktur; önceki kararla ertelenmiştir.

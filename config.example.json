@@ -28,5 +28,8 @@
     "web_server_bind": "127.0.0.1",
     "cdn": ""
   },
+  "game": {
+    "use_entry_exit_markers": false
+  },
   "max_bots": 16
 }

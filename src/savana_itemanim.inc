@@ -45,6 +45,7 @@ stock ItemAnimPlay(playerid,action,item)
     }
     gItemAnimSerial[playerid]++;
     gItemAnimTimer[playerid] = SetTimerEx("ItemAnimFinish",duration,false,"iii",playerid,gGeneration[playerid],gItemAnimSerial[playerid]);
+    if (!gItemAnimTimer[playerid]) { ItemAnimStop(playerid,true);return 0; }
     return 1;
 }
 public ItemAnimFinish(playerid,generation,serial)

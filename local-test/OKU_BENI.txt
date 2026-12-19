@@ -138,3 +138,8 @@ v0.7.2 GALERI
 Galeriye Y ile girin, aracin goruntusunu sol fare tusuyla saga/sola surukleyin.
 CEF sunucudan yeni savana072 kaynagini alir. CEF istemcisini tekrar kurmayin.
 local-data klasorunu yedekleyin; eski verileri koruyarak guncelleyin.
+
+v0.8.0 STABILIZASYON
+GTA'nin orijinal sari interior girisleri kapali, Savana Y market girisleri acik.
+Market/galeri/test surusu, baglanti kesip girme, ESC ve animasyonlari test edin.
+local-data klasorunu koruyun. Yeni SQL semasi ve CEF istemcisi gerekmiyor.
