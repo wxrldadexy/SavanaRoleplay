@@ -143,7 +143,7 @@ stock SavanaCefOpenMode(playerid,mode)
 stock bool:SavanaCefValid(playerid,browserid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !gCefOpen[playerid] || browserid != gCefBrowser[playerid] || !CharacterReady(playerid)) return false;
-    if (gCefMode[playerid] == 8) return DocumentValid(playerid);
+    if (gCefMode[playerid] == 8) return DocumentValid(playerid)!=0;
     if (gCefMode[playerid] == 7) return HouseModalValid(playerid)!=0;
     if (gCefMode[playerid] == 6) return AdminLevel(playerid)>0 && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT;
     if (gCefMode[playerid] == 1) return gInvState[playerid] == INV_OPEN && InvCanOpen(playerid);

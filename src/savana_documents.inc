@@ -9,9 +9,9 @@ forward DocumentTick();
 stock bool:DocumentParticipant(playerid)
 {
     if(playerid<0 || playerid>=MAX_PLAYERS || !IsPlayerConnected(playerid) || IsPlayerNPC(playerid) || !CharacterReady(playerid))return false;
-    new PLAYER_STATE:state=GetPlayerState(playerid);
-    if(state==PLAYER_STATE_ONFOOT)return true;
-    if(state!=PLAYER_STATE_DRIVER && state!=PLAYER_STATE_PASSENGER)return false;
+    new PLAYER_STATE:playerState=GetPlayerState(playerid);
+    if(playerState==PLAYER_STATE_ONFOOT)return true;
+    if(playerState!=PLAYER_STATE_DRIVER && playerState!=PLAYER_STATE_PASSENGER)return false;
     new vehicleid=GetPlayerVehicleID(playerid),Float:x,Float:y,Float:z;
     if(!IsValidVehicle(vehicleid))return false;
     GetVehicleVelocity(vehicleid,x,y,z);
@@ -24,11 +24,11 @@ stock bool:DocumentNear(playerid,target)
     new Float:x,Float:y,Float:z;GetPlayerPos(target,x,y,z);
     return IsPlayerInRangeOfPoint(playerid,DOC_RANGE,x,y,z);
 }
-stock bool:DocumentSeed(charid)
+stock DocumentSeed(charid)
 {
-    if(charid<=0)return false;
+    if(charid<=0)return 0;
     new query[160];mysql_format(gDB,query,sizeof query,"INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,5,1)",charid);
-    return InvSQL(query);
+    return InvSQL(query) ? 1 : 0;
 }
 stock bool:DocumentOwns(playerid)
 {
@@ -38,12 +38,12 @@ stock bool:DocumentOwns(playerid)
     if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
     return ok;
 }
-stock bool:DocumentValid(playerid)
+stock DocumentValid(playerid)
 {
-    if(playerid<0 || playerid>=MAX_PLAYERS || !gDocFrom[playerid])return false;
+    if(playerid<0 || playerid>=MAX_PLAYERS || !gDocFrom[playerid])return 0;
     new source=gDocFrom[playerid]-1;
-    return DocumentNear(source,playerid) && gDocTo[source]==playerid+1 &&
-        gGeneration[source]==gDocGeneration[playerid] && gCharId[source]==gDocCharacter[playerid] && gettime()<gDocUntil[playerid];
+    return (DocumentNear(source,playerid) && gDocTo[source]==playerid+1 &&
+        gGeneration[source]==gDocGeneration[playerid] && gCharId[source]==gDocCharacter[playerid] && gettime()<gDocUntil[playerid]) ? 1 : 0;
 }
 stock DocumentRelease(playerid)
 {
