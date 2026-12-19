@@ -348,3 +348,10 @@ assert "phone_profiles" in read("sql/015_phones.sql") and "PHONE_SMOKE_OK" in re
 assert "FOR UPDATE" in phone and "phone_transfers" in phone and "PHONE_LINE_PRICE (100)" in phone
 assert "savana:phoneaction" in cef and "savana:phoneaction" in read("cef/savana/phone.js")
 print("PASS: handset, permanent line, contact, SMS and bank contracts.")
+
+assert "random(PHONE_LAST-PHONE_FIRST+1)" in phone and "UPDATE IGNORE phone_profiles SET number" in phone
+assert "PHONE_FIRST (1000000)" in phone and "PHONE_NUMBER_OK" in read("local-test/LocalTest.ps1")
+assert "SPECIAL_ACTION_USECELLPHONE" not in phone and "RemovePlayerAttachedObject(playerid,PHONE_ANIM_SLOT)" in phone
+assert "CASINO" in phone and "CASINO" in read("src/savana_itemanim.inc")
+assert "home-number" in read("cef/savana/phone.html") and "home-number" in read("cef/savana/phone.js")
+print("PASS: seven-digit random line allocation, animation lifecycle and home screen.")

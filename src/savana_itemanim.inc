@@ -22,6 +22,7 @@ stock ItemAnimPreload(playerid)
 {
     ApplyAnimation(playerid,"FOOD","null",4.1,false,false,false,false,0);
     ApplyAnimation(playerid,"BD_FIRE","null",4.1,false,false,false,false,0);
+    ApplyAnimation(playerid,"CASINO","null",4.1,false,false,false,false,0);
 }
 stock ItemAnimPlay(playerid,action,item)
 {

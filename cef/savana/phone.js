@@ -4,7 +4,7 @@ let bridge=null,loaded=false,busy=true,closed=false,revision=0,number=0,powered=
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const encode=s=>Array.from(new TextEncoder().encode(s),x=>x.toString(16).padStart(2,"0")).join("");
 function decode(hex){try{if(typeof hex!=="string"||!(/^(?:[0-9a-f]{2})+$/).test(hex))return "";return new TextDecoder().decode(Uint8Array.from(hex.match(/../g),x=>parseInt(x,16)))}catch{return ""}}
-function num(value){return /^\d{7}$/.test(String(value).trim())?Number(String(value).trim()):0}
+function num(value){return /^[1-9]\d{6}$/.test(String(value).trim())?Number(String(value).trim()):0}
 const money=n=>"$"+Number(n).toLocaleString("tr-TR");
 const label=n=>contacts.get(n)||String(n);
 const stamp=n=>new Date(n*1000).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
@@ -18,7 +18,7 @@ function render(){
  $("title").textContent=titles[view]||"";pages.forEach(p=>$(p).hidden=view!==p);
  $("carrier").textContent=number?"Savana Mobil":"Hat yok";$("line-state").textContent=number?"Hat aktif":"Hat bulunmuyor";$("home-hint").textContent=number?"":"Devlet marketinden hat satın alabilirsin.";
  $("badge").hidden=!unread;$("badge").textContent=unread>99?"99+":String(unread);
- $("number").textContent=number||"Hat yok";$("active-line").textContent=number?"Aktif":"Pasif";$("silent").textContent=silent?"Açık":"Kapalı";$("silent").classList.toggle("on",!!silent);
+ $("home-line").hidden=!number;$("home-number").textContent=number?String(number):"";$("number").textContent=number||"Hat yok";$("active-line").textContent=number?"Aktif":"Pasif";$("silent").textContent=silent?"Açık":"Kapalı";$("silent").classList.toggle("on",!!silent);
  $("theme").textContent=theme?"Açık":"Koyu";$("wall").textContent=["Mor","Okyanus","Gün batımı"][wallpaper]||"Mor";$("balance").textContent=money(balance);
  $("peer-title").textContent=label(peer);$("older").hidden=!nextBefore;
  for(const b of document.querySelectorAll("form button,#refresh,#silent,#theme,#wall,#power-off,#power-on,#older,.row button"))b.disabled=busy;

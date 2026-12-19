@@ -1,11 +1,14 @@
-// v0.11: RP phone. Authoritative handset, permanent line, private SMS and wallet transfers.
+// v0.11.1: RP phone. Authoritative handset, permanent line, private SMS and wallet transfers.
 #define PHONE_MODE (9)
 #define PHONE_PRICE (250)
 #define PHONE_LINE_PRICE (100)
-#define PHONE_FIRST (5000000)
+#define PHONE_FIRST (1000000)
+#define PHONE_ANIM_SLOT (8)
+#define PHONE_MODEL (330)
+#define PHONE_NUMBER_TRIES (32)
 #define PHONE_LAST (9999999)
 new gPhoneRevision[MAX_PLAYERS],gPhoneLastAction[MAX_PLAYERS],gPhoneLastRead[MAX_PLAYERS];
-new bool:gPhoneHeld[MAX_PLAYERS];
+new bool:gPhoneHeld[MAX_PLAYERS],bool:gPhoneAttached[MAX_PLAYERS];
 
 stock PhoneShopState(playerid,&owned,&number)
 {
@@ -33,7 +36,7 @@ stock PhoneProfile(charid,&number,&silent,&powered,&theme,&wallpaper)
 }
 stock PhoneFind(number)
 {
-    if(number<=PHONE_FIRST || number>PHONE_LAST)return 0;
+    if(number<PHONE_FIRST || number>PHONE_LAST)return 0;
     new query[224];mysql_format(gDB,query,sizeof query,"SELECT p.character_id FROM phone_profiles p JOIN character_inventory i ON i.character_id=p.character_id AND i.item_id=4 AND i.quantity>0 WHERE p.number=%d",number);
     new Cache:r=mysql_query(gDB,query);new id;
     if(r!=MYSQL_INVALID_CACHE && mysql_errno(gDB)==0 && cache_num_rows()==1)cache_get_value_name_int(0,"character_id",id);
@@ -45,6 +48,24 @@ stock PhoneOnline(charid)
     for(new i;i<MAX_PLAYERS;i++)if(IsPlayerConnected(i) && CharacterReady(i) && gCharId[i]==charid)return i;
     return INVALID_PLAYER_ID;
 }
+// The unique DB index is authoritative; duplicate candidates affect zero rows.
+// This runs inside the same purchase transaction as the wallet and business update.
+stock PhoneAssignNumber(playerid)
+{
+    new query[192];
+    for(new attempt;attempt<PHONE_NUMBER_TRIES;attempt++)
+    {
+        new candidate=PHONE_FIRST+random(PHONE_LAST-PHONE_FIRST+1);
+        mysql_format(gDB,query,sizeof query,"UPDATE IGNORE phone_profiles SET number=%d WHERE character_id=%d AND number IS NULL",candidate,gCharId[playerid]);
+        new Cache:r=mysql_query(gDB,query);
+        new err=mysql_errno(gDB),affected=0;
+        if(err==0)affected=cache_affected_rows();
+        if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
+        if(err!=0)return 0;
+        if(affected==1)return candidate;
+    }
+    return 0;
+}
 stock PhoneShopBuy(playerid,product,payment,revision)
 {
     if(!MarketValid(playerid))return MarketClose(playerid);
@@ -53,7 +74,7 @@ stock PhoneShopBuy(playerid,product,payment,revision)
     if(!InvSQL("START TRANSACTION"))return MarketNotice(playerid,"Veritabani mesgul.");
     new biz=gMarketBiz[playerid],owner,till,sale,cash,bank,owned,number,query[256],cost=product==1?PHONE_PRICE:PHONE_LINE_PRICE;
     if(!MarketBusiness(biz,owner,till,sale,true) || owner!=0 || !MarketWallet(playerid,cash,bank) || !InvSeedSync(playerid) || !InvReadRows(playerid,true) || !PhoneShopState(playerid,owned,number))return MarketAbort(playerid,"Telefon verisi okunamadi.");
-    if((product==1 && owned>0) || (product==2 && (owned<=0 || number!=0 || gCharId[playerid]<=0 || gCharId[playerid]>PHONE_LAST-PHONE_FIRST)))
+    if((product==1 && owned>0) || (product==2 && (owned<=0 || number!=0 || gCharId[playerid]<=0)))
         return MarketAbort(playerid,"Telefon veya hat zaten mevcut ya da telefonunuz yok.");
     if((payment==0?cash:bank)<cost || till>BANK_MAX-cost || (product==1 && InvWeight(playerid)+gInvGrams[_:INV_PHONE]>INV_CAPACITY))return MarketAbort(playerid,"Bakiye veya kapasite yetersiz.");
     if(payment==0)cash-=cost;else bank-=cost;
@@ -64,8 +85,7 @@ stock PhoneShopBuy(playerid,product,payment,revision)
     }
     else
     {
-        mysql_format(gDB,query,sizeof query,"UPDATE phone_profiles SET number=%d WHERE character_id=%d AND number IS NULL",PHONE_FIRST+gCharId[playerid],gCharId[playerid]);
-        if(!InvSQL(query,1))return MarketAbort(playerid,"Hat etkinlestirilemedi.");
+        if(!PhoneAssignNumber(playerid))return MarketAbort(playerid,"Hat etkinlestirilemedi. Tekrar deneyin.");
     }
     mysql_format(gDB,query,sizeof query,"UPDATE businesses SET cash=cash+%d WHERE id=%d AND cash<=%d",cost,biz,BANK_MAX-cost);
     if(!InvSQL(query,1) || !InvSQL("COMMIT"))return MarketAbort(playerid,"Telefon islemi tamamlanamadi.");
@@ -78,9 +98,12 @@ stock PhoneValid(playerid)
 }
 stock PhoneRelease(playerid)
 {
-    if(gPhoneHeld[playerid] && IsPlayerConnected(playerid) && GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_USECELLPHONE)
-        SetPlayerSpecialAction(playerid,SPECIAL_ACTION_STOPUSECELLPHONE);
-    gPhoneHeld[playerid]=false;gPhoneRevision[playerid]++;
+    if(IsPlayerConnected(playerid))
+    {
+        if(gPhoneAttached[playerid])RemovePlayerAttachedObject(playerid,PHONE_ANIM_SLOT);
+        if(gPhoneHeld[playerid] && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)ClearAnimations(playerid,SYNC_ALL);
+    }
+    gPhoneHeld[playerid]=false;gPhoneAttached[playerid]=false;gPhoneRevision[playerid]++;
     return 1;
 }
 stock PhoneReset(playerid)
@@ -118,7 +141,12 @@ stock PhoneSnapshot(playerid)
     new number,silent,powered,theme,wallpaper,owned,unusedNumber;
     if(!PhoneShopState(playerid,owned,unusedNumber)||owned<=0||!PhoneProfile(gCharId[playerid],number,silent,powered,theme,wallpaper))return SavanaCefClose(playerid);
     if(!gPhoneHeld[playerid] && GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_NONE)
-        gPhoneHeld[playerid]=SetPlayerSpecialAction(playerid,SPECIAL_ACTION_USECELLPHONE);
+    {
+        // Use a stock hand interaction loop instead of the native ear/phone call pose.
+        gPhoneHeld[playerid]=ApplyAnimation(playerid,"CASINO","cards_loop",4.1,true,false,false,false,0,SYNC_ALL);
+        if(gPhoneHeld[playerid] && !IsPlayerAttachedObjectSlotUsed(playerid,PHONE_ANIM_SLOT))
+            gPhoneAttached[playerid]=SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,PHONE_MODEL,6,0.075,0.025,0.0,0.0,90.0,90.0);
+    }
     gPhoneRevision[playerid]++;
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:phone",CEF_INT(number),CEF_INT(silent),CEF_INT(powered),CEF_INT(theme),CEF_INT(wallpaper),CEF_INT(gBankBalance[playerid]),CEF_INT(PhoneUnread(gCharId[playerid])),CEF_INT(gPhoneRevision[playerid]));
     return 1;
