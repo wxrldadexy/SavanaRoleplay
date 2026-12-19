@@ -38,19 +38,19 @@ stock SavanaCefSnapshot(playerid)
         gInvQuantity[playerid][3], gInvQuantity[playerid][4], InvWeight(playerid), gBankCash[playerid]);
     CEF_EmitEvent(playerid, SAVANA_CEF_BROWSER, "savana:inventory", CEF_STR(data));
 }
-stock bool:SavanaCefShow(playerid)
+stock SavanaCefShow(playerid)
 {
-    if (!gCefReady[playerid] || !CEF_PlayerHasPlugin(playerid)) return false;
+    if (!gCefReady[playerid] || !CEF_PlayerHasPlugin(playerid)) return 0;
     if (gCefOpen[playerid])
     {
         if (gCefPage[playerid]) SavanaCefSnapshot(playerid);
-        return true;
+        return 1;
     }
     gCefOpen[playerid] = true;
     gCefPage[playerid] = false;
     gCefTimer[playerid] = SetTimerEx("SavanaCefTimeout", 8000, false, "iii", playerid, gGeneration[playerid], gInvToken[playerid]);
     CEF_CreateBrowser(playerid, SAVANA_CEF_BROWSER, "http://cef/savana/index.html", true, false);
-    return true;
+    return 1;
 }
 stock SavanaCefFallback(playerid)
 {
