@@ -16,6 +16,7 @@
 #include <savana_bank>
 #include <savana_market>
 #include <savana_position>
+#include <savana_vehicle>
 #include <savana_cef>
 #include <savana_hud>
 
@@ -23,7 +24,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.6.1");
+    SetGameModeText("Savana Roleplay v0.7.0");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
@@ -33,13 +34,15 @@ public OnGameModeInit()
     DatabaseStart();
     printf("[SAVANA] MARKET ready=%d", MarketSetup());
     printf("[SAVANA] POSITION ready=%d", PositionStart());
+    printf("[SAVANA] VEHICLES ready=%d",VehicleStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.6.1 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.7.0 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
 {
+    VehicleStop();
     PositionStop();
     MarketStop();
     NeedsStop();
@@ -54,6 +57,7 @@ public OnPlayerConnect(playerid)
     HudReset(playerid);
     ItemAnimStop(playerid,false);
     PositionReset(playerid);
+    VehicleReset(playerid);
     SessionStart(playerid);
     RPChatReset(playerid);
     MarketReset(playerid);
@@ -73,6 +77,7 @@ public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused reason
+    VehiclePlayerLeave(playerid);
     PositionSave(playerid);
     PositionReset(playerid);
     ItemAnimStop(playerid,false);
@@ -119,6 +124,8 @@ public OnPlayerSpawn(playerid)
     if (!NeedsLoad(playerid)) SendClientMessage(playerid,COLOR_ERROR,"Savana | Ihtiyac verisi yuklenemedi. /hud ile yeniden deneyin.");
     ItemAnimPreload(playerid);
     HudTick(playerid);
+    SetPlayerMapIcon(playerid,35,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,55,0,MAPICON_GLOBAL);
+    SetPlayerMapIcon(playerid,36,VEH_FUEL_X,VEH_FUEL_Y,VEH_FUEL_Z,27,0,MAPICON_GLOBAL);
     return 1;
 }
 public OnPlayerDeath(playerid, killerid, WEAPON:reason)
@@ -128,6 +135,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     HudStop(playerid);
     ItemAnimStop(playerid,false);
     NeedsSave(playerid);
+    VehiclePlayerLeave(playerid);
     PositionDeath(playerid);
     MarketReset(playerid);
     InvClose(playerid);
@@ -151,6 +159,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!SessionReady(playerid)) return 1;
     if (!strcmp(cmdtext, "/envanter", true) || !strcmp(cmdtext, "/i", true))
     {
+        if (gVehicleMode[playerid] || gVehTest[playerid]) return VehicleNotice(playerid,"Once arac islemini bitirin.");
         if (gMarketBiz[playerid]) return MarketNotice(playerid,"Once marketi kapatin.");
         if (gBankPhase[playerid] != BANK_CLOSED)
         {
@@ -165,6 +174,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_INFO, "Savana | CEF init=%d reason=%d ready=%d sent=%d created=%d page=%d fail=%d", gCefInitState[playerid], gCefInitReason[playerid], gCefReady[playerid], gCefRequested[playerid], gCefCreated[playerid], gCefPage[playerid], gCefFailure[playerid]);
         return 1;
     }
+    if (VehicleCommand(playerid,cmdtext)) return 1;
     if (BankCommand(playerid, cmdtext)) return 1;
     if (RPChatCommand(playerid, cmdtext)) return 1;
     if (!strcmp(cmdtext, "/sahnetest", true) && !CharacterReady(playerid))
@@ -208,11 +218,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.6.1 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.7.0 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.6.1'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.7.0'da kullanilamiyor.");
     return 1;
 }
 
@@ -237,7 +247,7 @@ public OnPlayerStreamIn(playerid, forplayerid)
 
 public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
 {
-    #pragma unused oldstate
+    if (!IsPlayerNPC(playerid)) VehiclePlayerState(playerid,newstate,oldstate);
     if (newstate != PLAYER_STATE_ONFOOT && gMarketBiz[playerid]) MarketClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) ItemAnimStop(playerid,false);
     if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);
@@ -248,11 +258,25 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
-    if (!IsPlayerNPC(playerid) && (newkeys & KEY_YES) && !(oldkeys & KEY_YES)) MarketInteract(playerid);
+    if (!IsPlayerNPC(playerid) && (newkeys & KEY_YES) && !(oldkeys & KEY_YES))
+    {
+        if (!VehicleInteract(playerid)) MarketInteract(playerid);
+    }
     return 1;
 }
 public OnPlayerUpdate(playerid)
 {
     if (!IsPlayerNPC(playerid)) PositionCapture(playerid);
     return 1;
+}
+
+public OnVehicleSpawn(vehicleid)
+{
+    return VehicleSpawn(vehicleid);
+}
+public OnVehicleDeath(vehicleid,killerid)
+{
+    #pragma unused killerid
+    for (new i; i<MAX_PLAYERS; i++) if (gVehTest[i]==vehicleid) return VehicleTestEnd(i,true);
+    return VehicleDeath(vehicleid);
 }

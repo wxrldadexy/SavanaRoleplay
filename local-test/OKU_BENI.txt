@@ -118,3 +118,7 @@ Dogma noktasi/ATM yakininda Pershing Market (1492.5,-1769,18.3).
 V0.6.1: Market komutu yok; markerda Y ile gir, ESC ile UI kapat, giris markerinda Y ile cik.
 Marketler devletindir. Konum otomatik kaydolur. local-data'yı koruyun; schema 8 otomatik.
 ME/DO: HUD etkin iken Unicode rol mesajlari ayri CEF alani icinde gorunur.
+
+V0.7.0: Savana Motors Rodeo marker (539,-1292.5,17.2), Y veya /galeri.
+Bravura $900, nakit/banka. /arac veya Y, /araclarim, /anahtarver ID, /anahtaral ID.
+Idlewood benzin/servis (1942.3,-1776,13.4). Schema 9 otomatik. local-data korunmali.

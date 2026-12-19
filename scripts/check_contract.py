@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (8)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (9)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -116,7 +116,7 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana061/index.html" in cef and "http://cef/savana061/bank.html" in cef
+assert "http://cef/savana070/index.html" in cef and "http://cef/savana070/bank.html" in cef
 assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
 assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
 assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
@@ -150,7 +150,7 @@ assert "NEED_HUNGER_STEP (180)" in needs and "NEED_THIRST_STEP (120)" in needs
 assert "if (!IsPlayerConnected(i) || IsPlayerNPC(i) || !CharacterReady(i)) continue;" in needs
 assert "FOR UPDATE" in needs and "NeedsWrite(playerid,hunger,thirst)" in needs
 assert inv.index("NeedsStageConsume") < inv.index('InvSQL("COMMIT")',inv.index("NeedsStageConsume")) < inv.index("NeedsCommitConsume")
-assert '"http://cef/savana061/hud.html",false,false' in hud
+assert '"http://cef/savana070/hud.html",false,false' in hud
 assert "CEF_FocusBrowser" not in hud
 assert "HUD_COMPONENT_HEALTH" in hud and "HUD_COMPONENT_ARMOUR" in hud
 assert "HUD_COMPONENT_MONEY" not in hud and "HUD_COMPONENT_RADAR" not in hud
@@ -177,7 +177,7 @@ market=read("src/savana_market.inc")
 assert "FOR UPDATE" in market and 'InvSQL("START TRANSACTION")' in market and 'InvSQL("COMMIT")' in market and 'InvSQL("ROLLBACK")' in market
 assert "MarketWriteWallet" in market and "InvAdjust" in market and "INV_CAPACITY" in market and "revision != gMarketRevision[playerid]" in market
 assert "MARKET_SMOKE_OK" in read("local-test/LocalTest.ps1") and "sql/007_market.sql" in read("local-test/LocalTest.ps1")
-assert "http://cef/savana061/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
+assert "http://cef/savana070/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
 assert "RPChatTurkish(clean)" in read("src/savana_rpchat.inc")
 print("PASS: market transaction, CEF and Turkish chat source contracts.")
 
@@ -191,3 +191,11 @@ for page in ("index.html","bank.html","hud.html","market.html"):
     assert "ui_guard.js" in read("cef/savana/"+page) and "ui_guard.css" in read("cef/savana/"+page)
 assert "POSITION_SMOKE_OK" in read("local-test/LocalTest.ps1")
 print("PASS: state market, last location, Turkish CEF emotes and UI selection guards.")
+
+veh=read("src/savana_vehicle.inc")
+assert "character_vehicles" in read("sql/009_vehicles.sql") and "vehicle_keys" in read("sql/009_vehicles.sql") and "vehicle_trunk" in read("sql/009_vehicles.sql")
+assert "MarketWriteWallet" in veh and 'InvSQL("START TRANSACTION")' in veh and 'InvSQL("COMMIT")' in veh and 'InvSQL("ROLLBACK")' in veh
+assert "VehicleHasKey" in veh and "RemovePlayerFromVehicle" in veh and "VehicleSave" in veh and "VehicleTestTimeout" in veh
+assert "http://cef/savana070/gallery.html" in cef and "http://cef/savana070/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
+assert "VehiclePreview" in veh and "SetPlayerCameraPos" in veh and "VehicleTrunkMove" in veh and "InvAdjust" in veh
+print("PASS: vehicle ownership, atomic purchase/trunk, temporary test drive and gallery contracts.")

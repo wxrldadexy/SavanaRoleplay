@@ -167,3 +167,11 @@ Yere bırakma/alma UI ve sunucu kodundan çıkarıldı; yer modülü derlemeye d
 - /me /do Türkçe emote: CEF HUD'da Unicode, eski sohbet ise CEF yoksa yedek. Normal GTA chat klavye/kod sayfası giriş kısıtları devam eder.
 - CEF metin seçme/kopyalama kapalı; envanter sürükleme ve sayı girişi korunur.
 - Migration 008 otomatik. Kapı koordinatları: CIT Tools 24-7 interior 4, 6, 18 listeleri. İç mekân 17 ortak şablon, her market ayrı world.
+
+## v0.7.0 — Savana Motors
+- Rodeo'da galeri markerı (Y, /galeri yakınlık şartı). Haritada galeri ve benzin ikonları. Canlı oyun aracı önizlemesi, 6 araç/6 renk, nakit veya banka, 60 saniyelik özel dünyada test sürüşü.
+- Bravura $900; Sentinel $4500; Premier $6500; Rancher $11000; Sultan $18500; Elegy $22000. Bravura başlangıç test aracıdır.
+- Karakter başına 5, sunucu başına 300 kalıcı araç. SV + DB ID plaka, kalıcı sahibi ve devredilebilir anahtar yetkisi. /arac veya Y, /araclarim, /anahtarver ID, /anahtaral ID.
+- Motor, kilit, far, bagaj, park; yakıt ve km, sağlık ve fiziksel hasar. 60 saniyede bir ve araçtan çıkış/bağlantı kesilmesinde kaydetme; hasarlı araç düşük sağlıkla yeniden doğar.
+- Idlewood benzin/servis markerı: %1 yakıt $1 nakit, onarım $100. Bagaj 50 kg, su/hamburger/bandaj transferi; önemli itemler korunur.
+- Migration 009 otomatik; local-data korunmalıdır. Fiziksel galeri/teslimat/benzin koordinatları ve canlı kamera istemci testinde kontrol edilmelidir.

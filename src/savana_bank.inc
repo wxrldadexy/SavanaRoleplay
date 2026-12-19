@@ -133,6 +133,7 @@ stock BankCommand(playerid, const cmdtext[])
         return 1;
     }
     if (strcmp(cmdtext, "/atm", true) && strcmp(cmdtext, "/banka", true)) return 0;
+    if (gVehicleMode[playerid]) return VehicleNotice(playerid,"Once arac menusunu kapatin.");
     if (gMarketBiz[playerid]) return MarketNotice(playerid,"Once marketi kapatin.");
     if (!BankNear(playerid))
     {

@@ -1,4 +1,4 @@
-#define SAVANA_SCHEMA_VERSION (8)
+#define SAVANA_SCHEMA_VERSION (9)
 #define AUTH_TIMEOUT_MS (60000)
 #define AUTH_MAX_ATTEMPTS (3)
 #define AUTH_COST (12)
@@ -28,3 +28,4 @@ stock bool:ValidPassword(const password[])
 
 
 new gMarketBiz[MAX_PLAYERS];
+new gVehicleMode[MAX_PLAYERS];

@@ -118,3 +118,12 @@
 3. Sokakta hareket et, 2 saniye bekle, çıkıp yeniden bağlan. Konum ve yön aynı. Markette çıkıp yeniden girişte aynı interior/world. Ölümde başlangıç noktası.
 4. /me ve /do için Türkçe harfler: CEF HUD üstünde mor/yeşil emote; HUD kapalıyken legacy sohbet.
 5. CEF metin seçme/kopyalama engeli, envanter drag/drop, banka sayı girişi ve ESC test.
+
+## v0.7.0
+1. Rodeo galeri harita ikonuna git, markerda Y. Altı model ve renk, canlı araç ve ESC kamera/dünya dönüşü.
+2. 60 saniyelik test sürüşü; erken inme, ölüm ve bağlantı kesilmesi. Test aracı kalıcı değil.
+3. Bravura $900; nakit/banka ayrı ödeme, yetersiz bakiye ve limit. Araç teslimat alanında plaka/anahtar.
+4. Y veya /arac ile motor, kilit, far, park, bagaj ve yakıt. Anahtarsız oyuncunun sürücü olamaması.
+5. Yakındaki oyuncuya /anahtarver ID; /anahtaral ID ile geri al. Ayrı karakterler ve yeniden bağlantı.
+6. Bagaja su/kullanılabilir eşya koy/al; karşılıklı miktar, kapasite, önemli itemler korunur.
+7. Sürüşte km/yakıt, park ve yeniden başlatmada araç konumu, hasar, renk, kilit ve plaka. Idlewood servis noktasında nakit yakıt/onarım.
