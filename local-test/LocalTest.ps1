@@ -134,7 +134,7 @@ try {
     $argsList = @('--no-defaults', "--basedir=`"$dist`"", "--datadir=`"$database`"", "--port=$dbPort", '--bind-address=127.0.0.1', "--log-error=`"$log`"", '--console')
     $dbProcess = Start-Process -FilePath $daemon -ArgumentList $argsList -WorkingDirectory $dist -PassThru -NoNewWindow
     Wait-Db $dbProcess
-    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/005_ground_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/006_needs.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/007_market.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/008_state_markets_positions.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/009_vehicles.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/010_admin.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/011_houses.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/012_house_extras.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/013_moderation.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/014_house_key_items.sql') -Raw)
+    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/005_ground_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/006_needs.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/007_market.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/008_state_markets_positions.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/009_vehicles.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/010_admin.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/011_houses.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/012_house_extras.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/013_moderation.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/014_house_key_items.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/015_phones.sql') -Raw)
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -151,6 +151,11 @@ GRANT SELECT, INSERT, UPDATE ON savana.vehicle_trunk TO 'savana_app'@'localhost'
 GRANT SELECT ON savana.business_stock TO 'savana_app'@'localhost';
 GRANT UPDATE (quantity) ON savana.business_stock TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.phone_profiles TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON savana.phone_contacts TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.phone_messages TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.phone_transfers TO 'savana_app'@'localhost';
+GRANT SELECT ON savana.wallet_transactions TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.account_admins TO 'savana_app'@'localhost';
 GRANT INSERT ON savana.admin_actions TO 'savana_app'@'localhost';
@@ -180,6 +185,11 @@ GRANT SELECT, INSERT, UPDATE ON savana.vehicle_trunk TO 'savana_app'@'127.0.0.1'
 GRANT SELECT ON savana.business_stock TO 'savana_app'@'127.0.0.1';
 GRANT UPDATE (quantity) ON savana.business_stock TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.phone_profiles TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE, DELETE ON savana.phone_contacts TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.phone_messages TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.phone_transfers TO 'savana_app'@'127.0.0.1';
+GRANT SELECT ON savana.wallet_transactions TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.account_admins TO 'savana_app'@'127.0.0.1';
 GRANT INSERT ON savana.admin_actions TO 'savana_app'@'127.0.0.1';
@@ -304,6 +314,16 @@ INSERT INTO house_furniture(house_id,model,x,y,z,angle) VALUES(@h,0,224,1289,108
 SELECT IF((SELECT owner_id FROM houses WHERE id=@h)=@c AND (SELECT bank FROM character_wallets WHERE character_id=@c)=50 AND (SELECT COUNT(*) FROM house_keys WHERE house_id=@h AND character_id=@r)=1 AND (SELECT COUNT(*) FROM house_key_items WHERE id=@key AND house_id=@h AND character_id=@r)=1 AND (SELECT quantity FROM house_storage WHERE house_id=@h AND item_id=1)=1 AND (SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=2 AND (SELECT COUNT(*) FROM house_garages WHERE house_id=@h)=1 AND (SELECT COUNT(*) FROM house_furniture WHERE house_id=@h)=1,'HOUSE_SMOKE_OK','HOUSE_SMOKE_FAIL');
 INSERT INTO account_moderation(account_id,ban_until,mute_until) VALUES(@a,-1,123456);
 SELECT IF((SELECT ban_until FROM account_moderation WHERE account_id=@a)=-1 AND (SELECT mute_until FROM account_moderation WHERE account_id=@a)=123456,'MOD_SMOKE_OK','MOD_SMOKE_FAIL');
+INSERT INTO phone_profiles(character_id,number) VALUES(@c,5000000+@c),(@r,5000000+@r);
+INSERT INTO phone_contacts(owner_id,number,name_hex) VALUES(@c,5000000+@r,'4672616e6b');
+INSERT INTO phone_messages(sender_id,receiver_id,body_hex,created_at) VALUES(@c,@r,'4d657268616261',12345);
+UPDATE phone_messages SET read_at=12346 WHERE sender_id=@c AND receiver_id=@r;
+INSERT IGNORE INTO character_wallets(character_id) VALUES(@r);
+SET @before=(SELECT bank FROM character_wallets WHERE character_id=@c)+(SELECT bank FROM character_wallets WHERE character_id=@r);
+UPDATE character_wallets SET bank=bank-10 WHERE character_id=@c AND bank>=10;
+UPDATE character_wallets SET bank=bank+10 WHERE character_id=@r AND bank<=999990;
+INSERT INTO phone_transfers(sender_id,receiver_id,amount,created_at) VALUES(@c,@r,10,12345);
+SELECT IF((SELECT COUNT(*) FROM phone_contacts WHERE owner_id=@c)=1 AND (SELECT COUNT(*) FROM phone_messages WHERE receiver_id=@r AND read_at=12346)=1 AND (SELECT COUNT(*) FROM phone_transfers WHERE sender_id=@c AND amount=10)=1 AND (SELECT bank FROM character_wallets WHERE character_id=@c)+(SELECT bank FROM character_wallets WHERE character_id=@r)=@before,'PHONE_SMOKE_OK','PHONE_SMOKE_FAIL');
 ROLLBACK;
 '@
         $smokeResults = Invoke-Sql $invSmoke
@@ -315,6 +335,7 @@ ROLLBACK;
             if ($smokeResults -notcontains $marker) { throw "Admin SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: admin default denial, role grant/revoke, wallet and inventory audit.'
+        if ($smokeResults -notcontains 'PHONE_SMOKE_OK') { throw 'Phone persistence SQL smoke failed.' }
         if ($smokeResults -notcontains 'HOUSE_SMOKE_OK') { throw 'House SQL smoke failed.' }
         Write-Host 'PASS: property ownership, wallet, keys, storage, garage and furniture schema.'
         if ($smokeResults -notcontains 'MOD_SMOKE_OK') { throw 'Moderation SQL smoke failed.' }
@@ -337,7 +358,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.10-dev | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana072' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.11-dev | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana072' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

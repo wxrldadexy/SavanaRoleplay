@@ -1,0 +1,21 @@
+const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs");
+const nodes=new Map(),handlers={},sent=[];
+function element(){return {hidden:false,value:"",textContent:"",children:[],classList:{toggle(){}},append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x}}}
+function get(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)}
+const apps=["contacts","messages","bank","settings"].map(app=>({...element(),dataset:{app}}));
+const document={getElementById:get,createElement:element,querySelectorAll:s=>s==="[data-app]"?apps:[],addEventListener(){}};
+const cef={on:(n,f)=>handlers[n]=f,emit:(...a)=>sent.push(a)};
+vm.runInNewContext(fs.readFileSync("cef/savana/phone.js","utf8"),{document,window:{cef},TextEncoder,TextDecoder,setInterval:()=>1,clearInterval(){},setTimeout:()=>1,clearTimeout(){}});
+const state=(n,p=1)=>handlers["savana:phone"](n,0,p,0,0,500,0,1);
+const event=(name,...args)=>handlers["savana:"+name](...args);
+const submit=id=>get(id).onsubmit({preventDefault(){}});
+state(0);apps[1].onclick();assert.match(get("notice").textContent,/hat/);
+state(5000001);apps[0].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",1,0,0,1,""]);
+event("phlist",1,0,0,1);event("phcontact",5000002,"c38761c49f72c4b1");event("phlistend",1,0);assert.equal(get("contact-list").children.length,1);
+get("contact-number").value="5000002";get("contact-name").value="Çağrı";submit("contact-form");assert.equal(sent.at(-1)[5],"c38761c49f72c4b1");
+state(5000001);get("home-button").onclick();apps[1].onclick();event("phlist",2,0,0,0);event("phlistend",2,0);
+get("message-number").value="5000002";submit("new-thread");event("phlist",3,5000002,0,0);event("phlistend",3,0);get("message-body").value="İyi günler";submit("message-form");assert.equal(sent.at(-1)[5],Buffer.from("İyi günler").toString("hex"));
+state(5000001);get("home-button").onclick();apps[2].onclick();event("phlist",7,0,0,0);event("phlistend",7,0);
+get("transfer-number").value="5000002";get("amount").value="501";let before=sent.length;submit("transfer-form");assert.equal(sent.length,before);
+get("amount").value="100";submit("transfer-form");assert.deepEqual(sent.at(-1),["savana:phoneaction",8,5000002,100,1,""]);
+state(5000001,0);assert.equal(get("off").hidden,false);get("power-on").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",9,2,1,1,""]);get("close").onclick();assert.deepEqual(sent.at(-1),["savana:close",1]);console.log("PASS: phone bridge, Unicode text, validation and power.");

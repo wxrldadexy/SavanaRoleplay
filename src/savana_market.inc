@@ -124,11 +124,12 @@ stock bool:MarketBusiness(biz, &owner, &cash, &price, bool:lockRows)
 stock MarketSnapshot(playerid)
 {
     if (!MarketValid(playerid)) return MarketClose(playerid);
-    new biz = gMarketBiz[playerid], prices[MARKET_ITEMS], quantities[MARKET_ITEMS], data[256];
+    new biz = gMarketBiz[playerid], prices[MARKET_ITEMS], quantities[MARKET_ITEMS], data[512];
     if (!MarketStock(biz,prices,quantities,false)) return MarketClose(playerid);
+    new owned,number;if(!PhoneShopState(playerid,owned,number))return MarketClose(playerid);
     gMarketRevision[playerid]++;
-    format(data,sizeof data,"{\"name\":\"%s\",\"cash\":%d,\"bank\":%d,\"p\":[%d,%d,%d],\"q\":[%d,%d,%d],\"revision\":%d}",
-        gMarketNames[biz-1],gBankCash[playerid],gBankBalance[playerid],prices[0],prices[1],prices[2],quantities[0],quantities[1],quantities[2],gMarketRevision[playerid]);
+    format(data,sizeof data,"{\"name\":\"%s\",\"cash\":%d,\"bank\":%d,\"p\":[%d,%d,%d],\"q\":[%d,%d,%d],\"revision\":%d,\"phone\":%d,\"line\":%d}",
+        gMarketNames[biz-1],gBankCash[playerid],gBankBalance[playerid],prices[0],prices[1],prices[2],quantities[0],quantities[1],quantities[2],gMarketRevision[playerid],owned,number);
     return SavanaCefMarketSend(playerid,data);
 }
 stock bool:MarketWallet(playerid,&cash,&bank)

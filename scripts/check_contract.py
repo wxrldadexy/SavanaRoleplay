@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (14)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (15)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -342,3 +342,9 @@ assert "savana:docshow" in cef and 'bridge.emit("savana:docshow",target)' in rea
 assert "http://cef/savana072/document.html" in cef
 assert "ui_guard.js" in read("cef/savana/document.html") and "ui_guard.css" in read("cef/savana/document.html")
 print("PASS: server-owned identity, recipient-only presentation, lifecycle and document protection.")
+
+phone=read("src/savana_phone.inc")
+assert "phone_profiles" in read("sql/015_phones.sql") and "PHONE_SMOKE_OK" in read("local-test/LocalTest.ps1")
+assert "FOR UPDATE" in phone and "phone_transfers" in phone and "PHONE_LINE_PRICE (100)" in phone
+assert "savana:phoneaction" in cef and "savana:phoneaction" in read("cef/savana/phone.js")
+print("PASS: handset, permanent line, contact, SMS and bank contracts.")

@@ -82,7 +82,7 @@ stock InvOpen(playerid)
     InvWait(playerid);
     new query[256], id = gCharId[playerid];
     // Idempotent starter kit; zero-quantity rows are never deleted or replenished.
-    mysql_format(gDB, query, sizeof query, "INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,1,2),(%d,2,2),(%d,3,2),(%d,4,1),(%d,5,1)", id,id,id,id,id);
+    mysql_format(gDB, query, sizeof query, "INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,1,2),(%d,2,2),(%d,3,2),(%d,4,0),(%d,5,1)", id,id,id,id,id);
     mysql_tquery(gDB, query, "InvSeeded", "iiii", playerid, gGeneration[playerid], id, gInvToken[playerid]);
     return 1;
 }
@@ -149,7 +149,7 @@ stock bool:InvReadRows(playerid, bool:lockRows)
 stock bool:InvSeedSync(playerid)
 {
     new query[256], id = gCharId[playerid];
-    mysql_format(gDB, query, sizeof query, "INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,1,2),(%d,2,2),(%d,3,2),(%d,4,1),(%d,5,1)", id,id,id,id,id);
+    mysql_format(gDB, query, sizeof query, "INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,1,2),(%d,2,2),(%d,3,2),(%d,4,0),(%d,5,1)", id,id,id,id,id);
     return InvSQL(query);
 }
 stock bool:InvNearPlayer(playerid, target)
@@ -209,7 +209,7 @@ stock InvAction(playerid, action, item, amount, target)
         if (gInvQuantity[playerid][item] <= 0) return InvNotice(playerid,"Esya yok.");
         if (item == _:INV_ID)
             return InvNotice(playerid,"Kimligini gormek yerine yakindaki oyuncuya goster.");
-        return InvNotice(playerid,"Telefon sistemi henuz etkin degil.");
+        return PhoneOpen(playerid);
     }
     if (action == 3 && !InvCanTransfer(item)) return InvNotice(playerid,"Bu onemli esya devredilemez.");
     if (action == 1 && !InvCanTransfer(item)) return InvNotice(playerid,"Bu esya kullanilamaz.");

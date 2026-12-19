@@ -1,0 +1,56 @@
+"use strict";
+const $=id=>document.getElementById(id),pages=["contacts","messages","thread","bank","settings"],titles={contacts:"Rehber",messages:"Mesajlar",thread:"Mesaj",bank:"Savana Bank",settings:"Ayarlar"};
+let bridge=null,loaded=false,busy=true,closed=false,revision=0,number=0,powered=1,silent=0,theme=0,wallpaper=0,unread=0,balance=0,view="home",peer=0,contacts=new Map(),messages=[],threads=[],bankRows=[],listKind=0,listRows=0,nextBefore=0,retry,busyTimeout;
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
+const encode=s=>Array.from(new TextEncoder().encode(s),x=>x.toString(16).padStart(2,"0")).join("");
+function decode(hex){try{if(typeof hex!=="string"||!(/^(?:[0-9a-f]{2})+$/).test(hex))return "";return new TextDecoder().decode(Uint8Array.from(hex.match(/../g),x=>parseInt(x,16)))}catch{return ""}}
+function num(value){return /^\d{7}$/.test(String(value).trim())?Number(String(value).trim()):0}
+const money=n=>"$"+Number(n).toLocaleString("tr-TR");
+const label=n=>contacts.get(n)||String(n);
+const stamp=n=>new Date(n*1000).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+function notice(text){$("notice").textContent=text||""}
+function setBusy(value){busy=value;clearTimeout(busyTimeout);if(value)busyTimeout=setTimeout(()=>{busy=false;notice("Yanıt alınamadı. Yenileyip tekrar deneyin.");render()},10000)}
+function send(action,a=0,b=0,hex=""){if(!bridge||!loaded||busy||closed)return false;setBusy(true);notice("");bridge.emit("savana:phoneaction",action,a,b,revision,hex);render();return true}
+function clock(){const d=new Date();$("clock").textContent=d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});$("date").textContent=d.toLocaleDateString("tr-TR",{day:"numeric",month:"long",weekday:"long"})}
+function render(){
+ $("phone").classList.toggle("light",theme===1);for(let i=0;i<3;i++)$("phone").classList.toggle("wall"+i,wallpaper===i);
+ $("home").hidden=!powered||view!=="home";$("app").hidden=!powered||view==="home";$("off").hidden=!!powered;
+ $("title").textContent=titles[view]||"";pages.forEach(p=>$(p).hidden=view!==p);
+ $("carrier").textContent=number?"Savana Mobil":"Hat yok";$("line-state").textContent=number?"Hat aktif":"Hat bulunmuyor";$("home-hint").textContent=number?"":"Devlet marketinden hat satın alabilirsin.";
+ $("badge").hidden=!unread;$("badge").textContent=unread>99?"99+":String(unread);
+ $("number").textContent=number||"Hat yok";$("active-line").textContent=number?"Aktif":"Pasif";$("silent").textContent=silent?"Açık":"Kapalı";$("silent").classList.toggle("on",!!silent);
+ $("theme").textContent=theme?"Açık":"Koyu";$("wall").textContent=["Mor","Okyanus","Gün batımı"][wallpaper]||"Mor";$("balance").textContent=money(balance);
+ $("peer-title").textContent=label(peer);$("older").hidden=!nextBefore;
+ for(const b of document.querySelectorAll("form button,#refresh,#silent,#theme,#wall,#power-off,#power-on,#older,.row button"))b.disabled=busy;
+}
+function openPage(page){if(busy||!powered)return;if(page!=="settings"&&!number){notice("Önce devlet marketinden hat satın al.");return}view=page;notice("");render();refresh()}
+function refresh(){if(view==="contacts")send(1);else if(view==="messages")send(2);else if(view==="thread")send(3,peer,0);else if(view==="bank")send(7);else send(10)}
+function home(){if(!powered)return;view="home";notice("");render()}
+function back(){if(view==="thread"){view="messages";render();if(!busy)send(2)}else home()}
+function openThread(n){if(!n||n===number){notice("Geçerli bir telefon numarası gir.");return}if(busy)return;peer=n;messages=[];nextBefore=0;view="thread";$("message-list").replaceChildren();render();send(3,n,0)}
+function state(n,s,p,t,w,bank,count,rev){if(!Number.isInteger(rev))return;number=n;silent=s;powered=p;theme=t;wallpaper=w;balance=bank;unread=count;revision=rev;loaded=true;setBusy(false);clearInterval(retry);if(!powered)view="home";render()}
+function startList(kind,a,b,rows){listKind=kind;listRows=rows;if(kind===1){contacts=new Map();$("contact-list").replaceChildren()}else if(kind===2){threads=[];$("thread-list").replaceChildren()}else if(kind===3){if(a!==peer)return;if(!b)messages=[];nextBefore=0;if(!rows&&!b)$("message-list").replaceChildren()}else if(kind===7){bankRows=[];$("bank-list").replaceChildren()}}
+function row(title,subtitle){const r=el("div","row"),content=el("div","",title);if(subtitle)content.append(el("small","",subtitle));r.append(content);return r}
+function btn(text,fn){const b=el("button","",text);b.type="button";b.onclick=fn;return b}
+function contact(n,hex){if(listKind===1)contacts.set(n,decode(hex))}
+function message(kind,id,n,mine,at,read,hex){if(kind!==listKind)return;const m={id,n,mine,at,read,body:decode(hex)};if(kind===2)threads.push(m);else if(kind===3&&n===peer&&!messages.some(x=>x.id===id))messages.push(m)}
+function bankRow(delta,after,at){if(listKind===7)bankRows.push({delta,after,at})}
+function endList(kind,count){if(kind!==listKind)return;unread=count;setBusy(false);
+ if(kind===1){const wrap=$("contact-list");wrap.replaceChildren();for(const [n,name] of contacts){const r=row(name,String(n));r.append(btn("Mesaj",()=>openThread(n)),btn("Düzenle",()=>{$("contact-number").value=n;$("contact-name").value=name}),btn("Sil",()=>send(5,n)));wrap.append(r)}if(!contacts.size)wrap.append(el("p","","Rehberin boş."))}
+ if(kind===2){const wrap=$("thread-list");wrap.replaceChildren();for(const m of threads){const r=row(label(m.n),m.body.slice(0,45)+" · "+stamp(m.at));r.append(btn("Aç",()=>openThread(m.n)));wrap.append(r)}if(!threads.length)wrap.append(el("p","","Henüz mesaj yok."))}
+ if(kind===3){messages.sort((a,b)=>a.id-b.id);const wrap=$("message-list");wrap.replaceChildren();for(const m of messages){const r=el("div","bubble"+(m.mine?" mine":""),m.body);r.append(el("small","",stamp(m.at)));wrap.append(r)}nextBefore=listRows===50&&messages.length?messages[0].id:0;if(!messages.length)wrap.append(el("p","","Konuşma başlat."))}
+ if(kind===7){const wrap=$("bank-list");wrap.replaceChildren();for(const m of bankRows)wrap.append(row((m.delta>0?"+":"")+money(m.delta),stamp(m.at)+" · Bakiye "+money(m.after)));if(!bankRows.length)wrap.append(el("p","","Henüz hareket yok."))}
+ render()
+}
+function alert(count,isMoney,bank,muted){unread=count;balance=bank;if(!muted)notice(isMoney?"Banka transferi geldi.":"Yeni mesaj aldın.");render()}
+function close(){if(bridge&&!closed){closed=true;clearInterval(retry);bridge.emit("savana:close",1)}}
+$("contact-form").onsubmit=e=>{e.preventDefault();const n=num($("contact-number").value),name=$("contact-name").value.trim();if(!n||!name||n===number)return notice("Numara ve isim gerekli.");if(encode(name).length>256)return notice("İsim çok uzun.");send(4,n,0,encode(name))};
+$("new-thread").onsubmit=e=>{e.preventDefault();openThread(num($("message-number").value))};
+$("message-form").onsubmit=e=>{e.preventDefault();const s=$("message-body").value.trim();if(!s||encode(s).length>1280)return notice("Mesaj boş veya çok uzun.");if(send(6,peer,0,encode(s)))$("message-body").value=""};
+$("transfer-form").onsubmit=e=>{e.preventDefault();const n=num($("transfer-number").value),amount=Number($("amount").value);if(!n||n===number||!Number.isInteger(amount)||amount<1||amount>balance)return notice("Numara veya tutar geçersiz.");if(send(8,n,amount))$("amount").value=""};
+$("older").onclick=()=>{if(nextBefore)send(3,peer,nextBefore)};$("back").onclick=back;$("refresh").onclick=refresh;$("home-button").onclick=home;$("close").onclick=close;
+$("silent").onclick=()=>send(9,1,silent?0:1);$("theme").onclick=()=>send(9,3,theme?0:1);$("wall").onclick=()=>send(9,4,(wallpaper+1)%3);$("power-off").onclick=()=>send(9,2,0);$("power-on").onclick=()=>send(9,2,1);
+document.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>openPage(b.dataset.app));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close()}});document.addEventListener("contextmenu",e=>e.preventDefault(),{capture:true});
+function handshake(){if(loaded||closed)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;if(!bridge){bridge=b;b.on("savana:phone",state);b.on("savana:phlist",startList);b.on("savana:phcontact",contact);b.on("savana:phmessage",message);b.on("savana:phbank",bankRow);b.on("savana:phlistend",endList);b.on("savana:phalert",alert);b.on("savana:notice",m=>{notice(m);setBusy(false);render()});b.on("cef:escape_menu",v=>{if(v)close()})}b.emit("savana:ready",1)}
+clock();setInterval(clock,1000);render();retry=setInterval(handshake,1000);handshake();

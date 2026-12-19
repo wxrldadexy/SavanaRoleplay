@@ -22,12 +22,13 @@
 #include <savana_admin>
 #include <savana_house>
 #include <savana_documents>
+#include <savana_phone>
 
 main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.10-dev");
+    SetGameModeText("Savana Roleplay v0.11-dev");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -43,9 +44,10 @@ public OnGameModeInit()
     printf("[SAVANA] ADMIN ready=%d",AdminStart());
     printf("[SAVANA] HOUSES ready=%d",HouseStart());
     printf("[SAVANA] DOCUMENTS ready=%d",DocumentStart());
+    printf("[SAVANA] PHONE ready=%d",DatabaseReady());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.10-dev | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.11-dev | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -85,6 +87,7 @@ public OnPlayerConnect(playerid)
     VehicleReset(playerid);
     SessionStart(playerid);
     RPChatReset(playerid);
+    PhoneReset(playerid);
     MarketReset(playerid);
     InvClose(playerid);
     SavanaCefReset(playerid);
@@ -188,6 +191,7 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!SessionReady(playerid)) return 1;
+    if (PhoneCommand(playerid,cmdtext)) return 1;
     if (DocumentCommand(playerid,cmdtext)) return 1;
     if (HouseAdminCommand(playerid,cmdtext)) return 1;
     if (AdminCommand(playerid,cmdtext)) return 1;
@@ -254,11 +258,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.10-dev | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.11-dev | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.10-dev'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.11-dev'da kullanilamiyor.");
     return 1;
 }
 
@@ -285,7 +289,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 {
     if (IsPlayerNPC(playerid)) return 1;
     VehiclePlayerState(playerid,newstate,oldstate);
-    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==6 || gCefMode[playerid]==7)) SavanaCefClose(playerid);
+    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9)) SavanaCefClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT && gMarketBiz[playerid]) MarketClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) ItemAnimStop(playerid,false);
     if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);

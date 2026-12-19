@@ -1,7 +1,7 @@
 "use strict";
 // Prevent Chromium native context menus; leave Savana item handlers active.
 document.addEventListener("contextmenu",e=>e.preventDefault(),{capture:true});
-const $=id=>document.getElementById(id), names=["Su","Hamburger","Bandaj","Telefon","Kimlik"], desc=["Susuzluğu 30 puana kadar giderir. Birer adet kullanılır.","Açlığı 25 puana kadar giderir. Birer adet kullanılır.","Yaralı olduğunda kullan. Her işlemde bir adet.","Telefon sistemi henüz etkin değil.","Karakter kimliği. Yalnızca yakındaki oyuncuya gösterilebilir."];
+const $=id=>document.getElementById(id), names=["Su","Hamburger","Bandaj","Telefon","Kimlik"], desc=["Susuzluğu 30 puana kadar giderir. Birer adet kullanılır.","Açlığı 25 puana kadar giderir. Birer adet kullanılır.","Yaralı olduğunda kullan. Her işlemde bir adet.","Savana Mobil. Kullan veya /t ile aç.","Karakter kimliği. Yalnızca yakındaki oyuncuya gösterilebilir."];
 let bridge=null, received=false,bound=false,retry=0,busy=true,quantities=[0,0,0,0,0],layout=Array.from({length:20},(_,i)=>i<5?i:-1),selected=null,drag=null,character=0,near=[],storage={kind:0,id:0,q:[0,0,0]},keys=[];
 const canTransfer=item=>[0,1,2].includes(item);
 function save(){try{localStorage.setItem("savana.inv."+character,JSON.stringify(layout))}catch{}}
