@@ -81,8 +81,13 @@
 - 120/180 saniye bekle; susuzluk/açlık birer puan düşmeli. Su/yemek kullan; miktar bir azalır, ihtiyaç artar, model/animasyon görünür. Tam doluyken tüketim reddedilir.
 - Yerde eşya bırak/al; doğru model, diz çökme hareketi, miktar ve SQL doğruluğu. Animasyon bitince elde model kalmamalı.
 - Çıkış/restart/giriş: ihtiyaç kaydı korunmalı; çevrimdışı zaman azalmamalı.
-- İki karakterin ihtiyaçları ayrı olmalı; düşük değer uyarıları, sıfırda yavaş can kaybı ve bandaj can artışı doğrulanmalı.
+- İki karakterin ihtiyaçları ayrı olmalı; düşük değer uyarıları, sıfırda can kaybı olmaması ve bandaj can artışı doğrulanmalı.
 
 ## v0.5.2 görsel kontrol
 - HUD 288×102, yazılar/ikonlar daha büyük; imleç almamalı.
 - Önceki sürümde yerde bırakılmış ve yeni bırakılan su, yiyecek, bandaj düz zeminde görünmeli; eğimli zeminde de kontrol edilmeli. Yerden alma mesafesi ve miktarlar aynı kalmalı.
+
+## v0.5.3 istemci kontrolü
+- Açlık/susuzluk sıfırda en az 2 dakika bekle; diğer hasar yokken can aynı kalmalı.
+- Su sol elde ve ağız hizasında, hamburger öncekiyle aynı, bandaj el hareketi ve küçük çanta. Animasyon bitince model silinmeli.
+- Düz zeminde su, hamburger ve bandajı bırak; eski SQL satırları da yeni yükseklikle görünür. Eşya toplanabilir olmalı; eğimli zeminde tekrar dene.

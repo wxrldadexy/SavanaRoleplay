@@ -21,14 +21,14 @@ stock GroundModel(item)
     return -1;
 }
 // Visual-only foot-level calibration. Keep SQL coordinates and pickup radius unchanged.
-// Raise the v0.5.1 projection by 0.30m to avoid buried models.
+// v0.5.3: per-prop midpoint calibration from client screenshot.
 // Native prop pivots differ, and player-centre Z is not a terrain raycast.
 stock Float:GroundZOffset(item)
 {
-    if (item == _:INV_WATER) return 0.75;
-    if (item == _:INV_FOOD) return 0.80;
-    if (item == _:INV_BANDAGE) return 0.80;
-    return 0.75;
+    if (item == _:INV_WATER) return 0.90;
+    if (item == _:INV_FOOD) return 0.95;
+    if (item == _:INV_BANDAGE) return 0.98;
+    return 0.90;
 }
 stock GroundRemoveSlot(playerid,slot)
 {

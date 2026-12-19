@@ -21,19 +21,21 @@ stock ItemAnimPreload(playerid)
     ApplyAnimation(playerid,"VENDING","null",4.1,false,false,false,false,0);
     ApplyAnimation(playerid,"FOOD","null",4.1,false,false,false,false,0);
     ApplyAnimation(playerid,"BOMBER","null",4.1,false,false,false,false,0);
+    ApplyAnimation(playerid,"BD_FIRE","null",4.1,false,false,false,false,0);
 }
 stock ItemAnimPlay(playerid,action,item)
 {
     if (!CharacterReady(playerid) || GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return 0;
     ItemAnimStop(playerid,true);
-    new duration = 1200, model = -1;
+    new duration = 1200, model = -1, bone = 6;
+    new Float:scale = 1.0;
     if (action == 1)
     {
         switch (item)
         {
-            case 0: { duration = 2500; model = 19570; ApplyAnimation(playerid,"VENDING","VEND_Drink_P",4.1,false,false,false,false,duration,SYNC_ALL); }
+            case 0: { duration = 2500; model = 19570; bone = 5; ApplyAnimation(playerid,"VENDING","VEND_Drink_P",4.1,false,false,false,false,duration,SYNC_ALL); }
             case 1: { duration = 2500; model = 2703; ApplyAnimation(playerid,"FOOD","EAT_Burger",4.1,false,false,false,false,duration,SYNC_ALL); }
-            case 2: { duration = 2300; model = 11736; ApplyAnimation(playerid,"BOMBER","BOM_Plant",4.1,false,false,false,false,duration,SYNC_ALL); }
+            case 2: { duration = 3000; model = 11736; bone = 5; scale = 0.60; ApplyAnimation(playerid,"BD_FIRE","wash_up",4.1,false,false,false,false,duration,SYNC_ALL); }
         }
     }
     else if (action == 2 || action == 4)
@@ -47,7 +49,7 @@ stock ItemAnimPlay(playerid,action,item)
     // Reserve slot 9 only if free; never overwrite an unrelated attachment.
     if (model > 0 && !IsPlayerAttachedObjectSlotUsed(playerid,ITEM_ANIM_SLOT))
     {
-        gItemAnimAttached[playerid] = SetPlayerAttachedObject(playerid,ITEM_ANIM_SLOT,model,6,0.08,0.02,0.0,0.0,0.0,0.0);
+        gItemAnimAttached[playerid] = SetPlayerAttachedObject(playerid,ITEM_ANIM_SLOT,model,bone,0.08,0.02,0.0,0.0,0.0,0.0,scale,scale,scale);
     }
     gItemAnimSerial[playerid]++;
     gItemAnimTimer[playerid] = SetTimerEx("ItemAnimFinish",duration,false,"iii",playerid,gGeneration[playerid],gItemAnimSerial[playerid]);

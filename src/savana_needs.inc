@@ -9,7 +9,7 @@
 #define NEED_SAVE_TICKS (30)
 new bool:gNeedsReady[MAX_PLAYERS];
 new gNeedsCharacter[MAX_PLAYERS], gNeedsHunger[MAX_PLAYERS], gNeedsThirst[MAX_PLAYERS];
-new gNeedsSaveTicks[MAX_PLAYERS], gNeedsDamageTicks[MAX_PLAYERS], gNeedsTimer;
+new gNeedsSaveTicks[MAX_PLAYERS], gNeedsTimer;
 forward NeedsTick();
 
 stock bool:NeedsActive(playerid)
@@ -49,7 +49,6 @@ stock NeedsReset(playerid)
     gNeedsCharacter[playerid] = 0;
     gNeedsHunger[playerid] = 0;
     gNeedsThirst[playerid] = 0;
-    gNeedsDamageTicks[playerid] = 0;
     gNeedsSaveTicks[playerid] = 0;
 }
 stock NeedsLoad(playerid)
@@ -114,7 +113,6 @@ stock NeedsCommitConsume(playerid,hunger,thirst)
     gNeedsHunger[playerid] = hunger;
     gNeedsThirst[playerid] = thirst;
     gNeedsSaveTicks[playerid] = NEED_SAVE_TICKS;
-    gNeedsDamageTicks[playerid] = 0;
     HudSnapshot(playerid);
 }
 stock NeedsStart()
@@ -141,16 +139,7 @@ public NeedsTick()
         if (hp <= 0.0 || GetPlayerState(i) == PLAYER_STATE_WASTED) continue;
         if (gNeedsHunger[i] > 0) gNeedsHunger[i]--;
         if (gNeedsThirst[i] > 0) gNeedsThirst[i]--;
-        if (gNeedsHunger[i] == 0 || gNeedsThirst[i] == 0)
-        {
-            if (++gNeedsDamageTicks[i] >= 60)
-            {
-                // Fictional in-game effect: slow, non-lethal health loss.
-                if (hp > 1.0) SetPlayerHealth(i,hp-2.0 > 1.0 ? hp-2.0 : 1.0);
-                gNeedsDamageTicks[i] = 0;
-            }
-        }
-        else gNeedsDamageTicks[i] = 0;
+        // Zero needs are informational only; never modify health here.
         if (--gNeedsSaveTicks[i] <= 0) NeedsSave(i);
         HudTick(i);
     }

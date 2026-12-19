@@ -147,7 +147,7 @@ assert 'const canDrop=item=>[0,1,2].includes(item)' in read("cef/savana/inventor
 print("PASS: physical ground projection, commit-only updates and explicit protected item policy.")
 
 assert "stock Float:GroundZOffset(item)" in ground and "pz[i]-GroundZOffset(items[i])" in ground
-assert "return 0.75;" in ground and "return 0.80;" in ground
+assert "return 0.90;" in ground and "return 0.95;" in ground and "return 0.98;" in ground
 print("PASS: per-model visual height offset; persistent pickup coordinates unchanged.")
 
 needs = (p / "src/savana_needs.inc").read_text()
@@ -168,4 +168,9 @@ print("PASS: active-play needs, transactional consumption, unfocused HUD and ite
 
 hudcss=read("cef/savana/hud.css")
 assert "width:288px;min-height:102px" in hudcss and "pointer-events:none" in hudcss
-print("PASS: larger passive HUD and 0.30m higher ground projections.")
+print("PASS: larger passive HUD and calibrated per-prop ground projections.")
+
+assert "SetPlayerHealth(" not in needs and "gNeedsDamageTicks" not in needs
+assert 'model = 19570; bone = 5;' in itemanim and '"BD_FIRE","wash_up"' in itemanim
+assert 'model = 2703; ApplyAnimation(playerid,"FOOD","EAT_Burger"' in itemanim
+print("PASS: needs never drain health, left-hand drink, existing burger and revised bandage.")

@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.5.2-dev
+# Savana Roleplay • v0.5.3-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -139,3 +139,7 @@ HUD tarayıcısı odak ve sohbet kontrolü olmadan oluşturulur; envanter ve ATM
 ## v0.5.2 — HUD ve zemin görünümü
 
 HUD 288×102 CSS piksele büyütüldü; yazılar ve ikonlar orantılı büyüdü, odak kapalı kaldı. Su, yiyecek ve bandajın dünya modelleri önceki sürüme göre 0,30 m yukarı taşındı. SQL koordinatları, eşya miktarı, pickup mesafesi ve yetkileri değişmedi. Mevcut yerdeki eşyalar da yeniden projelendirilir. Eğimli zeminde kesin temas henüz garanti edilmez; istemcide test edilmeli. CEF kaynak adı savana052, istemci v1.4.2 değişmedi.
+
+## v0.5.3 — İhtiyaç ve animasyon ayarları
+
+HUD değişmedi. Açlık/susuzluk sıfır olduğunda can kaybı artık yok. Su sol ele takılır; hamburger değişmedi. Bandaj için üç saniyelik el hareketi ve küçültülmüş medikal çanta kullanılır (yerleşik animasyonla yaklaşık sargı görünümü). Dünya modeli önceki sürüme göre su 0,15 m, yemek 0,15 m, bandaj 0,18 m aşağı alınır. Kalıcı koordinatlar ve SQL şeması değişmez. Zemin teması ve animasyonlar canlı oyunda doğrulanmalıdır.
