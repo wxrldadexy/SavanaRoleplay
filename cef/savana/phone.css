@@ -30,3 +30,5 @@
 #home-hint:empty,#notice:empty{display:none}#home-hint{margin:.3rem 0;padding:.4rem;font-size:.74rem}
 footer{background:#151226c9}#home-button{background:#f3eefc}
 @media(max-height:700px){.home-head{margin-top:.55rem}.clock{font-size:2.9rem}.apps{margin-top:.6rem;padding:.4rem .15rem}.home-line{padding:.45rem .55rem}}
+
+.tile.calls{background:linear-gradient(145deg,#46ce8c,#168a59)}.dial-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem}.dial-pad button{background:#34334a!important;font-size:1rem!important;padding:.45rem!important}.call-green{background:#237a55!important;color:#fff!important}.call-red{background:#bd4355!important;color:#fff!important}#call-status{flex:none;display:flex;align-items:center;gap:.4rem;padding:.55rem .7rem;background:#23263b;color:#fff;font-size:.8rem}#call-status[hidden]{display:none}#call-status div{flex:1;min-width:0}#call-state{display:block;color:#c4cfdb;font-size:.7rem;margin-top:.2rem}#call-status button{padding:.4rem;border-radius:.4rem}.row{flex-wrap:wrap}.row>div{flex:1 1 35%}

@@ -24,12 +24,13 @@
 #include <savana_documents>
 #include <savana_phone>
 #include <savana_medical>
+#include <savana_calls>
 
 main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.12-dev");
+    SetGameModeText("Savana Roleplay v0.12.1-dev");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -47,13 +48,15 @@ public OnGameModeInit()
     printf("[SAVANA] DOCUMENTS ready=%d",DocumentStart());
     printf("[SAVANA] PHONE ready=%d",DatabaseReady());
     printf("[SAVANA] MEDICAL ready=%d",MedicalStart());
+    printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.12-dev | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.12.1-dev | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
 {
+    CallStop();
     MedicalStop();
     DocumentStop();
     HouseStop();
@@ -91,6 +94,7 @@ public OnPlayerConnect(playerid)
     SessionStart(playerid);
     MedicalReset(playerid);
     RPChatReset(playerid);
+    CallReset(playerid);gCallLast[playerid]=0;
     PhoneReset(playerid);
     MarketReset(playerid);
     InvClose(playerid);
@@ -109,6 +113,7 @@ public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused reason
+    CallFinish(playerid,4);
     MedicalSave(playerid);
     DocumentAbort(playerid);
     VehiclePlayerLeave(playerid);
@@ -172,6 +177,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid
+    CallFinish(playerid,4);
     if(CharacterReady(playerid) && !MedicalDown(playerid,_:reason)){SendClientMessage(playerid,COLOR_ERROR,"Savana | Yaralanma kaydedilemedi.");Kick(playerid);return 1;}
     DocumentAbort(playerid);
     HudStop(playerid);
@@ -202,6 +208,7 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!SessionReady(playerid)) return 1;
+    if(CallCommand(playerid,cmdtext))return 1;
     if(MedicalAdminCommand(playerid,cmdtext))return 1;
     if(MedicalBlocked(playerid))
     {
@@ -276,11 +283,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.12-dev | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.12.1-dev | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.12-dev'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.12.1-dev'da kullanilamiyor.");
     return 1;
 }
 
@@ -307,6 +314,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 {
     if (IsPlayerNPC(playerid)) return 1;
     VehiclePlayerState(playerid,newstate,oldstate);
+    CallPoseUpdate(playerid);
     if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9)) SavanaCefClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT && gMarketBiz[playerid]) MarketClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) ItemAnimStop(playerid,false);
@@ -318,6 +326,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
+    if (!IsPlayerNPC(playerid) && CallKeys(playerid,newkeys,oldkeys))return 1;
     if (!IsPlayerNPC(playerid) && (newkeys & KEY_YES) && !(oldkeys & KEY_YES))
     {
         if(MedicalBlocked(playerid)||MedicalInteract(playerid))return 1;

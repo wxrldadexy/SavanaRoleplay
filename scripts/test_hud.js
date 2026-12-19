@@ -19,3 +19,5 @@ assert.equal(node("hunger").classList.contains("critical"),false);
 assert.equal(node("hunger").classList.contains("warning"),true);
 assert.equal(node("thirst").classList.contains("critical"),false);
 console.log("PASS: HUD handshake, formatting, bounds, warning state.");
+
+callbacks["savana:call"](2,5632411,30);assert.equal(node("call-banner").hidden,false);assert.match(node("call-detail").textContent,/Y Yanıtla/);callbacks["savana:hudmodal"](1);assert.equal(node("hud").hidden,true);assert.equal(node("call-banner").hidden,false);callbacks["savana:call"](0,0,0);assert.equal(node("call-banner").hidden,true);

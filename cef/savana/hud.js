@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-let bound=false,received=false,retry=0;
+let bound=false,received=false,retry=0,modal=false;
 const number=value=>Math.max(0,Math.min(100,Number.isFinite(Number(value))?Math.round(Number(value)):0));
 function stat(id,value){
   const n=number(value),node=$(id);node.querySelector("b").textContent=n;
@@ -12,7 +12,7 @@ function update(name,id,hour,minute,health,armour,hunger,thirst){
   $("name").textContent=String(name);$("player-id").textContent="ID "+String(id);
   $("clock").textContent=String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0");
   stat("health",health);stat("armour",armour);stat("hunger",hunger);stat("thirst",thirst);
-  $("hud").hidden=false;received=true;clearInterval(retry);
+  $("hud").hidden=modal;received=true;clearInterval(retry);
 }
 document.addEventListener("contextmenu",e=>e.preventDefault(),{capture:true});
 function rpchat(raw,isDo){
@@ -22,8 +22,15 @@ function rpchat(raw,isDo){
   $("rpchat").append(row);while($("rpchat").children.length>5)$("rpchat").firstElementChild.remove();
   setTimeout(()=>row.remove(),18000);
 }
+function call(mode,n,seconds){
+ $("call-banner").hidden=!mode;
+ $("call-label").textContent=mode===2?"GELEN ARAMA":mode===3?"GÖRÜŞME":"ARANIYOR";
+ $("call-number").textContent=String(n);
+ $("call-detail").textContent=mode===2?"Y Yanıtla · N Reddet · "+seconds+" sn":mode===3?String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")+" · /tkapat":" /tkapat · "+seconds+" sn";
+}
+function modalState(hidden){modal=!!hidden;$("hud").hidden=modal||!received;$("rpchat").hidden=modal}
 function handshake(){
   if(received)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;
-  try{if(!bound){b.on("savana:hud",update);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}
+  try{if(!bound){b.on("savana:hud",update);b.on("savana:call",call);b.on("savana:hudmodal",modalState);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}
 }
 retry=setInterval(handshake,1000);handshake();

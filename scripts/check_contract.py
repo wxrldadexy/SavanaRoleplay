@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (16)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (17)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -363,3 +363,7 @@ assert "MEDICAL_CK_OK" in read("local-test/LocalTest.ps1") and "condition_code" 
 assert "MED_DIALOG" in med and "medical_code" in read("src/savana_characters.inc")
 assert 'data-op="19"' in read("cef/savana/admin.html")
 print("PASS: injury persistence, optional treatment and confirmed CK contracts.")
+
+assert 'CALL_SQL_OK' in read('local-test/LocalTest.ps1')
+assert 'phone_calls' in read('sql/017_calls.sql')
+assert 'CallFinish(playerid,4)' in game and 'CallKeys(playerid,newkeys,oldkeys)' in game

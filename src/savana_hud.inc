@@ -36,7 +36,10 @@ stock HudReset(playerid)
 stock HudModalState(playerid,bool:hidden)
 {
     if (gHudRequested[playerid] && gHudPage[playerid] && CEF_PlayerHasPlugin(playerid))
-        CEF_SetBrowserVisible(playerid,gHudBrowser[playerid],!hidden);
+    {
+        CEF_SetBrowserVisible(playerid,gHudBrowser[playerid],!hidden || CallMode(playerid)!=0);
+        CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:hudmodal",CEF_INT(_:hidden));
+    }
     return 1;
 }
 stock HudSnapshot(playerid)

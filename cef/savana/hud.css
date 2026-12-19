@@ -16,3 +16,5 @@ body{font:14px system-ui,"Segoe UI",sans-serif;color:var(--ink)}
 
 
 #rpchat{position:absolute;left:23px;top:30vh;max-width:min(760px,68vw);display:flex;flex-direction:column;gap:4px;pointer-events:none;font:600 14px "Segoe UI",Arial,sans-serif;text-shadow:0 1px 2px #000,0 0 3px #000,1px 1px #000;overflow-wrap:anywhere}.rp-me{color:#c3a2e8}.rp-do{color:#92d39a}
+
+#call-banner{position:fixed;right:1.4vw;top:18vh;width:clamp(176px,13.8vw,250px);background:rgba(19,22,30,.94);border-left:3px solid #c5ab76;padding:.65rem .85rem;display:grid;gap:.4rem;color:#f6f4ef;pointer-events:none;box-shadow:0 4px 14px #0005}#call-banner[hidden]{display:none}#call-label{color:#cfb984;font-size:.72rem;letter-spacing:.07em}#call-number{font-size:1.15rem}#call-detail{font-size:.72rem;color:#b9c9d7}

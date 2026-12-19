@@ -70,6 +70,7 @@ stock MedicalMove(playerid)
 }
 stock MedicalClose(playerid)
 {
+    CallFinish(playerid,4);
     DocumentAbort(playerid);
     if(gVehicleMode[playerid])VehicleClose(playerid,false);
     if(gMarketBiz[playerid])MarketClose(playerid);

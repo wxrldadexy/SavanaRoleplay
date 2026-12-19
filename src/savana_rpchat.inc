@@ -90,6 +90,7 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false
     new name[25], line[145], colour = 0xFFFFFFFF;
     new Float:radius = 20.0;
     CharDisplayName(gCharName[playerid], name, sizeof name);
+    if(kind==RP_IC && CallTalk(playerid,name,clean))return 1;
     switch (kind)
     {
         case RP_IC: format(line, sizeof line, "%s: %s", name, clean);

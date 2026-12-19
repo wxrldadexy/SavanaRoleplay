@@ -140,7 +140,7 @@ stock PhoneSnapshot(playerid)
     if(!PhoneValid(playerid))return SavanaCefClose(playerid);
     new number,silent,powered,theme,wallpaper,owned,unusedNumber;
     if(!PhoneShopState(playerid,owned,unusedNumber)||owned<=0||!PhoneProfile(gCharId[playerid],number,silent,powered,theme,wallpaper))return SavanaCefClose(playerid);
-    if(!gPhoneHeld[playerid] && GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_NONE)
+    if(CallMode(playerid)!=3 && !gPhoneHeld[playerid] && GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_NONE)
     {
         // Use a stock hand interaction loop instead of the native ear/phone call pose.
         gPhoneHeld[playerid]=ApplyAnimation(playerid,"CASINO","cards_loop",4.1,true,false,false,false,0,SYNC_ALL);
@@ -149,6 +149,7 @@ stock PhoneSnapshot(playerid)
     }
     gPhoneRevision[playerid]++;
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:phone",CEF_INT(number),CEF_INT(silent),CEF_INT(powered),CEF_INT(theme),CEF_INT(wallpaper),CEF_INT(gBankBalance[playerid]),CEF_INT(PhoneUnread(gCharId[playerid])),CEF_INT(gPhoneRevision[playerid]));
+    CallEmit(playerid);
     return 1;
 }
 stock PhoneNotice(playerid,const message[])
@@ -263,9 +264,12 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
         else if(a==4 && b>=0 && b<=2)mysql_format(gDB,query,sizeof query,"UPDATE phone_profiles SET wallpaper=%d WHERE character_id=%d",b,id);
         else return PhoneNotice(playerid,"Gecersiz ayar.");
         if(!InvSQL(query))return PhoneNotice(playerid,"Ayar kaydedilemedi.");
+        if(a==2&&b==0)CallFinish(playerid,4);
+        if(a==1)CallSilentSet(playerid,b);
         return PhoneSnapshot(playerid);
     }
     if(!powered || !number)return PhoneNotice(playerid,"Telefon acik ve hat aktif olmali.");
+    if(action>=11&&action<=14)return CallAction(playerid,action,a);
     if(action==1 || action==2 || action==3 || action==7)return PhoneList(playerid,action,a,b);
     if(action!=4 && action!=5 && action!=6 && action!=8)return PhoneNotice(playerid,"Gecersiz islem.");
     new now=GetTickCount();if(gPhoneLastAction[playerid] && now-gPhoneLastAction[playerid]<800)return PhoneNotice(playerid,"Biraz bekleyip tekrar deneyin.");
