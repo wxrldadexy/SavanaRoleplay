@@ -18,7 +18,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.4.2");
+    SetGameModeText("Savana Roleplay v0.4.3");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
@@ -26,7 +26,7 @@ public OnGameModeInit()
     printf("[SAVANA] ATM ready=%d", BankSetup());
     SavanaCefInit();
     DatabaseStart();
-    printf("[SAVANA] CORE v0.4.2 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.4.3 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -122,18 +122,20 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!SessionReady(playerid)) return 1;
-    if (!strcmp(cmdtext, "/envanter", true) || !strcmp(cmdtext, "/i", true))
+    if (!strcmp(cmdtext, "/envanter", true) || !strcmp(cmdtext, "/i", true) || !strcmp(cmdtext, "/iklasik", true))
     {
         if (gBankPhase[playerid] != BANK_CLOSED)
         {
             SendClientMessage(playerid, COLOR_ERROR, "Savana | Banka islemi devam ediyor.");
             return 1;
         }
+        new bool:classic = !strcmp(cmdtext, "/iklasik", true);
+        if (gInvState[playerid] == INV_CLOSED) gCefClassic[playerid] = classic;
         return InvOpen(playerid);
     }
     if (!strcmp(cmdtext, "/cefkontrol", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana | CEF plugin=%d ready=%d open=%d page=%d fail=%d", CEF_PlayerHasPlugin(playerid), gCefReady[playerid], gCefOpen[playerid], gCefPage[playerid], gCefFailure[playerid]);
+        SendClientMessage(playerid, COLOR_INFO, "Savana | CEF init=%d ready=%d open=%d browser=%d page=%d fail=%d", gCefInitState[playerid], gCefReady[playerid], gCefOpen[playerid], gCefCreated[playerid], gCefPage[playerid], gCefFailure[playerid]);
         return 1;
     }
     if (BankCommand(playerid, cmdtext)) return 1;
@@ -179,11 +181,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.4.2 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.4.3 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.4.2'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.4.3'da kullanilamiyor.");
     return 1;
 }
 

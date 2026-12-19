@@ -120,3 +120,8 @@ assert "http://cef/savana042/index.html" in cef and "SAVANA_CEF_TIMEOUT_MS (3000
 assert "gCefClassic[playerid] = true" in cef and "gCefReady[playerid] = false" not in cef.split("stock SavanaCefFallback",1)[1].split("public SavanaCefTimeout",1)[0]
 assert "browserid == gCefBrowser[playerid]" in cef
 assert "handshakeTimer=setInterval(handshake,1000)" in read("cef/savana/inventory.js")
+
+show=cef.split("stock SavanaCefShow",1)[1].split("stock SavanaCefFallback",1)[0]
+assert "CEF_PlayerHasPlugin(" not in show and "!gCefReady[playerid]" not in show
+assert "CEF_CreateBrowser(" in show and "gCefReady[playerid] = true;" in cef.split("public SavanaCefReadyEvent",1)[1]
+assert "/iklasik" in game
