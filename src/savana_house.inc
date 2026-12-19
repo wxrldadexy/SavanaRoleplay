@@ -11,10 +11,10 @@ stock HouseFind(id)
     return -1;
 }
 stock HouseWorldSlot(world) { return world>HOUSE_WORLD ? HouseFind(world-HOUSE_WORLD) : -1; }
-stock bool:HousePositionValid(world,interior)
+stock HousePositionValid(world,interior)
 {
     new s=HouseWorldSlot(world);
-    return s>=0 && interior==gHouseInteriorId[gHouse[s][H_PRESET]-1];
+    return (s>=0 && interior==gHouseInteriorId[gHouse[s][H_PRESET]-1]) ? 1 : 0;
 }
 stock bool:HouseKey(playerid,s)
 {
@@ -31,10 +31,10 @@ stock bool:HouseAccess(playerid,s)
 {
     return HouseOwner(playerid,s) || HouseTenant(playerid,s) || (gHouse[s][H_OWNER]>0 && HouseKey(playerid,s));
 }
-stock bool:HouseRestore(playerid,world)
+stock HouseRestore(playerid,world)
 {
     new s=HouseWorldSlot(world);
-    return s>=0 && HouseAccess(playerid,s);
+    return (s>=0 && HouseAccess(playerid,s)) ? 1 : 0;
 }
 stock HouseMarkers(s)
 {
@@ -76,10 +76,10 @@ stock HouseLocation(playerid)
     if(s>=0 && GetPlayerInterior(playerid)==gHouseInteriorId[gHouse[s][H_PRESET]-1]) return s;
     return HouseNear(playerid);
 }
-stock bool:HouseModalValid(playerid)
+stock HouseModalValid(playerid)
 {
     new s=HouseLocation(playerid);
-    return CharacterReady(playerid) && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT && s>=0 && gHouse[s][H_ID]==gHouseOpen[playerid] && !gMarketBiz[playerid] && !gVehicleMode[playerid] && !gVehTest[playerid];
+    return (CharacterReady(playerid) && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT && s>=0 && gHouse[s][H_ID]==gHouseOpen[playerid] && !gMarketBiz[playerid] && !gVehicleMode[playerid] && !gVehTest[playerid]) ? 1 : 0;
 }
 stock HouseOpen(playerid)
 {
@@ -220,14 +220,14 @@ stock HouseAdminCommand(playerid,const cmdtext[])
     HouseStart();return AdminNotice(playerid,"Ev guncellendi.");
 }
 
-stock bool:HouseStorageRead(s,qty[])
+stock HouseStorageRead(s,qty[])
 {
     new query[160];mysql_format(gDB,query,sizeof query,"SELECT item_id,quantity FROM house_storage WHERE house_id=%d",gHouse[s][H_ID]);
     new Cache:r=mysql_query(gDB,query);
-    if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return false;}
+    if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return 0;}
     for(new i;i<3;i++)qty[i]=0;
     for(new i;i<cache_num_rows();i++){new item,amount;cache_get_value_name_int(i,"item_id",item);cache_get_value_name_int(i,"quantity",amount);if(item>=1&&item<=3)qty[item-1]=amount;}
-    cache_delete(r);return true;
+    cache_delete(r);return 1;
 }
 stock HouseStorage(playerid,s,bool:put,item,amount)
 {
@@ -255,10 +255,10 @@ stock HouseSell(playerid,s)
     MarketWalletHUD(playerid,cash,bank+price);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev devlete satildi.");
 }
 
-stock bool:HousePositionCoordinates(world,Float:x,Float:y,Float:z)
+stock HousePositionCoordinates(world,Float:x,Float:y,Float:z)
 {
     new s=HouseWorldSlot(world);
-    if(s<0)return false;
+    if(s<0)return 0;
     new p=gHouse[s][H_PRESET]-1;
-    return floatabs(x-gHouseInterior[p][0])<35.0 && floatabs(y-gHouseInterior[p][1])<35.0 && floatabs(z-gHouseInterior[p][2])<8.0;
+    return (floatabs(x-gHouseInterior[p][0])<35.0 && floatabs(y-gHouseInterior[p][1])<35.0 && floatabs(z-gHouseInterior[p][2])<8.0) ? 1 : 0;
 }
