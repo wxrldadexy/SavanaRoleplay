@@ -3,6 +3,8 @@
 #define HOUSE_WORLD (100000)
 enum E_HOUSE { H_ID,H_PRICE,H_RENT,H_OWNER,H_TENANT,H_UNTIL,H_LOCK,H_PRESET,Float:H_X,Float:H_Y,Float:H_Z,Float:H_A,H_PICKUP,Text3D:H_LABEL }
 new gHouse[HOUSE_MAX][E_HOUSE],gHouseCount,gHouseOpen[MAX_PLAYERS];
+new gHouseOwnerName[HOUSE_MAX][25],gHouseLabelState[HOUSE_MAX],gHouseLabelTimer;
+forward HouseLabelTick();
 new const Float:gHouseInterior[3][3]={{224.2880,1289.1907,1082.1406},{239.2819,1114.1991,1080.9922},{295.1391,1473.3719,1080.2578}};
 new const gHouseInteriorId[3]={1,5,15};
 #define HOUSE_FURN_MAX (10)
@@ -39,19 +41,48 @@ stock HouseRestore(playerid,world)
     new s=HouseWorldSlot(world);
     return (s>=0 && HouseAccess(playerid,s)) ? 1 : 0;
 }
+stock HouseLabelStatus(s)
+{
+    if(!gHouse[s][H_OWNER])return 0;
+    if(gHouse[s][H_TENANT] && gHouse[s][H_UNTIL]>gettime())return 3;
+    return gHouse[s][H_RENT]>0 ? 2 : 1;
+}
 stock HouseLabelText(s,label[],size)
 {
-    format(label,size,"Savana Emlak | Ev #%d\n%s | Y",gHouse[s][H_ID],gHouse[s][H_OWNER] ? "Sahipli konut" : "Satilik");
+    new state=HouseLabelStatus(s),owner[25];
+    gHouseLabelState[s]=state;
+    if(!state)
+    {
+        format(label,size,"Savana Emlak | Ev #%d\nSatilik | Y",gHouse[s][H_ID]);
+        return 1;
+    }
+    CharDisplayName(gHouseOwnerName[s],owner,sizeof owner);
+    if(state==2)
+        format(label,size,"Savana Emlak | Ev #%d\nKiralik\nEv sahibi: %s\nHaftalik kira: $%d\nY - Emlak menusu",gHouse[s][H_ID],owner,gHouse[s][H_RENT]);
+    else
+        format(label,size,"Savana Emlak | Ev #%d\n%s\nEv sahibi: %s\nY - Emlak menusu",gHouse[s][H_ID],state==3 ? "Kirada" : "Sahipli konut",owner);
+    return 1;
+}
+public HouseLabelTick()
+{
+    for(new s;s<gHouseCount;s++)if(gHouseLabelStatus(s)!=gHouseLabelState[s])HouseRefreshLabel(s);
+    return 1;
+}
+stock HouseStop()
+{
+    if(gHouseLabelTimer)KillTimer(gHouseLabelTimer);
+    gHouseLabelTimer=0;
+    return 1;
 }
 stock HouseRefreshLabel(s)
 {
-    new label[96];
+    new label[192];
     HouseLabelText(s,label,sizeof label);
     Update3DTextLabelText(gHouse[s][H_LABEL],0xD0B16EFF,label);
 }
 stock HouseMarkers(s)
 {
-    new label[96];
+    new label[192];
     HouseLabelText(s,label,sizeof label);
     gHouse[s][H_PICKUP]=CreatePickup(1273,1,gHouse[s][H_X],gHouse[s][H_Y],gHouse[s][H_Z],0);
     gHouse[s][H_LABEL]=Create3DTextLabel(label,0xD0B16EFF,gHouse[s][H_X],gHouse[s][H_Y],gHouse[s][H_Z]+0.8,15.0,0,false);
@@ -61,7 +92,7 @@ stock HouseStart()
     for(new i;i<gHouseCount;i++){DestroyPickup(gHouse[i][H_PICKUP]);Delete3DTextLabel(gHouse[i][H_LABEL]);}
     gHouseCount=0;
     if(!DatabaseReady()) return 0;
-    new Cache:r=mysql_query(gDB,"SELECT id,x,y,z,angle,price,rent,COALESCE(owner_id,0) AS owner,COALESCE(tenant_id,0) AS tenant,rent_until,locked,preset FROM houses WHERE enabled=1 ORDER BY id LIMIT 128");
+    new Cache:r=mysql_query(gDB,"SELECT h.id,h.x,h.y,h.z,h.angle,h.price,h.rent,COALESCE(h.owner_id,0) AS owner,COALESCE(h.tenant_id,0) AS tenant,h.rent_until,h.locked,h.preset,COALESCE(c.character_name,'') AS owner_name FROM houses h LEFT JOIN characters c ON c.id=h.owner_id WHERE h.enabled=1 ORDER BY h.id LIMIT 128");
     if(r==MYSQL_INVALID_CACHE || mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return 0;}
     new rows=cache_num_rows();
     for(new i;i<rows;i++)
@@ -70,12 +101,15 @@ stock HouseStart()
         cache_get_value_name_int(i,"id",gHouse[s][H_ID]);
         cache_get_value_name_int(i,"price",gHouse[s][H_PRICE]);cache_get_value_name_int(i,"rent",gHouse[s][H_RENT]);
         cache_get_value_name_int(i,"owner",gHouse[s][H_OWNER]);cache_get_value_name_int(i,"tenant",gHouse[s][H_TENANT]);
+        cache_get_value_name(i,"owner_name",gHouseOwnerName[s],25);
         cache_get_value_name_int(i,"rent_until",gHouse[s][H_UNTIL]);cache_get_value_name_int(i,"locked",gHouse[s][H_LOCK]);cache_get_value_name_int(i,"preset",gHouse[s][H_PRESET]);
         cache_get_value_name_float(i,"x",gHouse[s][H_X]);cache_get_value_name_float(i,"y",gHouse[s][H_Y]);cache_get_value_name_float(i,"z",gHouse[s][H_Z]);cache_get_value_name_float(i,"angle",gHouse[s][H_A]);
         if(gHouse[s][H_PRESET]<1 || gHouse[s][H_PRESET]>3 || gHouse[s][H_ID]<1 || gHouse[s][H_ID]>1000000) continue;
         gHouseCount++;HouseMarkers(s);
     }
-    cache_delete(r);return 1;
+    cache_delete(r);
+    if(!gHouseLabelTimer)gHouseLabelTimer=SetTimer("HouseLabelTick",15000,true);
+    return 1;
 }
 stock HouseNear(playerid)
 {
@@ -129,7 +163,7 @@ stock HouseBuy(playerid,s)
     if(!MarketWallet(playerid,cash,bank) || bank<price) return HouseRollback(playerid);
     mysql_format(gDB,query,sizeof query,"UPDATE houses SET owner_id=%d,locked=1 WHERE id=%d AND owner_id IS NULL AND enabled=1 AND price=%d",gCharId[playerid],gHouse[s][H_ID],price);
     if(!InvSQL(query,1) || !MarketWriteWallet(playerid,cash,bank-price) || !InvSQL("COMMIT")) return HouseRollback(playerid);
-    gHouse[s][H_OWNER]=gCharId[playerid];gHouse[s][H_LOCK]=1;HouseRefreshLabel(s);MarketWalletHUD(playerid,cash,bank-price);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev satin alindi.");
+    gHouse[s][H_OWNER]=gCharId[playerid];gHouse[s][H_LOCK]=1;format(gHouseOwnerName[s],25,"%s",gCharName[playerid]);HouseRefreshLabel(s);MarketWalletHUD(playerid,cash,bank-price);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev satin alindi.");
 }
 stock HouseRent(playerid,s)
 {
@@ -144,7 +178,7 @@ stock HouseRent(playerid,s)
     if(!InvSQL(query,1))return HouseRollback(playerid);
     mysql_format(gDB,query,sizeof query,"UPDATE houses SET tenant_id=%d,rent_until=%d WHERE id=%d AND owner_id=%d AND rent=%d AND rent_until<=%d",gCharId[playerid],until,gHouse[s][H_ID],owner,price,gettime());
     if(!InvSQL(query,1)||!MarketWriteWallet(playerid,cash,bank-price)||!InvSQL("COMMIT"))return HouseRollback(playerid);
-    gHouse[s][H_TENANT]=gCharId[playerid];gHouse[s][H_UNTIL]=until;MarketWalletHUD(playerid,cash,bank-price);
+    gHouse[s][H_TENANT]=gCharId[playerid];gHouse[s][H_UNTIL]=until;HouseRefreshLabel(s);MarketWalletHUD(playerid,cash,bank-price);
     // Online landlord wallet is refreshed by next bank load; DB remains authoritative.
     if(landlord>=0)MarketWalletHUD(landlord,gBankCash[landlord],gBankBalance[landlord]+price);
     HouseSnapshot(playerid);return HouseNotice(playerid,"Ev 7 gunlugune kiralandi.");
@@ -177,7 +211,7 @@ stock HouseAction(playerid,action,value)
     {
         mysql_format(gDB,query,sizeof query,"UPDATE houses SET rent=%d WHERE id=%d AND owner_id=%d",value,gHouse[s][H_ID],gCharId[playerid]);
         if(!InvSQL(query))return HouseNotice(playerid,"Kira degistirilemedi.");
-        gHouse[s][H_RENT]=value;
+        gHouse[s][H_RENT]=value;HouseRefreshLabel(s);
     }
     else if((action==6 || action==7) && AdminTarget(value) && value!=playerid)
     {
@@ -282,7 +316,7 @@ stock HouseSell(playerid,s)
     mysql_format(gDB,query,sizeof query,"DELETE FROM house_keys WHERE house_id=%d",gHouse[s][H_ID]);
     if(!InvSQL(query)||!MarketWriteWallet(playerid,cash,bank+price)||!InvSQL("COMMIT"))return HouseRollback(playerid);
     gHouse[s][H_OWNER]=0;gHouse[s][H_TENANT]=0;gHouse[s][H_UNTIL]=0;gHouse[s][H_RENT]=0;gHouse[s][H_LOCK]=1;
-    HouseRefreshLabel(s);MarketWalletHUD(playerid,cash,bank+price);HouseFurnitureRefresh(s);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev devlete satildi.");
+    gHouseOwnerName[s][0]=EOS;HouseRefreshLabel(s);MarketWalletHUD(playerid,cash,bank+price);HouseFurnitureRefresh(s);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev devlete satildi.");
 }
 
 stock HousePositionCoordinates(world,Float:x,Float:y,Float:z)

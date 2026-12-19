@@ -264,8 +264,19 @@ print("PASS: compact vehicle controls and successful lock closes modal.")
 # Both committed ownership transitions update the existing public label.
 house=read("src/savana_house.inc")
 assert 'Update3DTextLabelText(gHouse[s][H_LABEL]' in house
-assert 'gHouse[s][H_OWNER] ? "Sahipli konut" : "Satilik"' in house
+assert '"Sahipli konut"' in house and '"Savana Emlak | Ev #%d\\nSatilik | Y"' in house
 for start,end,owner in (("stock HouseBuy","stock HouseRent","gHouse[s][H_OWNER]=gCharId[playerid]"),("stock HouseSell","stock HousePositionCoordinates","gHouse[s][H_OWNER]=0")):
     body=house.split(start,1)[1].split(end,1)[0]
     assert body.index('InvSQL("COMMIT")') < body.index(owner) < body.index("HouseRefreshLabel(s)")
 print("PASS: house marker refresh after committed purchase and sale.")
+
+# Rental signs: persisted owner identity, immediate updates and lease expiry.
+assert "LEFT JOIN characters c ON c.id=h.owner_id" in house
+assert 'cache_get_value_name(i,"owner_name",gHouseOwnerName[s],25)' in house
+assert 'CharDisplayName(gHouseOwnerName[s],owner,sizeof owner)' in house
+assert "Haftalik kira: $%d" in house and "Kiralik" in house and "Kirada" in house
+assert "gHouse[s][H_RENT]=value;HouseRefreshLabel(s);" in house
+assert "gHouse[s][H_UNTIL]=until;HouseRefreshLabel(s);" in house
+assert "HouseLabelStatus(s)!=gHouseLabelState[s]" in house
+assert 'HouseStop();' in game
+print("PASS: rental signage, owner name, rent and lease expiry refresh.")
