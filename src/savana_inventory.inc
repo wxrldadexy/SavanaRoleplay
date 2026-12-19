@@ -198,20 +198,20 @@ stock InvEmote(playerid,action,item,amount)
     new line[101], itemName[24];
     if (action == 1)
     {
-        switch (item)
+        switch (E_INV_ITEM:item)
         {
-            case _:INV_WATER: return RPChatSend(playerid,RP_ME,"su sisesini agzina goturup birkac yudum icer.",true);
-            case _:INV_FOOD: return RPChatSend(playerid,RP_ME,"elindeki hamburgerden bir isirik alir.",true);
-            case _:INV_BANDAGE: return RPChatSend(playerid,RP_ME,"bandaji yarali bolgesine sarar.",true);
+            case INV_WATER: return RPChatSend(playerid,RP_ME,"su sisesini agzina goturup birkac yudum icer.",true);
+            case INV_FOOD: return RPChatSend(playerid,RP_ME,"elindeki hamburgerden bir isirik alir.",true);
+            case INV_BANDAGE: return RPChatSend(playerid,RP_ME,"bandaji yarali bolgesine sarar.",true);
         }
         return 1;
     }
     if (action != 2 && action != 4) return 1;
-    switch (item)
+    switch (E_INV_ITEM:item)
     {
-        case _:INV_WATER: format(itemName,sizeof itemName,"su sisesini");
-        case _:INV_FOOD: format(itemName,sizeof itemName,"hamburgeri");
-        case _:INV_BANDAGE: format(itemName,sizeof itemName,"bandaji");
+        case INV_WATER: format(itemName,sizeof itemName,"su sisesini");
+        case INV_FOOD: format(itemName,sizeof itemName,"hamburgeri");
+        case INV_BANDAGE: format(itemName,sizeof itemName,"bandaji");
         default: return 1;
     }
     if (amount == 1)
