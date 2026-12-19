@@ -1,0 +1,21 @@
+"use strict";
+const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs");
+const nodes=new Map();
+function node(id){if(!nodes.has(id)){const classes=new Set(),b={textContent:""};nodes.set(id,{hidden:true,textContent:"",querySelector:()=>b,classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k),contains:k=>classes.has(k)}})}return nodes.get(id)}
+const callbacks={},emitted=[];let cleared=false;
+vm.runInNewContext(fs.readFileSync("cef/savana/hud.js","utf8"),{document:{getElementById:node,addEventListener(){}},window:{cef:{on:(k,fn)=>callbacks[k]=fn,emit:(...args)=>emitted.push(args)}},setInterval:()=>1,clearInterval:()=>cleared=true});
+assert.deepEqual(emitted[0],["savana:hudready",1]);
+assert.equal(node("hud").hidden,true);
+callbacks["savana:hud"]("Bugra Akbas",7,4,9,105,0,18,-4);
+assert.equal(node("hud").hidden,false);assert.equal(node("name").textContent,"Bugra Akbas");
+assert.equal(node("player-id").textContent,"ID 7");assert.equal(node("clock").textContent,"04:09");
+assert.equal(node("health").querySelector("b").textContent,100);
+assert.equal(node("thirst").querySelector("b").textContent,0);
+assert.equal(node("armour").classList.contains("critical"),false);
+assert.equal(node("hunger").classList.contains("critical"),true);
+assert.equal(cleared,true);
+callbacks["savana:hud"]("Bugra Akbas",7,4,10,60,20,35,100);
+assert.equal(node("hunger").classList.contains("critical"),false);
+assert.equal(node("hunger").classList.contains("warning"),true);
+assert.equal(node("thirst").classList.contains("critical"),false);
+console.log("PASS: HUD handshake, formatting, bounds, warning state.");

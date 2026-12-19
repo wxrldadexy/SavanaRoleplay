@@ -67,6 +67,7 @@ public InvTimeout(playerid, generation, token)
 }
 stock InvOpen(playerid)
 {
+    if (gItemAnimTimer[playerid]) return InvNotice(playerid,"Esya hareketi tamamlanana kadar bekleyin.");
     if (!InvCanOpen(playerid))
     {
         SendClientMessage(playerid, COLOR_ERROR, "Savana | Envanteri sadece karakterinizle yaya iken acabilirsiniz.");
@@ -170,7 +171,7 @@ stock InvNotice(playerid, const message[])
     SavanaCefNotice(playerid, message);
     return 1;
 }
-stock InvFinish(playerid, bool:ok, const message[], target = INVALID_PLAYER_ID, groundChange = 0)
+stock InvFinish(playerid, bool:ok, const message[], target = INVALID_PLAYER_ID, groundChange = 0, animAction = 0, animItem = -1)
 {
     if (!InvSQL(ok ? "COMMIT" : "ROLLBACK")) ok = false;
     if (!ok) InvSQL("ROLLBACK");
@@ -181,6 +182,12 @@ stock InvFinish(playerid, bool:ok, const message[], target = INVALID_PLAYER_ID, 
         if (InvReadRows(target,false) && gInvState[target] == INV_OPEN) SavanaCefSnapshot(target);
         if (ok) SendClientMessage(target,COLOR_INFO,"Savana | Yakindaki oyuncudan esya aldiniz.");
     }
+    if (ok && animAction != 0)
+    {
+        InvClose(playerid);
+        ItemAnimPlay(playerid,animAction,animItem);
+        return InvNotice(playerid,message);
+    }
     InvShow(playerid);
     return InvNotice(playerid, ok ? message : "Islem gerceklesmedi. Miktar, mesafe veya kapasiteyi kontrol edin.");
 }
@@ -189,6 +196,7 @@ stock InvFinish(playerid, bool:ok, const message[], target = INVALID_PLAYER_ID, 
 stock InvAction(playerid, action, item, amount, target)
 {
     if (gInvState[playerid] != INV_OPEN || !InvCanOpen(playerid)) return InvClose(playerid);
+    if (gItemAnimTimer[playerid]) return InvNotice(playerid,"Esya hareketi tamamlanana kadar bekleyin.");
     if (amount < 1 || amount > 100 || action < 1 || action > 4) return InvNotice(playerid,"Gecersiz islem.");
     if (action != 4 && (item < 0 || item >= INV_ITEMS)) return InvNotice(playerid,"Gecersiz esya.");
     if (action == 1 && (item == _:INV_PHONE || item == _:INV_ID))
@@ -203,6 +211,12 @@ stock InvAction(playerid, action, item, amount, target)
     }
     if ((action == 2 || action == 3) && !InvCanDrop(item)) return InvNotice(playerid,"Bu onemli esya yere birakilamaz veya devredilemez.");
     if (action == 1 && !InvCanDrop(item)) return InvNotice(playerid,"Bu esya kullanilamaz.");
+    if (action == 1 && (item == _:INV_WATER || item == _:INV_FOOD))
+    {
+        if (amount != 1) return InvNotice(playerid,"Yiyecek ve icecek birer adet kullanilir.");
+        if (!NeedsActive(playerid)) return InvNotice(playerid,"Ihtiyac verisi henuz hazir degil.");
+        if (!NeedsCanConsume(playerid,item == _:INV_WATER)) return InvNotice(playerid,"Ihtiyacin zaten dolu.");
+    }
     if (action == 1 && item == _:INV_BANDAGE)
     {
         new Float:health; GetPlayerHealth(playerid,health);
@@ -239,7 +253,7 @@ stock InvAction(playerid, action, item, amount, target)
             else mysql_format(gDB,query,sizeof query,"UPDATE ground_inventory SET quantity=%d WHERE id=%d AND quantity=%d",qty-amount,ground,qty);
             ok = InvSQL(query,1);
         }
-        return InvFinish(playerid,ok,"Esya yerden alindi.",INVALID_PLAYER_ID,qty == amount ? ground : -1);
+        return InvFinish(playerid,ok,"Esya yerden alindi.",INVALID_PLAYER_ID,qty == amount ? ground : -1,4,item);
     }
     if (gInvQuantity[playerid][item] < amount) return InvFinish(playerid,false,"",action == 3 ? target : INVALID_PLAYER_ID);
     if (action == 3 && (InvWeight(target)+gInvGrams[item]*amount > INV_CAPACITY || gInvQuantity[target][item]+amount > 100)) return InvFinish(playerid,false,"",target);
@@ -252,16 +266,23 @@ stock InvAction(playerid, action, item, amount, target)
     if (ok && action == 3) ok = InvAdjust(target,item,amount);
     if (action == 1)
     {
+        // Food/water and inventory debit share the same atomic SQL transaction.
+        new hunger, thirst;
+        new bool:needItem = item == _:INV_WATER || item == _:INV_FOOD;
+        if (ok && needItem) ok = NeedsStageConsume(playerid,item == _:INV_WATER,hunger,thirst);
         // Effects are only granted after confirmed commit.
         if (!ok || !InvSQL("COMMIT")) return InvFinish(playerid,false,"");
+        if (needItem) NeedsCommitConsume(playerid,hunger,thirst);
         if (item == _:INV_BANDAGE)
         {
             new Float:health; GetPlayerHealth(playerid,health);
             SetPlayerHealth(playerid,health+20.0 > 100.0 ? 100.0 : health+20.0);
         }
         if (!InvReadRows(playerid,false)) return InvClose(playerid);
-        InvShow(playerid);
+        InvClose(playerid);
+        ItemAnimPlay(playerid,1,item);
+        HudSnapshot(playerid);
         return InvNotice(playerid,"Esya kullanildi.");
     }
-    return InvFinish(playerid,ok,action == 2 ? "Esya yere birakildi." : "Esya oyuncuya verildi.",action == 3 ? target : INVALID_PLAYER_ID,action == 2 ? -1 : 0);
+    return InvFinish(playerid,ok,action == 2 ? "Esya yere birakildi." : "Esya oyuncuya verildi.",action == 3 ? target : INVALID_PLAYER_ID,action == 2 ? -1 : 0,action == 2 ? 2 : 0,item);
 }

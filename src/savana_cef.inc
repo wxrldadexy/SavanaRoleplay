@@ -12,7 +12,8 @@ forward SavanaCefBankEvent(playerid, browserid, operation, amount);
 
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana047");
+    CEF_AddResource("savana050");
+    CEF_RegisterEvent("savana:hudready","SavanaHudReadyEvent",Argument_Integer);
     CEF_RegisterEvent("savana:ready","SavanaCefReadyEvent",Argument_Integer);
     CEF_RegisterEvent("savana:close","SavanaCefCloseEvent",Argument_Integer);
     CEF_RegisterEvent("savana:action","SavanaCefActionEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
@@ -23,7 +24,7 @@ stock SavanaCefClose(playerid)
 {
     if (gCefTimer[playerid]) KillTimer(gCefTimer[playerid]);
     gCefTimer[playerid] = 0;
-    new bool:wasRequested = gCefRequested[playerid];
+    new bool:wasRequested = gCefRequested[playerid], bool:wasOpen = gCefOpen[playerid];
     gCefRequested[playerid] = false;
     gCefOpen[playerid] = false;
     gCefPage[playerid] = false;
@@ -35,6 +36,7 @@ stock SavanaCefClose(playerid)
         CEF_FocusBrowser(playerid,gCefBrowser[playerid],false);
         CEF_DestroyBrowser(playerid,gCefBrowser[playerid]);
     }
+    if (wasOpen) HudModalState(playerid,false);
     return 1;
 }
 stock SavanaCefBankClose(playerid)
@@ -110,6 +112,7 @@ stock SavanaCefOpenMode(playerid,mode)
     }
     SavanaCefClose(playerid);
     gCefOpen[playerid] = true;
+    HudModalState(playerid,true);
     gCefMode[playerid] = mode;
     gCefFailure[playerid] = 0;
     if (gCefBrowser[playerid] < SAVANA_CEF_FIRST_BROWSER || gCefBrowser[playerid] >= 1000000) gCefBrowser[playerid] = SAVANA_CEF_FIRST_BROWSER;
@@ -133,7 +136,7 @@ stock SavanaCefTryCreate(playerid)
     if (!SavanaCefValid(playerid,gCefBrowser[playerid])) return SavanaCefEnd(playerid);
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
-    CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana047/index.html" : "http://cef/savana047/bank.html",true,true);
+    CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana050/index.html" : "http://cef/savana050/bank.html",true,true);
     return 1;
 }
 stock SavanaCefShow(playerid) { return SavanaCefOpenMode(playerid,1); }
@@ -166,6 +169,7 @@ public OnCefInitialize(playerid,bool:success,E_CEF_INIT_REASON:reason,const mess
     if (!success)
     {
         gCefReady[playerid] = false;
+        HudStop(playerid);
         if (gCefOpen[playerid]) return SavanaCefFail(playerid,1);
     }
     return 1;
@@ -177,11 +181,14 @@ public OnCefReady(playerid)
     gCefInitState[playerid] = 1;
     gCefInitReason[playerid] = _:CEF_INIT_OK;
     printf("[SAVANA][CEF] player=%d resources ready",playerid);
-    return SavanaCefTryCreate(playerid);
+    SavanaCefTryCreate(playerid);
+    return HudTick(playerid);
 }
 public OnCefBrowserCreated(playerid,browserid,bool:success,E_CEF_CREATE_STATUS:code,const reason[])
 {
-    if (playerid < 0 || playerid >= MAX_PLAYERS || !gCefOpen[playerid] || !gCefRequested[playerid] || gCefBrowser[playerid] != browserid) return 1;
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return 1;
+    if (HudBrowserCreated(playerid,browserid,success)) return 1;
+    if (!gCefOpen[playerid] || !gCefRequested[playerid] || gCefBrowser[playerid] != browserid) return 1;
     printf("[SAVANA][CEF] player=%d browser=%d created=%d status=%d reason=%s",playerid,browserid,success,_:code,reason);
     if (!success) return SavanaCefFail(playerid,2);
     gCefCreated[playerid] = true;

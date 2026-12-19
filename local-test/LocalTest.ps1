@@ -114,7 +114,7 @@ try {
     $argsList = @('--no-defaults', "--basedir=`"$dist`"", "--datadir=`"$database`"", "--port=$dbPort", '--bind-address=127.0.0.1', "--log-error=`"$log`"", '--console')
     $dbProcess = Start-Process -FilePath $daemon -ArgumentList $argsList -WorkingDirectory $dist -PassThru -NoNewWindow
     Wait-Db $dbProcess
-    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/005_ground_inventory.sql') -Raw)
+    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/005_ground_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/006_needs.sql') -Raw)
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -129,6 +129,8 @@ GRANT SELECT ON savana.characters TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.character_inventory TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON savana.ground_inventory TO 'savana_app'@'localhost';
 GRANT UPDATE (quantity) ON savana.character_inventory TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT (character_id) ON savana.character_needs TO 'savana_app'@'localhost';
+GRANT UPDATE (hunger_seconds,thirst_seconds) ON savana.character_needs TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT (character_id) ON savana.character_wallets TO 'savana_app'@'localhost';
 GRANT UPDATE (cash,bank) ON savana.character_wallets TO 'savana_app'@'localhost';
 GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) ON savana.characters TO 'savana_app'@'localhost';
@@ -139,6 +141,8 @@ GRANT SELECT ON savana.characters TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.character_inventory TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE, DELETE ON savana.ground_inventory TO 'savana_app'@'127.0.0.1';
 GRANT UPDATE (quantity) ON savana.character_inventory TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT (character_id) ON savana.character_needs TO 'savana_app'@'127.0.0.1';
+GRANT UPDATE (hunger_seconds,thirst_seconds) ON savana.character_needs TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT (character_id) ON savana.character_wallets TO 'savana_app'@'127.0.0.1';
 GRANT UPDATE (cash,bank) ON savana.character_wallets TO 'savana_app'@'127.0.0.1';
 GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) ON savana.characters TO 'savana_app'@'127.0.0.1';
@@ -162,6 +166,17 @@ UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND ite
 UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND item_id=1 AND quantity=0 AND quantity>0;
 INSERT IGNORE INTO character_inventory VALUES (@c,1,2),(@c,2,2),(@c,3,2),(@c,4,1),(@c,5,1);
 SELECT IF((SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=0 AND (SELECT COUNT(*) FROM character_inventory WHERE character_id=@c)=5,'INV_SMOKE_OK','INV_SMOKE_FAIL');
+INSERT IGNORE INTO character_needs(character_id) VALUES (@c);
+UPDATE character_needs SET hunger_seconds=12000,thirst_seconds=6500 WHERE character_id=@c;
+INSERT IGNORE INTO character_needs(character_id) VALUES (@c);
+SELECT IF((SELECT hunger_seconds FROM character_needs WHERE character_id=@c)=12000 AND (SELECT thirst_seconds FROM character_needs WHERE character_id=@c)=6500,'NEEDS_PERSIST_OK','NEEDS_PERSIST_FAIL');
+SAVEPOINT needs_use;
+UPDATE character_inventory SET quantity=1 WHERE character_id=@c AND item_id=1;
+UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND item_id=1 AND quantity=1;
+UPDATE character_needs SET thirst_seconds=LEAST(12000,thirst_seconds+3600) WHERE character_id=@c;
+SELECT IF((SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=0 AND (SELECT thirst_seconds FROM character_needs WHERE character_id=@c)=10100,'NEEDS_USE_OK','NEEDS_USE_FAIL');
+ROLLBACK TO SAVEPOINT needs_use;
+SELECT IF((SELECT thirst_seconds FROM character_needs WHERE character_id=@c)=6500,'NEEDS_ROLLBACK_OK','NEEDS_ROLLBACK_FAIL');
 INSERT IGNORE INTO character_wallets(character_id) VALUES (@c);
 UPDATE character_wallets SET cash=150,bank=1100 WHERE character_id=@c AND cash=250 AND bank=1000;
 UPDATE character_wallets SET cash=200,bank=1050 WHERE character_id=@c AND cash=150 AND bank=1100;
@@ -191,6 +206,10 @@ SELECT IF((SELECT quantity FROM character_inventory WHERE character_id=@c AND it
 ROLLBACK;
 '@
         $smokeResults = Invoke-Sql $invSmoke
+        foreach ($marker in @('NEEDS_PERSIST_OK','NEEDS_USE_OK','NEEDS_ROLLBACK_OK')) {
+            if ($smokeResults -notcontains $marker) { throw "Needs smoke failed: $marker" }
+        }
+        Write-Host 'PASS: persistent needs, atomic inventory-consumption SQL and rollback.'
         if ($smokeResults -notcontains 'GIVE_SMOKE_OK') { throw 'Transfer conservation smoke failed.' }
         if ($smokeResults -notcontains 'GROUND_SMOKE_OK') { throw 'Ground inventory smoke failed.' }
         foreach ($marker in @('GROUND_FULL_OK','GROUND_WORLD_OK','GROUND_PROTECTED_OK')) {
@@ -207,7 +226,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.4.8 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] GROUND ready=1') -and $output.Contains("Resource 'savana047' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.5.0 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] GROUND ready=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana050' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

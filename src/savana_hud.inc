@@ -1,0 +1,118 @@
+// Permanent, unfocused HUD browser, separate from focused inventory/ATM browser.
+#define HUD_FIRST_BROWSER (1000010)
+#define HUD_PENDING_TICKS (20)
+#define HUD_RETRY_TICKS (10)
+new bool:gHudRequested[MAX_PLAYERS], bool:gHudPage[MAX_PLAYERS], bool:gHudDisabled[MAX_PLAYERS];
+new gHudBrowser[MAX_PLAYERS], gHudPending[MAX_PLAYERS], gHudRetry[MAX_PLAYERS], gHudFailures[MAX_PLAYERS];
+forward SavanaHudReadyEvent(playerid,browserid,version);
+
+stock HudNative(playerid,bool:visible)
+{
+    if (!IsPlayerConnected(playerid) || !CEF_PlayerHasPlugin(playerid)) return 1;
+    // Money, radar, weapon, ammo and wanted stars remain original GTA HUD.
+    CEF_ToggleHudComponent(playerid,HUD_COMPONENT_HEALTH,visible);
+    CEF_ToggleHudComponent(playerid,HUD_COMPONENT_ARMOUR,visible);
+    return 1;
+}
+stock HudStop(playerid)
+{
+    new bool:hadBrowser = gHudRequested[playerid];
+    new bool:hadPage = gHudPage[playerid];
+    gHudRequested[playerid] = false;
+    gHudPage[playerid] = false;
+    gHudPending[playerid] = 0;
+    if (hadBrowser && IsPlayerConnected(playerid) && CEF_PlayerHasPlugin(playerid))
+        CEF_DestroyBrowser(playerid,gHudBrowser[playerid]);
+    if (hadPage) HudNative(playerid,true);
+    return 1;
+}
+stock HudReset(playerid)
+{
+    HudStop(playerid);
+    gHudDisabled[playerid] = false;
+    gHudRetry[playerid] = 0;
+    gHudFailures[playerid] = 0;
+}
+stock HudModalState(playerid,bool:hidden)
+{
+    if (gHudRequested[playerid] && gHudPage[playerid] && CEF_PlayerHasPlugin(playerid))
+        CEF_SetBrowserVisible(playerid,gHudBrowser[playerid],!hidden);
+    return 1;
+}
+stock HudSnapshot(playerid)
+{
+    if (!gHudPage[playerid] || !NeedsActive(playerid) || !CEF_PlayerHasPlugin(playerid) || gCefOpen[playerid]) return 1;
+    new name[25], hour, minute, second, Float:hp,Float:armour;
+    CharDisplayName(gCharName[playerid],name,sizeof name);
+    gettime(hour,minute,second);
+    GetPlayerHealth(playerid,hp);
+    GetPlayerArmour(playerid,armour);
+    new health = floatround(hp), shield = floatround(armour);
+    if (health < 0) health = 0;
+    if (health > 100) health = 100;
+    if (shield < 0) shield = 0;
+    if (shield > 100) shield = 100;
+    CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:hud",CEF_STR(name),CEF_INT(playerid),CEF_INT(hour),CEF_INT(minute),CEF_INT(health),CEF_INT(shield),CEF_INT(NeedsPercent(gNeedsHunger[playerid],NEED_HUNGER_STEP)),CEF_INT(NeedsPercent(gNeedsThirst[playerid],NEED_THIRST_STEP)));
+    return 1;
+}
+stock HudFail(playerid)
+{
+    HudStop(playerid);
+    gHudFailures[playerid]++;
+    gHudRetry[playerid] = HUD_RETRY_TICKS;
+    printf("[SAVANA][HUD] player=%d failure=%d",playerid,gHudFailures[playerid]);
+    if (gHudFailures[playerid] >= 3) SendClientMessage(playerid,COLOR_INFO,"Savana | HUD yuklenemedi. GTA HUD aktif; /hud ile tekrar deneyin.");
+    return 1;
+}
+stock HudTick(playerid)
+{
+    if (!NeedsActive(playerid) || !gCefReady[playerid] || !CEF_PlayerHasPlugin(playerid) || gHudDisabled[playerid]) return 1;
+    if (gHudPage[playerid]) return HudSnapshot(playerid);
+    if (gHudRequested[playerid])
+    {
+        if (--gHudPending[playerid] <= 0) return HudFail(playerid);
+        return 1;
+    }
+    if (gCefOpen[playerid] || gHudFailures[playerid] >= 3) return 1;
+    if (gHudRetry[playerid] > 0 && --gHudRetry[playerid] > 0) return 1;
+    if (gHudBrowser[playerid] < HUD_FIRST_BROWSER || gHudBrowser[playerid] > 1100000) gHudBrowser[playerid] = HUD_FIRST_BROWSER;
+    else gHudBrowser[playerid]++;
+    gHudRequested[playerid] = true;
+    gHudPending[playerid] = HUD_PENDING_TICKS;
+    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana050/hud.html",true,false);
+    CEF_SetBrowserLayer(playerid,gHudBrowser[playerid],-10);
+    return 1;
+}
+stock HudBrowserCreated(playerid,browserid,bool:success)
+{
+    if (browserid < HUD_FIRST_BROWSER) return 0;
+    if (gHudRequested[playerid] && browserid == gHudBrowser[playerid] && !success) HudFail(playerid);
+    return 1;
+}
+public SavanaHudReadyEvent(playerid,browserid,version)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || version != 1 || !NeedsActive(playerid) || !gHudRequested[playerid] || browserid != gHudBrowser[playerid] || !CEF_PlayerHasPlugin(playerid)) return 1;
+    if (!gHudPage[playerid]) printf("[SAVANA][HUD] player=%d page ready browser=%d",playerid,browserid);
+    gHudPage[playerid] = true;
+    gHudPending[playerid] = 0;
+    gHudFailures[playerid] = 0;
+    HudNative(playerid,false);
+    HudModalState(playerid,gCefOpen[playerid]);
+    return HudSnapshot(playerid);
+}
+stock HudToggle(playerid)
+{
+    if (!CharacterReady(playerid)) return 1;
+    if (!NeedsActive(playerid) && !NeedsLoad(playerid))
+        return SendClientMessage(playerid,COLOR_ERROR,"Savana | Ihtiyac verisi yuklenemedi.");
+    if (gHudPage[playerid] || (gHudRequested[playerid] && !gHudDisabled[playerid]))
+    {
+        gHudDisabled[playerid] = true;
+        HudStop(playerid);
+        return SendClientMessage(playerid,COLOR_INFO,"Savana | GTA HUD etkin. /hud ile geri ac.");
+    }
+    gHudDisabled[playerid] = false;
+    gHudFailures[playerid] = 0;
+    gHudRetry[playerid] = 0;
+    return HudTick(playerid);
+}

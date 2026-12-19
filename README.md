@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.4.8-dev
+# Savana Roleplay • v0.5.0-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -123,3 +123,11 @@ V0.4.6 - Native Chromium context menusu kapatildi. Dolu esya slotu ve yerdeki es
 V0.4.7 - Fiziksel yer esyalari: SQL kayitlari oyuncu yaklastiginda yeniden goruntulenir (35 metre, oyuncu basina en yakin 32 obje). Yerdeki listede 3 metre icindeki en yakin 12 kayit gorunur. Su, sandvic ve bandaj yere birakilabilir; diger tum esyalar (telefon, kimlik ve gelecekteki silah, uyusturucu, arac anahtari dahil) varsayilan olarak birakilamaz veya devredilemez. Mevcut GTA modelleri kullanilir: sise, yiyecek ve medikal canta. Model yuksekligi oyun icinde test gerektirir. Son adet alininca obje kaldirilir. CEF v1.4.2 ve SQL sema 5 degismedi.
 
 V0.4.8 - Yer modeli Z ofseti duzeltildi: sise 1.05 m, yiyecek/medikal canta 1.10 m. Sadece model konumu degisir; eski yerdeki esyalar da ayni duzeltmeyle gosterilir. Eğimli zeminlerde kesin temas henuz garanti edilmez. CEF istemcisi ve SQL semasi degismedi.
+
+## v0.5.0 — HUD ve ihtiyaçlar
+
+- Ayrı, odak almayan CEF HUD: karakter adı, ID, sunucu saati, can, zırh, açlık ve susuzluk. GTA para, silah, radar göstergeleri korunur. /hud yerel HUD'a geri dönüş ve yeniden deneme sağlar. Envanter/ATM açıkken özel HUD gizlenir.
+- Açlık her 180 aktif oyun saniyesinde, susuzluk her 120 saniyede 1 puan azalır. Başlangıç 100. Yemek +25, su +30 (100 tavan); bandaj +20 can. Tam dolu ihtiyaç tüketilemez. Sıfırda dakikada 2 can kaybı, minimum 1 can. Çevrimdışı azalma yok.
+- Schema 6 yeni character_needs tablosunu ekler; 30 saniyelik kayıt, çıkışta kayıt, tüketimin envanterle tek SQL işlemi olması. Ani süreç kaybında son periyodik kayıttan sonraki süre kaybolabilir.
+- Tüketim ve yerden alma/bırakma sonrasında CEF kapanır, kısa ped animasyonu ve elde eşya modeli gösterilir. Animasyon, model hizası ve HUD gerçek istemcide test edilmelidir.
+- Payday henüz etkin değil; HUD üzerinde gösterilmez. Mevcut CEF v1.4.2 istemcisini değiştirmek gerekmez.

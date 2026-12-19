@@ -72,3 +72,13 @@
 ## v0.4.8 ground-height calibration
 - Recheck all three props on flat pavement, then on steps/slopes. The offset is calibrated by model, not a terrain raycast.
 - Old ground rows should display lower after server restart with preserved DB. Pickup distance and inventory quantities must remain unchanged.
+
+## v0.5.0 istemci kontrolü
+- v0.4.8 local-data yedeğiyle güncelle; hesap, karakter, para, envanter ve yerdeki eşyalar korunmalı.
+- Giriş/karakter seçimi sırasında yeni HUD yok; normal spawn sonrası sağ altta kompakt HUD. Nakit, radar ve silah orijinal GTA HUD'unda; çift can/zırh göstergesi yok.
+- /hud iki kez: orijinal can/zırh geri gelmeli, sonra CEF HUD yeniden açılmalı.
+- /i, /atm, ESC ve sağ tık: imleç/focus düzgün, HUD geri gelmeli.
+- 120/180 saniye bekle; susuzluk/açlık birer puan düşmeli. Su/yemek kullan; miktar bir azalır, ihtiyaç artar, model/animasyon görünür. Tam doluyken tüketim reddedilir.
+- Yerde eşya bırak/al; doğru model, diz çökme hareketi, miktar ve SQL doğruluğu. Animasyon bitince elde model kalmamalı.
+- Çıkış/restart/giriş: ihtiyaç kaydı korunmalı; çevrimdışı zaman azalmamalı.
+- İki karakterin ihtiyaçları ayrı olmalı; düşük değer uyarıları, sıfırda yavaş can kaybı ve bandaj can artışı doğrulanmalı.

@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (5)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (6)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -116,7 +116,7 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana047/index.html" in cef and "http://cef/savana047/bank.html" in cef
+assert "http://cef/savana050/index.html" in cef and "http://cef/savana050/bank.html" in cef
 assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
 assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
 assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
@@ -149,3 +149,19 @@ print("PASS: physical ground projection, commit-only updates and explicit protec
 assert "stock Float:GroundZOffset(item)" in ground and "pz[i]-GroundZOffset(items[i])" in ground
 assert "return 1.05;" in ground and "return 1.10;" in ground
 print("PASS: per-model visual height offset; persistent pickup coordinates unchanged.")
+
+needs = (p / "src/savana_needs.inc").read_text()
+hud = (p / "src/savana_hud.inc").read_text()
+itemanim = (p / "src/savana_itemanim.inc").read_text()
+hudhtml = (p / "cef/savana/hud.html").read_text()
+assert "NEED_HUNGER_STEP (180)" in needs and "NEED_THIRST_STEP (120)" in needs
+assert "if (!IsPlayerConnected(i) || IsPlayerNPC(i) || !CharacterReady(i)) continue;" in needs
+assert "FOR UPDATE" in needs and "NeedsWrite(playerid,hunger,thirst)" in needs
+assert inv.index("NeedsStageConsume") < inv.index('InvSQL("COMMIT")',inv.index("NeedsStageConsume")) < inv.index("NeedsCommitConsume")
+assert '"http://cef/savana050/hud.html",true,false' in hud
+assert "CEF_FocusBrowser" not in hud
+assert "HUD_COMPONENT_HEALTH" in hud and "HUD_COMPONENT_ARMOUR" in hud
+assert "HUD_COMPONENT_MONEY" not in hud and "HUD_COMPONENT_RADAR" not in hud
+assert 'id="health"' in hudhtml and 'id="thirst"' in hudhtml and 'id="cash"' not in hudhtml
+assert "IsPlayerAttachedObjectSlotUsed" in itemanim and "RemovePlayerAttachedObject" in itemanim
+print("PASS: active-play needs, transactional consumption, unfocused HUD and item animation guards.")

@@ -10,16 +10,19 @@
 #include <savana_auth>
 #include <savana_characters>
 #include <savana_rpchat>
+#include <savana_needs>
+#include <savana_itemanim>
 #include <savana_inventory>
 #include <savana_bank>
 #include <savana_cef>
+#include <savana_hud>
 #include <savana_ground>
 
 main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.4.8");
+    SetGameModeText("Savana Roleplay v0.5.0");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
@@ -28,12 +31,15 @@ public OnGameModeInit()
     SavanaCefInit();
     DatabaseStart();
     printf("[SAVANA] GROUND ready=%d", GroundStart());
-    printf("[SAVANA] CORE v0.4.8 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] NEEDS ready=%d", NeedsStart());
+    printf("[SAVANA] CORE v0.5.0 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
 {
     GroundStop();
+    NeedsStop();
+    for (new i; i < MAX_PLAYERS; i++) { HudStop(i); ItemAnimStop(i,false); }
     DatabaseStop();
     return 1;
 }
@@ -41,6 +47,9 @@ public OnPlayerConnect(playerid)
 {
     if (IsPlayerNPC(playerid)) return 1;
     GroundReset(playerid);
+    NeedsReset(playerid);
+    HudReset(playerid);
+    ItemAnimStop(playerid,false);
     SessionStart(playerid);
     RPChatReset(playerid);
     InvClose(playerid);
@@ -59,6 +68,9 @@ public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused reason
+    ItemAnimStop(playerid,false);
+    HudReset(playerid);
+    NeedsReset(playerid);
     InvClose(playerid);
     SavanaCefReset(playerid);
     BankReset(playerid);
@@ -100,12 +112,18 @@ public OnPlayerSpawn(playerid)
     BankReset(playerid);
     ResetPlayerMoney(playerid);
     BankLoad(playerid, false);
+    if (!NeedsLoad(playerid)) SendClientMessage(playerid,COLOR_ERROR,"Savana | Ihtiyac verisi yuklenemedi. /hud ile yeniden deneyin.");
+    ItemAnimPreload(playerid);
+    HudTick(playerid);
     return 1;
 }
 public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid, reason
+    HudStop(playerid);
+    ItemAnimStop(playerid,false);
+    NeedsSave(playerid);
     GroundReset(playerid);
     InvClose(playerid);
     BankReset(playerid);
@@ -135,6 +153,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         return InvOpen(playerid);
     }
+    if (!strcmp(cmdtext, "/hud", true)) return HudToggle(playerid);
     if (!strcmp(cmdtext, "/cefkontrol", true))
     {
         SendClientMessage(playerid, COLOR_INFO, "Savana | CEF init=%d reason=%d ready=%d sent=%d created=%d page=%d fail=%d", gCefInitState[playerid], gCefInitReason[playerid], gCefReady[playerid], gCefRequested[playerid], gCefCreated[playerid], gCefPage[playerid], gCefFailure[playerid]);
@@ -183,11 +202,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.4.8 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.5.0 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.4.8'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.5.0'da kullanilamiyor.");
     return 1;
 }
 
@@ -213,6 +232,7 @@ public OnPlayerStreamIn(playerid, forplayerid)
 public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
 {
     #pragma unused oldstate
+    if (newstate != PLAYER_STATE_ONFOOT) ItemAnimStop(playerid,false);
     if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT && (gBankPhase[playerid] == BANK_MENU)) BankClose(playerid);
     return 1;
