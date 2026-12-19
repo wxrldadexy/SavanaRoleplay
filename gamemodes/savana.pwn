@@ -26,7 +26,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.9.5-dev");
+    SetGameModeText("Savana Roleplay v0.9.6-dev");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -43,7 +43,7 @@ public OnGameModeInit()
     printf("[SAVANA] HOUSES ready=%d",HouseStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.9.5-dev | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.9.6-dev | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -78,7 +78,6 @@ public OnPlayerConnect(playerid)
     HudReset(playerid);
     ItemAnimStop(playerid,false);
     PositionReset(playerid);
-    HouseFurnitureClear(playerid);
     VehicleReset(playerid);
     SessionStart(playerid);
     RPChatReset(playerid);
@@ -100,7 +99,6 @@ public OnPlayerDisconnect(playerid, reason)
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused reason
     VehiclePlayerLeave(playerid);
-    HouseFurnitureClear(playerid);
     PositionSave(playerid);
     PositionReset(playerid);
     ItemAnimStop(playerid,false);
@@ -158,7 +156,6 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid, reason
     HudStop(playerid);
-    HouseFurnitureClear(playerid);
     if (gItemAnimTimer[playerid]) ClearAnimations(playerid,SYNC_ALL);
     ItemAnimStop(playerid,false);
     NeedsSave(playerid);
@@ -249,11 +246,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.9.5-dev | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.9.6-dev | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.9.5-dev'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.9.6-dev'da kullanilamiyor.");
     return 1;
 }
 
@@ -299,7 +296,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 }
 public OnPlayerUpdate(playerid)
 {
-    if (!IsPlayerNPC(playerid)) { PositionCapture(playerid); HouseFurnitureSync(playerid); }
+    if (!IsPlayerNPC(playerid)) { PositionCapture(playerid); }
     return 1;
 }
 

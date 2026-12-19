@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (13)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (14)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -303,3 +303,17 @@ assert "a===3&&!data.inside&&!!data.locked" in read("cef/savana/house.js")
 assert "#define HOUSE_LABEL_RANGE (3.5)" in house and "#define HOUSE_MARKER_Z (-0.45)" in house
 assert "HOUSE_LABEL_RANGE,0,true" in house and "Y - Emlak" not in house
 print("PASS: locked entrance, authorized unlock, close-range property label.")
+
+# Physical house keys are independently owned, transactional, transferable and never ground items.
+assert "house_key_items" in read("sql/014_house_key_items.sql")
+assert "HOUSE_KEY_PRICE (200)" in house and "cash-HOUSE_KEY_PRICE" in house
+assert "INSERT INTO house_key_items(house_id,character_id)" in house
+assert "UPDATE house_key_items k JOIN houses h" in house and "k.character_id=%d" in house
+assert "InvNearPlayer(playerid,target)" in house and "HouseKeyCount(gCharId[target])" in house
+assert "SELECT id FROM house_key_items" in house and "DELETE FROM house_key_items" in house
+assert 'savana:keygive' in cef and 'savana:keygive' in read("cef/savana/inventory.js")
+assert 'data-action="14"' in read("cef/savana/house.html")
+assert 'id="furniture"' not in read("cef/savana/house.html") and 'data-action="6"' not in read("cef/savana/house.html")
+assert "HouseFurnitureSync" not in game and "HouseFurnitureEdit" not in house
+assert "sql/014_house_key_items.sql" in read("local-test/LocalTest.ps1")
+print("PASS: persistent physical house keys and disabled furniture.")

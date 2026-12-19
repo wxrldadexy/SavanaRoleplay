@@ -8,6 +8,7 @@ forward SavanaCefReadyEvent(playerid, browserid, version);
 forward SavanaCefCloseEvent(playerid, browserid, version);
 forward SavanaCefActionEvent(playerid, browserid, action, item, amount, target);
 forward SavanaCefStorageEvent(playerid,browserid,kind,id,item,amount,direction);
+forward SavanaCefKeyEvent(playerid,browserid,id,target);
 forward SavanaCefRefreshEvent(playerid, browserid, version);
 forward SavanaCefBankEvent(playerid, browserid, operation, amount);
 
@@ -32,6 +33,7 @@ stock SavanaCefInit()
     CEF_RegisterEvent("savana:close","SavanaCefCloseEvent",Argument_Integer);
     CEF_RegisterEvent("savana:action","SavanaCefActionEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:storage","SavanaCefStorageEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
+    CEF_RegisterEvent("savana:keygive","SavanaCefKeyEvent",Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:refresh","SavanaCefRefreshEvent",Argument_Integer);
     CEF_RegisterEvent("savana:marketbuy","SavanaCefMarketEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:vehorbit","SavanaCefVehicleOrbitEvent",Argument_Integer,Argument_Integer);
@@ -81,7 +83,7 @@ stock SavanaCefNotice(playerid,const message[])
 stock SavanaCefSnapshot(playerid)
 {
     if (!gCefOpen[playerid] || !gCefPage[playerid] || gCefMode[playerid] != 1) return 1;
-    new data[1024], entry[64];
+    new data[2048], entry[64];
     format(data,sizeof data,"{\"id\":%d,\"q\":[%d,%d,%d,%d,%d],\"weight\":%d,\"cash\":%d,\"near\":[",gCharId[playerid],
         gInvQuantity[playerid][0],gInvQuantity[playerid][1],gInvQuantity[playerid][2],gInvQuantity[playerid][3],gInvQuantity[playerid][4],InvWeight(playerid),gBankCash[playerid]);
     new count;
@@ -95,7 +97,8 @@ stock SavanaCefSnapshot(playerid)
     new kind,id,qty[3];InvStorageRead(playerid,kind,id,qty);
     gInvStorageKind[playerid]=kind;gInvStorageId[playerid]=id;
     format(entry,sizeof entry,"],\"storage\":{\"kind\":%d,\"id\":%d,",kind,id);strcat(data,entry,sizeof data);
-    format(entry,sizeof entry,"\"q\":[%d,%d,%d]}}",qty[0],qty[1],qty[2]);strcat(data,entry,sizeof data);
+    format(entry,sizeof entry,"\"q\":[%d,%d,%d]}",qty[0],qty[1],qty[2]);strcat(data,entry,sizeof data);
+    HouseInventoryKeys(playerid,data,sizeof data);strcat(data,"}",sizeof data);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:inventory",CEF_STR(data));
     return 1;
 }
@@ -247,6 +250,11 @@ public SavanaCefActionEvent(playerid,browserid,action,item,amount,target)
 {
     if (!SavanaCefValid(playerid,browserid) || !gCefPage[playerid] || gCefMode[playerid] != 1) return 1;
     return InvAction(playerid,action,item,amount,target);
+}
+public SavanaCefKeyEvent(playerid,browserid,id,target)
+{
+    if(!SavanaCefValid(playerid,browserid)||!gCefPage[playerid]||gCefMode[playerid]!=1)return 1;
+    return HouseKeyTransfer(playerid,id,target);
 }
 public SavanaCefStorageEvent(playerid,browserid,kind,id,item,amount,direction)
 {

@@ -11,9 +11,6 @@ new gHouseOwnerName[HOUSE_MAX][25],gHouseTenantName[HOUSE_MAX][25],gHouseLabelSt
 forward HouseLabelTick();
 new const Float:gHouseInterior[3][3]={{224.2880,1289.1907,1082.1406},{239.2819,1114.1991,1080.9922},{295.1391,1473.3719,1080.2578}};
 new const gHouseInteriorId[3]={1,5,15};
-#define HOUSE_FURN_MAX (10)
-new gHouseFurnitureWorld[MAX_PLAYERS],gHouseFurnitureCount[MAX_PLAYERS],gHouseFurnitureObjects[MAX_PLAYERS][HOUSE_FURN_MAX];
-new const gHouseFurnitureModels[3]={1714,1811,2028};
 stock HouseFind(id)
 {
     for(new i;i<gHouseCount;i++) if(gHouse[i][H_ID]==id) return i;
@@ -28,7 +25,7 @@ stock HousePositionValid(world,interior)
 stock bool:HouseKey(playerid,s)
 {
     new query[192];
-    mysql_format(gDB,query,sizeof query,"SELECT character_id FROM house_keys WHERE house_id=%d AND character_id=%d",gHouse[s][H_ID],gCharId[playerid]);
+    mysql_format(gDB,query,sizeof query,"SELECT id FROM house_key_items WHERE house_id=%d AND character_id=%d LIMIT 1",gHouse[s][H_ID],gCharId[playerid]);
     new Cache:r=mysql_query(gDB,query);
     new bool:ok=r!=MYSQL_INVALID_CACHE && mysql_errno(gDB)==0 && cache_num_rows()==1;
     if(r!=MYSQL_INVALID_CACHE) cache_delete(r);
@@ -226,7 +223,7 @@ stock HouseAction(playerid,action,value)
     }
     if(!HouseOwner(playerid,s))return HouseNotice(playerid,"Ev sahibi gerekli.");
     if(action==11)return HousePark(playerid,s);
-    if(action==12||action==13)return HouseFurnitureEdit(playerid,s,action,value);
+    if(action==14)return HouseDuplicateKey(playerid,s);
     if(action==8)return HouseSell(playerid,s);
     if(action==9 || action==10)return HouseNotice(playerid,"Ev icinde envanteri acin.");
     if(action==5 && value>=0 && value<=BANK_MAX)
@@ -234,12 +231,6 @@ stock HouseAction(playerid,action,value)
         mysql_format(gDB,query,sizeof query,"UPDATE houses SET rent=%d WHERE id=%d AND owner_id=%d",value,gHouse[s][H_ID],gCharId[playerid]);
         if(!InvSQL(query))return HouseNotice(playerid,"Kira degistirilemedi.");
         gHouse[s][H_RENT]=value;HouseRefreshLabel(s);
-    }
-    else if((action==6 || action==7) && AdminTarget(value) && value!=playerid)
-    {
-        if(action==6)mysql_format(gDB,query,sizeof query,"INSERT IGNORE INTO house_keys(house_id,character_id) VALUES(%d,%d)",gHouse[s][H_ID],gCharId[value]);
-        else mysql_format(gDB,query,sizeof query,"DELETE FROM house_keys WHERE house_id=%d AND character_id=%d",gHouse[s][H_ID],gCharId[value]);
-        if(!InvSQL(query))return HouseNotice(playerid,"Anahtar islemi basarisiz.");
     }
     else return HouseNotice(playerid,"Gecersiz islem.");
     HouseSnapshot(playerid);return HouseNotice(playerid,"Islem tamamlandi.");
@@ -335,10 +326,12 @@ stock HouseSell(playerid,s)
     if(!InvSQL(query,1))return HouseRollback(playerid);
     mysql_format(gDB,query,sizeof query,"DELETE FROM house_furniture WHERE house_id=%d",gHouse[s][H_ID]);
     if(!InvSQL(query))return HouseRollback(playerid);
+    mysql_format(gDB,query,sizeof query,"DELETE FROM house_key_items WHERE house_id=%d",gHouse[s][H_ID]);
+    if(!InvSQL(query))return HouseRollback(playerid);
     mysql_format(gDB,query,sizeof query,"DELETE FROM house_keys WHERE house_id=%d",gHouse[s][H_ID]);
     if(!InvSQL(query)||!MarketWriteWallet(playerid,cash,bank+price)||!InvSQL("COMMIT"))return HouseRollback(playerid);
     gHouse[s][H_OWNER]=0;gHouse[s][H_TENANT]=0;gHouse[s][H_UNTIL]=0;gHouse[s][H_RENT]=0;gHouse[s][H_LOCK]=1;
-    gHouseOwnerName[s][0]=EOS;gHouseTenantName[s][0]=EOS;HouseRefreshLabel(s);MarketWalletHUD(playerid,cash,bank+price);HouseFurnitureRefresh(s);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev devlete satildi.");
+    gHouseOwnerName[s][0]=EOS;gHouseTenantName[s][0]=EOS;HouseRefreshLabel(s);MarketWalletHUD(playerid,cash,bank+price);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev devlete satildi.");
 }
 
 stock HousePositionCoordinates(world,Float:x,Float:y,Float:z)
@@ -396,51 +389,6 @@ stock HousePark(playerid,s)
     SetVehiclePos(vid,x,y,z);SetVehicleZAngle(vid,a);VehicleCapture(slot,false);VehicleSave(slot);
     return HouseNotice(playerid,"Arac park edildi.");
 }
-stock HouseFurnitureClear(playerid)
-{
-    for(new i;i<gHouseFurnitureCount[playerid];i++)DestroyPlayerObject(playerid,gHouseFurnitureObjects[playerid][i]);
-    gHouseFurnitureCount[playerid]=0;gHouseFurnitureWorld[playerid]=0;
-}
-stock HouseFurnitureSync(playerid)
-{
-    if(!CharacterReady(playerid))return 1;
-    new world=GetPlayerVirtualWorld(playerid),s=HouseWorldSlot(world);
-    if(s<0){if(gHouseFurnitureCount[playerid]||gHouseFurnitureWorld[playerid])HouseFurnitureClear(playerid);return 1;}
-    if(gHouseFurnitureWorld[playerid]==world)return 1;
-    HouseFurnitureClear(playerid);gHouseFurnitureWorld[playerid]=world;
-    new query[160];mysql_format(gDB,query,sizeof query,"SELECT model,x,y,z,angle FROM house_furniture WHERE house_id=%d ORDER BY id LIMIT 10",gHouse[s][H_ID]);
-    new Cache:r=mysql_query(gDB,query);
-    if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return 1;}
-    for(new i;i<cache_num_rows();i++)
-    {
-        new m,Float:x,Float:y,Float:z,Float:a;cache_get_value_name_int(i,"model",m);cache_get_value_name_float(i,"x",x);cache_get_value_name_float(i,"y",y);cache_get_value_name_float(i,"z",z);cache_get_value_name_float(i,"angle",a);
-        if(m<0||m>=sizeof gHouseFurnitureModels)continue;
-        new obj=CreatePlayerObject(playerid,gHouseFurnitureModels[m],x,y,z,0.0,0.0,a,40.0);
-        if(obj!=INVALID_OBJECT_ID)gHouseFurnitureObjects[playerid][gHouseFurnitureCount[playerid]++]=obj;
-    }
-    cache_delete(r);gHouseFurnitureWorld[playerid]=world;return 1;
-}
-stock HouseFurnitureRefresh(s)
-{
-    for(new i;i<MAX_PLAYERS;i++)if(IsPlayerConnected(i)&&!IsPlayerNPC(i)&&GetPlayerVirtualWorld(i)==HOUSE_WORLD+gHouse[s][H_ID]){HouseFurnitureClear(i);HouseFurnitureSync(i);}
-    return 1;
-}
-stock HouseFurnitureEdit(playerid,s,action,value)
-{
-    if(GetPlayerVirtualWorld(playerid)!=HOUSE_WORLD+gHouse[s][H_ID])return HouseNotice(playerid,"Mobilya icin evin icinde olun.");
-    new query[256];
-    if(action==12)
-    {
-        if(value<0||value>=sizeof gHouseFurnitureModels)return HouseNotice(playerid,"Gecersiz model.");
-        new Float:x,Float:y,Float:z,Float:a;GetPlayerPos(playerid,x,y,z);GetPlayerFacingAngle(playerid,a);
-        if(!HousePositionCoordinates(GetPlayerVirtualWorld(playerid),x,y,z))return HouseNotice(playerid,"Konum gecersiz.");
-        mysql_format(gDB,query,sizeof query,"INSERT INTO house_furniture(house_id,model,x,y,z,angle) SELECT %d,%d,%f,%f,%f,%f FROM DUAL WHERE (SELECT COUNT(*) FROM house_furniture WHERE house_id=%d)<10",gHouse[s][H_ID],value,x,y+1.0,z-0.9,a,gHouse[s][H_ID]);
-    }
-    else mysql_format(gDB,query,sizeof query,"DELETE FROM house_furniture WHERE house_id=%d ORDER BY id DESC LIMIT 1",gHouse[s][H_ID]);
-    if(!InvSQL(query,1))return HouseNotice(playerid,"Mobilya limiti veya bos liste.");
-    HouseFurnitureRefresh(s);return HouseNotice(playerid,"Mobilya guncellendi.");
-}
-
 /* One contextual storage at a time. Owner-only house storage, keyed vehicle storage. */
 stock InvStorageContext(playerid,&kind,&id)
 {
@@ -483,4 +431,56 @@ stock InvStorageTransfer(playerid,kind,id,item,amount,direction)
     if(kind==1)return HouseStorage(playerid,s,direction==1,item,amount);
     if(kind==2)return VehicleTrunkMove(playerid,s,item,amount,direction);
     return 1;
+}
+
+#define HOUSE_KEY_LIMIT (20)
+#define HOUSE_KEY_PRICE (200)
+stock HouseKeyCount(characterid)
+{
+    new query[144];mysql_format(gDB,query,sizeof query,"SELECT COUNT(*) AS total FROM house_key_items WHERE character_id=%d",characterid);
+    new Cache:r=mysql_query(gDB,query),count=-1;
+    if(r!=MYSQL_INVALID_CACHE && mysql_errno(gDB)==0 && cache_num_rows()==1)cache_get_value_name_int(0,"total",count);
+    if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
+    return count;
+}
+stock HouseDuplicateKey(playerid,s)
+{
+    if(!HouseOwner(playerid,s)||!gBankReady[playerid])return HouseNotice(playerid,"Ev sahibi gerekli.");
+    if(!InvSQL("START TRANSACTION"))return HouseNotice(playerid,"Veritabani mesgul.");
+    new count=HouseKeyCount(gCharId[playerid]),cash,bank,query[240];
+    if(count<0||count>=HOUSE_KEY_LIMIT||!MarketWallet(playerid,cash,bank)||cash<HOUSE_KEY_PRICE)
+    {InvSQL("ROLLBACK");return HouseNotice(playerid,"Anahtar kapasitesi veya nakit yetersiz.");}
+    mysql_format(gDB,query,sizeof query,"INSERT INTO house_key_items(house_id,character_id) SELECT id,%d FROM houses WHERE id=%d AND owner_id=%d AND enabled=1",gCharId[playerid],gHouse[s][H_ID],gCharId[playerid]);
+    if(!InvSQL(query,1)||!MarketWriteWallet(playerid,cash-HOUSE_KEY_PRICE,bank)||!InvSQL("COMMIT"))return HouseRollback(playerid);
+    MarketWalletHUD(playerid,cash-HOUSE_KEY_PRICE,bank);HouseSnapshot(playerid);return HouseNotice(playerid,"Anahtar envanterinize eklendi. $200 nakit odendi.");
+}
+stock HouseInventoryKeys(playerid,data[],size)
+{
+    new query[256],entry[80];
+    mysql_format(gDB,query,sizeof query,"SELECT k.id,k.house_id FROM house_key_items k JOIN houses h ON h.id=k.house_id WHERE k.character_id=%d AND h.enabled=1 AND h.owner_id IS NOT NULL ORDER BY k.id LIMIT 20",gCharId[playerid]);
+    new Cache:r=mysql_query(gDB,query);
+    strcat(data,",\"keys\":[",size);
+    if(r!=MYSQL_INVALID_CACHE && mysql_errno(gDB)==0)
+    {
+        for(new i;i<cache_num_rows();i++)
+        {
+            new id,house;cache_get_value_name_int(i,"id",id);cache_get_value_name_int(i,"house_id",house);
+            format(entry,sizeof entry,"%s{\"id\":%d,\"house\":%d}",i ? "," : "",id,house);strcat(data,entry,size);
+        }
+    }
+    if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
+    strcat(data,"]",size);return 1;
+}
+stock HouseKeyTransfer(playerid,id,target)
+{
+    if(gInvState[playerid]!=INV_OPEN||!InvCanOpen(playerid))return InvClose(playerid);
+    if(id<1||gItemAnimTimer[playerid]||!InvNearPlayer(playerid,target)||(gInvState[target]!=INV_CLOSED&&gInvState[target]!=INV_OPEN))return InvNotice(playerid,"Yakin ve uygun oyuncu gerekli.");
+    if(!InvSQL("START TRANSACTION"))return InvNotice(playerid,"Veritabani mesgul.");
+    new count=HouseKeyCount(gCharId[target]),query[320];
+    if(count<0||count>=HOUSE_KEY_LIMIT)return InvStorageResult(playerid,false,"Hedef oyuncunun anahtar alani dolu.");
+    mysql_format(gDB,query,sizeof query,"UPDATE house_key_items k JOIN houses h ON h.id=k.house_id SET k.character_id=%d WHERE k.id=%d AND k.character_id=%d AND h.enabled=1 AND h.owner_id IS NOT NULL",gCharId[target],id,gCharId[playerid]);
+    if(!InvSQL(query,1)||!InvSQL("COMMIT"))return InvStorageResult(playerid,false,"Anahtar verilemedi.");
+    if(gInvState[target]==INV_OPEN)SavanaCefSnapshot(target);
+    SendClientMessage(target,COLOR_INFO,"Savana | Ev anahtari aldiniz.");
+    SavanaCefSnapshot(playerid);return InvNotice(playerid,"Ev anahtari oyuncuya verildi.");
 }
