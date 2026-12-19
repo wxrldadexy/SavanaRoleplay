@@ -13,6 +13,7 @@ stock bool:PositionValid(Float:x,Float:y,Float:z,Float:a,world,interior)
 {
     if (!(x >= -3000.0 && x <= 3000.0 && y >= -3000.0 && y <= 3000.0 && z >= -100.0 && z <= 2000.0 && a >= 0.0 && a <= 360.0)) return false;
     if (world == 0 && interior == 0) return true;
+    if (HousePositionValid(world,interior)) return HousePositionCoordinates(world,x,y,z);
     return world > MARKET_WORLD && world <= MARKET_WORLD+MARKET_COUNT && interior == MARKET_INTERIOR && z > 990.0 && z < 1020.0 && x > -60.0 && x < 10.0 && y > -220.0 && y < -140.0;
 }
 // Server-approved transitions update the cache immediately, even before the next client update.
@@ -78,7 +79,7 @@ stock PositionSpawn(playerid)
             cache_get_value_name_float(0,"angle",a);
             cache_get_value_name_int(0,"world_id",world);
             cache_get_value_name_int(0,"interior_id",interior);
-            if (PositionValid(x,y,z,a,world,interior))
+            if (PositionValid(x,y,z,a,world,interior) && (HouseWorldSlot(world)<0 || HouseRestore(playerid,world)))
             {
                 gPositionXYZ[playerid][0]=x;
                 gPositionXYZ[playerid][1]=y;
@@ -90,7 +91,7 @@ stock PositionSpawn(playerid)
         }
         if (result != MYSQL_INVALID_CACHE) cache_delete(result);
     }
-    gMarketInside[playerid]=gPositionWorld[playerid]>MARKET_WORLD ? gPositionWorld[playerid]-MARKET_WORLD : 0;
+    gMarketInside[playerid]=gPositionWorld[playerid]>MARKET_WORLD && gPositionWorld[playerid]<=MARKET_WORLD+MARKET_COUNT ? gPositionWorld[playerid]-MARKET_WORLD : 0;
     SetPlayerVirtualWorld(playerid,gPositionWorld[playerid]);
     SetPlayerInterior(playerid,gPositionInterior[playerid]);
     SetPlayerPos(playerid,gPositionXYZ[playerid][0],gPositionXYZ[playerid][1],gPositionXYZ[playerid][2]);

@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (10)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (11)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -230,3 +230,9 @@ assert "if (!gItemAnimTimer[playerid])" in read("src/savana_itemanim.inc")
 assert "if (!gCefTimer[playerid]) return SavanaCefFail" in cef
 assert 'Vanilla interior markers disabled=1' in read("local-test/LocalTest.ps1")
 print("PASS: vanilla entrance disable, saved transitions and lifecycle cleanup source contracts.")
+
+assert "HouseAdminCommand(playerid,cmdtext)" in game
+assert "owner_id IS NULL" in read("src/savana_house.inc")
+assert "CREATE TABLE IF NOT EXISTS houses" in read("sql/011_houses.sql")
+assert "HouseModalValid(playerid)" in read("src/savana_cef.inc")
+print("House contract OK")

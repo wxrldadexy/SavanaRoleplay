@@ -145,6 +145,7 @@ stock AdminCommand(playerid,const cmdtext[])
 {
     new cursor,command[24],first[24],second[24],third[24];
     if (!AdminArg(cmdtext,cursor,command,sizeof command)) return 0;
+    if (AdminExtended(playerid,cmdtext,command,cursor)) return 1;
     new operation;
     if (!strcmp(command,"/admin",true)) operation=12;
     else if (!strcmp(command,"/adminyardim",true) || !strcmp(command,"/ahelp",true)) operation=1;
@@ -172,6 +173,8 @@ stock AdminCommand(playerid,const cmdtext[])
     {
         SendClientMessage(playerid,COLOR_INFO,"Savana | Admin seviye %d (%s)",level,level==ADMIN_OWNER ? "Yonetici" : "Moderator");
         AdminNotice(playerid,"/gotopos X Y Z | /goto ID | /gethere ID | /galerigoto | /kick ID");
+        AdminNotice(playerid,"/freeze ID | /unfreeze ID | /stats ID | /checkinv ID");
+        if(level==ADMIN_OWNER)AdminNotice(playerid,"/setcash /setbank /takeitem /fixveh /settime /setweather /setskin | /evolustur /evliste /evgit /evfiyat /evinterior /evsil");
         if (level==ADMIN_OWNER)
         {
             AdminNotice(playerid,"/paraver ID miktar | /bankaver ID miktar | /itemver ID su/hamburger/bandaj adet");
@@ -280,4 +283,80 @@ public SavanaCefAdminEvent(playerid,browserid,operation,target,generation,amount
     SavanaCefClose(playerid);
     // Exact same server-side checks and audit as typed commands.
     return AdminCommand(playerid,cmd);
+}
+
+stock AdminExtended(playerid,const cmdtext[],const command[],cursor)
+{
+    new op;
+    if(!strcmp(command,"/freeze",true))op=1;
+    else if(!strcmp(command,"/unfreeze",true))op=2;
+    else if(!strcmp(command,"/stats",true))op=3;
+    else if(!strcmp(command,"/setcash",true))op=4;
+    else if(!strcmp(command,"/setbank",true))op=5;
+    else if(!strcmp(command,"/takeitem",true))op=6;
+    else if(!strcmp(command,"/checkinv",true))op=7;
+    else if(!strcmp(command,"/fixveh",true))op=8;
+    else if(!strcmp(command,"/settime",true))op=9;
+    else if(!strcmp(command,"/setweather",true))op=10;
+    else if(!strcmp(command,"/setskin",true))op=11;
+    else return 0;
+    new level=AdminLevel(playerid);
+    if(!level||!AdminIdle(playerid))return AdminNotice(playerid,"Yetki ve kapali menuler gerekli.");
+    if(op>=4&&op!=7&&level<ADMIN_OWNER)return AdminNotice(playerid,"Yonetici yetkisi gerekli.");
+    new arg[24],arg2[24],arg3[24];
+    if(op==8)
+    {
+        if(!AdminEnd(cmdtext,cursor)||!IsPlayerInAnyVehicle(playerid))return AdminNotice(playerid,"Bir aracta olmalisiniz.");
+        if(!AdminAudit(playerid,playerid,"fixveh"))return AdminNotice(playerid,"Islem loglanamadi.");
+        RepairVehicle(GetPlayerVehicleID(playerid));return AdminNotice(playerid,"Arac tamir edildi.");
+    }
+    if(!AdminArg(cmdtext,cursor,arg,sizeof arg))return AdminNotice(playerid,"Deger girin.");
+    if(op==9||op==10)
+    {
+        new value=AdminNumber(arg,op==9 ? 23 : 45);
+        if(value<0||!AdminEnd(cmdtext,cursor))return AdminNotice(playerid,"Gecersiz deger.");
+        if(!AdminAudit(playerid,playerid,op==9 ? "settime" : "setweather",value))return AdminNotice(playerid,"Islem loglanamadi.");
+        if(op==9)SetWorldTime(value);else SetWeather(value);return AdminNotice(playerid,"Dunya ayari guncellendi.");
+    }
+    new target=AdminNumber(arg,MAX_PLAYERS-1);
+    if(!AdminTarget(target)||!AdminIdle(target))return AdminNotice(playerid,"Hedef hazir degil.");
+    if(target!=playerid && AdminLevel(target)>=level && (op!=3&&op!=7))return AdminNotice(playerid,"Bu yetkiliye mudahale edemezsiniz.");
+    if(op==1||op==2)
+    {
+        if(!AdminEnd(cmdtext,cursor)||!AdminAudit(playerid,target,op==1 ? "freeze" : "unfreeze"))return AdminNotice(playerid,"Islem basarisiz.");
+        TogglePlayerControllable(target,op==2);return AdminNotice(playerid,"Oyuncu kontrolu guncellendi.");
+    }
+    if(op==3||op==7)
+    {
+        if(!AdminEnd(cmdtext,cursor))return AdminNotice(playerid,"Gecersiz parametre.");
+        if(op==3)SendClientMessage(playerid,COLOR_INFO,"ID %d | %s | Karakter %d | Nakit %d | Banka %d",target,gCharName[target],gCharId[target],gBankCash[target],gBankBalance[target]);
+        else if(InvSeedSync(target)&&InvReadRows(target,false))SendClientMessage(playerid,COLOR_INFO,"ID %d | Su %d | Hamburger %d | Bandaj %d | Telefon %d | Kimlik %d",target,gInvQuantity[target][0],gInvQuantity[target][1],gInvQuantity[target][2],gInvQuantity[target][3],gInvQuantity[target][4]);
+        return 1;
+    }
+    if(!AdminArg(cmdtext,cursor,arg2,sizeof arg2))return AdminNotice(playerid,"Miktar girin.");
+    if(op==6)
+    {
+        new item=AdminItem(arg2),amount;
+        if(!AdminArg(cmdtext,cursor,arg3,sizeof arg3)||!AdminEnd(cmdtext,cursor))return AdminNotice(playerid,"/takeitem ID esya adet");
+        amount=AdminNumber(arg3,100);
+        if(item<0||amount<1)return AdminNotice(playerid,"Gecersiz esya veya miktar.");
+        if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"DB mesgul.");
+        if(!InvSeedSync(target)||!InvReadRows(target,true)||gInvQuantity[target][item]<amount||!InvAdjust(target,item,-amount)||!AdminAudit(playerid,target,"takeitem",amount,item+1)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Esya alinamadi.");
+        return AdminNotice(playerid,"Esya alindi.");
+    }
+    new value=AdminNumber(arg2,op==11 ? 311 : BANK_MAX);
+    if(value<0||!AdminEnd(cmdtext,cursor))return AdminNotice(playerid,"Gecersiz deger.");
+    if(op==11)
+    {
+        if(value<1 || value==74 || value==265 || value>311)return AdminNotice(playerid,"Gecersiz skin.");
+        if(!AdminAudit(playerid,target,"setskin",value))return AdminNotice(playerid,"Islem loglanamadi.");
+        // Temporary test skin; character appearance remains unchanged after reconnect.
+        SetPlayerSkin(target,value);return AdminNotice(playerid,"Gecici skin ayarlandi.");
+    }
+    if(!gBankReady[target]||!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"Cuzdan hazir degil.");
+    new cash,bank;
+    if(!MarketWallet(target,cash,bank))return AdminRollback(playerid,"Cuzdan okunamadi.");
+    if(op==4)cash=value;else bank=value;
+    if(!MarketWriteWallet(target,cash,bank)||!AdminAudit(playerid,target,op==4 ? "setcash" : "setbank",value)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Cuzdan yazilamadi.");
+    MarketWalletHUD(target,cash,bank);return AdminNotice(playerid,"Bakiye ayarlandi.");
 }
