@@ -11,7 +11,7 @@ stock RPChatReset(playerid)
     gRPLastChat[playerid] = 0;
     gRPHasChat[playerid] = false;
 }
-stock RPChatSend(playerid, E_RP_CHAT:kind, const input[])
+stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false)
 {
     if (!CharacterReady(playerid)) return 1;
     new length = strlen(input);
@@ -34,13 +34,18 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[])
         SendClientMessage(playerid, COLOR_ERROR, "Savana | Mesajinizi yazin.");
         return 1;
     }
-    if (gRPHasChat[playerid] && GetTickCount()-gRPLastChat[playerid] < RP_CHAT_COOLDOWN)
+    // Only fixed, server-generated item emotes bypass manual chat cooldown.
+    if (automatic && kind != RP_ME) return 1;
+    if (!automatic && gRPHasChat[playerid] && GetTickCount()-gRPLastChat[playerid] < RP_CHAT_COOLDOWN)
     {
         SendClientMessage(playerid, COLOR_ERROR, "Savana | Lutfen biraz bekleyin.");
         return 1;
     }
-    gRPHasChat[playerid] = true;
-    gRPLastChat[playerid] = GetTickCount();
+    if (!automatic)
+    {
+        gRPHasChat[playerid] = true;
+        gRPLastChat[playerid] = GetTickCount();
+    }
 
     new name[25], line[145], colour = 0xFFFFFFFF;
     new Float:radius = 20.0;

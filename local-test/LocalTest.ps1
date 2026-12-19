@@ -197,6 +197,10 @@ INSERT INTO ground_inventory(item_id,quantity,world_id,interior_id,x,y,z) VALUES
 SELECT IF((SELECT COUNT(*) FROM ground_inventory WHERE world_id=0 AND interior_id=0 AND item_id IN (1,2,3) AND quantity>0 AND POW(x-1480,2)+POW(y+1770,2)+POW(z-19,2)<=9)=1,'GROUND_WORLD_OK','GROUND_WORLD_FAIL');
 INSERT IGNORE INTO ground_inventory(item_id,quantity,world_id,interior_id,x,y,z) VALUES (4,1,99,99,1480,-1770,19);
 SELECT IF((SELECT COUNT(*) FROM ground_inventory WHERE world_id=99 AND interior_id=99)=0,'GROUND_PROTECTED_OK','GROUND_PROTECTED_FAIL');
+SAVEPOINT ground_cluster;
+INSERT INTO ground_inventory(item_id,quantity,world_id,interior_id,x,y,z) VALUES (1,1,4242,0,1480,-1770,19),(1,1,4242,0,1480,-1770,19),(1,1,4242,0,1480,-1770,19),(1,1,4242,0,1480,-1770,19),(1,1,4242,0,1480,-1770,19),(1,1,4242,0,1480,-1770,19),(1,1,4242,0,1480,-1770,19),(1,1,4242,0,1480,-1770,19),(1,1,4242,0,1480,-1770,19),(1,1,4242,0,1480,-1770,19),(1,1,4242,0,1480,-1770,19),(1,1,4242,0,1480,-1770,19);
+SELECT IF((SELECT COUNT(*) FROM (SELECT id FROM ground_inventory WHERE world_id=4242 AND interior_id=0 AND quantity>0 AND x BETWEEN 1477 AND 1483 AND y BETWEEN -1773 AND -1767 AND POW(x-1480,2)+POW(y+1770,2)+POW(z-19,2)<=9 LIMIT 12) AS cluster_rows)=12,'GROUND_CLUSTER_OK','GROUND_CLUSTER_FAIL');
+ROLLBACK TO SAVEPOINT ground_cluster;
 INSERT INTO characters(account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) VALUES (@a,2,'Savana_Recipient','2000-01-01',0,'US','LS',180,70,'','','',21);
 SET @r=LAST_INSERT_ID();
 INSERT IGNORE INTO character_inventory VALUES (@r,1,2),(@r,2,2),(@r,3,2),(@r,4,1),(@r,5,1);
@@ -212,7 +216,7 @@ ROLLBACK;
         Write-Host 'PASS: persistent needs, atomic inventory-consumption SQL and rollback.'
         if ($smokeResults -notcontains 'GIVE_SMOKE_OK') { throw 'Transfer conservation smoke failed.' }
         if ($smokeResults -notcontains 'GROUND_SMOKE_OK') { throw 'Ground inventory smoke failed.' }
-        foreach ($marker in @('GROUND_FULL_OK','GROUND_WORLD_OK','GROUND_PROTECTED_OK')) {
+        foreach ($marker in @('GROUND_FULL_OK','GROUND_WORLD_OK','GROUND_PROTECTED_OK','GROUND_CLUSTER_OK')) {
             if ($smokeResults -notcontains $marker) { throw "Ground smoke failed: $marker" }
         }
         Write-Host 'PASS: ground stack persistence, full pickup, world/interior separation and protected item rejection.'
@@ -226,7 +230,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.5.3 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] GROUND ready=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana052' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.5.4 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] GROUND ready=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana052' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

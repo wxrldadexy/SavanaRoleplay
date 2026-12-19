@@ -91,3 +91,9 @@
 - Açlık/susuzluk sıfırda en az 2 dakika bekle; diğer hasar yokken can aynı kalmalı.
 - Su sol elde ve ağız hizasında, hamburger öncekiyle aynı, bandaj el hareketi ve küçük çanta. Animasyon bitince model silinmeli.
 - Düz zeminde su, hamburger ve bandajı bırak; eski SQL satırları da yeni yükseklikle görünür. Eşya toplanabilir olmalı; eğimli zeminde tekrar dene.
+
+## v0.5.4 istemci ve yük kontrolü
+- Su/yemek/bandaj ve yerdeki her eşya için yerel /me, yalnızca başarıdan sonra; miktar, mesafe ve dünya doğru. Başarısız işlem emote üretmez.
+- İki istemci aynı konumda: bırak/topla, bekleyen sorgu sırasında silinen eşya geri gelmemeli; farklı dünya/interior görünmemeli.
+- 2 saniye içinde ardışık yer işlemi reddedilir; 3 m içinde 12 yığın dolunca yeni bırakma reddedilir ve envanter korunur.
+- 60 s boyunca hareketsizken [SAVANA][GROUND] logunu gözle, sonra hareket ve bırakma/toplama yap. Sorgu sayısı dururken azalmalı; istemci FPS ve sunucu gecikmesini ayrıca ölç.

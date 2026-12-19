@@ -174,3 +174,12 @@ assert "SetPlayerHealth(" not in needs and "gNeedsDamageTicks" not in needs
 assert 'model = 19570; bone = 5;' in itemanim and '"BD_FIRE","wash_up"' in itemanim
 assert 'model = 2703; ApplyAnimation(playerid,"FOOD","EAT_Burger"' in itemanim
 print("PASS: needs never drain health, left-hand drink, existing burger and revised bandage.")
+
+assert "GROUND_IDLE_TICKS (20)" in ground and "GROUND_MOVE_DISTANCE (2.0)" in ground
+assert "gGroundDirty[playerid]" in ground and "if (gGroundDirty[playerid]) return 1;" in ground
+assert "INV_GROUND_COOLDOWN (2000)" in inv and "INV_GROUND_CLUSTER_LIMIT (12)" in inv
+assert inv.index("InvGroundSpace(world,interior,x,y,z)") < inv.index("ok = InvAdjust(playerid,item,-amount)")
+assert "if (ok && animAction != 0) InvEmote" in inv
+assert inv.index('if (!ok || !InvSQL("COMMIT"))') < inv.index("InvEmote(playerid,1,item,amount)")
+assert "bool:automatic = false" in chat and "if (!automatic)" in chat
+print("PASS: movement/event scheduling, clustered drop limits and commit-only local emotes.")
