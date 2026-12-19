@@ -140,3 +140,13 @@
 8. İkinci oyuncuda /kick ve eşit/yüksek yetkiliye müdahale korumasını kontrol edin.
 9. SQL smoke varsayılan yetkisizlik, rol verme/kaldırma, kayıt ve geri alma davranışını doğrular;
    gerçek oyunculu komutlar manuel test gerektirir.
+
+## v0.7.2
+- Galeriyi Y ile aç; sağ panelde tüm butonlar görünmeli, kaydırma çubuğu olmamalı.
+- Araç dış mekanda, gündüz ışığında ve ön çapraz açıdan görünmeli.
+- Sol fareyle önizleme sahnesini iki yöne sürükle, bir tam tur tamamla.
+- Fareyi alan dışına taşıyıp bırak; sürükleme bitmeli. Sağ tık, menü düğmeleri ve ESC çalışmalı.
+- Renk/model değiştir; kamera açısı korunmalı. Tekrar açınca başlangıç açısı kullanılmalı.
+- Satın alma, test sürüşü, ESC ve bağlantı kesilmesinde önizleme silinmeli;
+  teslim konumu ve oyuncunun eski saati korunmalı. CEF kaynak sürümü savana072.
+- 1080p ve 720p istemcide bildirim, renkler, satın alma ve test sürüşü butonlarını kontrol et.

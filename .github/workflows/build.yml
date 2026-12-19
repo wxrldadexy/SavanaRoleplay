@@ -1,4 +1,4 @@
-name: Savana v0.7.1 Pawn build
+name: Savana v0.7.2 Pawn build
 on:
   push:
     branches: [main]
@@ -35,6 +35,8 @@ jobs:
           node scripts/test_context_menu.js
           node --check cef/savana/hud.js
           node scripts/test_hud.js
+          node --check cef/savana/vehicle.js
+          node scripts/test_gallery_orbit.js
       - name: Fetch official pinned toolchain and includes
         shell: pwsh
         run: |
@@ -91,7 +93,7 @@ jobs:
           ./build/smoke/LocalTest.ps1 -Mode Smoke
       - uses: actions/upload-artifact@v4
         with:
-          name: SavanaRoleplay-v0.7.1-LocalTest-Windows
+          name: SavanaRoleplay-v0.7.2-LocalTest-Windows
           path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7

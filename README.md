@@ -188,3 +188,11 @@ Yere bırakma/alma UI ve sunucu kodundan çıkarıldı; yer modülü derlemeye d
   Can ve zırh sadece canlı test değeridir. Normal oyuncular yetki alamaz.
 - 010 numaralı eklemeli migration önceki hesapları, araçları ve konumları korur.
   Güncellemede local-data klasörünün tamamını saklayın.
+
+## v0.7.2 — Galeri önizlemesi
+Sağ detay paneli sıkıştırıldı ve kaydırma çubuğu kaldırıldı. Açık hava önizlemesi
+oyuncuya özel sanal dünyada, öğlen ışığında başlar. Sol fare tuşuyla canlı araç
+alanını sürükleyerek kamerayı aracın etrafında 360° dolaştırın. Araç modeli ve
+renk seçimlerinde kamera açısı korunur. Menü kapanınca gerçek galeri konumuna
+ve önceki oyun saatine dönülür; satın alma ve test sürüşü konumları değişmez.
+Yeni CEF kaynağı savana072 otomatik dağıtılır; eski local-data korunmalıdır.

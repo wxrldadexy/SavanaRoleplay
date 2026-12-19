@@ -133,3 +133,8 @@ Oyunda /admin ile komutlari gorun. Tek oyuncu ID 0 ise ornek:
 /itemver 0 su 5
 /galerigoto
 Guncellemede local-data klasorunu saklayin. CEF paketi degismedi.
+
+v0.7.2 GALERI
+Galeriye Y ile girin, aracin goruntusunu sol fare tusuyla saga/sola surukleyin.
+CEF sunucudan yeni savana072 kaynagini alir. CEF istemcisini tekrar kurmayin.
+local-data klasorunu yedekleyin; eski verileri koruyarak guncelleyin.
