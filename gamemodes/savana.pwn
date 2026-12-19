@@ -21,12 +21,13 @@
 #include <savana_hud>
 #include <savana_admin>
 #include <savana_house>
+#include <savana_documents>
 
 main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.9.7-dev");
+    SetGameModeText("Savana Roleplay v0.10-dev");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -41,13 +42,15 @@ public OnGameModeInit()
     printf("[SAVANA] VEHICLES ready=%d",VehicleStart());
     printf("[SAVANA] ADMIN ready=%d",AdminStart());
     printf("[SAVANA] HOUSES ready=%d",HouseStart());
+    printf("[SAVANA] DOCUMENTS ready=%d",DocumentStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.9.7-dev | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.10-dev | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
 {
+    DocumentStop();
     HouseStop();
     VehicleStop();
     PositionStop();
@@ -56,6 +59,7 @@ public OnGameModeExit()
     for (new i; i < MAX_PLAYERS; i++)
     {
         if (!IsPlayerConnected(i) || IsPlayerNPC(i)) continue;
+        DocumentAbort(i);
         VehicleReset(i);
         MarketReset(i);
         InvClose(i);
@@ -98,6 +102,7 @@ public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused reason
+    DocumentAbort(playerid);
     VehiclePlayerLeave(playerid);
     PositionSave(playerid);
     PositionReset(playerid);
@@ -145,6 +150,7 @@ public OnPlayerSpawn(playerid)
     ResetPlayerMoney(playerid);
     BankLoad(playerid, false);
     if (!NeedsLoad(playerid)) SendClientMessage(playerid,COLOR_ERROR,"Savana | Ihtiyac verisi yuklenemedi. /hud ile yeniden deneyin.");
+    if(!DocumentSeed(gCharId[playerid]))SendClientMessage(playerid,COLOR_ERROR,"Savana | Kimlik kaydi hazirlanamadi.");
     ItemAnimPreload(playerid);
     HudTick(playerid);
     SetPlayerMapIcon(playerid,35,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,55,0,MAPICON_GLOBAL);
@@ -155,6 +161,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid, reason
+    DocumentAbort(playerid);
     HudStop(playerid);
     if (gItemAnimTimer[playerid]) ClearAnimations(playerid,SYNC_ALL);
     ItemAnimStop(playerid,false);
@@ -181,6 +188,7 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!SessionReady(playerid)) return 1;
+    if (DocumentCommand(playerid,cmdtext)) return 1;
     if (HouseAdminCommand(playerid,cmdtext)) return 1;
     if (AdminCommand(playerid,cmdtext)) return 1;
     if (!strcmp(cmdtext,"/evim",true)) return HouseOpen(playerid);
@@ -246,11 +254,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.9.7-dev | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.10-dev | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.9.7-dev'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.10-dev'da kullanilamiyor.");
     return 1;
 }
 

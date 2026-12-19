@@ -1,4 +1,4 @@
-name: Savana v0.9.7-dev Pawn build
+name: Savana v0.10-dev Pawn build
 on:
   push:
     branches: [main, v0.9-dev]
@@ -33,6 +33,8 @@ jobs:
           node --check cef/savana/bank.js
           node --check cef/savana/icons.js
           node scripts/test_context_menu.js
+          node --check cef/savana/document.js
+          node scripts/test_document.js
           node --check cef/savana/hud.js
           node scripts/test_hud.js
           node --check cef/savana/admin.js
@@ -95,7 +97,7 @@ jobs:
           ./build/smoke/LocalTest.ps1 -Mode Smoke
       - uses: actions/upload-artifact@v4
         with:
-          name: SavanaRoleplay-v0.9.7-dev-LocalTest-Windows
+          name: SavanaRoleplay-v0.10-dev-LocalTest-Windows
           path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7

@@ -325,3 +325,20 @@ assert "CreatePickup(HouseMarkerModel(s),1," in house
 assert "if(GetPickupModel(gHouse[s][H_PICKUP])!=model)SetPickupModel(gHouse[s][H_PICKUP],model);" in house
 assert "gHouse[s][H_LOCK]=locked;HouseRefreshLabel(s);" in house
 print("PASS: green sale/open and red locked house marker transitions.")
+
+# Identity is non-transferable and recipient-only; authoritative item and session checks.
+doc=read("src/savana_documents.inc")
+assert "item_id=5 AND quantity>0" in doc
+assert "playerid==target" in doc and "DOC_RANGE (3.0)" in doc
+assert "GetPlayerVirtualWorld(playerid)!=GetPlayerVirtualWorld(target)" in doc
+assert "gGeneration[source]==gDocGeneration[playerid]" in doc
+assert "gCharId[source]==gDocCharacter[playerid]" in doc
+assert "SavanaCefOpenMode(target,DOC_MODE)" in doc and "SavanaCefOpenMode(playerid,DOC_MODE)" not in doc
+assert "if(!gDocPresented[playerid])" in doc and "DocumentRelease(playerid)" in cef
+assert "DocumentAbort(playerid)" in game and "DocumentStart()" in game
+assert "DocumentSeed(charid)" in chars and "DocumentSeed(gCharId[playerid])" in game
+assert "DocumentCommand(playerid,cmdtext)" in game
+assert "savana:docshow" in cef and 'bridge.emit("savana:docshow",target)' in read("cef/savana/inventory.js")
+assert "http://cef/savana072/document.html" in cef
+assert "ui_guard.js" in read("cef/savana/document.html") and "ui_guard.css" in read("cef/savana/document.html")
+print("PASS: server-owned identity, recipient-only presentation, lifecycle and document protection.")

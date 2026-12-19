@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Savana · Belge inceleme</title><link rel="stylesheet" href="document.css"><link rel="stylesheet" href="ui_guard.css"></head>
+<body><main id="document"><header><div><strong>SAVANA</strong><span> / BELGE İNCELEME</span></div><button id="close" aria-label="Kapat">×</button></header>
+<nav id="tabs" hidden><button id="identity-tab" aria-pressed="true">Kimlik</button><button id="details-tab" aria-pressed="false">Karakter bilgileri</button></nav>
+<p id="loading" role="status">Belge yükleniyor…</p>
+<section id="identity" hidden><div class="card"><div class="card-top"><span>SAVANA</span><span>LOS SANTOS · KİMLİK</span></div><div class="id-content"><div class="avatar" aria-label="Kimlik simgesi"><span id="initials"></span><small>KİMLİK</small></div><div class="data"><h1 id="name"></h1><dl><dt>Belge no</dt><dd id="number"></dd><dt>Doğum tarihi</dt><dd id="birth"></dd><dt>Doğum yeri</dt><dd id="place"></dd><dt>Uyruk</dt><dd id="nation"></dd><dt>Cinsiyet</dt><dd id="gender"></dd></dl></div></div></div></section>
+<section id="details" hidden><div class="card"><h2 id="profile-name"></h2><dl><dt>Yaş</dt><dd id="age"></dd><dt>Boy</dt><dd id="height"></dd><dt>Kilo</dt><dd id="mass"></dd></dl></div></section>
+<footer><span>Belgeyi iade etmek için ESC</span><button id="return" disabled>Geri ver</button></footer></main><script src="document.js"></script><script src="ui_guard.js"></script></body></html>

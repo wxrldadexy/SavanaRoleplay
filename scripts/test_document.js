@@ -1,0 +1,11 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),nodes=new Map(),handlers=new Map(),events=[];
+const get=id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,disabled:true,textContent:"",setAttribute(){}});return nodes.get(id)};
+const document={getElementById:get,addEventListener(){}};
+vm.runInNewContext(fs.readFileSync("cef/savana/document.js","utf8"),{document,window:{cef:{on:(n,f)=>handlers.set(n,f),emit:(...a)=>events.push(a)}},setInterval:()=>1,clearInterval(){}});
+assert.deepEqual(events[0],["savana:ready",1]);
+handlers.get("savana:document")(42,"Buğra Akbaş","2003-12-09","Detroit","ABD",0,23,180,70);
+assert.equal(get("name").textContent,"Buğra Akbaş");assert.equal(get("birth").textContent,"09.12.2003");assert.equal(get("number").textContent,"SV-00042");assert.equal(get("return").disabled,false);
+get("details-tab").onclick();assert.equal(get("details").hidden,false);assert.equal(get("identity").hidden,true);
+get("return").onclick();get("close").onclick();assert.deepEqual(events.slice(1),[["savana:close",1]]);
+console.log("PASS: read-only document, profile tabs, close emitted once.");

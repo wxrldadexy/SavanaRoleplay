@@ -608,7 +608,12 @@ public CharSaved(playerid, generation)
 {
     if (!CharMatches(playerid, generation, CHAR_SAVING)) return 1;
     CharClearTimer(playerid);
-    if (cache_affected_rows() == 1) SendClientMessage(playerid, COLOR_INFO, "Karakter kaydedildi. Oynamak icin slotunu sec.");
+    if (cache_affected_rows() == 1)
+    {
+        new charid=cache_insert_id();
+        DocumentSeed(charid);
+        SendClientMessage(playerid, COLOR_INFO, "Karakter kaydedildi. Oynamak icin slotunu sec.");
+    }
     else SendClientMessage(playerid, COLOR_ERROR, "Kayit olmadi. Isim veya slot kullaniliyor olabilir.");
     return CharacterStart(playerid);
 }
@@ -631,8 +636,8 @@ stock CharChoose(playerid, slot)
         return CharPreview(playerid);
     }
     CharWait(playerid, CHAR_SELECTING);
-    new query[200];
-    mysql_format(gDB, query, sizeof query, "SELECT id,character_name,skin FROM characters WHERE account_id=%d AND slot=%d LIMIT 1", gAccountId[playerid], slot);
+    new query[384];
+    mysql_format(gDB, query, sizeof query, "SELECT id,character_name,skin,birth_date,gender,nationality,birthplace,height_cm,weight_kg FROM characters WHERE account_id=%d AND slot=%d LIMIT 1", gAccountId[playerid], slot);
     mysql_tquery(gDB, query, "CharSelected", "ii", playerid, gGeneration[playerid]);
     return 1;
 }
@@ -644,6 +649,12 @@ public CharSelected(playerid, generation)
     cache_get_value_name_int(0, "id", gCharId[playerid]);
     cache_get_value_name(0, "character_name", gCharName[playerid], 25);
     cache_get_value_name_int(0, "skin", gActiveSkin[playerid]);
+    cache_get_value_name(0,"birth_date",gBirth[playerid],11);
+    cache_get_value_name_int(0,"gender",gGender[playerid]);
+    cache_get_value_name(0,"nationality",gNation[playerid],33);
+    cache_get_value_name(0,"birthplace",gBirthplace[playerid],41);
+    cache_get_value_name_int(0,"height_cm",gHeight[playerid]);
+    cache_get_value_name_int(0,"weight_kg",gWeight[playerid]);
     if (gCharId[playerid] <= 0 || !CharValidName(gCharName[playerid]) || gActiveSkin[playerid] < 1 || gActiveSkin[playerid] > 311)
         return AuthClose(playerid, "Karakter verisi gecersiz.");
     if (strcmp(gAccountName[playerid], gCharName[playerid], true) != 0 && SetPlayerName(playerid, gCharName[playerid]) != 1)

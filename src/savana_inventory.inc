@@ -208,10 +208,7 @@ stock InvAction(playerid, action, item, amount, target)
     {
         if (gInvQuantity[playerid][item] <= 0) return InvNotice(playerid,"Esya yok.");
         if (item == _:INV_ID)
-        {
-            new name[25]; CharDisplayName(gCharName[playerid],name,sizeof name);
-            return InvNotice(playerid,name);
-        }
+            return InvNotice(playerid,"Kimligini gormek yerine yakindaki oyuncuya goster.");
         return InvNotice(playerid,"Telefon sistemi henuz etkin degil.");
     }
     if (action == 3 && !InvCanTransfer(item)) return InvNotice(playerid,"Bu onemli esya devredilemez.");
