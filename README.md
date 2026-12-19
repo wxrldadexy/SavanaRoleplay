@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.4.5-dev
+# Savana Roleplay • v0.4.6-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -96,7 +96,7 @@ Kompakt boş karakter kartı. /envanter veya /i ile 5 tür eşya, toplam 10 kg s
 
 Karakter başına SQL cüzdanı, başlangıç $250 nakit ve $1000 banka; /para oyun içi nakit, /atm veya /banka fiziksel ATM yakınında yatırma/çekme. Dünya, interior, mesafe, yaya ve tutar kontrolleri; atomik iki bakiye değişimi ve SQL audit trigger. Pershing Square test ATM konumu görsel test gerektirir.
 
-CEF ENVANTER v0.4.5
+CEF ENVANTER v0.4.6
 0.3.DL-R1 istemcisi icin resmi omp-cef v1.4.2 client-files arsivini kullanin: https://github.com/aurora-mp/omp-cef/releases/tag/v1.4.2
 Oyunu kapatin, GTA klasorunu yedekleyin; cef.asi ve cef klasorunu ASI loader bulunan GTA klasorune yerlestirin. /cefkontrol ve /i ile test edin. CEF zorunludur. Yerel slot siralamasi istemcide tutulur; miktarlar SQL tarafinda saklanir. Yere birakma, yerden alma ve yakin oyuncuya verme CEF uzerinden yapilir. Telefon ve kimlik devredilemez.
 
@@ -117,3 +117,5 @@ V0.4.5 - CEF STABILITY
 - CEF basarisizsa eski envanter acilmaz. client.log ve sunucu [SAVANA][CEF]
   loglarini inceleyin. Temiz 0.3.DL-R1 kurulumunda yalniz gerekli CEF/ASI loader
   ile test etmek, grafik modlariyla olasi cakismalari ayirmaya yardimci olur.
+
+V0.4.6 - Native Chromium context menusu kapatildi. Dolu esya slotu ve yerdeki esya Savana islem menusunu korur; bos alan ve ATM sag tikta tarayici menusu gostermez. CEF v1.4.2 istemcisi degismez; ayni kurulumla kullanin.

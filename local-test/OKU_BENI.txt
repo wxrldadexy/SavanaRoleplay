@@ -1,4 +1,4 @@
-SAVANA ROLEPLAY v0.4.5-dev / WINDOWS YEREL TEST
+SAVANA ROLEPLAY v0.4.6-dev / WINDOWS YEREL TEST
 -------------------------------------------------
 1. ZIP dosyasinin tamamini ayri bir klasore cikarin.
 2. Baslat.cmd dosyasini calistirin. Ilk sefer internet gerekir:
@@ -55,7 +55,7 @@ Kullan, At (kalici silme), Kapat. Telefon ve kimlik atilamaz.
 V0.4.0: /para nakit; /atm veya /banka Pershing Square ATM yakini.
 Baslangic bakiyesi karakter basina $250 nakit, $1000 banka.
 
-CEF ENVANTER v0.4.5
+CEF ENVANTER v0.4.6
 0.3.DL-R1 istemcisi icin resmi omp-cef v1.4.2 client-files arsivini kullanin: https://github.com/aurora-mp/omp-cef/releases/tag/v1.4.2
 Oyunu kapatin, GTA klasorunu yedekleyin; cef.asi ve cef klasorunu ASI loader bulunan GTA klasorune yerlestirin. /cefkontrol ve /i ile test edin. CEF zorunludur. Yerel slot siralamasi istemcide tutulur; miktarlar SQL tarafinda saklanir. Yere birakma, yerden alma ve yakin oyuncuya verme CEF uzerinden yapilir. Telefon ve kimlik devredilemez.
 
@@ -76,3 +76,5 @@ V0.4.5 - CEF STABILITY
 - CEF basarisizsa eski envanter acilmaz. client.log ve sunucu [SAVANA][CEF]
   loglarini inceleyin. Temiz 0.3.DL-R1 kurulumunda yalniz gerekli CEF/ASI loader
   ile test etmek, grafik modlariyla olasi cakismalari ayirmaya yardimci olur.
+
+V0.4.6 - Native Chromium context menusu kapatildi. Dolu esya slotu ve yerdeki esya Savana islem menusunu korur; bos alan ve ATM sag tikta tarayici menusu gostermez. CEF v1.4.2 istemcisi degismez; ayni kurulumla kullanin.

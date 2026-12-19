@@ -57,3 +57,8 @@
 - Test ATM cash/bank operations near Pershing Square, ESC close and re-open. Verify unchanged SQL balances and inventory after reconnect.
 - Missing/old CEF client: clear init reason or timeout, no browser request until ready, no classic fallback.
 - CI compiles Pawn and boots open.mp + DB; it cannot verify rendering or Direct3D on a GTA client.
+
+## v0.4.6 context menu hotfix
+- Right-click occupied inventory and ground items: only the Savana menu opens.
+- Right-click empty slots, blank overlay, ATM and busy/loading screens: no Chromium menu or white overlay.
+- Close and reopen with ESC; verify drag/drop and ATM still work.

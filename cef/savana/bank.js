@@ -1,4 +1,6 @@
 "use strict";
+// ATM never exposes the Chromium right-click menu.
+document.addEventListener("contextmenu",e=>e.preventDefault(),{capture:true});
 const $=id=>document.getElementById(id);let bridge=null,bound=false,received=false,busy=true,retry=0,cash=0,balance=0;
 function controls(){const n=Number($("amount").value),valid=Number.isInteger(n)&&n>=1&&n<=1000000;$("deposit").disabled=busy||!valid||n>cash||balance+n>1000000;$("withdraw").disabled=busy||!valid||n>balance||cash+n>1000000}
 function wallet(c,b){cash=Number(c);balance=Number(b);if(!Number.isFinite(cash)||!Number.isFinite(balance))return;received=true;clearInterval(retry);busy=false;$("cash").textContent="$"+cash.toLocaleString("en-US");$("balance").textContent="$"+balance.toLocaleString("en-US");$("notice").textContent="İşlem yapabilirsiniz.";controls()}
