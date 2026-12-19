@@ -203,8 +203,8 @@ stock InvEmote(playerid,action,item,amount)
             case INV_WATER: return RPChatSend(playerid,RP_ME,"su sisesini agzina goturup birkac yudum icer.",true);
             case INV_FOOD: return RPChatSend(playerid,RP_ME,"elindeki hamburgerden bir isirik alir.",true);
             case INV_BANDAGE: return RPChatSend(playerid,RP_ME,"bandaji yarali bolgesine sarar.",true);
+            default: return 1;
         }
-        return 1;
     }
     if (action != 2 && action != 4) return 1;
     switch (E_INV_ITEM:item)
