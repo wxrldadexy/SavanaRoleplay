@@ -4,11 +4,31 @@
 #define PHONE_LINE_PRICE (100)
 #define PHONE_FIRST (1000000)
 #define PHONE_ANIM_SLOT (8)
-#define PHONE_MODEL (330)
+#define PHONE_MODEL (18868)
+#define PHONE_CUSTOM_MODEL (-20120)
 #define PHONE_NUMBER_TRIES (32)
 #define PHONE_LAST (9999999)
 new gPhoneRevision[MAX_PLAYERS],gPhoneLastAction[MAX_PLAYERS],gPhoneLastRead[MAX_PLAYERS];
 new bool:gPhoneHeld[MAX_PLAYERS],bool:gPhoneAttached[MAX_PLAYERS];
+new bool:gPhoneCustomEnabled,bool:gPhoneCustomReady[MAX_PLAYERS];
+
+// Files are supplied by the server operator only with redistribution permission.
+// Do not advertise custom artwork when the files are absent.
+stock PhonePropStart(){
+    if(fexist("phone_prop.enabled"))
+        gPhoneCustomEnabled=AddSimpleModel(-1,PHONE_MODEL,PHONE_CUSTOM_MODEL,"mobilephone4.dff","mobilephone4.txd");
+    printf("[SAVANA][PHONE] custom prop=%d fallback=%d",_:gPhoneCustomEnabled,PHONE_MODEL);
+    return 1;
+}
+stock PhonePropAvailable(playerid){return (gPhoneCustomEnabled&&gPhoneCustomReady[playerid])?1:0;}
+stock bool:PhonePropAttach(playerid,bool:customOnly=false){
+    if(IsPlayerAttachedObjectSlotUsed(playerid,PHONE_ANIM_SLOT))return false;
+    if(PhonePropAvailable(playerid)){
+        if(SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,PHONE_CUSTOM_MODEL,6,0.075,0.025,0.0,0.0,90.0,90.0))return true;
+    }
+    if(customOnly)return false;
+    return SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,PHONE_MODEL,6,0.075,0.025,0.0,0.0,90.0,90.0);
+}
 
 stock PhoneShopState(playerid,&owned,&number)
 {
@@ -145,7 +165,7 @@ stock PhoneSnapshot(playerid)
         // Use a stock hand interaction loop instead of the native ear/phone call pose.
         gPhoneHeld[playerid]=ApplyAnimation(playerid,"CASINO","cards_loop",4.1,true,false,false,false,0,SYNC_ALL);
         if(gPhoneHeld[playerid] && !IsPlayerAttachedObjectSlotUsed(playerid,PHONE_ANIM_SLOT))
-            gPhoneAttached[playerid]=SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,PHONE_MODEL,6,0.075,0.025,0.0,0.0,90.0,90.0);
+            gPhoneAttached[playerid]=PhonePropAttach(playerid);
     }
     gPhoneRevision[playerid]++;
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:phone",CEF_INT(number),CEF_INT(silent),CEF_INT(powered),CEF_INT(theme),CEF_INT(wallpaper),CEF_INT(gBankBalance[playerid]),CEF_INT(PhoneUnread(gCharId[playerid])),CEF_INT(gPhoneRevision[playerid]));
@@ -270,6 +290,7 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
     }
     if(!powered || !number)return PhoneNotice(playerid,"Telefon acik ve hat aktif olmali.");
     if(action>=11&&action<=14)return CallAction(playerid,action,a);
+    if(action==2)PhoneList(playerid,1,0,0); // Refresh the owner's contacts before showing message threads.
     if(action==1 || action==2 || action==3 || action==7)return PhoneList(playerid,action,a,b);
     if(action!=4 && action!=5 && action!=6 && action!=8)return PhoneNotice(playerid,"Gecersiz islem.");
     new now=GetTickCount();if(gPhoneLastAction[playerid] && now-gPhoneLastAction[playerid]<800)return PhoneNotice(playerid,"Biraz bekleyip tekrar deneyin.");

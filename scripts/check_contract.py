@@ -372,3 +372,7 @@ calls=read("src/savana_calls.inc")
 assert 'WHERE owner_id=%d AND number=%d' in calls and 'CallContactLoad(playerid);CallContactLoad(p);' in calls
 assert 'CallFinish(playerid,mode==2?3:4)' in calls and 'CallCommand(' not in game
 assert '/tkapat' not in calls and '/telefonkapat' not in calls
+
+assert 'PHONE_MODEL (18868)' in phone and 'AddSimpleModel(-1,PHONE_MODEL,PHONE_CUSTOM_MODEL' in phone
+assert 'phone_prop.ok' in read('local-test/LocalTest.ps1') and 'PhonePropAttach(playerid,true)' in calls
+assert 'if(action==2)PhoneList(playerid,1,0,0)' in phone and 'messageMatches(value)' in read('cef/savana/phone.js')

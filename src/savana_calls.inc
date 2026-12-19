@@ -2,7 +2,7 @@
 #define CALL_RING_SECONDS (30)
 #define CALL_COLOR (0x8AD5E6FF)
 new gCallMode[MAX_PLAYERS],gCallPeer[MAX_PLAYERS],gCallGen[MAX_PLAYERS],gCallId[MAX_PLAYERS],gCallNumber[MAX_PLAYERS],gCallUntil[MAX_PLAYERS],gCallSince[MAX_PLAYERS],gCallSilent[MAX_PLAYERS],gCallRing[MAX_PLAYERS],gCallLast[MAX_PLAYERS];
-new bool:gCallPose[MAX_PLAYERS];
+new bool:gCallPose[MAX_PLAYERS],bool:gCallCustomPose[MAX_PLAYERS];
 // Per-participant contact alias; only that character's own address book is used.
 new gCallAlias[MAX_PLAYERS][257];
 new gCallTimer;
@@ -47,14 +47,27 @@ stock CallEmit(playerid){
     return 1;
 }
 stock CallPoseUpdate(playerid){
-    if(!IsPlayerConnected(playerid)){gCallPose[playerid]=false;return 1;}
+    if(!IsPlayerConnected(playerid)){gCallPose[playerid]=false;gCallCustomPose[playerid]=false;return 1;}
     if(gCallMode[playerid]==3&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT){
         if(!gCallPose[playerid]&& (GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_NONE||GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_USECELLPHONE)){
             if(gPhoneHeld[playerid])PhoneRelease(playerid);
+            // Native phone pose spawns the original handset. For licensed custom
+            // artwork use a separate attached object and the equivalent talk animation.
+            if(PhonePropAvailable(playerid)&&PhonePropAttach(playerid,true)){
+                if(ApplyAnimation(playerid,"PED","phone_talk",4.1,true,false,false,false,0,SYNC_ALL)){
+                    gCallCustomPose[playerid]=true;gCallPose[playerid]=true;
+                    return 1;
+                }
+                RemovePlayerAttachedObject(playerid,PHONE_ANIM_SLOT);
+            }
             SetPlayerSpecialAction(playerid,SPECIAL_ACTION_USECELLPHONE);gCallPose[playerid]=true;
         }
     }else if(gCallPose[playerid]){
-        if(GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_USECELLPHONE)SetPlayerSpecialAction(playerid,SPECIAL_ACTION_STOPUSECELLPHONE);
+        if(gCallCustomPose[playerid]){
+            RemovePlayerAttachedObject(playerid,PHONE_ANIM_SLOT);
+            if(GetPlayerState(playerid)==PLAYER_STATE_ONFOOT&&GetPlayerAnimationIndex(playerid)==1215)ClearAnimations(playerid,SYNC_ALL);
+            gCallCustomPose[playerid]=false;
+        }else if(GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_USECELLPHONE)SetPlayerSpecialAction(playerid,SPECIAL_ACTION_STOPUSECELLPHONE);
         gCallPose[playerid]=false;
     }
     return 1;

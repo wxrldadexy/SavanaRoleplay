@@ -217,6 +217,15 @@ GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birth
 "@
     Invoke-Sql $init | Out-Null
     @('hostname = 127.0.0.1','username = savana_app',"password = $app",'database = savana',"server_port = $dbPort") | Set-Content (Join-Path $server 'mysql.ini') -Encoding ASCII
+    # Place a redistribution-authorized DFF/TXD pair under server/models.
+    # The explicit marker opts into distribution; missing files leave stock fallback.
+    $phoneModelPath = Join-Path $server 'models'
+    $phoneFlag = Join-Path $server 'scriptfiles/phone_prop.enabled'
+    if ((Test-Path (Join-Path $phoneModelPath 'phone_prop.ok')) -and (Test-Path (Join-Path $phoneModelPath 'mobilephone4.dff')) -and (Test-Path (Join-Path $phoneModelPath 'mobilephone4.txd'))) {
+        'enabled' | Set-Content $phoneFlag -Encoding ASCII
+    } else {
+        Remove-Item $phoneFlag -Force -ErrorAction SilentlyContinue
+    }
     $cfg = Get-Content (Join-Path $PSScriptRoot 'config.example.json') -Raw | ConvertFrom-Json
     $cfg.rcon.password = New-Secret
     $cfg | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $server 'config.json') -Encoding ASCII
@@ -385,7 +394,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.12.2-dev | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana072' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.12.3-dev | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana072' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

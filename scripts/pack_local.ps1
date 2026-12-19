@@ -24,7 +24,7 @@ $server = Join-Path $pack 'server'
 $plugins = Join-Path $server 'plugins'
 $notices = Join-Path $pack 'third-party-notices'
 New-Item -ItemType Directory -Force -Path $pack,$server,$plugins,$notices,(Join-Path $server 'gamemodes'),(Join-Path $server 'scriptfiles'),(Join-Path $server 'filterscripts'),(Join-Path $server 'models'),(Join-Path $pack 'sql') | Out-Null
-'Place owned or licensed DFF/TXD files here. Register them using AddCharModel or AddSimpleModel; none are included.' | Set-Content (Join-Path $server 'models/README.txt') -Encoding ASCII
+'Optional Savana handset: place redistribution-authorized mobilephone4.dff and mobilephone4.txd here, then create phone_prop.ok to opt in before LocalTest starts. Source: emexD iPhone X https://libertycity.net/files/gta-san-andreas/137107-iphone-x.html. No third-party handset files are bundled. Stock fallback: 18868.' | Set-Content (Join-Path $server 'models/README.txt') -Encoding ASCII
 Copy-Item $omp.FullName $server
 Get-ChildItem $ompRoot -Filter '*.dll' -File | Copy-Item -Destination $server
 Copy-Item (Join-Path $ompRoot 'components') $server -Recurse

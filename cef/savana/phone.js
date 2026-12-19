@@ -29,6 +29,9 @@ function render(){
  $("peer-title").textContent=label(peer);$("older").hidden=!nextBefore;
  for(const b of document.querySelectorAll("form button,#refresh,#silent,#theme,#wall,#power-off,#power-on,#older,.row button"))b.disabled=busy;
 }
+const normalizeName=value=>String(value).trim().toLocaleLowerCase("tr-TR");
+function messageMatches(value){const q=normalizeName(value);if(!q)return [];return Array.from(contacts).filter(([n,name])=>String(n).includes(q)||normalizeName(name).includes(q))}
+function updateMessageMatches(){const wrap=$("message-matches");wrap.replaceChildren();const q=$("message-number").value.trim(),matches=messageMatches(q);wrap.hidden=!q||!matches.length;for(const [n,name] of matches){const b=btn(name,()=>{$("message-number").value=String(n);wrap.hidden=true;openThread(n)});b.className="contact-match";b.append(el("small","",String(n)));wrap.append(b)}}
 function openPage(page){if(busy||!powered)return;if(page!=="settings"&&!number){notice("Önce devlet marketinden hat satın al.");return}view=page;notice("");render();refresh()}
 function refresh(){if(view==="calls")send(11);else if(view==="contacts")send(1);else if(view==="messages")send(2);else if(view==="thread")send(3,peer,0);else if(view==="bank")send(7);else send(10)}
 function home(){if(!powered)return;view="home";notice("");render()}
@@ -42,7 +45,7 @@ function contact(n,hex){if(listKind===1)contacts.set(n,decode(hex))}
 function message(kind,id,n,mine,at,read,hex){if(kind!==listKind)return;const m={id,n,mine,at,read,body:decode(hex)};if(kind===2)threads.push(m);else if(kind===3&&n===peer&&!messages.some(x=>x.id===id))messages.push(m)}
 function bankRow(delta,after,at){if(listKind===7)bankRows.push({delta,after,at})}
 function endList(kind,count){if(kind!==listKind)return;unread=count;setBusy(false);
- if(kind===1){const wrap=$("contact-list");wrap.replaceChildren();for(const [n,name] of contacts){const r=row(name,String(n));r.append(btn("Ara",()=>dial(n)),btn("Mesaj",()=>openThread(n)),btn("Düzenle",()=>{$("contact-number").value=n;$("contact-name").value=name}),btn("Sil",()=>send(5,n)));wrap.append(r)}if(!contacts.size)wrap.append(el("p","","Rehberin boş."))}
+ if(kind===1){const wrap=$("contact-list");wrap.replaceChildren();for(const [n,name] of contacts){const r=row(name,String(n));r.append(btn("Ara",()=>dial(n)),btn("Mesaj",()=>openThread(n)),btn("Düzenle",()=>{$("contact-number").value=n;$("contact-name").value=name}),btn("Sil",()=>send(5,n)));wrap.append(r)}if(!contacts.size)wrap.append(el("p","","Rehberin boş."));updateMessageMatches()}
  if(kind===2){const wrap=$("thread-list");wrap.replaceChildren();for(const m of threads){const r=row(label(m.n),m.body.slice(0,45)+" · "+stamp(m.at));r.append(btn("Aç",()=>openThread(m.n)));wrap.append(r)}if(!threads.length)wrap.append(el("p","","Henüz mesaj yok."))}
  if(kind===3){messages.sort((a,b)=>a.id-b.id);const wrap=$("message-list");wrap.replaceChildren();for(const m of messages){const r=el("div","bubble"+(m.mine?" mine":""),m.body);r.append(el("small","",stamp(m.at)));wrap.append(r)}nextBefore=listRows===50&&messages.length?messages[0].id:0;if(!messages.length)wrap.append(el("p","","Konuşma başlat."))}
  if(kind===7){const wrap=$("bank-list");wrap.replaceChildren();for(const m of bankRows)wrap.append(row((m.delta>0?"+":"")+money(m.delta),stamp(m.at)+" · Bakiye "+money(m.after)));if(!bankRows.length)wrap.append(el("p","","Henüz hareket yok."))}
@@ -54,7 +57,8 @@ $("dial-form").onsubmit=e=>{e.preventDefault();dial(num($("dial-number").value))
 document.querySelectorAll("[data-digit]").forEach(b=>b.onclick=()=>{const field=$("dial-number");if(field.value.length<7)field.value+=b.dataset.digit});
 $("dial-delete").onclick=()=>{$("dial-number").value=$("dial-number").value.slice(0,-1)};
 $("contact-form").onsubmit=e=>{e.preventDefault();const n=num($("contact-number").value),name=$("contact-name").value.trim();if(!n||!name||n===number)return notice("Numara ve isim gerekli.");if(encode(name).length>256)return notice("İsim çok uzun.");send(4,n,0,encode(name))};
-$("new-thread").onsubmit=e=>{e.preventDefault();openThread(num($("message-number").value))};
+$("message-number").oninput=updateMessageMatches;
+$("new-thread").onsubmit=e=>{e.preventDefault();const value=$("message-number").value.trim(),n=num(value);if(n)return openThread(n);const exact=messageMatches(value).filter(([unused,name])=>normalizeName(name)===normalizeName(value));if(exact.length===1)return openThread(exact[0][0]);notice(exact.length>1?"Aynı isimli kişilerden birini seç.":"Numara gir veya rehberden bir kişi seç.");updateMessageMatches()};
 $("message-form").onsubmit=e=>{e.preventDefault();const s=$("message-body").value.trim();if(!s||encode(s).length>1280)return notice("Mesaj boş veya çok uzun.");if(send(6,peer,0,encode(s)))$("message-body").value=""};
 $("transfer-form").onsubmit=e=>{e.preventDefault();const n=num($("transfer-number").value),amount=Number($("amount").value);if(!n||n===number||!Number.isInteger(amount)||amount<1||amount>balance)return notice("Numara veya tutar geçersiz.");if(send(8,n,amount))$("amount").value=""};
 $("older").onclick=()=>{if(nextBefore)send(3,peer,nextBefore)};$("back").onclick=back;$("refresh").onclick=refresh;$("home-button").onclick=home;$("close").onclick=close;

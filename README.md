@@ -204,3 +204,8 @@ Yeni CEF kaynağı savana072 otomatik dağıtılır; eski local-data korunmalıd
 - CEF zamanlayıcı oluşturulamazsa menü kapanır ve normal oyun geri gelir; kapatma sırasında oturum ve arayüzler temizlenir.
 - pawn-lang/sa-mp-fixes listesinde yer alan ilgili düzeltme kategorileri incelenerek yerel open.mp uyumlu korumalar uygulanmıştır; tüm eski SA-MP include'u eklenmemiştir. İstemci motoru hatalarının tamamını gamemode düzeltemez.
 - Meslek sistemi ertelendi. Şema 10 ve CEF kaynağı savana072 değişmedi; mevcut veriler korunur.
+
+## v0.12.3 — Kompakt telefon ve mesaj alıcısı
+Telefon ekranı kısaltıldı, mesaj alıcısı numara ya da rehber adıyla seçilebilir. Aynı isim birden çok numaraya aitse kişi seçimi gerekir. Sunucu önceden kayıtlı numarayı doğrular.
+
+İsteğe bağlı özel telefon: emexD iPhone X (https://libertycity.net/files/gta-san-andreas/137107-iphone-x.html). Yeniden dağıtım izni doğrulanmadığından üçüncü taraf dosyaları pakete dahil değildir. İzinli `mobilephone4.dff` ve `mobilephone4.txd` dosyalarını `server/models` altına koyun ve aynı dizine `phone_prop.ok` adlı boş dosya ekleyin. LocalTest başlangıcında özel model -20120 ve temel model 18868 üzerinden kaydedilir. Dosyalar yoksa normal 18868 tarama propu ve native telefon görüşme animasyonu çalışır. Özel modelin istemcide eklenmesi ve animasyon ofsetleri canlı oyunda doğrulanmalıdır.
