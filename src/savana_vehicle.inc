@@ -70,7 +70,7 @@ stock VehicleRestore(slot)
     SetVehicleVirtualWorld(vid,0);
     SetVehiclePos(vid,gVehicles[slot][V_X],gVehicles[slot][V_Y],gVehicles[slot][V_Z]);
     SetVehicleZAngle(vid,gVehicles[slot][V_A]);
-    ChangeVehicleColor(vid,gVehicles[slot][V_C1],gVehicles[slot][V_C2]);
+    ChangeVehicleColours(vid,gVehicles[slot][V_C1],gVehicles[slot][V_C2]);
     SetVehicleHealth(vid,gVehicles[slot][V_HP]);
     UpdateVehicleDamageStatus(vid,VEHICLE_PANEL_STATUS:gVehicles[slot][V_PANELS],VEHICLE_DOOR_STATUS:gVehicles[slot][V_DOORS],VEHICLE_LIGHT_STATUS:gVehicles[slot][V_LIGHTD],VEHICLE_TIRE_STATUS:gVehicles[slot][V_TIRES]);
     format(plate,sizeof plate,"SV%06d",gVehicles[slot][V_DB]);
