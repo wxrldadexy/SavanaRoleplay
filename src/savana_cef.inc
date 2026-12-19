@@ -18,10 +18,12 @@ forward SavanaCefVehicleBuyEvent(playerid,browserid,payment,revision);
 forward SavanaCefVehicleTestEvent(playerid,browserid,revision);
 forward SavanaCefVehicleControlEvent(playerid,browserid,action,item,amount,revision);
 forward SavanaCefAdminEvent(playerid,browserid,operation,target,generation,amount,item);
+forward SavanaCefAdminHouseEvent(playerid,browserid,operation,id,value);
 forward SavanaCefHouseEvent(playerid,browserid,action,value);
 stock SavanaCefInit()
 {
     CEF_AddResource("savana072");
+    CEF_RegisterEvent("savana:adminhouse","SavanaCefAdminHouseEvent",Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:houseaction","SavanaCefHouseEvent",Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:adminaction","SavanaCefAdminEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:hudready","SavanaHudReadyEvent",Argument_Integer);

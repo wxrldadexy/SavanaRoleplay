@@ -134,7 +134,7 @@ try {
     $argsList = @('--no-defaults', "--basedir=`"$dist`"", "--datadir=`"$database`"", "--port=$dbPort", '--bind-address=127.0.0.1', "--log-error=`"$log`"", '--console')
     $dbProcess = Start-Process -FilePath $daemon -ArgumentList $argsList -WorkingDirectory $dist -PassThru -NoNewWindow
     Wait-Db $dbProcess
-    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/005_ground_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/006_needs.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/007_market.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/008_state_markets_positions.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/009_vehicles.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/010_admin.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/011_houses.sql') -Raw)
+    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/005_ground_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/006_needs.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/007_market.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/008_state_markets_positions.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/009_vehicles.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/010_admin.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/011_houses.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/012_house_extras.sql') -Raw)
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -157,6 +157,8 @@ GRANT INSERT ON savana.admin_actions TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.houses TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, DELETE ON savana.house_keys TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.house_storage TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.house_garages TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON savana.house_furniture TO 'savana_app'@'localhost';
 GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.characters TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.character_inventory TO 'savana_app'@'localhost';
@@ -182,6 +184,8 @@ GRANT INSERT ON savana.admin_actions TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.houses TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, DELETE ON savana.house_keys TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.house_storage TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.house_garages TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, DELETE ON savana.house_furniture TO 'savana_app'@'127.0.0.1';
 GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.characters TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.character_inventory TO 'savana_app'@'127.0.0.1';

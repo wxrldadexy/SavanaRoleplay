@@ -267,7 +267,7 @@ public SavanaCefAdminEvent(playerid,browserid,operation,target,generation,amount
 {
     if (!SavanaCefValid(playerid,browserid) || !gCefPage[playerid] || gCefMode[playerid]!=6) return 1;
     if (!AdminLevel(playerid) || !AdminTarget(target) || gGeneration[target]!=generation) return SavanaCefNotice(playerid,"Hedef veya yetki degisti.");
-    if (operation<1 || operation>8 || amount<0 || amount>BANK_MAX || item<0 || item>2) return 1;
+    if (operation<1 || operation>14 || amount<0 || amount>BANK_MAX || item<0 || item>2) return 1;
     new cmd[96];
     switch (operation)
     {
@@ -279,6 +279,12 @@ public SavanaCefAdminEvent(playerid,browserid,operation,target,generation,amount
         case 6: format(cmd,sizeof cmd,"/bankaver %d %d",target,amount);
         case 7: format(cmd,sizeof cmd,"/itemver %d %d %d",target,item+1,amount);
         case 8: format(cmd,sizeof cmd,"/kick %d",target);
+        case 9: format(cmd,sizeof cmd,"/freeze %d",target);
+        case 10: format(cmd,sizeof cmd,"/unfreeze %d",target);
+        case 11: format(cmd,sizeof cmd,"/stats %d",target);
+        case 12: format(cmd,sizeof cmd,"/setcash %d %d",target,amount);
+        case 13: format(cmd,sizeof cmd,"/setbank %d %d",target,amount);
+        case 14: format(cmd,sizeof cmd,"/takeitem %d %d %d",target,item+1,amount);
     }
     SavanaCefClose(playerid);
     // Exact same server-side checks and audit as typed commands.
@@ -359,4 +365,25 @@ stock AdminExtended(playerid,const cmdtext[],const command[],cursor)
     if(op==4)cash=value;else bank=value;
     if(!MarketWriteWallet(target,cash,bank)||!AdminAudit(playerid,target,op==4 ? "setcash" : "setbank",value)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Cuzdan yazilamadi.");
     MarketWalletHUD(target,cash,bank);return AdminNotice(playerid,"Bakiye ayarlandi.");
+}
+
+public SavanaCefAdminHouseEvent(playerid,browserid,operation,id,value)
+{
+    if(!SavanaCefValid(playerid,browserid)||!gCefPage[playerid]||gCefMode[playerid]!=6||AdminLevel(playerid)<ADMIN_OWNER)return 1;
+    if(id<0||id>1000000||value<0||value>1000000)return 1;
+    new cmd[96];
+    switch(operation)
+    {
+        case 1: format(cmd,sizeof cmd,"/evolustur %d",value);
+        case 2: format(cmd,sizeof cmd,"/evgit %d",id);
+        case 3: format(cmd,sizeof cmd,"/evfiyat %d %d",id,value);
+        case 4: format(cmd,sizeof cmd,"/evinterior %d %d",id,value);
+        case 5: format(cmd,sizeof cmd,"/evkilit %d %d",id,value);
+        case 6: format(cmd,sizeof cmd,"/evbilgi %d",id);
+        case 7: format(cmd,sizeof cmd,"/evliste");
+        case 8: format(cmd,sizeof cmd,"/evsil %d",id);
+        case 9: format(cmd,sizeof cmd,"/evgaraj %d",id);
+        default: return 1;
+    }
+    SavanaCefClose(playerid);return HouseAdminCommand(playerid,cmd);
 }

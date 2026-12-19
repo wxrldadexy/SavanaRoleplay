@@ -77,6 +77,7 @@ public OnPlayerConnect(playerid)
     HudReset(playerid);
     ItemAnimStop(playerid,false);
     PositionReset(playerid);
+    HouseFurnitureClear(playerid);
     VehicleReset(playerid);
     SessionStart(playerid);
     RPChatReset(playerid);
@@ -98,6 +99,7 @@ public OnPlayerDisconnect(playerid, reason)
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused reason
     VehiclePlayerLeave(playerid);
+    HouseFurnitureClear(playerid);
     PositionSave(playerid);
     PositionReset(playerid);
     ItemAnimStop(playerid,false);
@@ -155,6 +157,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid, reason
     HudStop(playerid);
+    HouseFurnitureClear(playerid);
     if (gItemAnimTimer[playerid]) ClearAnimations(playerid,SYNC_ALL);
     ItemAnimStop(playerid,false);
     NeedsSave(playerid);
@@ -294,7 +297,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 }
 public OnPlayerUpdate(playerid)
 {
-    if (!IsPlayerNPC(playerid)) PositionCapture(playerid);
+    if (!IsPlayerNPC(playerid)) { PositionCapture(playerid); HouseFurnitureSync(playerid); }
     return 1;
 }
 
