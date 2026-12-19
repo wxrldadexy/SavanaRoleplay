@@ -18,8 +18,8 @@ stock bool:PositionValid(Float:x,Float:y,Float:z,Float:a,world,interior)
 stock PositionCapture(playerid)
 {
     if (!gPositionArmed[playerid] || !CharacterReady(playerid)) return 1;
-    new PLAYER_STATE:state = GetPlayerState(playerid);
-    if (state != PLAYER_STATE_ONFOOT && state != PLAYER_STATE_DRIVER && state != PLAYER_STATE_PASSENGER) return 1;
+    new PLAYER_STATE:playerState = GetPlayerState(playerid);
+    if (playerState != PLAYER_STATE_ONFOOT && playerState != PLAYER_STATE_DRIVER && playerState != PLAYER_STATE_PASSENGER) return 1;
     new now = GetTickCount();
     if (gPositionCached[playerid] && now-gPositionLast[playerid] < 1000) return 1;
     new Float:x,Float:y,Float:z,Float:a,world=GetPlayerVirtualWorld(playerid),interior=GetPlayerInterior(playerid);
