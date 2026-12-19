@@ -119,6 +119,12 @@ stock SavanaCefOpenMode(playerid,mode)
     gCefTimer[playerid] = SetTimerEx("SavanaCefTimeout",SAVANA_CEF_TIMEOUT_MS,false,"iii",playerid,gGeneration[playerid],gCefBrowser[playerid]);
     return SavanaCefTryCreate(playerid);
 }
+stock bool:SavanaCefValid(playerid,browserid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !gCefOpen[playerid] || browserid != gCefBrowser[playerid] || !CharacterReady(playerid)) return false;
+    if (gCefMode[playerid] == 1) return gInvState[playerid] == INV_OPEN && InvCanOpen(playerid);
+    return gCefMode[playerid] == 2 && gBankPhase[playerid] == BANK_MENU && BankNear(playerid);
+}
 stock SavanaCefTryCreate(playerid)
 {
     if (!gCefOpen[playerid] || gCefRequested[playerid]) return 1;
@@ -180,12 +186,6 @@ public OnCefBrowserCreated(playerid,browserid,bool:success,E_CEF_CREATE_STATUS:c
     if (!success) return SavanaCefFail(playerid,2);
     gCefCreated[playerid] = true;
     return 1;
-}
-stock bool:SavanaCefValid(playerid,browserid)
-{
-    if (playerid < 0 || playerid >= MAX_PLAYERS || !gCefOpen[playerid] || browserid != gCefBrowser[playerid] || !CharacterReady(playerid)) return false;
-    if (gCefMode[playerid] == 1) return gInvState[playerid] == INV_OPEN && InvCanOpen(playerid);
-    return gCefMode[playerid] == 2 && gBankPhase[playerid] == BANK_MENU && BankNear(playerid);
 }
 public SavanaCefReadyEvent(playerid,browserid,version)
 {
