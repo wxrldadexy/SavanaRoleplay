@@ -1,8 +1,10 @@
-// v0.12.1: server-authoritative two-party text calls. No voice transport.
+// v0.12.2: server-authoritative two-party text calls. No voice transport.
 #define CALL_RING_SECONDS (30)
 #define CALL_COLOR (0x8AD5E6FF)
 new gCallMode[MAX_PLAYERS],gCallPeer[MAX_PLAYERS],gCallGen[MAX_PLAYERS],gCallId[MAX_PLAYERS],gCallNumber[MAX_PLAYERS],gCallUntil[MAX_PLAYERS],gCallSince[MAX_PLAYERS],gCallSilent[MAX_PLAYERS],gCallRing[MAX_PLAYERS],gCallLast[MAX_PLAYERS];
 new bool:gCallPose[MAX_PLAYERS];
+// Per-participant contact alias; only that character's own address book is used.
+new gCallAlias[MAX_PLAYERS][257];
 new gCallTimer;
 stock CallSilentSet(playerid,value){gCallSilent[playerid]=value;return 1;}
 stock CallMode(playerid){return gCallMode[playerid];}
@@ -18,6 +20,18 @@ stock CallLinked(playerid){
     new p=gCallPeer[playerid];
     return (gCallMode[playerid]!=0&&p>=0&&p<MAX_PLAYERS&&IsPlayerConnected(p)&&gCallGen[playerid]==gGeneration[p]&&gCallPeer[p]==playerid&&gCallGen[p]==gGeneration[playerid]&&gCallId[p]==gCallId[playerid]&&gCallMode[p]!=0)?1:0;
 }
+stock CallContactLoad(playerid){
+    gCallAlias[playerid][0]=EOS;
+    if(!gCallMode[playerid]||!gCallNumber[playerid])return 1;
+    new query[192];
+    mysql_format(gDB,query,sizeof query,"SELECT name_hex FROM phone_contacts WHERE owner_id=%d AND number=%d LIMIT 1",gCharId[playerid],gCallNumber[playerid]);
+    new Cache:r=mysql_query(gDB,query);
+    if(r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_num_rows()==1)
+        cache_get_value_name(0,"name_hex",gCallAlias[playerid],257);
+    if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
+    if(!PhoneHex(gCallAlias[playerid],256))gCallAlias[playerid][0]=EOS;
+    return 1;
+}
 stock CallEmit(playerid){
     if(!IsPlayerConnected(playerid))return 1;
     new mode=gCallMode[playerid],seconds=0;
@@ -26,10 +40,10 @@ stock CallEmit(playerid){
     if(seconds<0)seconds=0;
     if(gHudPage[playerid]){
         HudModalState(playerid,gCefOpen[playerid]);
-        CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:call",CEF_INT(mode),CEF_INT(gCallNumber[playerid]),CEF_INT(seconds));
+        CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:call",CEF_INT(mode),CEF_INT(gCallNumber[playerid]),CEF_INT(seconds),CEF_STR(gCallAlias[playerid]));
     }
     if(gCefMode[playerid]==PHONE_MODE&&gCefPage[playerid])
-        CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:call",CEF_INT(mode),CEF_INT(gCallNumber[playerid]),CEF_INT(seconds));
+        CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:call",CEF_INT(mode),CEF_INT(gCallNumber[playerid]),CEF_INT(seconds),CEF_STR(gCallAlias[playerid]));
     return 1;
 }
 stock CallPoseUpdate(playerid){
@@ -47,6 +61,7 @@ stock CallPoseUpdate(playerid){
 }
 stock CallReset(playerid){
     gCallMode[playerid]=0;gCallPeer[playerid]=INVALID_PLAYER_ID;gCallGen[playerid]=0;gCallId[playerid]=0;gCallNumber[playerid]=0;gCallUntil[playerid]=0;gCallSince[playerid]=0;gCallSilent[playerid]=0;gCallRing[playerid]=0;
+    gCallAlias[playerid][0]=EOS;
     CallPoseUpdate(playerid);return 1;
 }
 stock CallFinish(playerid,status){
@@ -99,6 +114,7 @@ stock CallDial(playerid,target){
     gCallId[playerid]=id;gCallId[p]=id;gCallNumber[playerid]=target;gCallNumber[p]=number;
     gCallUntil[playerid]=gettime()+CALL_RING_SECONDS;gCallUntil[p]=gCallUntil[playerid];
     gCallSilent[p]=s;gCallSilent[playerid]=silent;
+    CallContactLoad(playerid);CallContactLoad(p);
     CallEmit(playerid);CallEmit(p);CallRing(p);
     SendClientMessage(p,CALL_COLOR,"Savana Mobil | %d ariyor. Y: cevapla / N: reddet.",number);
     CallMessage(p,"Gelen arama: Y cevapla, N reddet.");
@@ -115,8 +131,8 @@ stock CallAccept(playerid){
     if(gCefMode[playerid]==PHONE_MODE)SavanaCefClose(playerid);
     if(gCefMode[p]==PHONE_MODE)SavanaCefClose(p);
     CallEmit(playerid);CallEmit(p);
-    CallMessage(playerid,"Gorusme basladi. Normal sohbet ile konus, /tkapat ile kapat.");
-    return CallMessage(p,"Gorusme basladi. Normal sohbet ile konus, /tkapat ile kapat.");
+    CallMessage(playerid,"Gorusme basladi. Normal sohbet ile konus, N ile kapat.");
+    return CallMessage(p,"Gorusme basladi. Normal sohbet ile konus, N ile kapat.");
 }
 stock CallList(playerid){
     new query[512],id=gCharId[playerid],browserid=gCefBrowser[playerid];
@@ -141,14 +157,11 @@ stock CallAction(playerid,action,number){
     return CallMessage(playerid,"Aktif arama yok.");
 }
 stock CallKeys(playerid,KEY:newkeys,KEY:oldkeys){
-    if(gCallMode[playerid]!=2)return 0;
-    if((newkeys&KEY_YES)&&!(oldkeys&KEY_YES)){CallAccept(playerid);return 1;}
-    if((newkeys&KEY_NO)&&!(oldkeys&KEY_NO)){CallFinish(playerid,3);return 1;}
+    new mode=gCallMode[playerid];
+    if(!mode)return 0;
+    if(mode==2&&(newkeys&KEY_YES)&&!(oldkeys&KEY_YES)){CallAccept(playerid);return 1;}
+    if((newkeys&KEY_NO)&&!(oldkeys&KEY_NO)){CallFinish(playerid,mode==2?3:4);return 1;}
     return 0;
-}
-stock CallCommand(playerid,const cmdtext[]){
-    if(strcmp(cmdtext,"/telefonkapat",true)&&strcmp(cmdtext,"/tkapat",true))return 0;
-    return CallAction(playerid,14,0);
 }
 stock CallTalk(playerid,const name[],const msg[]){
     if(gCallMode[playerid]!=3)return 0;

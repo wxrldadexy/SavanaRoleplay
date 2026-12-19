@@ -3,7 +3,7 @@ const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("nod
 const nodes=new Map();
 function node(id){if(!nodes.has(id)){const classes=new Set(),b={textContent:""};nodes.set(id,{hidden:true,textContent:"",querySelector:()=>b,classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k),contains:k=>classes.has(k)}})}return nodes.get(id)}
 const callbacks={},emitted=[];let cleared=false;
-vm.runInNewContext(fs.readFileSync("cef/savana/hud.js","utf8"),{document:{getElementById:node,addEventListener(){}},window:{cef:{on:(k,fn)=>callbacks[k]=fn,emit:(...args)=>emitted.push(args)}},setInterval:()=>1,clearInterval:()=>cleared=true});
+vm.runInNewContext(fs.readFileSync("cef/savana/hud.js","utf8"),{document:{getElementById:node,addEventListener(){}},window:{cef:{on:(k,fn)=>callbacks[k]=fn,emit:(...args)=>emitted.push(args)}},TextDecoder,setInterval:()=>1,clearInterval:()=>cleared=true});
 assert.deepEqual(emitted[0],["savana:hudready",1]);
 assert.equal(node("hud").hidden,true);
 callbacks["savana:hud"]("Bugra Akbas",7,4,9,105,0,18,-4);
@@ -20,4 +20,4 @@ assert.equal(node("hunger").classList.contains("warning"),true);
 assert.equal(node("thirst").classList.contains("critical"),false);
 console.log("PASS: HUD handshake, formatting, bounds, warning state.");
 
-callbacks["savana:call"](2,5632411,30);assert.equal(node("call-banner").hidden,false);assert.match(node("call-detail").textContent,/Y Yanıtla/);callbacks["savana:hudmodal"](1);assert.equal(node("hud").hidden,true);assert.equal(node("call-banner").hidden,false);callbacks["savana:call"](0,0,0);assert.equal(node("call-banner").hidden,true);
+callbacks["savana:call"](2,5632411,30);assert.equal(node("call-banner").hidden,false);assert.match(node("call-detail").textContent,/Y Yanıtla/);callbacks["savana:hudmodal"](1);assert.equal(node("hud").hidden,true);assert.equal(node("call-banner").hidden,false);callbacks["savana:call"](3,5632411,65,Buffer.from("Çağrı Şahin","utf8").toString("hex"));assert.equal(node("call-number").textContent,"Çağrı Şahin");assert.equal(node("call-duration").textContent,"01:05");assert.equal(node("call-detail").textContent,"N Kapat");assert.equal(node("call-banner").classList.contains("connected"),true);callbacks["savana:call"](3,5632411,66,"");assert.equal(node("call-number").textContent,"5632411");callbacks["savana:call"](0,0,0);assert.equal(node("call-banner").hidden,true);console.log("PASS: call notification, contact alias, N hangup and elapsed timer.");

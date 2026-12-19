@@ -295,6 +295,7 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
         PhoneAlert(peer);
     }
     else PhoneTransfer(playerid,a,b);
+    if((action==4 || action==5) && CallMode(playerid))CallContactLoad(playerid);
     PhoneSnapshot(playerid);
     if(action==4 || action==5)return PhoneList(playerid,1,0,0);
     if(action==6)return PhoneList(playerid,3,a,0);

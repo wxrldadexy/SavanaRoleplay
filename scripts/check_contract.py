@@ -367,3 +367,8 @@ print("PASS: injury persistence, optional treatment and confirmed CK contracts."
 assert 'CALL_SQL_OK' in read('local-test/LocalTest.ps1')
 assert 'phone_calls' in read('sql/017_calls.sql')
 assert 'CallFinish(playerid,4)' in game and 'CallKeys(playerid,newkeys,oldkeys)' in game
+
+calls=read("src/savana_calls.inc")
+assert 'WHERE owner_id=%d AND number=%d' in calls and 'CallContactLoad(playerid);CallContactLoad(p);' in calls
+assert 'CallFinish(playerid,mode==2?3:4)' in calls and 'CallCommand(' not in game
+assert '/tkapat' not in calls and '/telefonkapat' not in calls

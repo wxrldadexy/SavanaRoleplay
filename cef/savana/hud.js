@@ -22,11 +22,16 @@ function rpchat(raw,isDo){
   $("rpchat").append(row);while($("rpchat").children.length>5)$("rpchat").firstElementChild.remove();
   setTimeout(()=>row.remove(),18000);
 }
-function call(mode,n,seconds){
- $("call-banner").hidden=!mode;
- $("call-label").textContent=mode===2?"GELEN ARAMA":mode===3?"GÖRÜŞME":"ARANIYOR";
- $("call-number").textContent=String(n);
- $("call-detail").textContent=mode===2?"Y Yanıtla · N Reddet · "+seconds+" sn":mode===3?String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")+" · /tkapat":" /tkapat · "+seconds+" sn";
+function callAlias(hex){
+ try{if(typeof hex!=="string"||hex.length>256||!(/^(?:[0-9a-f]{2})+$/).test(hex))return "";return new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(hex.match(/../g),x=>parseInt(x,16)))}catch{return ""}
+}
+function call(mode,n,seconds,hex){
+ const active=mode===3,elapsed=Math.max(0,Math.floor(Number(seconds)||0));
+ const banner=$("call-banner");banner.hidden=!mode;banner.classList.toggle("connected",active);
+ $("call-label").textContent=mode===2?"GELEN ARAMA":active?"GÖRÜŞMEDE":"ARANIYOR";
+ $("call-number").textContent=callAlias(hex)||String(n);
+ $("call-duration").textContent=active?String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"):elapsed+" sn";
+ $("call-detail").textContent=mode===2?"Y Yanıtla · N Reddet":active?"N Kapat":"N İptal";
 }
 function modalState(hidden){modal=!!hidden;$("hud").hidden=modal||!received;$("rpchat").hidden=modal}
 function handshake(){
