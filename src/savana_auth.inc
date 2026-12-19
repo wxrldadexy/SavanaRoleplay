@@ -137,23 +137,29 @@ public AuthPasswordChecked(playerid, generation)
     }
     gPasswordHash[playerid][0] = EOS;
     gAuthState[playerid] = AUTH_APPROVAL;
-    new query[180];
+    new query[384];
     mysql_format(gDB, query, sizeof query,
         "SELECT a.whitelist_status,COALESCE(m.ban_until,0) AS ban_until,COALESCE(m.mute_until,0) AS mute_until FROM accounts a LEFT JOIN account_moderation m ON m.account_id=a.id WHERE a.id=%d LIMIT 1", gAccountId[playerid]);
-    mysql_tquery(gDB, query, "AuthWhitelistLoaded", "ii", playerid, generation);
+    printf("[SAVANA][AUTH] Password verified; approval check account=%d",gAccountId[playerid]);
+    if (!mysql_tquery(gDB, query, "AuthWhitelistLoaded", "ii", playerid, generation))
+        return AuthClose(playerid,"Hesap onay sorgusu baslatilamadi.");
     return 1;
 }
 public AuthWhitelistLoaded(playerid, generation)
 {
     if (!SessionMatches(playerid, generation, AUTH_APPROVAL)) return 1;
     new approval;
-    if (cache_num_rows() != 1) return AuthClose(playerid, "Hesap bulunamadi.");
-    cache_get_value_name_int(0, "whitelist_status", approval);
+    if (cache_num_rows() != 1)
+    {
+        printf("[SAVANA][AUTH] Approval query returned unexpected rows account=%d",gAccountId[playerid]);
+        return AuthClose(playerid, "Hesap onay bilgisi okunamadi.");
+    }
+    if (!cache_get_value_name_int(0, "whitelist_status", approval)) return AuthClose(playerid,"Whitelist bilgisi okunamadi.");
     if (approval != 1)
         return AuthClose(playerid, "Whitelist onayi bulunamadi. Basvurunuzu kontrol edin.");
     new banUntil;
-    cache_get_value_name_int(0,"ban_until",banUntil);
-    cache_get_value_name_int(0,"mute_until",gMuteUntil[playerid]);
+    if (!cache_get_value_name_int(0,"ban_until",banUntil) || !cache_get_value_name_int(0,"mute_until",gMuteUntil[playerid]))
+        return AuthClose(playerid,"Hesap ceza bilgisi okunamadi.");
     if (banUntil<0 || banUntil>gettime()) return AuthClose(playerid,"Hesabiniz yasakli.");
     if (gAuthTimer[playerid] != 0) KillTimer(gAuthTimer[playerid]);
     gAuthTimer[playerid] = 0;

@@ -236,3 +236,11 @@ assert "owner_id IS NULL" in read("src/savana_house.inc")
 assert "CREATE TABLE IF NOT EXISTS houses" in read("sql/011_houses.sql")
 assert "HouseModalValid(playerid)" in read("src/savana_cef.inc")
 print("House contract OK")
+
+# Login approval query must fit its Pawn buffer, including max signed account ID and EOS.
+import re
+approval_callback=auth.split("public AuthPasswordChecked",1)[1].split("public AuthWhitelistLoaded",1)[0]
+size=int(re.search(r'new query\[(\d+)\]',approval_callback).group(1))
+query=re.search(r'"(SELECT a\.whitelist_status[^"]+)"',approval_callback).group(1)
+assert len(query.replace("%d","2147483647"))+1 <= size, "Approval SQL buffer truncation"
+print("PASS: login approval SQL fits buffer")
