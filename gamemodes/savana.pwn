@@ -9,18 +9,19 @@
 #include <savana_auth>
 #include <savana_characters>
 #include <savana_rpchat>
+#include <savana_inventory>
 
 main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.2.12");
+    SetGameModeText("Savana Roleplay v0.3.0");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
     printf("[SAVANA] NPC ready=%d", SceneNPCSmoke());
     DatabaseStart();
-    printf("[SAVANA] CORE v0.2.12 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.3.0 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -33,6 +34,7 @@ public OnPlayerConnect(playerid)
     if (IsPlayerNPC(playerid)) return 1;
     SessionStart(playerid);
     RPChatReset(playerid);
+    InvClose(playerid);
     CharacterReset(playerid);
     SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
     SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z);
@@ -46,6 +48,7 @@ public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused reason
+    InvClose(playerid);
     CharacterReset(playerid);
     SessionEnd(playerid);
     return 1;
@@ -86,6 +89,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid, reason
+    InvClose(playerid);
     if (SessionReady(playerid) && !CharacterReady(playerid))
         return AuthClose(playerid, "Sahne oturumu sonlandi. Tekrar baglanin.");
     return 1;
@@ -93,6 +97,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     if (AuthDialog(playerid, dialogid, response, inputtext)) return 1;
+    if (InvDialog(playerid, dialogid, response)) return 1;
     return CharDialog(playerid, dialogid, response, listitem, inputtext);
 }
 public OnPlayerText(playerid, text[])
@@ -103,6 +108,7 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!SessionReady(playerid)) return 1;
+    if (!strcmp(cmdtext, "/envanter", true) || !strcmp(cmdtext, "/i", true)) return InvOpen(playerid);
     if (RPChatCommand(playerid, cmdtext)) return 1;
     if (!strcmp(cmdtext, "/sahnetest", true) && !CharacterReady(playerid))
     {
@@ -145,26 +151,38 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.2.12 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.3.0 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.2.12'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.3.0'da kullanilamiyor.");
     return 1;
 }
 
 public OnPlayerClickTextDraw(playerid, Text:clickedid)
 {
-    if (clickedid == Text:INVALID_TEXT_DRAW) return CharCursorCancelled(playerid);
+    if (clickedid == Text:INVALID_TEXT_DRAW)
+    {
+        if (gInvState[playerid] == INV_OPEN && gCharUIVisible[playerid]) return InvClose(playerid);
+        return CharCursorCancelled(playerid);
+    }
     return 0;
 }
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
+    if (InvClick(playerid, playertextid)) return 1;
     return CharClick(playerid, playertextid);
 }
 
 public OnPlayerStreamIn(playerid, forplayerid)
 {
     if (IsPlayerNPC(playerid)) ShowPlayerNameTagForPlayer(forplayerid, playerid, false);
+    return 1;
+}
+
+public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
+{
+    #pragma unused oldstate
+    if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);
     return 1;
 }

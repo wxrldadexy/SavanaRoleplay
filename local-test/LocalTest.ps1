@@ -114,7 +114,7 @@ try {
     $argsList = @('--no-defaults', "--basedir=`"$dist`"", "--datadir=`"$database`"", "--port=$dbPort", '--bind-address=127.0.0.1', "--log-error=`"$log`"", '--console')
     $dbProcess = Start-Process -FilePath $daemon -ArgumentList $argsList -WorkingDirectory $dist -PassThru -NoNewWindow
     Wait-Db $dbProcess
-    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw)
+    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw)
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -126,11 +126,15 @@ GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'localhost';
 GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.characters TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.character_inventory TO 'savana_app'@'localhost';
+GRANT UPDATE (quantity) ON savana.character_inventory TO 'savana_app'@'localhost';
 GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) ON savana.characters TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'127.0.0.1';
 GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.characters TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.character_inventory TO 'savana_app'@'127.0.0.1';
+GRANT UPDATE (quantity) ON savana.character_inventory TO 'savana_app'@'127.0.0.1';
 GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) ON savana.characters TO 'savana_app'@'127.0.0.1';
 "@
     Invoke-Sql $init | Out-Null
@@ -139,13 +143,30 @@ GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birth
     $cfg.rcon.password = New-Secret
     $cfg | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $server 'config.json') -Encoding ASCII
     if ($Mode -eq 'Smoke') {
+        $invSmoke = @'
+USE savana;
+START TRANSACTION;
+INSERT INTO accounts(account_name,password_hash,whitelist_status) VALUES ('SavanaInvSmoke',REPEAT('x',60),1);
+SET @a=LAST_INSERT_ID();
+INSERT INTO characters(account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) VALUES (@a,1,'Savana_Probe','2000-01-01',0,'US','LS',180,70,'','','',21);
+SET @c=LAST_INSERT_ID();
+INSERT IGNORE INTO character_inventory VALUES (@c,1,2),(@c,2,2),(@c,3,2),(@c,4,1),(@c,5,1);
+UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND item_id=1 AND quantity=2 AND quantity>0;
+UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND item_id=1 AND quantity=1 AND quantity>0;
+UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND item_id=1 AND quantity=0 AND quantity>0;
+INSERT IGNORE INTO character_inventory VALUES (@c,1,2),(@c,2,2),(@c,3,2),(@c,4,1),(@c,5,1);
+SELECT IF((SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=0 AND (SELECT COUNT(*) FROM character_inventory WHERE character_id=@c)=5,'INV_SMOKE_OK','INV_SMOKE_FAIL');
+ROLLBACK;
+'@
+        if ((Invoke-Sql $invSmoke) -notcontains 'INV_SMOKE_OK') { throw 'Inventory persistence smoke failed.' }
+        Write-Host 'PASS: inventory seed, atomic debit and no refill.'
         $stdout = Join-Path $runtime 'omp-smoke-stdout.txt'
         $stderr = Join-Path $runtime 'omp-smoke-stderr.txt'
         $serverProcess = Start-Process -FilePath (Join-Path $server 'omp-server.exe') -WorkingDirectory $server -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.2.12 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.3.0 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

@@ -97,4 +97,13 @@ assert "IsPlayerInRangeOfPoint(i, radius" in chat and "RPChatSend(playerid, RP_I
 assert "RPChatCommand(playerid, cmdtext)" in game and "RP_CHAT_MAX (100)" in chat
 assert "case RP_DO: { colour = 0x92D39AFF" in chat and "case RP_ME: { colour = 0xC3A2E8FF" in chat
 assert "clicked == gCharUI[playerid][20] ? 25.0 : -25.0" in chars
+inv=read("src/savana_inventory.inc")
+invsql=read("sql/003_inventory.sql")
+assert "PRIMARY KEY (character_id,item_id)" in invsql and "FOREIGN KEY(character_id)" in invsql
+assert "INSERT IGNORE INTO character_inventory" in inv and "quantity=%d AND quantity>0" in inv
+assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() != 1" in inv
+assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
+assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
+assert "SAVANA_SCHEMA_VERSION (3)" in read("src/savana_config.inc")
+assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")

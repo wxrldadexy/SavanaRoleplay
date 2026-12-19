@@ -45,3 +45,5 @@
 - RP sohbet: iki onaylı aktif karakterle aynı dünya/interior ve 5/20/40m eşiklerinde IC ve komutları dene; uzak, farklı world/interior, login veya NPC alıcı mesajı almamalı. Boş, uzun ve hızlı mesajların reddini kontrol et.
 
 - v0.2.12: /do yeşil ve /me mor görünmeli. Karakter seçiminde ve oluşturma ekranında sol/sağ okların kamera dönüş yönünü istemcide doğrula.
+
+- v0.3.0: boş karakter kartı kompakt; /envanter ve /i yaya iken, kullan/at/ESC, sıfır yığın, yeniden bağlanınca kalıcılık, farklı karakterin ayrı envanteri; telefonda ve kimlikte atma yok. MariaDB smoke: başlangıç, atomik azaltma, sıfırda tekrar başlangıç yapılmaması.

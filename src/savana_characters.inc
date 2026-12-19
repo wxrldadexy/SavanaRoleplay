@@ -292,11 +292,10 @@ stock CharMenuLayout(playerid)
     }
     new bool:hasProfile = gSlotId[playerid][gCharSlot[playerid]-1] > 0;
     CharCompactButton(playerid, 58, 16.0, 409.0, 104.0, 20.0, "< Karakterlere don");
-    // Compact right card: 147 x 207, reduced from 183 x 306.
-    CharRect(playerid, 1, 475.0, 129.0, 147.0, 207.0, UI_PANEL);
-    CharRect(playerid, 5, 475.0, 129.0, 147.0, 1.0, UI_GOLD);
     if (hasProfile)
     {
+        CharRect(playerid, 1, 475.0, 129.0, 147.0, 207.0, UI_PANEL);
+        CharRect(playerid, 5, 475.0, 129.0, 147.0, 1.0, UI_GOLD);
         CharDisplayName(gSlotName[playerid][gCharSlot[playerid]-1], line, sizeof line);
         CharText(playerid, 7, 483.0, 139.0, line, 0.23, 1.22, UI_GOLD);
         for (new i = 1; i < CHAR_FIELD_COUNT; i++)
@@ -314,10 +313,12 @@ stock CharMenuLayout(playerid)
     }
     else
     {
+        CharRect(playerid, 1, 475.0, 129.0, 147.0, 70.0, UI_PANEL);
+        CharRect(playerid, 5, 475.0, 129.0, 147.0, 1.0, UI_GOLD);
         CharText(playerid, 7, 483.0, 139.0, "YENI KARAKTER", 0.23, 1.22, UI_GOLD);
         CharText(playerid, 16, 483.0, 167.0, "Kimligini ve gorunumunu", 0.20, 1.02, UI_LIGHT);
         CharText(playerid, 17, 483.0, 181.0, "bir sonraki ekranda belirle.", 0.19, 0.95, UI_MUTED);
-        CharCompactButton(playerid, 54, 475.0, 342.0, 147.0, 22.0, "KARAKTER OLUSTUR", true);
+        CharCompactButton(playerid, 54, 475.0, 204.0, 147.0, 22.0, "KARAKTER OLUSTUR", true);
     }
     CharStartSelection(playerid);
     return 1;

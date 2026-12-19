@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.2.12-dev
+# Savana Roleplay • v0.3.0-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -87,3 +87,7 @@ Kesintisiz başlangıç: sahne yenilemesi opak yükleme maskesi altında, kamera
 ## v0.2.12
 
 /do açık yeşil (#92D39A); /me mor (#C3A2E8). Karakter seçiminde ve oluşturma ekranında kamera oklarının yönü düzeltildi.
+
+## v0.3.0 — Envanter
+
+Kompakt boş karakter kartı. /envanter veya /i ile 5 tür eşya, toplam 10 kg sınır, SQL tabanlı karakter başına kalıcılık. Su ve sandviç RP tüketimi (ihtiyaç sistemi henüz yok), bandaj +20 can (en fazla 100), kimlik görüntüleme, telefon altyapısı. Atma kalıcı silme; yere bırakma/takas henüz yok. Başlangıç paketi yalnızca bir kez.
