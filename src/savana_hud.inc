@@ -3,6 +3,7 @@
 #define HUD_PENDING_TICKS (20)
 #define HUD_RETRY_TICKS (10)
 new bool:gHudRequested[MAX_PLAYERS], bool:gHudPage[MAX_PLAYERS], bool:gHudDisabled[MAX_PLAYERS];
+new bool:gHudModalKnown[MAX_PLAYERS], bool:gHudModalHidden[MAX_PLAYERS], bool:gHudModalVisible[MAX_PLAYERS];
 new gHudBrowser[MAX_PLAYERS], gHudPending[MAX_PLAYERS], gHudRetry[MAX_PLAYERS], gHudFailures[MAX_PLAYERS];
 forward SavanaHudReadyEvent(playerid,browserid,version);
 
@@ -20,6 +21,7 @@ stock HudStop(playerid)
     new bool:hadPage = gHudPage[playerid];
     gHudRequested[playerid] = false;
     gHudPage[playerid] = false;
+    gHudModalKnown[playerid] = false;
     gHudPending[playerid] = 0;
     if (hadBrowser && IsPlayerConnected(playerid) && CEF_PlayerHasPlugin(playerid))
         CEF_DestroyBrowser(playerid,gHudBrowser[playerid]);
@@ -37,8 +39,14 @@ stock HudModalState(playerid,bool:hidden)
 {
     if (gHudRequested[playerid] && gHudPage[playerid] && CEF_PlayerHasPlugin(playerid))
     {
-        CEF_SetBrowserVisible(playerid,gHudBrowser[playerid],!hidden || CallMode(playerid)!=0);
-        CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:hudmodal",CEF_INT(_:hidden));
+        new bool:visible = !hidden || CallMode(playerid)!=0;
+        if (!gHudModalKnown[playerid] || gHudModalVisible[playerid] != visible)
+            CEF_SetBrowserVisible(playerid,gHudBrowser[playerid],visible);
+        if (!gHudModalKnown[playerid] || gHudModalHidden[playerid] != hidden)
+            CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:hudmodal",CEF_INT(_:hidden));
+        gHudModalKnown[playerid] = true;
+        gHudModalHidden[playerid] = hidden;
+        gHudModalVisible[playerid] = visible;
     }
     return 1;
 }

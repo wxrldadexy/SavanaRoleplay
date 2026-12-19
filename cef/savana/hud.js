@@ -1,6 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
-let bound=false,received=false,retry=0,modal=false;
+let bound=false,received=false,retry=0,modal=false,lastAliasHex="",lastAlias="";
+const setText=(id,value)=>{const n=$(id);if(n.textContent!==value)n.textContent=value};
 const number=value=>Math.max(0,Math.min(100,Number.isFinite(Number(value))?Math.round(Number(value)):0));
 function stat(id,value){
   const n=number(value),node=$(id);node.querySelector("b").textContent=n;
@@ -27,11 +28,13 @@ function callAlias(hex){
 }
 function call(mode,n,seconds,hex){
  const active=mode===3,elapsed=Math.max(0,Math.floor(Number(seconds)||0));
- const banner=$("call-banner");banner.hidden=!mode;banner.classList.toggle("connected",active);
- $("call-label").textContent=mode===2?"GELEN ARAMA":active?"GÖRÜŞMEDE":"ARANIYOR";
- $("call-number").textContent=callAlias(hex)||String(n);
- $("call-duration").textContent=active?String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"):elapsed+" sn";
- $("call-detail").textContent=mode===2?"Y Yanıtla · N Reddet":active?"N Kapat":"N İptal";
+ const banner=$("call-banner");if(banner.hidden!==!mode)banner.hidden=!mode;banner.classList.toggle("connected",active);
+ if(!mode)return;
+ if(hex!==lastAliasHex){lastAliasHex=hex;lastAlias=callAlias(hex)}
+ setText("call-label",mode===2?"GELEN ARAMA":active?"GÖRÜŞMEDE":"ARANIYOR");
+ setText("call-number",lastAlias||String(n));
+ setText("call-duration",active?String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"):elapsed+" sn");
+ setText("call-detail",mode===2?"Y Yanıtla · N Reddet":active?"N Kapat":"N İptal");
 }
 function modalState(hidden){modal=!!hidden;$("hud").hidden=modal||!received;$("rpchat").hidden=modal}
 function handshake(){
