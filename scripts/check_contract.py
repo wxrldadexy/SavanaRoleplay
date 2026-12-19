@@ -277,7 +277,7 @@ assert 'CharDisplayName(gHouseOwnerName[s],owner,sizeof owner)' in house
 assert "Haftalik: $%s" in house and "Kiralik" in house and "Kiraci:" in house
 assert "gHouse[s][H_RENT]=value;HouseRefreshLabel(s);" in house
 assert "gHouse[s][H_UNTIL]=until;format(gHouseTenantName[s]" in house
-assert "HouseLabelStatus(s)!=gHouseLabelState[s]" in house
+assert "if(HouseLabelStatus(s)!=gHouseLabelState[s])" in house
 assert 'HouseStop();' in game
 print("PASS: rental signage, owner name, rent and lease expiry refresh.")
 

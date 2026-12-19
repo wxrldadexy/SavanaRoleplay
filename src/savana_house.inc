@@ -82,7 +82,7 @@ stock HouseLabelText(s,label[],size)
 }
 public HouseLabelTick()
 {
-    for(new s;s<gHouseCount;s++)if(gHouseLabelStatus(s)!=gHouseLabelState[s])HouseRefreshLabel(s);
+    for(new s;s<gHouseCount;s++)if(HouseLabelStatus(s)!=gHouseLabelState[s])HouseRefreshLabel(s);
     return 1;
 }
 stock HouseStop()
