@@ -28,6 +28,11 @@ New-Item -ItemType Directory -Force -Path $pack,$server,$plugins,$notices,(Join-
 Copy-Item $omp.FullName $server
 Get-ChildItem $ompRoot -Filter '*.dll' -File | Copy-Item -Destination $server
 Copy-Item (Join-Path $ompRoot 'components') $server -Recurse
+$cefComponent = Find-Required 'deps/cef' 'Cef.dll'
+Assert-X86 $cefComponent
+Copy-Item $cefComponent.FullName (Join-Path $server 'components')
+New-Item -ItemType Directory -Force -Path (Join-Path $server 'scriptfiles/cef') | Out-Null
+Copy-Item 'cef/savana' (Join-Path $server 'scriptfiles/cef') -Recurse
 Copy-Item $mysql.FullName $plugins
 foreach ($name in @('libmariadb.dll','log-core.dll')) {
     $dll = Find-Required 'deps/mysql' $name
@@ -42,7 +47,7 @@ Copy-Item 'config.example.json' $pack
 Copy-Item 'README.md' $pack
 Copy-Item 'docs/TEST_PLAN.md' $pack
 # Preserve upstream notices supplied in the official packages.
-foreach ($item in @(@{name='open.mp';root='deps/omp'},@{name='mysql';root='deps/mysql'},@{name='bcrypt';root='deps/bcrypt'})) {
+foreach ($item in @(@{name='open.mp';root='deps/omp'},@{name='mysql';root='deps/mysql'},@{name='bcrypt';root='deps/bcrypt'},@{name='omp-cef';root='deps/cef'})) {
     $dest = Join-Path $notices $item.name
     New-Item -ItemType Directory -Path $dest -Force | Out-Null
     $index = 0
@@ -56,6 +61,7 @@ Official upstream releases (unmodified third-party binaries):
 open.mp v1.5.8.3079 https://github.com/openmultiplayer/open.mp/releases/tag/v1.5.8.3079
 SA-MP MySQL R41-4 https://github.com/pBlueG/SA-MP-MySQL/releases/tag/R41-4
 bcrypt-samp v2.2.3 https://github.com/lassir/bcrypt-samp/releases/tag/v2.2.3
+omp-cef v1.0.3 https://github.com/aurora-mp/omp-cef/releases/tag/v1.0.3
 MariaDB 11.4.14 downloaded separately during local setup: https://mariadb.org/download/
 Savana sources are in the private project repository.
 '@ | Set-Content (Join-Path $notices 'UPSTREAM.txt') -Encoding ASCII

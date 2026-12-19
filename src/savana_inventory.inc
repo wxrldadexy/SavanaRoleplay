@@ -25,6 +25,7 @@ stock InvClose(playerid)
     gInvState[playerid] = INV_CLOSED;
     gInvToken[playerid]++;
     InvStopTimer(playerid);
+    SavanaCefClose(playerid);
     if (previous == INV_OPEN) CharHideUI(playerid);
     if (previous == INV_CONFIRM) HidePlayerDialog(playerid);
     return 1;
@@ -47,8 +48,9 @@ stock InvWeight(playerid)
 stock InvShow(playerid)
 {
     if (!InvCanOpen(playerid)) return InvClose(playerid);
-    CharBeginUI(playerid);
     gInvState[playerid] = INV_OPEN;
+    if (SavanaCefShow(playerid)) return 1;
+    CharBeginUI(playerid);
     CharRect(playerid, 0, 207.0, 91.0, 226.0, 259.0, UI_PANEL);
     CharRect(playerid, 1, 207.0, 91.0, 226.0, 1.0, UI_GOLD);
     CharText(playerid, 2, 218.0, 101.0, "ENVANTER", 0.30, 1.5, UI_GOLD);
@@ -200,6 +202,12 @@ stock InvClick(playerid, PlayerText:clicked)
         CharHideUI(playerid);
         return ShowPlayerDialog(playerid, INV_DIALOG_DROP, DIALOG_STYLE_MSGBOX, "Savana | Esyayi at", "Bir adet esya kalici olarak silinecek. Onayliyor musunuz?", "At", "Vazgec");
     }
+    return InvUse(playerid);
+}
+stock InvUse(playerid)
+{
+    new item = gInvSelect[playerid];
+    if (item < 0 || item >= INV_ITEMS || gInvQuantity[playerid][item] <= 0) return 1;
     if (item == _:INV_ID)
     {
         new name[25];

@@ -1,6 +1,7 @@
 #include <open.mp>
 #include <a_mysql>
 #include <bcrypt>
+#include <cef>
 
 #include <savana_config>
 #include <savana_database>
@@ -11,19 +12,21 @@
 #include <savana_rpchat>
 #include <savana_inventory>
 #include <savana_bank>
+#include <savana_cef>
 
 main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.4.0");
+    SetGameModeText("Savana Roleplay v0.4.1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
     printf("[SAVANA] NPC ready=%d", SceneNPCSmoke());
     printf("[SAVANA] ATM ready=%d", BankSetup());
+    SavanaCefInit();
     DatabaseStart();
-    printf("[SAVANA] CORE v0.4.0 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.4.1 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -37,6 +40,7 @@ public OnPlayerConnect(playerid)
     SessionStart(playerid);
     RPChatReset(playerid);
     InvClose(playerid);
+    SavanaCefReset(playerid);
     BankReset(playerid);
     CharacterReset(playerid);
     SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
@@ -52,6 +56,7 @@ public OnPlayerDisconnect(playerid, reason)
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused reason
     InvClose(playerid);
+    SavanaCefReset(playerid);
     BankReset(playerid);
     CharacterReset(playerid);
     SessionEnd(playerid);
@@ -126,6 +131,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         return InvOpen(playerid);
     }
+    if (!strcmp(cmdtext, "/cefkontrol", true))
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Savana | CEF plugin=%d ready=%d", CEF_PlayerHasPlugin(playerid), gCefReady[playerid]);
+        return 1;
+    }
     if (BankCommand(playerid, cmdtext)) return 1;
     if (RPChatCommand(playerid, cmdtext)) return 1;
     if (!strcmp(cmdtext, "/sahnetest", true) && !CharacterReady(playerid))
@@ -169,11 +179,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.4.0 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.4.1 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.4.0'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.4.1'da kullanilamiyor.");
     return 1;
 }
 
