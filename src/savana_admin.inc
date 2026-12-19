@@ -146,22 +146,28 @@ stock AdminCommand(playerid,const cmdtext[])
     new cursor,command[24],first[24],second[24],third[24];
     if (!AdminArg(cmdtext,cursor,command,sizeof command)) return 0;
     new operation;
-    if (!strcmp(command,"/admin",true) || !strcmp(command,"/adminyardim",true)) operation=1;
-    else if (!strcmp(command,"/paraver",true)) operation=2;
-    else if (!strcmp(command,"/bankaver",true)) operation=3;
-    else if (!strcmp(command,"/itemver",true)) operation=4;
+    if (!strcmp(command,"/admin",true)) operation=12;
+    else if (!strcmp(command,"/adminyardim",true) || !strcmp(command,"/ahelp",true)) operation=1;
+    else if ((!strcmp(command,"/paraver",true) || !strcmp(command,"/givecash",true))) operation=2;
+    else if ((!strcmp(command,"/bankaver",true) || !strcmp(command,"/givebank",true))) operation=3;
+    else if ((!strcmp(command,"/itemver",true) || !strcmp(command,"/giveitem",true))) operation=4;
     else if (!strcmp(command,"/gotopos",true)) operation=5;
     else if (!strcmp(command,"/goto",true)) operation=6;
     else if (!strcmp(command,"/gethere",true)) operation=7;
     else if (!strcmp(command,"/galerigoto",true)) operation=8;
-    else if (!strcmp(command,"/canver",true)) operation=9;
-    else if (!strcmp(command,"/zirhver",true)) operation=10;
+    else if ((!strcmp(command,"/canver",true) || !strcmp(command,"/sethp",true))) operation=9;
+    else if ((!strcmp(command,"/zirhver",true) || !strcmp(command,"/setarmor",true))) operation=10;
     else if (!strcmp(command,"/kick",true)) operation=11;
     else return 0;
 
     new level=AdminLevel(playerid);
     if (!level) return AdminNotice(playerid,"Bu komut icin yetkiniz yok.");
     if (!CharacterReady(playerid)) return AdminNotice(playerid,"Once karakterinize girin.");
+    if (operation==12)
+    {
+        if (!AdminEnd(cmdtext,cursor) || !AdminIdle(playerid)) return AdminNotice(playerid,"Once diger menuleri kapatin.");
+        return SavanaCefOpenMode(playerid,6);
+    }
     if (operation==1)
     {
         SendClientMessage(playerid,COLOR_INFO,"Savana | Admin seviye %d (%s)",level,level==ADMIN_OWNER ? "Yonetici" : "Moderator");
@@ -226,4 +232,52 @@ stock AdminStart()
     new bool:ok=result!=MYSQL_INVALID_CACHE && mysql_errno(gDB)==0;
     if (result!=MYSQL_INVALID_CACHE) cache_delete(result);
     return ok;
+}
+
+stock AdminPanelSnapshot(playerid)
+{
+    if (!gCefOpen[playerid] || !gCefPage[playerid] || gCefMode[playerid]!=6) return 1;
+    new level=AdminLevel(playerid);
+    if (!level) return SavanaCefClose(playerid);
+    new data[4096], entry[96], count;
+    format(data,sizeof data,"{\"level\":%d,\"players\":[",level);
+    for (new i; i<MAX_PLAYERS && count<40; i++)
+    {
+        if (!AdminTarget(i)) continue;
+        // Character names are validated ASCII, but never embed free-form input.
+        new safeName[25];
+        format(safeName,sizeof safeName,"%s",gCharName[i]);
+        for (new j; safeName[j]; j++)
+        {
+            new c=safeName[j];
+            if (!((c>='A' && c<='Z') || (c>='a' && c<='z') || (c>='0' && c<='9') || c=='_' || c==' ')) safeName[j]='?';
+        }
+        format(entry,sizeof entry,"%s{\"id\":%d,\"generation\":%d,\"name\":\"%s\"}",count ? "," : "",i,gGeneration[i],safeName);
+        strcat(data,entry,sizeof data);
+        count++;
+    }
+    strcat(data,"]}",sizeof data);
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:admin",CEF_STR(data));
+    return 1;
+}
+public SavanaCefAdminEvent(playerid,browserid,operation,target,generation,amount,item)
+{
+    if (!SavanaCefValid(playerid,browserid) || !gCefPage[playerid] || gCefMode[playerid]!=6) return 1;
+    if (!AdminLevel(playerid) || !AdminTarget(target) || gGeneration[target]!=generation) return SavanaCefNotice(playerid,"Hedef veya yetki degisti.");
+    if (operation<1 || operation>8 || amount<0 || amount>BANK_MAX || item<0 || item>2) return 1;
+    new cmd[96];
+    switch (operation)
+    {
+        case 1: format(cmd,sizeof cmd,"/goto %d",target);
+        case 2: format(cmd,sizeof cmd,"/gethere %d",target);
+        case 3: format(cmd,sizeof cmd,"/canver %d %d",target,amount);
+        case 4: format(cmd,sizeof cmd,"/zirhver %d %d",target,amount);
+        case 5: format(cmd,sizeof cmd,"/paraver %d %d",target,amount);
+        case 6: format(cmd,sizeof cmd,"/bankaver %d %d",target,amount);
+        case 7: format(cmd,sizeof cmd,"/itemver %d %d %d",target,item+1,amount);
+        case 8: format(cmd,sizeof cmd,"/kick %d",target);
+    }
+    SavanaCefClose(playerid);
+    // Exact same server-side checks and audit as typed commands.
+    return AdminCommand(playerid,cmd);
 }
