@@ -33,10 +33,10 @@ stock bool:InvCanOpen(playerid)
 {
     return CharacterReady(playerid) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT;
 }
-stock bool:InvMatches(playerid, generation, charid, token, E_INV_STATE:state)
+stock bool:InvMatches(playerid, generation, charid, token, E_INV_STATE:expected)
 {
     return SessionMatches(playerid, generation, AUTH_READY) && CharacterReady(playerid) &&
-        gCharId[playerid] == charid && gInvToken[playerid] == token && gInvState[playerid] == state;
+        gCharId[playerid] == charid && gInvToken[playerid] == token && gInvState[playerid] == expected;
 }
 stock InvWeight(playerid)
 {
