@@ -82,3 +82,7 @@
 - Yerde eşya bırak/al; doğru model, diz çökme hareketi, miktar ve SQL doğruluğu. Animasyon bitince elde model kalmamalı.
 - Çıkış/restart/giriş: ihtiyaç kaydı korunmalı; çevrimdışı zaman azalmamalı.
 - İki karakterin ihtiyaçları ayrı olmalı; düşük değer uyarıları, sıfırda yavaş can kaybı ve bandaj can artışı doğrulanmalı.
+
+## v0.5.2 görsel kontrol
+- HUD 288×102, yazılar/ikonlar daha büyük; imleç almamalı.
+- Önceki sürümde yerde bırakılmış ve yeni bırakılan su, yiyecek, bandaj düz zeminde görünmeli; eğimli zeminde de kontrol edilmeli. Yerden alma mesafesi ve miktarlar aynı kalmalı.

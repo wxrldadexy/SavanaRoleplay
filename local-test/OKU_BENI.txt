@@ -1,4 +1,4 @@
-SAVANA ROLEPLAY v0.5.1-dev / WINDOWS YEREL TEST
+SAVANA ROLEPLAY v0.5.2-dev / WINDOWS YEREL TEST
 -------------------------------------------------
 1. ZIP dosyasinin tamamini ayri bir klasore cikarin.
 2. Baslat.cmd dosyasini calistirin. Ilk sefer internet gerekir:
@@ -94,3 +94,6 @@ Ihtiyaclar cikista ve her 30 sn kaydedilir; cevrimdisi azalma yoktur.
 
 V0.5.1: HUD odak almaz. Oyun kamerasini fareyle kontrol edin; /i ve /atm
 acilinca imlec gelmeli, ESC ile kapaninca oyun kontrolu geri donmeli.
+
+V0.5.2: HUD 288x102 piksel; yerdeki uc esya modeli 0.30 m yukseltilmistir.
+SQL semasi ve CEF istemcisi ayni. Duz ve egimli zeminde test edin.

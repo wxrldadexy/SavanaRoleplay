@@ -116,7 +116,7 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana050/index.html" in cef and "http://cef/savana050/bank.html" in cef
+assert "http://cef/savana052/index.html" in cef and "http://cef/savana052/bank.html" in cef
 assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
 assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
 assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
@@ -147,7 +147,7 @@ assert 'const canDrop=item=>[0,1,2].includes(item)' in read("cef/savana/inventor
 print("PASS: physical ground projection, commit-only updates and explicit protected item policy.")
 
 assert "stock Float:GroundZOffset(item)" in ground and "pz[i]-GroundZOffset(items[i])" in ground
-assert "return 1.05;" in ground and "return 1.10;" in ground
+assert "return 0.75;" in ground and "return 0.80;" in ground
 print("PASS: per-model visual height offset; persistent pickup coordinates unchanged.")
 
 needs = (p / "src/savana_needs.inc").read_text()
@@ -158,10 +158,14 @@ assert "NEED_HUNGER_STEP (180)" in needs and "NEED_THIRST_STEP (120)" in needs
 assert "if (!IsPlayerConnected(i) || IsPlayerNPC(i) || !CharacterReady(i)) continue;" in needs
 assert "FOR UPDATE" in needs and "NeedsWrite(playerid,hunger,thirst)" in needs
 assert inv.index("NeedsStageConsume") < inv.index('InvSQL("COMMIT")',inv.index("NeedsStageConsume")) < inv.index("NeedsCommitConsume")
-assert '"http://cef/savana050/hud.html",false,false' in hud
+assert '"http://cef/savana052/hud.html",false,false' in hud
 assert "CEF_FocusBrowser" not in hud
 assert "HUD_COMPONENT_HEALTH" in hud and "HUD_COMPONENT_ARMOUR" in hud
 assert "HUD_COMPONENT_MONEY" not in hud and "HUD_COMPONENT_RADAR" not in hud
 assert 'id="health"' in hudhtml and 'id="thirst"' in hudhtml and 'id="cash"' not in hudhtml
 assert "IsPlayerAttachedObjectSlotUsed" in itemanim and "RemovePlayerAttachedObject" in itemanim
 print("PASS: active-play needs, transactional consumption, unfocused HUD and item animation guards.")
+
+hudcss=read("cef/savana/hud.css")
+assert "width:288px;min-height:102px" in hudcss and "pointer-events:none" in hudcss
+print("PASS: larger passive HUD and 0.30m higher ground projections.")
