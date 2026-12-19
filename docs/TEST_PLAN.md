@@ -47,3 +47,5 @@
 - v0.2.12: /do yeşil ve /me mor görünmeli. Karakter seçiminde ve oluşturma ekranında sol/sağ okların kamera dönüş yönünü istemcide doğrula.
 
 - v0.3.0: boş karakter kartı kompakt; /envanter ve /i yaya iken, kullan/at/ESC, sıfır yığın, yeniden bağlanınca kalıcılık, farklı karakterin ayrı envanteri; telefonda ve kimlikte atma yok. MariaDB smoke: başlangıç, atomik azaltma, sıfırda tekrar başlangıç yapılmaması.
+
+- v0.4.0: /para, ATM objesi ve etiketi; 3m mesafe, dünya/interior, araçta ret, envanterle çakışmama, yatırma/çekme, sıfır/negatif/çok büyük tutar ve yetersiz bakiye ret; HUD ve SQL kalıcılığı yeniden girişte. SQL smoke: toplam korunur, stale write reddi, audit iki satır.

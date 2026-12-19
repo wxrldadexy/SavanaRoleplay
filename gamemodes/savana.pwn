@@ -10,18 +10,20 @@
 #include <savana_characters>
 #include <savana_rpchat>
 #include <savana_inventory>
+#include <savana_bank>
 
 main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.3.0");
+    SetGameModeText("Savana Roleplay v0.4.0");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
     printf("[SAVANA] NPC ready=%d", SceneNPCSmoke());
+    printf("[SAVANA] ATM ready=%d", BankSetup());
     DatabaseStart();
-    printf("[SAVANA] CORE v0.3.0 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.4.0 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -35,6 +37,7 @@ public OnPlayerConnect(playerid)
     SessionStart(playerid);
     RPChatReset(playerid);
     InvClose(playerid);
+    BankReset(playerid);
     CharacterReset(playerid);
     SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
     SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z);
@@ -49,6 +52,7 @@ public OnPlayerDisconnect(playerid, reason)
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused reason
     InvClose(playerid);
+    BankReset(playerid);
     CharacterReset(playerid);
     SessionEnd(playerid);
     return 1;
@@ -83,6 +87,9 @@ public OnPlayerSpawn(playerid)
     SetCameraBehindPlayer(playerid);
     TogglePlayerControllable(playerid, true);
     SendClientMessage(playerid, COLOR_INFO, "Savana | Karakteriniz ile Los Santos'a hos geldiniz.");
+    BankReset(playerid);
+    ResetPlayerMoney(playerid);
+    BankLoad(playerid, false);
     return 1;
 }
 public OnPlayerDeath(playerid, killerid, WEAPON:reason)
@@ -90,6 +97,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid, reason
     InvClose(playerid);
+    BankReset(playerid);
     if (SessionReady(playerid) && !CharacterReady(playerid))
         return AuthClose(playerid, "Sahne oturumu sonlandi. Tekrar baglanin.");
     return 1;
@@ -98,6 +106,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     if (AuthDialog(playerid, dialogid, response, inputtext)) return 1;
     if (InvDialog(playerid, dialogid, response)) return 1;
+    if (BankDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     return CharDialog(playerid, dialogid, response, listitem, inputtext);
 }
 public OnPlayerText(playerid, text[])
@@ -108,7 +117,16 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!SessionReady(playerid)) return 1;
-    if (!strcmp(cmdtext, "/envanter", true) || !strcmp(cmdtext, "/i", true)) return InvOpen(playerid);
+    if (!strcmp(cmdtext, "/envanter", true) || !strcmp(cmdtext, "/i", true))
+    {
+        if (gBankPhase[playerid] != BANK_CLOSED)
+        {
+            SendClientMessage(playerid, COLOR_ERROR, "Savana | Banka islemi devam ediyor.");
+            return 1;
+        }
+        return InvOpen(playerid);
+    }
+    if (BankCommand(playerid, cmdtext)) return 1;
     if (RPChatCommand(playerid, cmdtext)) return 1;
     if (!strcmp(cmdtext, "/sahnetest", true) && !CharacterReady(playerid))
     {
@@ -151,11 +169,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.3.0 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.4.0 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.3.0'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.4.0'da kullanilamiyor.");
     return 1;
 }
 
@@ -184,5 +202,6 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 {
     #pragma unused oldstate
     if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);
+    if (newstate != PLAYER_STATE_ONFOOT && (gBankPhase[playerid] == BANK_MENU || gBankPhase[playerid] == BANK_AMOUNT)) BankClose(playerid);
     return 1;
 }

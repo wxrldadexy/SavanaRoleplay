@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.3.0-dev
+# Savana Roleplay • v0.4.0-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -91,3 +91,7 @@ Kesintisiz başlangıç: sahne yenilemesi opak yükleme maskesi altında, kamera
 ## v0.3.0 — Envanter
 
 Kompakt boş karakter kartı. /envanter veya /i ile 5 tür eşya, toplam 10 kg sınır, SQL tabanlı karakter başına kalıcılık. Su ve sandviç RP tüketimi (ihtiyaç sistemi henüz yok), bandaj +20 can (en fazla 100), kimlik görüntüleme, telefon altyapısı. Atma kalıcı silme; yere bırakma/takas henüz yok. Başlangıç paketi yalnızca bir kez.
+
+## v0.4.0 — Banka ve ATM
+
+Karakter başına SQL cüzdanı, başlangıç $250 nakit ve $1000 banka; /para oyun içi nakit, /atm veya /banka fiziksel ATM yakınında yatırma/çekme. Dünya, interior, mesafe, yaya ve tutar kontrolleri; atomik iki bakiye değişimi ve SQL audit trigger. Pershing Square test ATM konumu görsel test gerektirir.
