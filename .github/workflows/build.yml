@@ -1,4 +1,4 @@
-name: Savana v0.4.4 Pawn build
+name: Savana v0.4.5 Pawn build
 on:
   push:
     branches: [main]
@@ -57,13 +57,13 @@ jobs:
           $mysql = Get-ChildItem deps/mysql -Recurse -Filter a_mysql.inc | Select-Object -First 1
           if (!$mysql) { throw 'MySQL include missing' }
           Copy-Item $mysql.FullName $include
-          gh release download v1.0.3 --repo aurora-mp/omp-cef --pattern 'cef-omp-v1.0.3-x86.zip' --dir deps
+          gh release download v1.4.2 --repo aurora-mp/omp-cef --pattern 'cef-omp-v1.4.2-x86.zip' --dir deps
           if ($LASTEXITCODE) { throw 'CEF download failed' }
-          Expand-Archive deps/cef-omp-v1.0.3-x86.zip deps/cef -Force
+          Expand-Archive deps/cef-omp-v1.4.2-x86.zip deps/cef -Force
           $cef = Get-ChildItem deps/cef -Recurse -Filter cef.inc | Select-Object -First 1
           if (!$cef) { throw 'CEF include missing' }
           Copy-Item $cef.FullName $include
-          Invoke-WebRequest 'https://raw.githubusercontent.com/aurora-mp/omp-cef/v1.0.3/LICENSE' -OutFile deps/cef/LICENSE
+          Invoke-WebRequest 'https://raw.githubusercontent.com/aurora-mp/omp-cef/v1.4.2/LICENSE' -OutFile deps/cef/LICENSE
           Invoke-WebRequest 'https://raw.githubusercontent.com/lassir/bcrypt-samp/v2.2.3/pawn/bcrypt.inc' -OutFile (Join-Path $include 'bcrypt.inc')
       - name: Compile Pawn gamemode
         shell: pwsh
@@ -88,7 +88,7 @@ jobs:
           ./build/smoke/LocalTest.ps1 -Mode Smoke
       - uses: actions/upload-artifact@v4
         with:
-          name: SavanaRoleplay-v0.4.4-LocalTest-Windows
+          name: SavanaRoleplay-v0.4.5-LocalTest-Windows
           path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7

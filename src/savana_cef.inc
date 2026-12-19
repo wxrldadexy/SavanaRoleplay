@@ -1,8 +1,8 @@
 // CEF-only inventory / ATM; no classic UI fallback.
 #define SAVANA_CEF_FIRST_BROWSER (410)
 #define SAVANA_CEF_TIMEOUT_MS (30000)
-new bool:gCefReady[MAX_PLAYERS], bool:gCefOpen[MAX_PLAYERS], bool:gCefPage[MAX_PLAYERS], bool:gCefCreated[MAX_PLAYERS];
-new gCefTimer[MAX_PLAYERS], gCefBrowser[MAX_PLAYERS], gCefFailure[MAX_PLAYERS], gCefMode[MAX_PLAYERS], gCefInitState[MAX_PLAYERS];
+new bool:gCefReady[MAX_PLAYERS], bool:gCefOpen[MAX_PLAYERS], bool:gCefPage[MAX_PLAYERS], bool:gCefCreated[MAX_PLAYERS], bool:gCefRequested[MAX_PLAYERS];
+new gCefTimer[MAX_PLAYERS], gCefBrowser[MAX_PLAYERS], gCefFailure[MAX_PLAYERS], gCefMode[MAX_PLAYERS], gCefInitState[MAX_PLAYERS], gCefInitReason[MAX_PLAYERS];
 forward SavanaCefTimeout(playerid, generation, browserid);
 forward SavanaCefReadyEvent(playerid, browserid, version);
 forward SavanaCefCloseEvent(playerid, browserid, version);
@@ -12,7 +12,7 @@ forward SavanaCefBankEvent(playerid, browserid, operation, amount);
 
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana044");
+    CEF_AddResource("savana045");
     CEF_RegisterEvent("savana:ready","SavanaCefReadyEvent",Argument_Integer);
     CEF_RegisterEvent("savana:close","SavanaCefCloseEvent",Argument_Integer);
     CEF_RegisterEvent("savana:action","SavanaCefActionEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
@@ -23,12 +23,18 @@ stock SavanaCefClose(playerid)
 {
     if (gCefTimer[playerid]) KillTimer(gCefTimer[playerid]);
     gCefTimer[playerid] = 0;
-    new bool:wasOpen = gCefOpen[playerid];
+    new bool:wasRequested = gCefRequested[playerid];
+    gCefRequested[playerid] = false;
     gCefOpen[playerid] = false;
     gCefPage[playerid] = false;
     gCefCreated[playerid] = false;
     gCefMode[playerid] = 0;
-    if (wasOpen && IsPlayerConnected(playerid)) CEF_DestroyBrowser(playerid,gCefBrowser[playerid]);
+    if (wasRequested && IsPlayerConnected(playerid) && CEF_PlayerHasPlugin(playerid))
+    {
+        CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_GTA);
+        CEF_FocusBrowser(playerid,gCefBrowser[playerid],false);
+        CEF_DestroyBrowser(playerid,gCefBrowser[playerid]);
+    }
     return 1;
 }
 stock SavanaCefBankClose(playerid)
@@ -41,6 +47,7 @@ stock SavanaCefReset(playerid)
     SavanaCefClose(playerid);
     gCefReady[playerid] = false;
     gCefInitState[playerid] = 0;
+    gCefInitReason[playerid] = -1;
     gCefFailure[playerid] = 0;
 }
 stock SavanaCefNotice(playerid,const message[])
@@ -110,7 +117,17 @@ stock SavanaCefOpenMode(playerid,mode)
     printf("[SAVANA][CEF] player=%d mode=%d browser=%d",playerid,mode,gCefBrowser[playerid]);
     SendClientMessage(playerid,COLOR_INFO,"Savana | CEF yukleniyor...");
     gCefTimer[playerid] = SetTimerEx("SavanaCefTimeout",SAVANA_CEF_TIMEOUT_MS,false,"iii",playerid,gGeneration[playerid],gCefBrowser[playerid]);
-    CEF_CreateBrowser(playerid,gCefBrowser[playerid],mode == 1 ? "http://cef/savana044/index.html" : "http://cef/savana044/bank.html",true,true);
+    return SavanaCefTryCreate(playerid);
+}
+stock SavanaCefTryCreate(playerid)
+{
+    if (!gCefOpen[playerid] || gCefRequested[playerid]) return 1;
+    if (gCefInitState[playerid] == -1) return SavanaCefFail(playerid,1);
+    if (!gCefReady[playerid] || !CEF_PlayerHasPlugin(playerid)) return 1;
+    if (!SavanaCefValid(playerid,gCefBrowser[playerid])) return SavanaCefEnd(playerid);
+    gCefRequested[playerid] = true;
+    printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
+    CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana045/index.html" : "http://cef/savana045/bank.html",true,true);
     return 1;
 }
 stock SavanaCefShow(playerid) { return SavanaCefOpenMode(playerid,1); }
@@ -131,26 +148,34 @@ public SavanaCefTimeout(playerid,generation,browserid)
 {
     if (!SessionMatches(playerid,generation,AUTH_READY) || !gCefOpen[playerid] || gCefBrowser[playerid] != browserid) return 1;
     gCefTimer[playerid] = 0;
-    if (!gCefPage[playerid]) return SavanaCefFail(playerid,gCefCreated[playerid] ? 4 : 3);
+    if (!gCefPage[playerid]) return SavanaCefFail(playerid,!gCefRequested[playerid] ? 1 : (gCefCreated[playerid] ? 4 : 3));
     return 1;
 }
-public OnCefInitialize(playerid,bool:success)
+public OnCefInitialize(playerid,bool:success,E_CEF_INIT_REASON:reason,const message[])
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS) return 1;
     gCefInitState[playerid] = success ? 1 : -1;
-    if (!success) gCefReady[playerid] = false;
-    printf("[SAVANA][CEF] player=%d initialize=%d",playerid,gCefInitState[playerid]);
+    gCefInitReason[playerid] = _:reason;
+    printf("[SAVANA][CEF] player=%d initialize=%d reason=%d message=%s",playerid,gCefInitState[playerid],_:reason,message);
+    if (!success)
+    {
+        gCefReady[playerid] = false;
+        if (gCefOpen[playerid]) return SavanaCefFail(playerid,1);
+    }
     return 1;
 }
 public OnCefReady(playerid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS) return 1;
     gCefReady[playerid] = true;
-    return 1;
+    gCefInitState[playerid] = 1;
+    gCefInitReason[playerid] = _:CEF_INIT_OK;
+    printf("[SAVANA][CEF] player=%d resources ready",playerid);
+    return SavanaCefTryCreate(playerid);
 }
 public OnCefBrowserCreated(playerid,browserid,bool:success,E_CEF_CREATE_STATUS:code,const reason[])
 {
-    if (playerid < 0 || playerid >= MAX_PLAYERS || !gCefOpen[playerid] || gCefBrowser[playerid] != browserid) return 1;
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !gCefOpen[playerid] || !gCefRequested[playerid] || gCefBrowser[playerid] != browserid) return 1;
     printf("[SAVANA][CEF] player=%d browser=%d created=%d status=%d reason=%s",playerid,browserid,success,_:code,reason);
     if (!success) return SavanaCefFail(playerid,2);
     gCefCreated[playerid] = true;
@@ -164,7 +189,13 @@ stock bool:SavanaCefValid(playerid,browserid)
 }
 public SavanaCefReadyEvent(playerid,browserid,version)
 {
-    if (!SavanaCefValid(playerid,browserid) || version != 1) return 1;
+    if (!SavanaCefValid(playerid,browserid) || !gCefRequested[playerid] || version != 1) return 1;
+    if (!gCefPage[playerid])
+    {
+        CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_CUSTOM);
+        CEF_FocusBrowser(playerid,browserid,true);
+        printf("[SAVANA][CEF] player=%d page ready browser=%d",playerid,browserid);
+    }
     gCefPage[playerid] = true;
     gCefReady[playerid] = true;
     gCefCreated[playerid] = true;

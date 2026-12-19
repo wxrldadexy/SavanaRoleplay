@@ -116,10 +116,19 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana044/index.html" in cef and "http://cef/savana044/bank.html" in cef
+assert "http://cef/savana045/index.html" in cef and "http://cef/savana045/bank.html" in cef
 assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
 assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
 assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
 assert "InvNearPlayer(playerid,target)" in inv and "FOR UPDATE" in inv
 assert "ground_inventory" in read("sql/005_ground_inventory.sql") and "GROUND_SMOKE_OK" in read("local-test/LocalTest.ps1")
 assert "SavanaCefActionEvent" in cef and "SavanaCefBankEvent" in cef
+# v0.4.5: no browser request before CEF handshake and resource readiness.
+assert 'public OnCefInitialize(playerid,bool:success,E_CEF_INIT_REASON:reason,const message[])' in cef
+assert 'if (!gCefReady[playerid] || !CEF_PlayerHasPlugin(playerid)) return 1;' in cef
+assert cef.index('if (!gCefReady[playerid] || !CEF_PlayerHasPlugin(playerid))') < cef.index('CEF_CreateBrowser(')
+assert 'CEF_ESCAPE_MENU_CUSTOM' in cef and 'CEF_ESCAPE_MENU_GTA' in cef
+for page in ('inventory.js','bank.js'):
+    assert 'cef:escape_menu' in read('cef/savana/'+page)
+assert 'cef-omp-v1.4.2-x86.zip' in read('.github/workflows/build.yml')
+print('PASS: pinned CEF v1.4.2, readiness and ESC source contracts.')

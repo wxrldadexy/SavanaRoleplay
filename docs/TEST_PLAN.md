@@ -49,3 +49,11 @@
 - v0.3.0: boş karakter kartı kompakt; /envanter ve /i yaya iken, kullan/at/ESC, sıfır yığın, yeniden bağlanınca kalıcılık, farklı karakterin ayrı envanteri; telefonda ve kimlikte atma yok. MariaDB smoke: başlangıç, atomik azaltma, sıfırda tekrar başlangıç yapılmaması.
 
 - v0.4.0: /para, ATM objesi ve etiketi; 3m mesafe, dünya/interior, araçta ret, envanterle çakışmama, yatırma/çekme, sıfır/negatif/çok büyük tutar ve yetersiz bakiye ret; HUD ve SQL kalıcılığı yeniden girişte. SQL smoke: toplam korunur, stale write reddi, audit iki satır.
+
+## v0.4.5 CEF client acceptance (manual, Windows)
+- Match server component and client files to upstream v1.4.2; test both clean 0.3.DL-R1 and the existing modded client.
+- Before opening a UI, /cefkontrol should show init=1 reason=0 ready=1. After /i, sent=1 created=1 page=1 fail=0.
+- Open /i, drag slots, use item, cancel/close with ESC and close button, reopen. Test pause menu mouse after close.
+- Test ATM cash/bank operations near Pershing Square, ESC close and re-open. Verify unchanged SQL balances and inventory after reconnect.
+- Missing/old CEF client: clear init reason or timeout, no browser request until ready, no classic fallback.
+- CI compiles Pawn and boots open.mp + DB; it cannot verify rendering or Direct3D on a GTA client.

@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.4.4-dev
+# Savana Roleplay • v0.4.5-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -96,8 +96,24 @@ Kompakt boş karakter kartı. /envanter veya /i ile 5 tür eşya, toplam 10 kg s
 
 Karakter başına SQL cüzdanı, başlangıç $250 nakit ve $1000 banka; /para oyun içi nakit, /atm veya /banka fiziksel ATM yakınında yatırma/çekme. Dünya, interior, mesafe, yaya ve tutar kontrolleri; atomik iki bakiye değişimi ve SQL audit trigger. Pershing Square test ATM konumu görsel test gerektirir.
 
-CEF ENVANTER v0.4.4
-0.3.DL-R1 istemcisi icin resmi omp-cef v1.0.3 client-files arsivini kullanin: https://github.com/aurora-mp/omp-cef/releases/tag/v1.0.3
+CEF ENVANTER v0.4.5
+0.3.DL-R1 istemcisi icin resmi omp-cef v1.4.2 client-files arsivini kullanin: https://github.com/aurora-mp/omp-cef/releases/tag/v1.4.2
 Oyunu kapatin, GTA klasorunu yedekleyin; cef.asi ve cef klasorunu ASI loader bulunan GTA klasorune yerlestirin. /cefkontrol ve /i ile test edin. CEF zorunludur. Yerel slot siralamasi istemcide tutulur; miktarlar SQL tarafinda saklanir. Yere birakma, yerden alma ve yakin oyuncuya verme CEF uzerinden yapilir. Telefon ve kimlik devredilemez.
 
 v0.4.4: /i CEF envanter; /atm ve /banka Pershing Square ATM yaninda CEF. Esya islemleri 3 metre, ayni interior ve sanal dunya. Yerdeki esyalar SQL de saklanir ve yakin panelinde listelenir, fiziksel 3B obje yoktur. Verme ve alma miktarlari sunucuda dogrulanir. Eski TextDraw envanteri kaldirildi. Mevcut local-data klasorunu yedekleyip koruyun; schema 5 eklemelidir.
+
+V0.4.5 - CEF STABILITY
+- Sunucu ve istemci birlikte omp-cef v1.4.2 olmalidir. Eski istemci ile karistirmayin.
+- Resmi istemci: https://github.com/aurora-mp/omp-cef/releases/download/v1.4.2/client-files-v1.4.2.zip
+- GTA'yi kapatin. Eski cef.asi ve cef klasorunu GTA disinda yedekleyin;
+  yeni paketi GTA kokune yerlestirin. ASI loader ve normal oyun dosyalarini
+  koruyun. GTA'nin baska konumlarinda ikinci aktif CEF kopyasi kalmamali.
+- Sunucu ve MariaDB kapaliyken eski local-data klasorunun bir yedegini alin;
+  yeni surumun kokune kopyalayin. SQL semasi degismedi. Baslat.cmd ile acin.
+- Giriste /cefkontrol: init=1 reason=0 ready=1 beklenir. /i sonrasi
+  sent=1 created=1 page=1 fail=0 beklenir. ESC/Kapat, tekrar acma ve ATM'yi deneyin.
+- reason=2 istemci/sunucu surum uyumsuzlugu, fail=1 CEF hazir degil,
+  fail=2 tarayici olusturma reddi, fail=3 tarayici yaniti yok, fail=4 UI yaniti yok.
+- CEF basarisizsa eski envanter acilmaz. client.log ve sunucu [SAVANA][CEF]
+  loglarini inceleyin. Temiz 0.3.DL-R1 kurulumunda yalniz gerekli CEF/ASI loader
+  ile test etmek, grafik modlariyla olasi cakismalari ayirmaya yardimci olur.

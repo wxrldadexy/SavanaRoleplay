@@ -32,7 +32,7 @@ $cefComponent = Find-Required 'deps/cef' 'Cef.dll'
 Assert-X86 $cefComponent
 Copy-Item $cefComponent.FullName (Join-Path $server 'components')
 New-Item -ItemType Directory -Force -Path (Join-Path $server 'scriptfiles/cef') | Out-Null
-Copy-Item 'cef/savana' (Join-Path $server 'scriptfiles/cef/savana044') -Recurse
+Copy-Item 'cef/savana' (Join-Path $server 'scriptfiles/cef/savana045') -Recurse
 Copy-Item $mysql.FullName $plugins
 foreach ($name in @('libmariadb.dll','log-core.dll')) {
     $dll = Find-Required 'deps/mysql' $name
@@ -61,7 +61,7 @@ Official upstream releases (unmodified third-party binaries):
 open.mp v1.5.8.3079 https://github.com/openmultiplayer/open.mp/releases/tag/v1.5.8.3079
 SA-MP MySQL R41-4 https://github.com/pBlueG/SA-MP-MySQL/releases/tag/R41-4
 bcrypt-samp v2.2.3 https://github.com/lassir/bcrypt-samp/releases/tag/v2.2.3
-omp-cef v1.0.3 https://github.com/aurora-mp/omp-cef/releases/tag/v1.0.3
+omp-cef v1.4.2 https://github.com/aurora-mp/omp-cef/releases/tag/v1.4.2
 MariaDB 11.4.14 downloaded separately during local setup: https://mariadb.org/download/
 Savana sources are in the private project repository.
 '@ | Set-Content (Join-Path $notices 'UPSTREAM.txt') -Encoding ASCII
