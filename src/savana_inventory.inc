@@ -3,7 +3,6 @@
 #define INV_CAPACITY (10000)
 enum E_INV_STATE { INV_CLOSED, INV_LOADING, INV_OPEN, INV_WRITING }
 enum E_INV_ITEM { INV_WATER, INV_FOOD, INV_BANDAGE, INV_PHONE, INV_ID }
-new const gInvName[][] = {"Su", "Sandvic", "Bandaj", "Telefon", "Kimlik"};
 new const gInvGrams[] = {500, 250, 100, 180, 20};
 new E_INV_STATE:gInvState[MAX_PLAYERS];
 new gInvQuantity[MAX_PLAYERS][INV_ITEMS];
