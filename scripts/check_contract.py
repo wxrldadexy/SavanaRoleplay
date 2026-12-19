@@ -116,7 +116,7 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana052/index.html" in cef and "http://cef/savana052/bank.html" in cef
+assert "http://cef/savana055/index.html" in cef and "http://cef/savana055/bank.html" in cef
 assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
 assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
 assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
@@ -133,23 +133,15 @@ for page in ('inventory.js','bank.js'):
 assert 'cef-omp-v1.4.2-x86.zip' in read('.github/workflows/build.yml')
 print('PASS: pinned CEF v1.4.2, readiness and ESC source contracts.')
 
-ground=read("src/savana_ground.inc")
-assert 'item == _:INV_WATER || item == _:INV_FOOD || item == _:INV_BANDAGE' in inv
-assert '(action == 2 || action == 3) && !InvCanDrop(item)' in inv and '!InvCanDrop(item) || qty < amount' in inv
-assert 'if (ok && groundChange != 0) GroundChanged(playerid,groundChange)' in inv
-assert 'qty == amount ? ground : -1' in inv
-assert 'CreatePlayerObject(playerid,model' in ground and 'DestroyPlayerObject(playerid' in ground
-assert 'world_id=%d AND interior_id=%d AND item_id IN (1,2,3) AND quantity>0' in ground
-assert 'serial != gGroundSerial[playerid]' in ground and 'SessionMatches(playerid,generation,AUTH_READY)' in ground
-assert 'GroundStart()' in game and 'GroundStop()' in game and 'GroundReset(playerid)' in game
-assert 'GROUND_FULL_OK' in read("local-test/LocalTest.ps1") and 'GROUND_PROTECTED_OK' in read("local-test/LocalTest.ps1")
-assert 'const canDrop=item=>[0,1,2].includes(item)' in read("cef/savana/inventory.js")
-print("PASS: physical ground projection, commit-only updates and explicit protected item policy.")
-
-assert "stock Float:GroundZOffset(item)" in ground and "pz[i]-GroundZOffset(items[i])" in ground
-assert "return 0.90;" in ground and "return 0.95;" in ground and "return 0.98;" in ground
-print("PASS: per-model visual height offset; persistent pickup coordinates unchanged.")
-
+assert "InvCanTransfer" in inv and "item == _:INV_WATER || item == _:INV_FOOD || item == _:INV_BANDAGE" in inv
+assert "action != 1 && action != 3" in inv
+assert inv.index("action != 1 && action != 3") < inv.index('InvSQL("START TRANSACTION")')
+assert "ground_inventory" not in inv and "ground_inventory" not in cef
+assert "#include <savana_ground>" not in game and "GroundStart()" not in game and "GroundReset(playerid)" not in game
+assert 'const canTransfer=item=>[0,1,2].includes(item)' in read("cef/savana/inventory.js")
+assert 'id="ground"' not in read("cef/savana/index.html") and 'id="drop"' not in read("cef/savana/index.html")
+assert 'operation(2)' not in read("cef/savana/inventory.js") and 'operation(4)' not in read("cef/savana/inventory.js")
+print("PASS: ground feature paused, no runtime queries or models, transfer retained.")
 needs = (p / "src/savana_needs.inc").read_text()
 hud = (p / "src/savana_hud.inc").read_text()
 itemanim = (p / "src/savana_itemanim.inc").read_text()
@@ -158,7 +150,7 @@ assert "NEED_HUNGER_STEP (180)" in needs and "NEED_THIRST_STEP (120)" in needs
 assert "if (!IsPlayerConnected(i) || IsPlayerNPC(i) || !CharacterReady(i)) continue;" in needs
 assert "FOR UPDATE" in needs and "NeedsWrite(playerid,hunger,thirst)" in needs
 assert inv.index("NeedsStageConsume") < inv.index('InvSQL("COMMIT")',inv.index("NeedsStageConsume")) < inv.index("NeedsCommitConsume")
-assert '"http://cef/savana052/hud.html",false,false' in hud
+assert '"http://cef/savana055/hud.html",false,false' in hud
 assert "CEF_FocusBrowser" not in hud
 assert "HUD_COMPONENT_HEALTH" in hud and "HUD_COMPONENT_ARMOUR" in hud
 assert "HUD_COMPONENT_MONEY" not in hud and "HUD_COMPONENT_RADAR" not in hud
@@ -168,18 +160,14 @@ print("PASS: active-play needs, transactional consumption, unfocused HUD and ite
 
 hudcss=read("cef/savana/hud.css")
 assert "width:288px;min-height:102px" in hudcss and "pointer-events:none" in hudcss
-print("PASS: larger passive HUD and calibrated per-prop ground projections.")
+print("PASS: larger passive HUD.")
 
 assert "SetPlayerHealth(" not in needs and "gNeedsDamageTicks" not in needs
-assert 'model = 19570; bone = 5;' in itemanim and '"BD_FIRE","wash_up"' in itemanim
+assert "SPECIAL_ACTION_DRINK_SPRUNK" in itemanim and "SPECIAL_ACTION_NONE" in itemanim and '"BD_FIRE","wash_up"' in itemanim
+assert "11736" not in itemanim and "19570" not in itemanim and "VEND_Drink_P" not in itemanim
 assert 'model = 2703; ApplyAnimation(playerid,"FOOD","EAT_Burger"' in itemanim
-print("PASS: needs never drain health, left-hand drink, existing burger and revised bandage.")
+print("PASS: needs never drain health, native Sprunk action, existing burger and revised bandage.")
 
-assert "GROUND_IDLE_TICKS (20)" in ground and "GROUND_MOVE_DISTANCE (2.0)" in ground
-assert "gGroundDirty[playerid]" in ground and "if (gGroundDirty[playerid]) return 1;" in ground
-assert "INV_GROUND_COOLDOWN (2000)" in inv and "INV_GROUND_CLUSTER_LIMIT (12)" in inv
-assert inv.index("InvGroundSpace(world,interior,x,y,z)") < inv.index("ok = InvAdjust(playerid,item,-amount)")
-assert "if (ok && animAction != 0) InvEmote" in inv
-assert inv.index('if (!ok || !InvSQL("COMMIT"))') < inv.index("InvEmote(playerid,1,item,amount)")
+assert inv.index('if (!ok || !InvSQL("COMMIT"))') < inv.index("InvEmote(playerid,item)",inv.index('if (!ok || !InvSQL("COMMIT"))'))
 assert "bool:automatic = false" in chat and "if (!automatic)" in chat
-print("PASS: movement/event scheduling, clustered drop limits and commit-only local emotes.")
+print("PASS: commit-only local consumption emotes.")

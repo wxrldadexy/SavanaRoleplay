@@ -12,7 +12,7 @@ forward SavanaCefBankEvent(playerid, browserid, operation, amount);
 
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana052");
+    CEF_AddResource("savana055");
     CEF_RegisterEvent("savana:hudready","SavanaHudReadyEvent",Argument_Integer);
     CEF_RegisterEvent("savana:ready","SavanaCefReadyEvent",Argument_Integer);
     CEF_RegisterEvent("savana:close","SavanaCefCloseEvent",Argument_Integer);
@@ -60,27 +60,9 @@ stock SavanaCefNotice(playerid,const message[])
 stock SavanaCefSnapshot(playerid)
 {
     if (!gCefOpen[playerid] || !gCefPage[playerid] || gCefMode[playerid] != 1) return 1;
-    new data[1024], entry[64], query[512], Float:x,Float:y,Float:z;
-    GetPlayerPos(playerid,x,y,z);
-    format(data,sizeof data,"{\"id\":%d,\"q\":[%d,%d,%d,%d,%d],\"weight\":%d,\"cash\":%d,\"ground\":[",gCharId[playerid],
+    new data[1024], entry[64];
+    format(data,sizeof data,"{\"id\":%d,\"q\":[%d,%d,%d,%d,%d],\"weight\":%d,\"cash\":%d,\"near\":[",gCharId[playerid],
         gInvQuantity[playerid][0],gInvQuantity[playerid][1],gInvQuantity[playerid][2],gInvQuantity[playerid][3],gInvQuantity[playerid][4],InvWeight(playerid),gBankCash[playerid]);
-    mysql_format(gDB,query,sizeof query,"SELECT id,item_id,quantity FROM ground_inventory WHERE world_id=%d AND interior_id=%d AND item_id IN (1,2,3) AND quantity>0 AND x BETWEEN %.5f AND %.5f AND y BETWEEN %.5f AND %.5f AND POW(x-(%.5f),2)+POW(y-(%.5f),2)+POW(z-(%.5f),2)<=9 ORDER BY POW(x-(%.5f),2)+POW(y-(%.5f),2)+POW(z-(%.5f),2),id LIMIT 12",GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x-3.0,x+3.0,y-3.0,y+3.0,x,y,z,x,y,z);
-    new Cache:result = mysql_query(gDB,query);
-    if (result != MYSQL_INVALID_CACHE)
-    {
-        new count = cache_num_rows();
-        for (new i; i < count && i < 12; i++)
-        {
-            new id,item,qty;
-            cache_get_value_name_int(i,"id",id);
-            cache_get_value_name_int(i,"item_id",item);
-            cache_get_value_name_int(i,"quantity",qty);
-            format(entry,sizeof entry,"%s[%d,%d,%d]",i ? "," : "",id,item-1,qty);
-            strcat(data,entry,sizeof data);
-        }
-        cache_delete(result);
-    }
-    strcat(data,"],\"near\":[",sizeof data);
     new count;
     for (new i; i < MAX_PLAYERS && count < 12; i++)
     {
@@ -136,7 +118,7 @@ stock SavanaCefTryCreate(playerid)
     if (!SavanaCefValid(playerid,gCefBrowser[playerid])) return SavanaCefEnd(playerid);
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
-    CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana052/index.html" : "http://cef/savana052/bank.html",true,true);
+    CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana055/index.html" : "http://cef/savana055/bank.html",true,true);
     return 1;
 }
 stock SavanaCefShow(playerid) { return SavanaCefOpenMode(playerid,1); }

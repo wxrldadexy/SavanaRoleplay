@@ -1,4 +1,4 @@
-SAVANA ROLEPLAY v0.5.4-dev / WINDOWS YEREL TEST
+SAVANA ROLEPLAY v0.5.5-dev / WINDOWS YEREL TEST
 -------------------------------------------------
 1. ZIP dosyasinin tamamini ayri bir klasore cikarin.
 2. Baslat.cmd dosyasini calistirin. Ilk sefer internet gerekir:
@@ -105,3 +105,6 @@ bandaj el hareketi ve daha kucuk canta ile gosterilir. Yer modelleri
 V0.5.4: /me otomatik esya eylemleri, hareket bazli yer sorgulari.
 2 sn yer islemi beklemesi; 3 m icinde 12 yigin varsa yeni birakma reddedilir.
 Mevcut yer esyalari silinmez. [SAVANA][GROUND] 60s sorgu sayisini gosterir.
+
+V0.5.5: Yer esya birakma/alma gecici kapali; eski SQL kayitlari silinmez.
+Su native Sprunk aksiyonu, bandaj model olmadan mevcut hareket. Verme aktif.

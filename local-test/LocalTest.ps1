@@ -219,7 +219,7 @@ ROLLBACK;
         foreach ($marker in @('GROUND_FULL_OK','GROUND_WORLD_OK','GROUND_PROTECTED_OK','GROUND_CLUSTER_OK')) {
             if ($smokeResults -notcontains $marker) { throw "Ground smoke failed: $marker" }
         }
-        Write-Host 'PASS: ground stack persistence, full pickup, world/interior separation and protected item rejection.'
+        Write-Host 'PASS: archived ground schema compatibility (gameplay disabled).'
         if ($smokeResults -notcontains 'BANK_SMOKE_OK') { throw 'Bank persistence and audit smoke failed.' }
         Write-Host 'PASS: bank seed, atomic deposit/withdraw, stale write rejection and audit.'
         if ($smokeResults -notcontains 'INV_SMOKE_OK') { throw 'Inventory persistence smoke failed.' }
@@ -230,7 +230,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.5.4 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] GROUND ready=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana052' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.5.5 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana055' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }
