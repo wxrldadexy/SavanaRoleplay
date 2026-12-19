@@ -52,6 +52,7 @@ stock RPChatTurkish(text[])
 stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false)
 {
     if (!CharacterReady(playerid)) return 1;
+    if (!automatic && gMuteUntil[playerid]>gettime()) { SendClientMessage(playerid,COLOR_ERROR,"Savana | Sohbet cezaniz devam ediyor."); return 1; }
     new length = strlen(input);
     if (length > RP_CHAT_MAX)
     {

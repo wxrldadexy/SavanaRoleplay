@@ -134,7 +134,7 @@ try {
     $argsList = @('--no-defaults', "--basedir=`"$dist`"", "--datadir=`"$database`"", "--port=$dbPort", '--bind-address=127.0.0.1', "--log-error=`"$log`"", '--console')
     $dbProcess = Start-Process -FilePath $daemon -ArgumentList $argsList -WorkingDirectory $dist -PassThru -NoNewWindow
     Wait-Db $dbProcess
-    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/005_ground_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/006_needs.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/007_market.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/008_state_markets_positions.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/009_vehicles.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/010_admin.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/011_houses.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/012_house_extras.sql') -Raw)
+    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/005_ground_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/006_needs.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/007_market.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/008_state_markets_positions.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/009_vehicles.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/010_admin.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/011_houses.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/012_house_extras.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/013_moderation.sql') -Raw)
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -159,6 +159,7 @@ GRANT SELECT, INSERT, DELETE ON savana.house_keys TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.house_storage TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.house_garages TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, DELETE ON savana.house_furniture TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.account_moderation TO 'savana_app'@'localhost';
 GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.characters TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.character_inventory TO 'savana_app'@'localhost';
@@ -186,6 +187,7 @@ GRANT SELECT, INSERT, DELETE ON savana.house_keys TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.house_storage TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.house_garages TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, DELETE ON savana.house_furniture TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.account_moderation TO 'savana_app'@'127.0.0.1';
 GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.characters TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.character_inventory TO 'savana_app'@'127.0.0.1';
@@ -285,6 +287,18 @@ INSERT INTO admin_actions(actor_account_id,target_character_id,action,amount,ite
 SELECT IF((SELECT admin_level FROM account_admins WHERE account_id=@a)=2 AND (SELECT cash FROM character_wallets WHERE character_id=@c)=296 AND (SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=3 AND (SELECT COUNT(*) FROM admin_actions WHERE actor_account_id=@a)=2,'ADMIN_SMOKE_OK','ADMIN_SMOKE_FAIL');
 DELETE FROM account_admins WHERE account_id=@a;
 SELECT IF((SELECT COUNT(*) FROM account_admins WHERE account_id=@a)=0,'ADMIN_REVOKE_OK','ADMIN_REVOKE_FAIL');
+INSERT INTO houses(x,y,z,angle,preset,price) VALUES(1500,-1700,13,0,1,100);
+SET @h=LAST_INSERT_ID();
+UPDATE houses SET owner_id=@c WHERE id=@h AND owner_id IS NULL;
+UPDATE character_wallets SET bank=bank-100 WHERE character_id=@c AND bank>=100;
+INSERT INTO house_keys(house_id,character_id) VALUES(@h,@r);
+INSERT INTO house_storage(house_id,item_id,quantity) VALUES(@h,1,1);
+UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND item_id=1 AND quantity>=1;
+INSERT INTO house_garages(house_id,x,y,z,angle) VALUES(@h,1502,-1700,13,0);
+INSERT INTO house_furniture(house_id,model,x,y,z,angle) VALUES(@h,0,224,1289,1081,0);
+SELECT IF((SELECT owner_id FROM houses WHERE id=@h)=@c AND (SELECT bank FROM character_wallets WHERE character_id=@c)=50 AND (SELECT COUNT(*) FROM house_keys WHERE house_id=@h AND character_id=@r)=1 AND (SELECT quantity FROM house_storage WHERE house_id=@h AND item_id=1)=1 AND (SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=2 AND (SELECT COUNT(*) FROM house_garages WHERE house_id=@h)=1 AND (SELECT COUNT(*) FROM house_furniture WHERE house_id=@h)=1,'HOUSE_SMOKE_OK','HOUSE_SMOKE_FAIL');
+INSERT INTO account_moderation(account_id,ban_until,mute_until) VALUES(@a,-1,123456);
+SELECT IF((SELECT ban_until FROM account_moderation WHERE account_id=@a)=-1 AND (SELECT mute_until FROM account_moderation WHERE account_id=@a)=123456,'MOD_SMOKE_OK','MOD_SMOKE_FAIL');
 ROLLBACK;
 '@
         $smokeResults = Invoke-Sql $invSmoke
@@ -296,6 +310,9 @@ ROLLBACK;
             if ($smokeResults -notcontains $marker) { throw "Admin SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: admin default denial, role grant/revoke, wallet and inventory audit.'
+        if ($smokeResults -notcontains 'HOUSE_SMOKE_OK') { throw 'House SQL smoke failed.' }
+        Write-Host 'PASS: property ownership, wallet, keys, storage, garage and furniture schema.'
+        if ($smokeResults -notcontains 'MOD_SMOKE_OK') { throw 'Moderation SQL smoke failed.' }
         if ($smokeResults -notcontains 'VEHICLE_SMOKE_OK') { throw 'Vehicle SQL smoke failed.' }
         if ($smokeResults -notcontains 'POSITION_SMOKE_OK' -or $smokeResults -notcontains 'STATE_MARKET_OK') { throw 'Position/state market SQL smoke failed.' }
         if ($smokeResults -notcontains 'MARKET_SMOKE_OK') { throw 'Market SQL smoke failed.' }

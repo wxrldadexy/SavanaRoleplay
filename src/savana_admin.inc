@@ -145,6 +145,7 @@ stock AdminCommand(playerid,const cmdtext[])
 {
     new cursor,command[24],first[24],second[24],third[24];
     if (!AdminArg(cmdtext,cursor,command,sizeof command)) return 0;
+    if (AdminModeration(playerid,cmdtext,command,cursor)) return 1;
     if (AdminExtended(playerid,cmdtext,command,cursor)) return 1;
     new operation;
     if (!strcmp(command,"/admin",true)) operation=12;
@@ -174,7 +175,8 @@ stock AdminCommand(playerid,const cmdtext[])
         SendClientMessage(playerid,COLOR_INFO,"Savana | Admin seviye %d (%s)",level,level==ADMIN_OWNER ? "Yonetici" : "Moderator");
         AdminNotice(playerid,"/gotopos X Y Z | /goto ID | /gethere ID | /galerigoto | /kick ID");
         AdminNotice(playerid,"/freeze ID | /unfreeze ID | /stats ID | /checkinv ID");
-        if(level==ADMIN_OWNER)AdminNotice(playerid,"/setcash /setbank /takeitem /fixveh /settime /setweather /setskin | /evolustur /evliste /evgit /evfiyat /evinterior /evsil");
+        AdminNotice(playerid,"/warn ID sebep | /mute ID dakika | /unmute ID | /a mesaj");
+        if(level==ADMIN_OWNER){AdminNotice(playerid,"/setcash /setbank /takeitem /fixveh /settime /setweather /setskin");AdminNotice(playerid,"/ban ID sebep | /tempban ID dakika sebep | /unban hesapID | /ann mesaj");AdminNotice(playerid,"/evolustur /evliste /evgit /evfiyat /evinterior /evsil /evgaraj /evsahip /evkilit /evduzenle");}
         if (level==ADMIN_OWNER)
         {
             AdminNotice(playerid,"/paraver ID miktar | /bankaver ID miktar | /itemver ID su/hamburger/bandaj adet");
@@ -386,4 +388,72 @@ public SavanaCefAdminHouseEvent(playerid,browserid,operation,id,value)
         default: return 1;
     }
     SavanaCefClose(playerid);return HouseAdminCommand(playerid,cmd);
+}
+
+stock AdminModeration(playerid,const cmdtext[],const command[],cursor)
+{
+    new op;
+    if(!strcmp(command,"/warn",true))op=1;
+    else if(!strcmp(command,"/ban",true))op=2;
+    else if(!strcmp(command,"/tempban",true))op=3;
+    else if(!strcmp(command,"/mute",true))op=4;
+    else if(!strcmp(command,"/unmute",true))op=5;
+    else if(!strcmp(command,"/a",true))op=6;
+    else if(!strcmp(command,"/ann",true))op=7;
+    else if(!strcmp(command,"/unban",true))op=8;
+    else return 0;
+    new level=AdminLevel(playerid);
+    if(!level||!CharacterReady(playerid))return AdminNotice(playerid,"Yetki gerekli.");
+    if((op==2||op==3||op==7||op==8)&&level<ADMIN_OWNER)return AdminNotice(playerid,"Yonetici yetkisi gerekli.");
+    new arg[24],arg2[24],msg[101],query[512];
+    if(op==6||op==7)
+    {
+        while(cmdtext[cursor]==' ')cursor++;
+        format(msg,sizeof msg,"%s",cmdtext[cursor]);
+        if(!msg[0])return AdminNotice(playerid,"Mesaj girin.");
+        for(new i;msg[i];i++)if(msg[i]=='{'||msg[i]=='}'||(msg[i]&0xFF)<32||(msg[i]&0xFF)>126)msg[i]=' ';
+        if(op==7)
+        {
+            if(!AdminAudit(playerid,playerid,"ann",0,0,msg))return AdminNotice(playerid,"Islem loglanamadi.");
+            SendClientMessageToAll(COLOR_INFO,"Savana | Duyuru: %s",msg);
+        }
+        else for(new i;i<MAX_PLAYERS;i++)if(IsPlayerConnected(i)&&!IsPlayerNPC(i)&&AdminLevel(i))SendClientMessage(i,COLOR_INFO,"[Admin] %s: %s",gCharName[playerid],msg);
+        return 1;
+    }
+    if(!AdminArg(cmdtext,cursor,arg,sizeof arg))return AdminNotice(playerid,"ID girin.");
+    if(op==8)
+    {
+        new account=AdminNumber(arg,9999999);
+        if(account<1||!AdminEnd(cmdtext,cursor))return AdminNotice(playerid,"/unban hesapID");
+        mysql_format(gDB,query,sizeof query,"UPDATE account_moderation SET ban_until=0 WHERE account_id=%d",account);
+        if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"DB mesgul.");
+        if(!InvSQL(query)||!AdminAudit(playerid,playerid,"unban",account)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Yasak kaldirilamadi.");
+        return AdminNotice(playerid,"Yasak kaldirildi.");
+    }
+    new target=AdminNumber(arg,MAX_PLAYERS-1);
+    if(!AdminTarget(target)||target==playerid||AdminLevel(target)>=level)return AdminNotice(playerid,"Gecersiz hedef veya yetki.");
+    new minutes;
+    if(op==3||op==4)
+    {
+        if(!AdminArg(cmdtext,cursor,arg2,sizeof arg2))return AdminNotice(playerid,"Sureyi dakika girin.");
+        minutes=AdminNumber(arg2,43200);
+        if(minutes<1)return AdminNotice(playerid,"Sure 1-43200 dakika.");
+    }
+    while(cmdtext[cursor]==' ')cursor++;
+    format(msg,sizeof msg,"%s",cmdtext[cursor]);
+    for(new i;msg[i];i++)if(msg[i]=='{'||msg[i]=='}'||(msg[i]&0xFF)<32||(msg[i]&0xFF)>126)msg[i]=' ';
+    if((op==1||op==2||op==3)&&!msg[0])return AdminNotice(playerid,"Sebep girin.");
+    if(op==1)
+    {
+        if(!AdminAudit(playerid,target,"warn",0,0,msg))return AdminNotice(playerid,"Islem loglanamadi.");
+        SendClientMessage(target,COLOR_ERROR,"Savana | Yetkili uyarisi: %s",msg);return AdminNotice(playerid,"Uyari gonderildi.");
+    }
+    new expiry=op==2 ? -1 : (op==5 ? 0 : gettime()+minutes*60);
+    if(op==2||op==3)mysql_format(gDB,query,sizeof query,"INSERT INTO account_moderation(account_id,ban_until) VALUES(%d,%d) ON DUPLICATE KEY UPDATE ban_until=VALUES(ban_until)",gAccountId[target],expiry);
+    else mysql_format(gDB,query,sizeof query,"INSERT INTO account_moderation(account_id,mute_until) VALUES(%d,%d) ON DUPLICATE KEY UPDATE mute_until=VALUES(mute_until)",gAccountId[target],expiry);
+    if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"DB mesgul.");
+    if(!InvSQL(query)||!AdminAudit(playerid,target,op==2 ? "ban" : (op==3 ? "tempban" : (op==4 ? "mute" : "unmute")),minutes,0,msg)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Ceza kaydedilemedi.");
+    if(op==2||op==3){SendClientMessage(target,COLOR_ERROR,"Savana | Yasaklandiniz: %s",msg);Kick(target);}
+    else{gMuteUntil[target]=expiry;SendClientMessage(target,COLOR_ERROR,op==4 ? "Savana | Sohbet cezaniz basladi." : "Savana | Sohbet cezaniz kaldirildi.");}
+    return AdminNotice(playerid,"Ceza islemi kaydedildi.");
 }

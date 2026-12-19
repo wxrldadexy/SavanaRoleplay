@@ -14,6 +14,7 @@ enum E_AUTH_STATE
 new E_AUTH_STATE:gAuthState[MAX_PLAYERS];
 new gGeneration[MAX_PLAYERS];
 new gAccountId[MAX_PLAYERS];
+new gMuteUntil[MAX_PLAYERS];
 new gAttempts[MAX_PLAYERS];
 new gAuthTimer[MAX_PLAYERS];
 new gAccountName[MAX_PLAYERS][MAX_PLAYER_NAME + 1];
@@ -24,6 +25,7 @@ stock SessionStart(playerid)
     gGeneration[playerid]++;
     gAuthState[playerid] = AUTH_LOOKUP;
     gAccountId[playerid] = 0;
+    gMuteUntil[playerid] = 0;
     gAttempts[playerid] = 0;
     gPasswordHash[playerid][0] = EOS;
     GetPlayerName(playerid, gAccountName[playerid], MAX_PLAYER_NAME + 1);
@@ -36,6 +38,7 @@ stock SessionEnd(playerid)
     gGeneration[playerid]++;
     gAuthState[playerid] = AUTH_NONE;
     gAccountId[playerid] = 0;
+    gMuteUntil[playerid] = 0;
     gAttempts[playerid] = 0;
     gAccountName[playerid][0] = EOS;
     gPasswordHash[playerid][0] = EOS;

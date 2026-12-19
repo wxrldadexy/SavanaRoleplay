@@ -139,7 +139,7 @@ public AuthPasswordChecked(playerid, generation)
     gAuthState[playerid] = AUTH_APPROVAL;
     new query[180];
     mysql_format(gDB, query, sizeof query,
-        "SELECT whitelist_status FROM accounts WHERE id=%d LIMIT 1", gAccountId[playerid]);
+        "SELECT a.whitelist_status,COALESCE(m.ban_until,0) AS ban_until,COALESCE(m.mute_until,0) AS mute_until FROM accounts a LEFT JOIN account_moderation m ON m.account_id=a.id WHERE a.id=%d LIMIT 1", gAccountId[playerid]);
     mysql_tquery(gDB, query, "AuthWhitelistLoaded", "ii", playerid, generation);
     return 1;
 }
@@ -151,6 +151,10 @@ public AuthWhitelistLoaded(playerid, generation)
     cache_get_value_name_int(0, "whitelist_status", approval);
     if (approval != 1)
         return AuthClose(playerid, "Whitelist onayi bulunamadi. Basvurunuzu kontrol edin.");
+    new banUntil;
+    cache_get_value_name_int(0,"ban_until",banUntil);
+    cache_get_value_name_int(0,"mute_until",gMuteUntil[playerid]);
+    if (banUntil<0 || banUntil>gettime()) return AuthClose(playerid,"Hesabiniz yasakli.");
     if (gAuthTimer[playerid] != 0) KillTimer(gAuthTimer[playerid]);
     gAuthTimer[playerid] = 0;
     gAuthState[playerid] = AUTH_READY;
