@@ -1,7 +1,8 @@
 // v0.9: persistent property IDs, separate virtual worlds, authoritative transactions.
 #define HOUSE_MAX (128)
 #define HOUSE_WORLD (100000)
-#define HOUSE_MARKER_MODEL (1239)
+#define HOUSE_MARKER_GREEN (1273)
+#define HOUSE_MARKER_RED (19522)
 #define HOUSE_MARKER_Z (-0.45)
 #define HOUSE_LABEL_Z (0.30)
 #define HOUSE_LABEL_RANGE (3.5)
@@ -91,17 +92,24 @@ stock HouseStop()
     gHouseLabelTimer=0;
     return 1;
 }
+stock HouseMarkerModel(s)
+{
+    // For-sale homes are green even though purchase requires a locked default.
+    return (gHouse[s][H_OWNER] && gHouse[s][H_LOCK]) ? HOUSE_MARKER_RED : HOUSE_MARKER_GREEN;
+}
 stock HouseRefreshLabel(s)
 {
     new label[384];
     HouseLabelText(s,label,sizeof label);
     Update3DTextLabelText(gHouse[s][H_LABEL],0xD0B16EFF,label);
+    new model=HouseMarkerModel(s);
+    if(GetPickupModel(gHouse[s][H_PICKUP])!=model)SetPickupModel(gHouse[s][H_PICKUP],model);
 }
 stock HouseMarkers(s)
 {
     new label[384];
     HouseLabelText(s,label,sizeof label);
-    gHouse[s][H_PICKUP]=CreatePickup(HOUSE_MARKER_MODEL,1,gHouse[s][H_X],gHouse[s][H_Y],gHouse[s][H_Z]+HOUSE_MARKER_Z,0);
+    gHouse[s][H_PICKUP]=CreatePickup(HouseMarkerModel(s),1,gHouse[s][H_X],gHouse[s][H_Y],gHouse[s][H_Z]+HOUSE_MARKER_Z,0);
     gHouse[s][H_LABEL]=Create3DTextLabel(label,0xD0B16EFF,gHouse[s][H_X],gHouse[s][H_Y],gHouse[s][H_Z]+HOUSE_LABEL_Z,HOUSE_LABEL_RANGE,0,true);
 }
 stock HouseStart()

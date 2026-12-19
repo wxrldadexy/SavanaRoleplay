@@ -317,3 +317,11 @@ assert 'id="furniture"' not in read("cef/savana/house.html") and 'data-action="6
 assert "HouseFurnitureSync" not in game and "HouseFurnitureEdit" not in house
 assert "sql/014_house_key_items.sql" in read("local-test/LocalTest.ps1")
 print("PASS: persistent physical house keys and disabled furniture.")
+
+# Green: for sale or unlocked; red: owned and locked. Refresh only on model change.
+assert "#define HOUSE_MARKER_GREEN (1273)" in house and "#define HOUSE_MARKER_RED (19522)" in house
+assert "return (gHouse[s][H_OWNER] && gHouse[s][H_LOCK]) ? HOUSE_MARKER_RED : HOUSE_MARKER_GREEN;" in house
+assert "CreatePickup(HouseMarkerModel(s),1," in house
+assert "if(GetPickupModel(gHouse[s][H_PICKUP])!=model)SetPickupModel(gHouse[s][H_PICKUP],model);" in house
+assert "gHouse[s][H_LOCK]=locked;HouseRefreshLabel(s);" in house
+print("PASS: green sale/open and red locked house marker transitions.")
