@@ -39,7 +39,7 @@ assert "NPC_Destroy(" in scene and "SceneReset(playerid);" in chars
 assert "gSceneNPC[MAX_PLAYERS][SCENE_SLOT_COUNT]" in scene
 assert "SceneEnsureNPC(playerid, 0, model1)" in scene and "SceneEnsureNPC(playerid, 1, model2)" in scene
 assert "SceneSlotX(playerid, index+1)" in scene and "ScenePresentPair(" in chars
-assert "SetPlayerInterior(playerid, SCENE_INTERIOR)" in scene and "SetPlayerInterior(playerid, 0)" in game
+assert "SetPlayerInterior(playerid, SCENE_INTERIOR)" in scene and "PositionSpawn(playerid)" in game
 assert "gCharFocused[playerid] = false" in chars
 assert "CreatePlayerObject(" in scene and "DestroyPlayerObject(" in scene
 assert "NPC_IsStreamedIn(" in scene and "SceneReport(" in game
@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (7)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (8)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -116,7 +116,7 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana060/index.html" in cef and "http://cef/savana060/bank.html" in cef
+assert "http://cef/savana061/index.html" in cef and "http://cef/savana061/bank.html" in cef
 assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
 assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
 assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
@@ -150,7 +150,7 @@ assert "NEED_HUNGER_STEP (180)" in needs and "NEED_THIRST_STEP (120)" in needs
 assert "if (!IsPlayerConnected(i) || IsPlayerNPC(i) || !CharacterReady(i)) continue;" in needs
 assert "FOR UPDATE" in needs and "NeedsWrite(playerid,hunger,thirst)" in needs
 assert inv.index("NeedsStageConsume") < inv.index('InvSQL("COMMIT")',inv.index("NeedsStageConsume")) < inv.index("NeedsCommitConsume")
-assert '"http://cef/savana060/hud.html",false,false' in hud
+assert '"http://cef/savana061/hud.html",false,false' in hud
 assert "CEF_FocusBrowser" not in hud
 assert "HUD_COMPONENT_HEALTH" in hud and "HUD_COMPONENT_ARMOUR" in hud
 assert "HUD_COMPONENT_MONEY" not in hud and "HUD_COMPONENT_RADAR" not in hud
@@ -177,6 +177,17 @@ market=read("src/savana_market.inc")
 assert "FOR UPDATE" in market and 'InvSQL("START TRANSACTION")' in market and 'InvSQL("COMMIT")' in market and 'InvSQL("ROLLBACK")' in market
 assert "MarketWriteWallet" in market and "InvAdjust" in market and "INV_CAPACITY" in market and "revision != gMarketRevision[playerid]" in market
 assert "MARKET_SMOKE_OK" in read("local-test/LocalTest.ps1") and "sql/007_market.sql" in read("local-test/LocalTest.ps1")
-assert "http://cef/savana060/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
+assert "http://cef/savana061/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
 assert "RPChatTurkish(clean)" in read("src/savana_rpchat.inc")
 print("PASS: market transaction, CEF and Turkish chat source contracts.")
+
+pos=read("src/savana_position.inc")
+assert "PositionSave(playerid)" in game and "PositionSpawn(playerid)" in game and "PositionCapture(playerid)" in game
+assert "character_positions" in pos and "PositionValid" in pos and "60000" in pos
+assert "KEY_YES" in game and "MarketInteract(playerid)" in game and "MarketCommand" not in game
+assert "MARKET_COUNT (14)" in market and "CreatePickup" in market and "MarketOwnerAction" not in market
+assert "savana:rpchat" in hud and "String.fromCharCode" in read("cef/savana/hud.js")
+for page in ("index.html","bank.html","hud.html","market.html"):
+    assert "ui_guard.js" in read("cef/savana/"+page) and "ui_guard.css" in read("cef/savana/"+page)
+assert "POSITION_SMOKE_OK" in read("local-test/LocalTest.ps1")
+print("PASS: state market, last location, Turkish CEF emotes and UI selection guards.")

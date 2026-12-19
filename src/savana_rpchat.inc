@@ -106,6 +106,7 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false
         if (!IsPlayerConnected(i) || IsPlayerNPC(i) || !CharacterReady(i)) continue;
         if (GetPlayerVirtualWorld(i) != world || GetPlayerInterior(i) != interior) continue;
         if (!IsPlayerInRangeOfPoint(i, radius, x, y, z)) continue;
+        if ((kind == RP_ME || kind == RP_DO) && HudRoleplay(i,line,kind == RP_DO)) continue;
         SendClientMessage(i, colour, "%s", line);
     }
     return 1;

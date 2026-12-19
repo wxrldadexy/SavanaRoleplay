@@ -111,3 +111,10 @@
 4. Yetersiz bakiye/agirlik/stok durumunda hicbir degisiklik olmamali. ESC, sag tik ve HUD imlecini kontrol et.
 5. /isletme ve sahiplik: banka bakiyesi yetersizken reddet; sahibi olunmayan kasadan para/stok islemi reddet.
 6. /me ve /do: ç ğ ı İ ö ş ü Ç Ğ Ö Ş Ü; oyun istemcisinin Turkce kod sayfasini kontrol et.
+
+## v0.6.1
+1. Pershing Square markerına gidip Y; CEF açılır, ESC ve Y ile çık. Komutla giriş ve işletme satın alma yok.
+2. Idlewood/Commerce/Mulholland ve diğer 24/7 markerlarını kontrol et. Market ayrı world olmalı.
+3. Sokakta hareket et, 2 saniye bekle, çıkıp yeniden bağlan. Konum ve yön aynı. Markette çıkıp yeniden girişte aynı interior/world. Ölümde başlangıç noktası.
+4. /me ve /do için Türkçe harfler: CEF HUD üstünde mor/yeşil emote; HUD kapalıyken legacy sohbet.
+5. CEF metin seçme/kopyalama engeli, envanter drag/drop, banka sayı girişi ve ESC test.

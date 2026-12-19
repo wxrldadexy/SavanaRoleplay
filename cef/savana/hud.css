@@ -13,3 +13,6 @@ body{font:14px system-ui,"Segoe UI",sans-serif;color:var(--ink)}
 .stat b{font-weight:500;font-size:13px;transition:color .2s ease}
 .stat.warning svg,.stat.warning b{color:var(--warn);stroke:var(--warn)}.stat.critical svg,.stat.critical b{color:var(--critical);stroke:var(--critical)}
 @media(max-width:800px){#hud{right:8px;bottom:8px;transform:scale(.9);transform-origin:bottom right}}
+
+
+#rpchat{position:absolute;left:23px;top:30vh;max-width:min(760px,68vw);display:flex;flex-direction:column;gap:4px;pointer-events:none;font:600 14px "Segoe UI",Arial,sans-serif;text-shadow:0 1px 2px #000,0 0 3px #000,1px 1px #000;overflow-wrap:anywhere}.rp-me{color:#c3a2e8}.rp-do{color:#92d39a}

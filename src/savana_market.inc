@@ -1,20 +1,65 @@
 // Market payments, inventory, stock and business cash share one synchronous DB transaction.
-#define MARKET_COUNT (2)
+#define MARKET_COUNT (14)
 #define MARKET_ITEMS (3)
 #define MARKET_WORLD (2000)
 #define MARKET_INTERIOR (17)
-new const Float:gMarketPos[MARKET_COUNT][3] = {{1492.5,-1769.0,18.3},{1928.5,-1776.0,13.4}};
-new const gMarketNames[MARKET_COUNT][] = {"Pershing Market","Idlewood Market"};
-new gMarketInside[MAX_PLAYERS], gMarketRevision[MAX_PLAYERS];
+// Door coordinates: CIT Tools GTA SA interior listing; +1 Z for player center.
+new const Float:gMarketPos[MARKET_COUNT][3] = {
+    {1492.50,-1769.00,18.30},
+    {1833.54,-1843.38,13.56},
+    {1352.31,-1758.30,13.51},
+    {1315.49,-897.84,39.57},
+    {1000.33,-919.92,42.24},
+    {-181.00,1034.83,19.83},
+    {-1562.63,-2732.98,48.74},
+    {2452.47,2065.15,10.85},
+    {1937.25,2307.17,10.82},
+    {2247.66,2396.26,10.82},
+    {2194.38,1991.02,12.30},
+    {2097.76,2224.20,11.06},
+    {2884.83,2453.28,11.06},
+    {2546.71,1972.28,10.82}
+};
+new const gMarketNames[MARKET_COUNT][] = {
+    "Pershing Square Market",
+    "Idlewood Market",
+    "Commerce Market",
+    "Mulholland South Market",
+    "Mulholland North Market",
+    "Fort Carson Market",
+    "Whetstone Market",
+    "Old Venturas Strip Market",
+    "Redsands East Market",
+    "Roca Escalante Market",
+    "Starfish West Market",
+    "Emerald Isle Market",
+    "Creek Market",
+    "Starfish East Market"
+};
+new gMarketInside[MAX_PLAYERS], gMarketRevision[MAX_PLAYERS], gMarketSupplyTimer;
+forward MarketSupply();
 
 stock MarketSetup()
 {
     for (new i; i < MARKET_COUNT; i++)
     {
+        CreatePickup(1239,1,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2]-0.5,0);
         Create3DTextLabel(gMarketNames[i],0xD2B578FF,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2]+0.5,20.0,0);
-        Create3DTextLabel("/market | /gir | /isletme",0xE5DCCAFF,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2]+0.2,15.0,0);
-        Create3DTextLabel("/market | /cik",0xD2B578FF,-25.7220,-187.8216,1004.2,15.0,MARKET_WORLD+i+1);
+        Create3DTextLabel("Devlet Marketi | Y",0xE5DCCAFF,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2]+0.2,15.0,0);
+        CreatePickup(1239,1,-25.7220,-187.8216,1003.0,MARKET_WORLD+i+1);
+        Create3DTextLabel("Y - Cikis",0xD2B578FF,-25.7220,-187.8216,1004.2,15.0,MARKET_WORLD+i+1);
     }
+    gMarketSupplyTimer = SetTimer("MarketSupply",900000,true);
+    return gMarketSupplyTimer != 0;
+}
+stock MarketStop()
+{
+    if (gMarketSupplyTimer) KillTimer(gMarketSupplyTimer);
+    gMarketSupplyTimer = 0;
+}
+public MarketSupply()
+{
+    if (DatabaseReady()) InvSQL("UPDATE business_stock SET quantity=100 WHERE quantity<100");
     return 1;
 }
 stock MarketNear(playerid)
@@ -25,7 +70,7 @@ stock MarketNear(playerid)
         return inside;
     if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0) return 0;
     for (new i; i < MARKET_COUNT; i++)
-        if (IsPlayerInRangeOfPoint(playerid,4.0,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2])) return i+1;
+        if (IsPlayerInRangeOfPoint(playerid,2.5,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2])) return i+1;
     return 0;
 }
 stock bool:MarketValid(playerid)
@@ -161,96 +206,34 @@ stock MarketBuy(playerid,payment,water,food,bandage,revision)
     mysql_format(gDB,query,sizeof query,"UPDATE businesses SET cash=cash+%d WHERE id=%d AND cash<=%d",total,biz,BANK_MAX-total);
     if (!InvSQL(query,1) || !InvSQL("COMMIT")) return MarketAbort(playerid,"Islem tamamlanamadi.");
     MarketWalletHUD(playerid,cash,bank);
-    RPChatSend(playerid,RP_ME,"alışverişini tamamlayıp aldıklarını yanına alır.",true);
+    RPChatSend(playerid,RP_ME,"al\xFD;\xFE;veri\xFE;ini tamamlay\xFD;p ald\xFD;klar\xFD;n\xFD; yan\xFD;na al\xFD;r.",true);
     if (gMarketBiz[playerid]) MarketSnapshot(playerid);
     return MarketNotice(playerid,"Alisveris tamamlandi.");
 }
-stock MarketOwnerAction(playerid,biz,action)
+// Entrance and exit only through the Y interaction. No player-owned market commands.
+stock MarketInteract(playerid)
 {
-    new owner, businessCash, price, cash, bank, query[256];
-    if (!InvSQL("START TRANSACTION")) return MarketNotice(playerid,"Veritabani mesgul.");
-    if (!MarketBusiness(biz,owner,businessCash,price,true) || !MarketWallet(playerid,cash,bank)) return MarketAbort(playerid,"Veriler okunamadi.");
-    if (action == 1)
-    {
-        if (owner || bank < price) return MarketAbort(playerid,"Isletme satilik degil veya banka bakiyesi yetersiz.");
-        bank -= price;
-        mysql_format(gDB,query,sizeof query,"UPDATE businesses SET owner_character_id=%d WHERE id=%d AND owner_character_id IS NULL",gCharId[playerid],biz);
-        if (!InvSQL(query,1) || !MarketWriteWallet(playerid,cash,bank)) return MarketAbort(playerid,"Satin alma basarisiz.");
-    }
-    else
-    {
-        if (owner != gCharId[playerid]) return MarketAbort(playerid,"Bu isletmenin sahibi degilsiniz.");
-        if (action == 2)
-        {
-            if (businessCash <= 0 || bank > BANK_MAX-businessCash) return MarketAbort(playerid,"Kasa bos veya banka limiti yetersiz.");
-            bank += businessCash;
-            mysql_format(gDB,query,sizeof query,"UPDATE businesses SET cash=0 WHERE id=%d AND owner_character_id=%d",biz,owner);
-            if (!InvSQL(query,1) || !MarketWriteWallet(playerid,cash,bank)) return MarketAbort(playerid,"Kasa islemi basarisiz.");
-        }
-        else
-        {
-            new prices[MARKET_ITEMS], quantities[MARKET_ITEMS];
-            if (businessCash < 90 || !MarketStock(biz,prices,quantities,true)) return MarketAbort(playerid,"Stok icin kasada $90 olmali.");
-            for (new i; i < MARKET_ITEMS; i++) if (quantities[i] > 990) return MarketAbort(playerid,"Stok kapasitesi dolu.");
-            mysql_format(gDB,query,sizeof query,"UPDATE business_stock SET quantity=quantity+10 WHERE business_id=%d",biz);
-            if (!InvSQL(query,MARKET_ITEMS)) return MarketAbort(playerid,"Stok yenilenemedi.");
-            mysql_format(gDB,query,sizeof query,"UPDATE businesses SET cash=cash-90 WHERE id=%d AND owner_character_id=%d AND cash>=90",biz,owner);
-            if (!InvSQL(query,1)) return MarketAbort(playerid,"Kasa islemi basarisiz.");
-        }
-    }
-    if (!InvSQL("COMMIT")) return MarketAbort(playerid,"Islem tamamlanamadi.");
-    MarketWalletHUD(playerid,cash,bank);
-    return MarketNotice(playerid,"Isletme islemi tamamlandi.");
-}
-stock MarketCommand(playerid,const cmdtext[])
-{
-    new action;
-    if (!strcmp(cmdtext,"/market",true)) action=1;
-    else if (!strcmp(cmdtext,"/gir",true)) action=2;
-    else if (!strcmp(cmdtext,"/cik",true)) action=3;
-    else if (!strcmp(cmdtext,"/isletme",true)) action=4;
-    else if (!strcmp(cmdtext,"/isletmeal",true)) action=5;
-    else if (!strcmp(cmdtext,"/isletmekasa",true)) action=6;
-    else if (!strcmp(cmdtext,"/isletmestok",true)) action=7;
-    else return 0;
-    if (!CharacterReady(playerid)) return 1;
-    if (gMarketBiz[playerid])
-    {
-        if (action == 1) return MarketClose(playerid);
-        return MarketNotice(playerid,"Once marketi kapatin.");
-    }
-    if (gInvState[playerid] != INV_CLOSED || gBankPhase[playerid] != BANK_CLOSED || gItemAnimTimer[playerid]) return MarketNotice(playerid,"Once mevcut islemi tamamlayin.");
+    if (!CharacterReady(playerid) || gMarketBiz[playerid] || gInvState[playerid] != INV_CLOSED || gBankPhase[playerid] != BANK_CLOSED || gItemAnimTimer[playerid]) return 1;
     new biz = MarketNear(playerid);
-    if (!biz) return MarketNotice(playerid,"Market noktasina yaklasin (Pershing Square veya Idlewood).");
-    if (action == 2 && !gMarketInside[playerid])
+    if (!biz) return 1;
+    if (gMarketInside[playerid] && IsPlayerInRangeOfPoint(playerid,2.5,-25.7220,-187.8216,1003.5469))
+    {
+        gMarketInside[playerid] = 0;
+        SetPlayerInterior(playerid,0);
+        SetPlayerVirtualWorld(playerid,0);
+        SetPlayerPos(playerid,gMarketPos[biz-1][0],gMarketPos[biz-1][1],gMarketPos[biz-1][2]);
+        SetCameraBehindPlayer(playerid);
+        return 1;
+    }
+    if (!gBankReady[playerid]) return MarketNotice(playerid,"Cuzdan yukleniyor. /para ile yeniden deneyin.");
+    if (!gMarketInside[playerid])
     {
         gMarketInside[playerid] = biz;
         SetPlayerVirtualWorld(playerid,MARKET_WORLD+biz);
         SetPlayerInterior(playerid,MARKET_INTERIOR);
         SetPlayerPos(playerid,-25.7220,-187.8216,1003.5469);
         SetCameraBehindPlayer(playerid);
-        return 1;
     }
-    if (action == 3 && gMarketInside[playerid])
-    {
-        gMarketInside[playerid] = 0;
-        SetPlayerVirtualWorld(playerid,0);
-        SetPlayerInterior(playerid,0);
-        SetPlayerPos(playerid,gMarketPos[biz-1][0],gMarketPos[biz-1][1],gMarketPos[biz-1][2]);
-        SetCameraBehindPlayer(playerid);
-        return 1;
-    }
-    if (action == 2 || action == 3) return MarketNotice(playerid,"Bu komut burada kullanilamaz.");
-    if (action == 4)
-    {
-        new owner, cash, price, prices[MARKET_ITEMS], quantities[MARKET_ITEMS];
-        if (!MarketBusiness(biz,owner,cash,price,false) || !MarketStock(biz,prices,quantities,false)) return MarketNotice(playerid,"Isletme verisi okunamadi.");
-        SendClientMessage(playerid,COLOR_INFO,"Savana | %s | Fiyat: $%d | Sahip: %s",gMarketNames[biz-1],price,owner ? (owner == gCharId[playerid] ? "Siz" : "Dolu") : "Satilik");
-        if (owner == gCharId[playerid]) SendClientMessage(playerid,COLOR_INFO,"Kasa: $%d | Su: %d, Hamburger: %d, Bandaj: %d | /isletmekasa /isletmestok",cash,quantities[0],quantities[1],quantities[2]);
-        return 1;
-    }
-    if (!gBankReady[playerid]) return MarketNotice(playerid,"Cuzdan yukleniyor. /para ile yeniden deneyin.");
-    if (action >= 5) return MarketOwnerAction(playerid,biz,action-4);
     gMarketBiz[playerid] = biz;
     return SavanaCefMarketShow(playerid);
 }

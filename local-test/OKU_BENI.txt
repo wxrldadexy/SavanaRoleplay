@@ -114,3 +114,7 @@ V0.6.0: Baslat.cmd schema 7'yi otomatik ekler. local-data klasorunu koruyun.
 Dogma noktasi/ATM yakininda Pershing Market (1492.5,-1769,18.3).
 /market CEF sepeti, /gir ve /cik market ici, /isletme bilgi.
 /isletmeal banka $10000, /isletmekasa kasa->banka, /isletmestok $90 kasa.
+
+V0.6.1: Market komutu yok; markerda Y ile gir, ESC ile UI kapat, giris markerinda Y ile cik.
+Marketler devletindir. Konum otomatik kaydolur. local-data'yı koruyun; schema 8 otomatik.
+ME/DO: HUD etkin iken Unicode rol mesajlari ayri CEF alani icinde gorunur.

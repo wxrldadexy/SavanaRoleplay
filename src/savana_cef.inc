@@ -14,7 +14,7 @@ forward SavanaCefMarketEvent(playerid,browserid,payment,water,food,bandage,revis
 
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana060");
+    CEF_AddResource("savana061");
     CEF_RegisterEvent("savana:hudready","SavanaHudReadyEvent",Argument_Integer);
     CEF_RegisterEvent("savana:ready","SavanaCefReadyEvent",Argument_Integer);
     CEF_RegisterEvent("savana:close","SavanaCefCloseEvent",Argument_Integer);
@@ -123,8 +123,8 @@ stock SavanaCefTryCreate(playerid)
     if (!SavanaCefValid(playerid,gCefBrowser[playerid])) return SavanaCefEnd(playerid);
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
-    if (gCefMode[playerid] == 3) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana060/market.html",true,true);
-    else CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana060/index.html" : "http://cef/savana060/bank.html",true,true);
+    if (gCefMode[playerid] == 3) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana061/market.html",true,true);
+    else CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana061/index.html" : "http://cef/savana061/bank.html",true,true);
     return 1;
 }
 stock SavanaCefShow(playerid) { return SavanaCefOpenMode(playerid,1); }

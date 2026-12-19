@@ -1,0 +1,5 @@
+/* No selectable/copyable game interface text. Numeric fields remain editable. */
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+img{-webkit-user-drag:none}
+[draggable="true"]{-webkit-user-drag:element}

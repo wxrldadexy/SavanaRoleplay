@@ -159,3 +159,11 @@ Yere bırakma/alma UI ve sunucu kodundan çıkarıldı; yer modülü derlemeye d
 - SQL 007 otomatik; stok, işletme kasası, cüzdan, envanter tek işlem. /isletme, /isletmeal ($10.000 banka), /isletmekasa (kasa -> banka), /isletmestok ($90 kasa, her üründen +10).
 - /me ve /do UTF-8 Türkçe harfleri native SA-MP sohbeti için CP1254'e dönüştürür; istemcinin Türkçe kod sayfası gerekir. Yere item bırakma kapalı.
 - Kurulumda eski local-data klasörünü koruyun; sunucuyu durdurup yeni paketi kopyalayın.
+
+## v0.6.1 — Devlet marketleri, konum ve emote
+- 13 orijinal 24/7 kapısı + Pershing Square: sarı bilgi markerına yaklaş, Y ile içeri gir ve market UI açılır. ESC ile alışverişi kapat, giriş noktasında Y ile çık. İç mekânda kapıdan uzakta Y alışverişi tekrar açar.
+- Devlet işletmeleri satılık değildir; eski sahiplik kaldırılır, kasalar/ürün stokları korunur. Stok her 15 dakikada en az 100 adede tamamlanır.
+- Son konum, açı, interior ve world: karakter başına 60 saniyede bir ve çıkışta son geçerli örnek kaydedilir; ölümde başlangıç noktasına dönülür.
+- /me /do Türkçe emote: CEF HUD'da Unicode, eski sohbet ise CEF yoksa yedek. Normal GTA chat klavye/kod sayfası giriş kısıtları devam eder.
+- CEF metin seçme/kopyalama kapalı; envanter sürükleme ve sayı girişi korunur.
+- Migration 008 otomatik. Kapı koordinatları: CIT Tools 24-7 interior 4, 6, 18 listeleri. İç mekân 17 ortak şablon, her market ayrı world.

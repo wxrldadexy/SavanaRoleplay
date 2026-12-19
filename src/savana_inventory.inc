@@ -175,9 +175,9 @@ stock InvEmote(playerid,item)
 {
     switch (E_INV_ITEM:item)
     {
-        case INV_WATER: return RPChatSend(playerid,RP_ME,"su şişesini ağzına götürüp birkaç yudum içer.",true);
-        case INV_FOOD: return RPChatSend(playerid,RP_ME,"elindeki hamburgerden bir ısırık alır.",true);
-        case INV_BANDAGE: return RPChatSend(playerid,RP_ME,"bandajı yaralı bölgesine sarar.",true);
+        case INV_WATER: return RPChatSend(playerid,RP_ME,"su \xFE;i\xFE;esini a\xF0;z\xFD;na g\xF6;t\xFC;r\xFC;p birka\xE7; yudum i\xE7;er.",true);
+        case INV_FOOD: return RPChatSend(playerid,RP_ME,"elindeki hamburgerden bir \xFD;s\xFD;r\xFD;k al\xFD;r.",true);
+        case INV_BANDAGE: return RPChatSend(playerid,RP_ME,"bandaj\xFD; yaral\xFD; b\xF6;lgesine sarar.",true);
         default: return 1;
     }
 }

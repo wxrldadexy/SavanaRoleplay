@@ -15,8 +15,15 @@ function update(name,id,hour,minute,health,armour,hunger,thirst){
   $("hud").hidden=false;received=true;clearInterval(retry);
 }
 document.addEventListener("contextmenu",e=>e.preventDefault(),{capture:true});
+function rpchat(raw,isDo){
+  if(typeof raw!=="string")return;
+  const codes=raw.split(",").map(Number);if(codes.length>145||codes.some(c=>!Number.isInteger(c)||c<32||c>65535))return;
+  const row=document.createElement("div");row.className=Number(isDo)?"rp-do":"rp-me";row.textContent=String.fromCharCode(...codes);
+  $("rpchat").append(row);while($("rpchat").children.length>5)$("rpchat").firstElementChild.remove();
+  setTimeout(()=>row.remove(),18000);
+}
 function handshake(){
   if(received)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;
-  try{if(!bound){b.on("savana:hud",update);bound=true}b.emit("savana:hudready",1)}catch{}
+  try{if(!bound){b.on("savana:hud",update);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}
 }
 retry=setInterval(handshake,1000);handshake();

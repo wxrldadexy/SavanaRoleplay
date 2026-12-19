@@ -80,7 +80,7 @@ stock HudTick(playerid)
     gHudRequested[playerid] = true;
     gHudPending[playerid] = HUD_PENDING_TICKS;
     // First boolean is input focus, not visibility. HUD must never capture game input.
-    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana060/hud.html",false,false);
+    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana061/hud.html",false,false);
     CEF_SetBrowserLayer(playerid,gHudBrowser[playerid],-10);
     return 1;
 }
@@ -118,3 +118,31 @@ stock HudToggle(playerid)
     return HudTick(playerid);
 }
 
+
+// ASCII numeric wire format avoids legacy code-page conversion inside CEF bridge.
+// RPChatTurkish normalizes UTF-8 Turkish sequences into CP1254 before this step.
+stock HudRoleplay(playerid,const line[],bool:isDo)
+{
+    if (!gHudPage[playerid] || !CEF_PlayerHasPlugin(playerid)) return 0;
+    new data[768], part[8], cp;
+    for (new i; line[i]; i++)
+    {
+        cp=line[i] & 0xFF;
+        switch(cp)
+        {
+            case 0xD0: cp=0x011E;
+            case 0xF0: cp=0x011F;
+            case 0xDD: cp=0x0130;
+            case 0xFD: cp=0x0131;
+            case 0xDE: cp=0x015E;
+            case 0xFE: cp=0x015F;
+            case 0x80: cp=0x20AC;
+            case 0x91,0x92: cp=39;
+            case 0x93,0x94: cp=34;
+        }
+        format(part,sizeof part,"%s%d",i ? "," : "",cp);
+        strcat(data,part,sizeof data);
+    }
+    CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:rpchat",CEF_STR(data),CEF_INT(_:isDo));
+    return 1;
+}
