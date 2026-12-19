@@ -98,7 +98,16 @@
 - 2 saniye içinde ardışık yer işlemi reddedilir; 3 m içinde 12 yığın dolunca yeni bırakma reddedilir ve envanter korunur.
 - 60 s boyunca hareketsizken [SAVANA][GROUND] logunu gözle, sonra hareket ve bırakma/toplama yap. Sorgu sayısı dururken azalmalı; istemci FPS ve sunucu gecikmesini ayrıca ölç.
 
-## v0.5.5
+## v0.6.0
 - Envanterde yer bölümü ve bırak/al düğmeleri yok; eski yerdeki eşyalar görünmez. Konsolda GROUND disabled=1.
 - Su kullan: native Sprunk kutusu, 4,5 saniye sonra aksiyon temizlenir. Bandaj elde model yok; hamburger aynı. Kullanım emote ve SQL miktarı doğru olmalı.
 - Oyuncuya verme, ESC, slot sürükleme, ATM ve HUD geçmiş davranışı korunmalı.
+
+
+## v0.6.0 market
+1. Pershing Square ATM yaninda /market; uzakta reddedilmeli. /gir ve /cik ile interior/world kontrolu.
+2. Sepete su, hamburger, bandaj ekle; adet ve toplam; nakit ve banka karti ile ayri ayri al.
+3. Envanter artisi, cüzdan azalisi, isletme kasasi artisi ve stok azalisi ayni tutarda; yeniden baglan.
+4. Yetersiz bakiye/agirlik/stok durumunda hicbir degisiklik olmamali. ESC, sag tik ve HUD imlecini kontrol et.
+5. /isletme ve sahiplik: banka bakiyesi yetersizken reddet; sahibi olunmayan kasadan para/stok islemi reddet.
+6. /me ve /do: ç ğ ı İ ö ş ü Ç Ğ Ö Ş Ü; oyun istemcisinin Turkce kod sayfasini kontrol et.

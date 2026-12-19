@@ -175,9 +175,9 @@ stock InvEmote(playerid,item)
 {
     switch (E_INV_ITEM:item)
     {
-        case INV_WATER: return RPChatSend(playerid,RP_ME,"su sisesini agzina goturup birkac yudum icer.",true);
-        case INV_FOOD: return RPChatSend(playerid,RP_ME,"elindeki hamburgerden bir isirik alir.",true);
-        case INV_BANDAGE: return RPChatSend(playerid,RP_ME,"bandaji yarali bolgesine sarar.",true);
+        case INV_WATER: return RPChatSend(playerid,RP_ME,"su şişesini ağzına götürüp birkaç yudum içer.",true);
+        case INV_FOOD: return RPChatSend(playerid,RP_ME,"elindeki hamburgerden bir ısırık alır.",true);
+        case INV_BANDAGE: return RPChatSend(playerid,RP_ME,"bandajı yaralı bölgesine sarar.",true);
         default: return 1;
     }
 }
@@ -264,3 +264,4 @@ stock InvAction(playerid, action, item, amount, target)
     }
     return InvFinish(playerid,ok,"Esya oyuncuya verildi.",target);
 }
+

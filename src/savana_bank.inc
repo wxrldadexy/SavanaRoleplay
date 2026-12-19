@@ -133,6 +133,7 @@ stock BankCommand(playerid, const cmdtext[])
         return 1;
     }
     if (strcmp(cmdtext, "/atm", true) && strcmp(cmdtext, "/banka", true)) return 0;
+    if (gMarketBiz[playerid]) return MarketNotice(playerid,"Once marketi kapatin.");
     if (!BankNear(playerid))
     {
         SendClientMessage(playerid, COLOR_ERROR, "Savana | ATM'ye yaklasin (ilk ATM: Pershing Square, dogma noktasinin yani).");
@@ -185,3 +186,4 @@ public BankChanged(playerid, generation, charid, token, amount, deposit)
     if (BankNear(playerid) && gInvState[playerid] == INV_CLOSED) return BankMenu(playerid);
     return BankClose(playerid);
 }
+

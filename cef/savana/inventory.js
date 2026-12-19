@@ -1,7 +1,7 @@
 "use strict";
 // Prevent Chromium native context menus; leave Savana item handlers active.
 document.addEventListener("contextmenu",e=>e.preventDefault(),{capture:true});
-const $=id=>document.getElementById(id), names=["Su","Sandviç","Bandaj","Telefon","Kimlik"], desc=["Susuzluğu 30 puana kadar giderir. Birer adet kullanılır.","Açlığı 25 puana kadar giderir. Birer adet kullanılır.","Yaralı olduğunda kullan. Her işlemde bir adet.","Telefon sistemi henüz etkin değil.","Karakter kimliği. Devredilemez."];
+const $=id=>document.getElementById(id), names=["Su","Hamburger","Bandaj","Telefon","Kimlik"], desc=["Susuzluğu 30 puana kadar giderir. Birer adet kullanılır.","Açlığı 25 puana kadar giderir. Birer adet kullanılır.","Yaralı olduğunda kullan. Her işlemde bir adet.","Telefon sistemi henüz etkin değil.","Karakter kimliği. Devredilemez."];
 let bridge=null, received=false,bound=false,retry=0,busy=true,quantities=[0,0,0,0,0],layout=Array.from({length:20},(_,i)=>i<5?i:-1),selected=null,drag=null,character=0,near=[];
 const canTransfer=item=>[0,1,2].includes(item);
 function save(){try{localStorage.setItem("savana.inv."+character,JSON.stringify(layout))}catch{}}
@@ -24,3 +24,4 @@ $("close").onclick=close;document.addEventListener("keydown",e=>{if(e.key==="Esc
 $("use").onclick=()=>operation(1);$("give").onclick=()=>operation(3);$("target").onchange=renderDetails;$("refresh").onclick=()=>{if(bridge&&!busy){busy=true;renderDetails();bridge.emit("savana:refresh",1)}};
 function handshake(){if(received)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;bridge=b;try{if(!bound){b.on("savana:inventory",update);b.on("savana:notice",msg=>{$("notice").textContent=msg;busy=false;renderDetails()});b.on("cef:escape_menu",visible=>{if(visible)close()});bound=true}b.emit("savana:ready",1)}catch{$("notice").textContent="CEF bağlantısı bekleniyor."}}
 render();retry=setInterval(handshake,1000);handshake();
+

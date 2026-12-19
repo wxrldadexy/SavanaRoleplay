@@ -1,4 +1,4 @@
-SAVANA ROLEPLAY v0.5.5-dev / WINDOWS YEREL TEST
+SAVANA ROLEPLAY v0.6.0-dev / WINDOWS YEREL TEST
 -------------------------------------------------
 1. ZIP dosyasinin tamamini ayri bir klasore cikarin.
 2. Baslat.cmd dosyasini calistirin. Ilk sefer internet gerekir:
@@ -108,3 +108,9 @@ Mevcut yer esyalari silinmez. [SAVANA][GROUND] 60s sorgu sayisini gosterir.
 
 V0.5.5: Yer esya birakma/alma gecici kapali; eski SQL kayitlari silinmez.
 Su native Sprunk aksiyonu, bandaj model olmadan mevcut hareket. Verme aktif.
+
+
+V0.6.0: Baslat.cmd schema 7'yi otomatik ekler. local-data klasorunu koruyun.
+Dogma noktasi/ATM yakininda Pershing Market (1492.5,-1769,18.3).
+/market CEF sepeti, /gir ve /cik market ici, /isletme bilgi.
+/isletmeal banka $10000, /isletmekasa kasa->banka, /isletmestok $90 kasa.

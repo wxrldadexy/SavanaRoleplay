@@ -14,6 +14,7 @@
 #include <savana_itemanim>
 #include <savana_inventory>
 #include <savana_bank>
+#include <savana_market>
 #include <savana_cef>
 #include <savana_hud>
 
@@ -21,7 +22,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.5.5");
+    SetGameModeText("Savana Roleplay v0.6.0");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
@@ -29,9 +30,10 @@ public OnGameModeInit()
     printf("[SAVANA] ATM ready=%d", BankSetup());
     SavanaCefInit();
     DatabaseStart();
+    printf("[SAVANA] MARKET ready=%d", MarketSetup());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.5.5 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.6.0 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -49,6 +51,7 @@ public OnPlayerConnect(playerid)
     ItemAnimStop(playerid,false);
     SessionStart(playerid);
     RPChatReset(playerid);
+    MarketReset(playerid);
     InvClose(playerid);
     SavanaCefReset(playerid);
     BankReset(playerid);
@@ -68,6 +71,7 @@ public OnPlayerDisconnect(playerid, reason)
     ItemAnimStop(playerid,false);
     HudReset(playerid);
     NeedsReset(playerid);
+    MarketReset(playerid);
     InvClose(playerid);
     SavanaCefReset(playerid);
     BankReset(playerid);
@@ -120,6 +124,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     HudStop(playerid);
     ItemAnimStop(playerid,false);
     NeedsSave(playerid);
+    MarketReset(playerid);
     InvClose(playerid);
     BankReset(playerid);
     if (SessionReady(playerid) && !CharacterReady(playerid))
@@ -141,6 +146,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!SessionReady(playerid)) return 1;
     if (!strcmp(cmdtext, "/envanter", true) || !strcmp(cmdtext, "/i", true))
     {
+        if (gMarketBiz[playerid]) return MarketNotice(playerid,"Once marketi kapatin.");
         if (gBankPhase[playerid] != BANK_CLOSED)
         {
             SendClientMessage(playerid, COLOR_ERROR, "Savana | Banka islemi devam ediyor.");
@@ -154,6 +160,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_INFO, "Savana | CEF init=%d reason=%d ready=%d sent=%d created=%d page=%d fail=%d", gCefInitState[playerid], gCefInitReason[playerid], gCefReady[playerid], gCefRequested[playerid], gCefCreated[playerid], gCefPage[playerid], gCefFailure[playerid]);
         return 1;
     }
+    if (MarketCommand(playerid, cmdtext)) return 1;
     if (BankCommand(playerid, cmdtext)) return 1;
     if (RPChatCommand(playerid, cmdtext)) return 1;
     if (!strcmp(cmdtext, "/sahnetest", true) && !CharacterReady(playerid))
@@ -197,11 +204,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.5.5 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.6.0 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.5.5'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.6.0'da kullanilamiyor.");
     return 1;
 }
 
@@ -227,8 +234,10 @@ public OnPlayerStreamIn(playerid, forplayerid)
 public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
 {
     #pragma unused oldstate
+    if (newstate != PLAYER_STATE_ONFOOT && gMarketBiz[playerid]) MarketClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) ItemAnimStop(playerid,false);
     if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT && (gBankPhase[playerid] == BANK_MENU)) BankClose(playerid);
     return 1;
 }
+

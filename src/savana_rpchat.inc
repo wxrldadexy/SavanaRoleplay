@@ -11,6 +11,44 @@ stock RPChatReset(playerid)
     gRPLastChat[playerid] = 0;
     gRPHasChat[playerid] = false;
 }
+stock RPChatTurkish(text[])
+{
+    new read, write, a, b, mapped;
+    while (text[read])
+    {
+        a = text[read] & 0xFF;
+        b = text[read+1] & 0xFF;
+        mapped = 0;
+        if (a == 0xC3)
+        {
+            switch (b)
+            {
+                case 0x87,0xA7,0x96,0xB6,0x9C,0xBC: mapped = b+0x40;
+            }
+        }
+        else if (a == 0xC4)
+        {
+            switch (b)
+            {
+                case 0x9E: mapped=0xD0;
+                case 0x9F: mapped=0xF0;
+                case 0xB0: mapped=0xDD;
+                case 0xB1: mapped=0xFD;
+            }
+        }
+        else if (a == 0xC5)
+        {
+            switch (b)
+            {
+                case 0x9E: mapped=0xDE;
+                case 0x9F: mapped=0xFE;
+            }
+        }
+        if (mapped) { text[write++] = mapped; read += 2; }
+        else text[write++] = text[read++];
+    }
+    text[write] = EOS;
+}
 stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false)
 {
     if (!CharacterReady(playerid)) return 1;
@@ -29,6 +67,7 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false
         if (input[i] != ' ') nonspace = true;
     }
     clean[n] = EOS;
+    if (kind == RP_ME || kind == RP_DO) RPChatTurkish(clean);
     if (!nonspace)
     {
         SendClientMessage(playerid, COLOR_ERROR, "Savana | Mesajinizi yazin.");
@@ -94,3 +133,4 @@ stock RPChatCommand(playerid, const cmdtext[])
     }
     return 0;
 }
+

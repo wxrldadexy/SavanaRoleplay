@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.5.5-dev
+# Savana Roleplay • v0.6.0-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -148,6 +148,14 @@ HUD değişmedi. Açlık/susuzluk sıfır olduğunda can kaybı artık yok. Su s
 
 Başarılı tüketim, yere bırakma ve toplama işlemleri 20 m yerel mor /me mesajı üretir; başarısız işlemler emote üretmez. 2 m hareket eşiği ve 2 s normal sorgu aralığı, hareketsizken 10–11,5 s kontrol, işlem bildiriminde yaklaşık 0,5–1 s içinde birleştirilmiş yenileme (bekleyen SQL varsa sonucu bekler). Oyuncu başına 2 s yer işlemi deneme aralığı; 3 m içinde 12 mevcut yığın varsa yeni bırakma reddedilir. Eşyalar silinmez. 60 s sunucu logu sorgu/bildirim sayısını verir. Simülasyon gerçek çok oyunculu yük testi değildir.
 
-## v0.5.5 — Yer sistemi beklemede
+## v0.6.0 — Yer sistemi beklemede
 
 Yere bırakma/alma UI ve sunucu kodundan çıkarıldı; yer modülü derlemeye dahil edilmez, zamanlayıcı ve envanter zemin sorguları yok. Eski SQL kayıtları silinmez, oyun içinde görüntülenmez. Kullanma ve oyuncuya verme korunur. Su native SPECIAL_ACTION_DRINK_SPRUNK ile 4,5 s; native kutu dışında ek model yok. Bandaj hareketi korunur, elde çanta yok. HUD/animasyon istemci testi gerekir.
+
+
+## v0.6.0 — Market
+- Pershing Square (spawn/ATM yakını) ve Idlewood: /market, /gir, /cik.
+- CEF: kategori, ürün görseli, stok, sepet, adet, nakit/banka kartı. Su $2, hamburger $8, bandaj $5 (başlangıç fiyatları).
+- SQL 007 otomatik; stok, işletme kasası, cüzdan, envanter tek işlem. /isletme, /isletmeal ($10.000 banka), /isletmekasa (kasa -> banka), /isletmestok ($90 kasa, her üründen +10).
+- /me ve /do UTF-8 Türkçe harfleri native SA-MP sohbeti için CP1254'e dönüştürür; istemcinin Türkçe kod sayfası gerekir. Yere item bırakma kapalı.
+- Kurulumda eski local-data klasörünü koruyun; sunucuyu durdurup yeni paketi kopyalayın.

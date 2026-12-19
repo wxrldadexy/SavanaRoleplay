@@ -10,14 +10,17 @@ forward SavanaCefActionEvent(playerid, browserid, action, item, amount, target);
 forward SavanaCefRefreshEvent(playerid, browserid, version);
 forward SavanaCefBankEvent(playerid, browserid, operation, amount);
 
+forward SavanaCefMarketEvent(playerid,browserid,payment,water,food,bandage,revision);
+
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana055");
+    CEF_AddResource("savana060");
     CEF_RegisterEvent("savana:hudready","SavanaHudReadyEvent",Argument_Integer);
     CEF_RegisterEvent("savana:ready","SavanaCefReadyEvent",Argument_Integer);
     CEF_RegisterEvent("savana:close","SavanaCefCloseEvent",Argument_Integer);
     CEF_RegisterEvent("savana:action","SavanaCefActionEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:refresh","SavanaCefRefreshEvent",Argument_Integer);
+    CEF_RegisterEvent("savana:marketbuy","SavanaCefMarketEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:bank","SavanaCefBankEvent",Argument_Integer,Argument_Integer);
 }
 stock SavanaCefClose(playerid)
@@ -88,7 +91,8 @@ stock SavanaCefOpenMode(playerid,mode)
         if (gCefPage[playerid])
         {
             if (mode == 1) SavanaCefSnapshot(playerid);
-            else SavanaCefBankSnapshot(playerid);
+            else if (mode == 2) SavanaCefBankSnapshot(playerid);
+            else MarketSnapshot(playerid);
         }
         return 1;
     }
@@ -108,6 +112,7 @@ stock bool:SavanaCefValid(playerid,browserid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !gCefOpen[playerid] || browserid != gCefBrowser[playerid] || !CharacterReady(playerid)) return false;
     if (gCefMode[playerid] == 1) return gInvState[playerid] == INV_OPEN && InvCanOpen(playerid);
+    if (gCefMode[playerid] == 3) return MarketValid(playerid);
     return gCefMode[playerid] == 2 && gBankPhase[playerid] == BANK_MENU && BankNear(playerid);
 }
 stock SavanaCefTryCreate(playerid)
@@ -118,13 +123,15 @@ stock SavanaCefTryCreate(playerid)
     if (!SavanaCefValid(playerid,gCefBrowser[playerid])) return SavanaCefEnd(playerid);
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
-    CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana055/index.html" : "http://cef/savana055/bank.html",true,true);
+    if (gCefMode[playerid] == 3) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana060/market.html",true,true);
+    else CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana060/index.html" : "http://cef/savana060/bank.html",true,true);
     return 1;
 }
 stock SavanaCefShow(playerid) { return SavanaCefOpenMode(playerid,1); }
 stock SavanaCefBankShow(playerid) { return SavanaCefOpenMode(playerid,2); }
 stock SavanaCefEnd(playerid)
 {
+    if (gCefMode[playerid] == 3) return MarketClose(playerid);
     if (gCefMode[playerid] == 2) return BankClose(playerid);
     return InvClose(playerid);
 }
@@ -191,6 +198,7 @@ public SavanaCefReadyEvent(playerid,browserid,version)
     if (gCefTimer[playerid]) KillTimer(gCefTimer[playerid]);
     gCefTimer[playerid] = 0;
     if (gCefMode[playerid] == 1) return SavanaCefSnapshot(playerid);
+    if (gCefMode[playerid] == 3) return MarketSnapshot(playerid);
     return SavanaCefBankSnapshot(playerid);
 }
 public SavanaCefCloseEvent(playerid,browserid,version)
@@ -220,4 +228,23 @@ public SavanaCefBankEvent(playerid,browserid,operation,amount)
     }
     gBankDeposit[playerid] = operation == 1;
     return BankWrite(playerid,amount);
+}
+
+
+stock SavanaCefMarketShow(playerid) { return SavanaCefOpenMode(playerid,3); }
+stock SavanaCefMarketClose(playerid)
+{
+    if (gCefMode[playerid] == 3) SavanaCefClose(playerid);
+    return 1;
+}
+stock SavanaCefMarketSend(playerid,const data[])
+{
+    if (gCefOpen[playerid] && gCefPage[playerid] && gCefMode[playerid] == 3)
+        CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:market",CEF_STR(data));
+    return 1;
+}
+public SavanaCefMarketEvent(playerid,browserid,payment,water,food,bandage,revision)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || gCefBrowser[playerid] != browserid || gCefMode[playerid] != 3 || !gCefPage[playerid]) return 1;
+    return MarketBuy(playerid,payment,water,food,bandage,revision);
 }
