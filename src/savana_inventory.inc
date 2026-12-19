@@ -7,6 +7,7 @@ new const gInvGrams[] = {500, 250, 100, 180, 20};
 new E_INV_STATE:gInvState[MAX_PLAYERS];
 new gInvQuantity[MAX_PLAYERS][INV_ITEMS];
 new gInvToken[MAX_PLAYERS], gInvTimer[MAX_PLAYERS];
+new gInvStorageKind[MAX_PLAYERS],gInvStorageId[MAX_PLAYERS];
 forward InvSeeded(playerid, generation, charid, token);
 forward InvLoaded(playerid, generation, charid, token);
 forward InvTimeout(playerid, generation, token);
@@ -25,6 +26,7 @@ stock InvStopTimer(playerid)
 stock InvClose(playerid)
 {
     gInvState[playerid] = INV_CLOSED;
+    gInvStorageKind[playerid]=0;gInvStorageId[playerid]=0;
     gInvToken[playerid]++;
     InvStopTimer(playerid);
     SavanaCefClose(playerid);
@@ -265,3 +267,11 @@ stock InvAction(playerid, action, item, amount, target)
     return InvFinish(playerid,ok,"Esya oyuncuya verildi.",target);
 }
 
+
+stock InvStorageResult(playerid,bool:ok,const message[])
+{
+    if(!ok)InvSQL("ROLLBACK");
+    if(!InvReadRows(playerid,false))return InvClose(playerid);
+    SavanaCefSnapshot(playerid);
+    return InvNotice(playerid,message);
+}

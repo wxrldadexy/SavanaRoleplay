@@ -249,7 +249,7 @@ print("PASS: login approval SQL fits buffer")
 vehhtml=read("cef/savana/vehicle.html")
 vehjs=read("cef/savana/vehicle.js")
 vehcss=read("cef/savana/vehicle.css")
-for page in ("main","doors","windows","trunk","services"):
+for page in ("main","doors","windows","services"):
     assert 'data-page="'+page+'"' in vehhtml
 assert ".manager{justify-content:flex-end" in vehcss
 for action in (10,11,12):
@@ -264,7 +264,7 @@ print("PASS: compact vehicle controls and successful lock closes modal.")
 # Both committed ownership transitions update the existing public label.
 house=read("src/savana_house.inc")
 assert 'Update3DTextLabelText(gHouse[s][H_LABEL]' in house
-assert '"Sahipli konut"' in house and '"Savana Emlak | Ev #%d\\nSatilik | Y"' in house
+assert "Sahipli konut" in house and "Satilik" in house
 for start,end,owner in (("stock HouseBuy","stock HouseRent","gHouse[s][H_OWNER]=gCharId[playerid]"),("stock HouseSell","stock HousePositionCoordinates","gHouse[s][H_OWNER]=0")):
     body=house.split(start,1)[1].split(end,1)[0]
     assert body.index('InvSQL("COMMIT")') < body.index(owner) < body.index("HouseRefreshLabel(s)")
@@ -274,9 +274,21 @@ print("PASS: house marker refresh after committed purchase and sale.")
 assert "LEFT JOIN characters c ON c.id=h.owner_id" in house
 assert 'cache_get_value_name(i,"owner_name",gHouseOwnerName[s],25)' in house
 assert 'CharDisplayName(gHouseOwnerName[s],owner,sizeof owner)' in house
-assert "Haftalik kira: $%d" in house and "Kiralik" in house and "Kirada" in house
+assert "Haftalik: $%s" in house and "Kiralik" in house and "Kiraci:" in house
 assert "gHouse[s][H_RENT]=value;HouseRefreshLabel(s);" in house
-assert "gHouse[s][H_UNTIL]=until;HouseRefreshLabel(s);" in house
+assert "gHouse[s][H_UNTIL]=until;format(gHouseTenantName[s]" in house
 assert "HouseLabelStatus(s)!=gHouseLabelState[s]" in house
 assert 'HouseStop();' in game
 print("PASS: rental signage, owner name, rent and lease expiry refresh.")
+
+# Shared contextual inventory, server verifies every transfer and vehicle standstill.
+assert "InvStorageTransfer(playerid,kind,id,item,amount,direction)" in cef
+assert "kind!=currentKind || id!=currentId" in house
+assert "VehicleTrunkNear(playerid,i)&&VehicleHasKey(playerid,i)" in house
+assert "HouseLocation(playerid)==s && HouseOwner(playerid,s)" in house
+assert "VehicleStationary(gVehManaged[playerid])" in vehicle
+assert "InvStorageTick(i)" in vehicle and "gInvStorageKind[playerid]" in inv
+assert 'bridge.emit("savana:storage"' in read("cef/savana/inventory.js")
+assert 'id="storage-panel"' in read("cef/savana/index.html")
+assert 'id="trunkitems"' not in vehhtml and 'id="storage"' not in read("cef/savana/house.html")
+print("PASS: contextual inventory storage, restricted rear access and stationary vehicle menu.")

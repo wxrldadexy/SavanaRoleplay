@@ -7,6 +7,7 @@ forward SavanaCefTimeout(playerid, generation, browserid);
 forward SavanaCefReadyEvent(playerid, browserid, version);
 forward SavanaCefCloseEvent(playerid, browserid, version);
 forward SavanaCefActionEvent(playerid, browserid, action, item, amount, target);
+forward SavanaCefStorageEvent(playerid,browserid,kind,id,item,amount,direction);
 forward SavanaCefRefreshEvent(playerid, browserid, version);
 forward SavanaCefBankEvent(playerid, browserid, operation, amount);
 
@@ -30,6 +31,7 @@ stock SavanaCefInit()
     CEF_RegisterEvent("savana:ready","SavanaCefReadyEvent",Argument_Integer);
     CEF_RegisterEvent("savana:close","SavanaCefCloseEvent",Argument_Integer);
     CEF_RegisterEvent("savana:action","SavanaCefActionEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
+    CEF_RegisterEvent("savana:storage","SavanaCefStorageEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:refresh","SavanaCefRefreshEvent",Argument_Integer);
     CEF_RegisterEvent("savana:marketbuy","SavanaCefMarketEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:vehorbit","SavanaCefVehicleOrbitEvent",Argument_Integer,Argument_Integer);
@@ -90,7 +92,10 @@ stock SavanaCefSnapshot(playerid)
         strcat(data,entry,sizeof data);
         count++;
     }
-    strcat(data,"]}",sizeof data);
+    new kind,id,qty[3];InvStorageRead(playerid,kind,id,qty);
+    gInvStorageKind[playerid]=kind;gInvStorageId[playerid]=id;
+    format(entry,sizeof entry,"],\"storage\":{\"kind\":%d,\"id\":%d,",kind,id);strcat(data,entry,sizeof data);
+    format(entry,sizeof entry,"\"q\":[%d,%d,%d]}}",qty[0],qty[1],qty[2]);strcat(data,entry,sizeof data);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:inventory",CEF_STR(data));
     return 1;
 }
@@ -242,6 +247,11 @@ public SavanaCefActionEvent(playerid,browserid,action,item,amount,target)
 {
     if (!SavanaCefValid(playerid,browserid) || !gCefPage[playerid] || gCefMode[playerid] != 1) return 1;
     return InvAction(playerid,action,item,amount,target);
+}
+public SavanaCefStorageEvent(playerid,browserid,kind,id,item,amount,direction)
+{
+    if(!SavanaCefValid(playerid,browserid)||!gCefPage[playerid]||gCefMode[playerid]!=1)return 1;
+    return InvStorageTransfer(playerid,kind,id,item,amount,direction);
 }
 public SavanaCefRefreshEvent(playerid,browserid,version)
 {
