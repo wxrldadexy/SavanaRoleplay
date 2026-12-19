@@ -39,10 +39,20 @@ stock HouseRestore(playerid,world)
     new s=HouseWorldSlot(world);
     return (s>=0 && HouseAccess(playerid,s)) ? 1 : 0;
 }
+stock HouseLabelText(s,label[],size)
+{
+    format(label,size,"Savana Emlak | Ev #%d\n%s | Y",gHouse[s][H_ID],gHouse[s][H_OWNER] ? "Sahipli konut" : "Satilik");
+}
+stock HouseRefreshLabel(s)
+{
+    new label[96];
+    HouseLabelText(s,label,sizeof label);
+    Update3DTextLabelText(gHouse[s][H_LABEL],0xD0B16EFF,label);
+}
 stock HouseMarkers(s)
 {
     new label[96];
-    format(label,sizeof label,"Savana Emlak | Ev #%d\n%s | Y",gHouse[s][H_ID],gHouse[s][H_OWNER] ? "Konut" : "Satilik");
+    HouseLabelText(s,label,sizeof label);
     gHouse[s][H_PICKUP]=CreatePickup(1273,1,gHouse[s][H_X],gHouse[s][H_Y],gHouse[s][H_Z],0);
     gHouse[s][H_LABEL]=Create3DTextLabel(label,0xD0B16EFF,gHouse[s][H_X],gHouse[s][H_Y],gHouse[s][H_Z]+0.8,15.0,0,false);
 }
@@ -119,7 +129,7 @@ stock HouseBuy(playerid,s)
     if(!MarketWallet(playerid,cash,bank) || bank<price) return HouseRollback(playerid);
     mysql_format(gDB,query,sizeof query,"UPDATE houses SET owner_id=%d,locked=1 WHERE id=%d AND owner_id IS NULL AND enabled=1 AND price=%d",gCharId[playerid],gHouse[s][H_ID],price);
     if(!InvSQL(query,1) || !MarketWriteWallet(playerid,cash,bank-price) || !InvSQL("COMMIT")) return HouseRollback(playerid);
-    gHouse[s][H_OWNER]=gCharId[playerid];gHouse[s][H_LOCK]=1;MarketWalletHUD(playerid,cash,bank-price);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev satin alindi.");
+    gHouse[s][H_OWNER]=gCharId[playerid];gHouse[s][H_LOCK]=1;HouseRefreshLabel(s);MarketWalletHUD(playerid,cash,bank-price);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev satin alindi.");
 }
 stock HouseRent(playerid,s)
 {
@@ -272,7 +282,7 @@ stock HouseSell(playerid,s)
     mysql_format(gDB,query,sizeof query,"DELETE FROM house_keys WHERE house_id=%d",gHouse[s][H_ID]);
     if(!InvSQL(query)||!MarketWriteWallet(playerid,cash,bank+price)||!InvSQL("COMMIT"))return HouseRollback(playerid);
     gHouse[s][H_OWNER]=0;gHouse[s][H_TENANT]=0;gHouse[s][H_UNTIL]=0;gHouse[s][H_RENT]=0;gHouse[s][H_LOCK]=1;
-    MarketWalletHUD(playerid,cash,bank+price);HouseFurnitureRefresh(s);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev devlete satildi.");
+    HouseRefreshLabel(s);MarketWalletHUD(playerid,cash,bank+price);HouseFurnitureRefresh(s);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev devlete satildi.");
 }
 
 stock HousePositionCoordinates(world,Float:x,Float:y,Float:z)

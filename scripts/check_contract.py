@@ -260,3 +260,12 @@ lock_block=vehicle.split("else if (action==2)",1)[1].split("else if (action==3)"
 assert lock_block.index("if (!VehicleWrite(slot))") < lock_block.index("return VehicleClose(playerid);")
 assert "revision!=gVehRevision[playerid]" in vehicle
 print("PASS: compact vehicle controls and successful lock closes modal.")
+
+# Both committed ownership transitions update the existing public label.
+house=read("src/savana_house.inc")
+assert 'Update3DTextLabelText(gHouse[s][H_LABEL]' in house
+assert 'gHouse[s][H_OWNER] ? "Sahipli konut" : "Satilik"' in house
+for start,end,owner in (("stock HouseBuy","stock HouseRent","gHouse[s][H_OWNER]=gCharId[playerid]"),("stock HouseSell","stock HousePositionCoordinates","gHouse[s][H_OWNER]=0")):
+    body=house.split(start,1)[1].split(end,1)[0]
+    assert body.index('InvSQL("COMMIT")') < body.index(owner) < body.index("HouseRefreshLabel(s)")
+print("PASS: house marker refresh after committed purchase and sale.")
