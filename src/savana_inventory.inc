@@ -11,6 +11,12 @@ forward InvSeeded(playerid, generation, charid, token);
 forward InvLoaded(playerid, generation, charid, token);
 forward InvTimeout(playerid, generation, token);
 
+// Default-deny: adding a catalogue item does not grant drop/transfer permission.
+stock bool:InvCanDrop(item)
+{
+    return item == _:INV_WATER || item == _:INV_FOOD || item == _:INV_BANDAGE;
+}
+
 stock InvStopTimer(playerid)
 {
     if (gInvTimer[playerid]) KillTimer(gInvTimer[playerid]);
@@ -164,10 +170,11 @@ stock InvNotice(playerid, const message[])
     SavanaCefNotice(playerid, message);
     return 1;
 }
-stock InvFinish(playerid, bool:ok, const message[], target = INVALID_PLAYER_ID)
+stock InvFinish(playerid, bool:ok, const message[], target = INVALID_PLAYER_ID, groundChange = 0)
 {
     if (!InvSQL(ok ? "COMMIT" : "ROLLBACK")) ok = false;
     if (!ok) InvSQL("ROLLBACK");
+    if (ok && groundChange != 0) GroundChanged(playerid,groundChange);
     if (!InvReadRows(playerid,false)) { InvClose(playerid); return 1; }
     if (target != INVALID_PLAYER_ID && IsPlayerConnected(target) && CharacterReady(target))
     {
@@ -184,7 +191,7 @@ stock InvAction(playerid, action, item, amount, target)
     if (gInvState[playerid] != INV_OPEN || !InvCanOpen(playerid)) return InvClose(playerid);
     if (amount < 1 || amount > 100 || action < 1 || action > 4) return InvNotice(playerid,"Gecersiz islem.");
     if (action != 4 && (item < 0 || item >= INV_ITEMS)) return InvNotice(playerid,"Gecersiz esya.");
-    if (action == 1 && item >= _:INV_PHONE)
+    if (action == 1 && (item == _:INV_PHONE || item == _:INV_ID))
     {
         if (gInvQuantity[playerid][item] <= 0) return InvNotice(playerid,"Esya yok.");
         if (item == _:INV_ID)
@@ -194,7 +201,8 @@ stock InvAction(playerid, action, item, amount, target)
         }
         return InvNotice(playerid,"Telefon sistemi henuz etkin degil.");
     }
-    if (action != 4 && item >= _:INV_PHONE) return InvNotice(playerid,"Kimlik ve telefon devredilemez.");
+    if ((action == 2 || action == 3) && !InvCanDrop(item)) return InvNotice(playerid,"Bu onemli esya yere birakilamaz veya devredilemez.");
+    if (action == 1 && !InvCanDrop(item)) return InvNotice(playerid,"Bu esya kullanilamaz.");
     if (action == 1 && item == _:INV_BANDAGE)
     {
         new Float:health; GetPlayerHealth(playerid,health);
@@ -223,7 +231,7 @@ stock InvAction(playerid, action, item, amount, target)
         if (ok) { cache_get_value_name_int(0,"item_id",catalog); cache_get_value_name_int(0,"quantity",qty); }
         if (row != MYSQL_INVALID_CACHE) cache_delete(row);
         item = catalog-1;
-        if (!ok || item < 0 || item >= _:INV_PHONE || qty < amount || InvWeight(playerid)+gInvGrams[item]*amount > INV_CAPACITY) return InvFinish(playerid,false,"");
+        if (!ok || !InvCanDrop(item) || qty < amount || InvWeight(playerid)+gInvGrams[item]*amount > INV_CAPACITY) return InvFinish(playerid,false,"");
         ok = InvAdjust(playerid,item,amount);
         if (ok)
         {
@@ -231,7 +239,7 @@ stock InvAction(playerid, action, item, amount, target)
             else mysql_format(gDB,query,sizeof query,"UPDATE ground_inventory SET quantity=%d WHERE id=%d AND quantity=%d",qty-amount,ground,qty);
             ok = InvSQL(query,1);
         }
-        return InvFinish(playerid,ok,"Esya yerden alindi.");
+        return InvFinish(playerid,ok,"Esya yerden alindi.",INVALID_PLAYER_ID,qty == amount ? ground : -1);
     }
     if (gInvQuantity[playerid][item] < amount) return InvFinish(playerid,false,"",action == 3 ? target : INVALID_PLAYER_ID);
     if (action == 3 && (InvWeight(target)+gInvGrams[item]*amount > INV_CAPACITY || gInvQuantity[target][item]+amount > 100)) return InvFinish(playerid,false,"",target);
@@ -255,5 +263,5 @@ stock InvAction(playerid, action, item, amount, target)
         InvShow(playerid);
         return InvNotice(playerid,"Esya kullanildi.");
     }
-    return InvFinish(playerid,ok,action == 2 ? "Esya yere birakildi." : "Esya oyuncuya verildi.",action == 3 ? target : INVALID_PLAYER_ID);
+    return InvFinish(playerid,ok,action == 2 ? "Esya yere birakildi." : "Esya oyuncuya verildi.",action == 3 ? target : INVALID_PLAYER_ID,action == 2 ? -1 : 0);
 }

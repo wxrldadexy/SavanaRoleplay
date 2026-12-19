@@ -62,3 +62,9 @@
 - Right-click occupied inventory and ground items: only the Savana menu opens.
 - Right-click empty slots, blank overlay, ATM and busy/loading screens: no Chromium menu or white overlay.
 - Close and reopen with ESC; verify drag/drop and ATM still work.
+
+## v0.4.7 physical ground acceptance (manual Windows client)
+- Drop water, food and bandage; visible object near feet after refresh; close/reopen inventory and pick partial quantity then final quantity. Confirm last object disappears.
+- Test two players in same position/world/interior; another world/interior does not see or pick the item. Leave range, return; restart the server with DB preserved, approach saved row.
+- Phone/ID cannot be dropped or given. Future catalog entries default deny. Check UI and SQL guards.
+- Check model offsets on street, pavement, stairs; current model height is approximate and not terrain raycast.

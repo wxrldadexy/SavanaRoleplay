@@ -13,12 +13,13 @@
 #include <savana_inventory>
 #include <savana_bank>
 #include <savana_cef>
+#include <savana_ground>
 
 main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.4.6");
+    SetGameModeText("Savana Roleplay v0.4.7");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
@@ -26,17 +27,20 @@ public OnGameModeInit()
     printf("[SAVANA] ATM ready=%d", BankSetup());
     SavanaCefInit();
     DatabaseStart();
-    printf("[SAVANA] CORE v0.4.6 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] GROUND ready=%d", GroundStart());
+    printf("[SAVANA] CORE v0.4.7 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
 {
+    GroundStop();
     DatabaseStop();
     return 1;
 }
 public OnPlayerConnect(playerid)
 {
     if (IsPlayerNPC(playerid)) return 1;
+    GroundReset(playerid);
     SessionStart(playerid);
     RPChatReset(playerid);
     InvClose(playerid);
@@ -59,6 +63,7 @@ public OnPlayerDisconnect(playerid, reason)
     SavanaCefReset(playerid);
     BankReset(playerid);
     CharacterReset(playerid);
+    GroundReset(playerid);
     SessionEnd(playerid);
     return 1;
 }
@@ -101,6 +106,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid, reason
+    GroundReset(playerid);
     InvClose(playerid);
     BankReset(playerid);
     if (SessionReady(playerid) && !CharacterReady(playerid))
@@ -177,11 +183,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.4.6 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.4.7 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.4.6'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.4.7'da kullanilamiyor.");
     return 1;
 }
 

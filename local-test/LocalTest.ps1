@@ -173,6 +173,15 @@ SET @g=LAST_INSERT_ID();
 UPDATE character_inventory SET quantity=quantity+1 WHERE character_id=@c AND item_id=1;
 UPDATE ground_inventory SET quantity=quantity-1 WHERE id=@g AND quantity=2;
 SELECT IF((SELECT quantity FROM ground_inventory WHERE id=@g)=1 AND (SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=1,'GROUND_SMOKE_OK','GROUND_SMOKE_FAIL');
+SAVEPOINT ground_full;
+UPDATE character_inventory SET quantity=quantity+1 WHERE character_id=@c AND item_id=1 AND quantity=1;
+DELETE FROM ground_inventory WHERE id=@g AND quantity=1;
+SELECT IF((SELECT COUNT(*) FROM ground_inventory WHERE id=@g)=0 AND (SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=2,'GROUND_FULL_OK','GROUND_FULL_FAIL');
+ROLLBACK TO SAVEPOINT ground_full;
+INSERT INTO ground_inventory(item_id,quantity,world_id,interior_id,x,y,z) VALUES (2,1,7,5,1480,-1770,19);
+SELECT IF((SELECT COUNT(*) FROM ground_inventory WHERE world_id=0 AND interior_id=0 AND item_id IN (1,2,3) AND quantity>0 AND POW(x-1480,2)+POW(y+1770,2)+POW(z-19,2)<=9)=1,'GROUND_WORLD_OK','GROUND_WORLD_FAIL');
+INSERT IGNORE INTO ground_inventory(item_id,quantity,world_id,interior_id,x,y,z) VALUES (4,1,99,99,1480,-1770,19);
+SELECT IF((SELECT COUNT(*) FROM ground_inventory WHERE world_id=99 AND interior_id=99)=0,'GROUND_PROTECTED_OK','GROUND_PROTECTED_FAIL');
 INSERT INTO characters(account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) VALUES (@a,2,'Savana_Recipient','2000-01-01',0,'US','LS',180,70,'','','',21);
 SET @r=LAST_INSERT_ID();
 INSERT IGNORE INTO character_inventory VALUES (@r,1,2),(@r,2,2),(@r,3,2),(@r,4,1),(@r,5,1);
@@ -184,7 +193,10 @@ ROLLBACK;
         $smokeResults = Invoke-Sql $invSmoke
         if ($smokeResults -notcontains 'GIVE_SMOKE_OK') { throw 'Transfer conservation smoke failed.' }
         if ($smokeResults -notcontains 'GROUND_SMOKE_OK') { throw 'Ground inventory smoke failed.' }
-        Write-Host 'PASS: ground stack persistence and quantity conservation.'
+        foreach ($marker in @('GROUND_FULL_OK','GROUND_WORLD_OK','GROUND_PROTECTED_OK')) {
+            if ($smokeResults -notcontains $marker) { throw "Ground smoke failed: $marker" }
+        }
+        Write-Host 'PASS: ground stack persistence, full pickup, world/interior separation and protected item rejection.'
         if ($smokeResults -notcontains 'BANK_SMOKE_OK') { throw 'Bank persistence and audit smoke failed.' }
         Write-Host 'PASS: bank seed, atomic deposit/withdraw, stale write rejection and audit.'
         if ($smokeResults -notcontains 'INV_SMOKE_OK') { throw 'Inventory persistence smoke failed.' }
@@ -195,7 +207,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.4.6 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains("Resource 'savana046' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.4.7 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] GROUND ready=1') -and $output.Contains("Resource 'savana047' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

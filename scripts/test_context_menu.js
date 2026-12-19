@@ -28,12 +28,19 @@ function run(page) {
 const inv=run("inventory.js");
 inv.right(inv.get("slots").children[0]); // before data
 assert.equal(inv.get("context").hidden,true);
-inv.handlers.get("savana:inventory")(JSON.stringify({id:1,q:[2,0,0,0,0],weight:1000,cash:250,ground:[[9,0,1]],near:[]}));
+inv.handlers.get("savana:inventory")(JSON.stringify({id:1,q:[2,0,0,1,1],weight:1000,cash:250,ground:[[9,0,1]],near:[]}));
 inv.right(inv.get("slots").children[0]);
 assert.equal(inv.get("context").hidden,false);
 assert.deepEqual(inv.get("context").children.map(x=>x.textContent),["Kullan","Yere bırak","Oyuncuya ver…"]);
 inv.right(inv.get("slots").children[1]);
 assert.equal(inv.get("context").hidden,true);
+inv.right(inv.get("slots").children[3]);
+assert.deepEqual(inv.get("context").children.map(x=>x.textContent),["Kullan"]);
+assert.equal(inv.get("drop").disabled,true);
+assert.equal(inv.get("give").disabled,true);
+inv.right(inv.get("slots").children[4]);
+assert.deepEqual(inv.get("context").children.map(x=>x.textContent),["Kullan"]);
+assert.equal(inv.get("drop").disabled,true);
 inv.right(inv.get("ground").children[0]);
 assert.equal(inv.get("context").hidden,false);
 assert.deepEqual(inv.get("context").children.map(x=>x.textContent),["Yerden al"]);

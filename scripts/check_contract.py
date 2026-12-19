@@ -116,14 +116,14 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana046/index.html" in cef and "http://cef/savana046/bank.html" in cef
+assert "http://cef/savana047/index.html" in cef and "http://cef/savana047/bank.html" in cef
 assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
 assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
 assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
 assert "InvNearPlayer(playerid,target)" in inv and "FOR UPDATE" in inv
 assert "ground_inventory" in read("sql/005_ground_inventory.sql") and "GROUND_SMOKE_OK" in read("local-test/LocalTest.ps1")
 assert "SavanaCefActionEvent" in cef and "SavanaCefBankEvent" in cef
-# v0.4.6: no browser request before CEF handshake and resource readiness.
+# v0.4.7: no browser request before CEF handshake and resource readiness.
 assert 'public OnCefInitialize(playerid,bool:success,E_CEF_INIT_REASON:reason,const message[])' in cef
 assert 'if (!gCefReady[playerid] || !CEF_PlayerHasPlugin(playerid)) return 1;' in cef
 assert cef.index('if (!gCefReady[playerid] || !CEF_PlayerHasPlugin(playerid))') < cef.index('CEF_CreateBrowser(')
@@ -132,3 +132,16 @@ for page in ('inventory.js','bank.js'):
     assert 'cef:escape_menu' in read('cef/savana/'+page)
 assert 'cef-omp-v1.4.2-x86.zip' in read('.github/workflows/build.yml')
 print('PASS: pinned CEF v1.4.2, readiness and ESC source contracts.')
+
+ground=read("src/savana_ground.inc")
+assert 'item == _:INV_WATER || item == _:INV_FOOD || item == _:INV_BANDAGE' in inv
+assert '(action == 2 || action == 3) && !InvCanDrop(item)' in inv and '!InvCanDrop(item) || qty < amount' in inv
+assert 'if (ok && groundChange != 0) GroundChanged(playerid,groundChange)' in inv
+assert 'qty == amount ? ground : -1' in inv
+assert 'CreatePlayerObject(playerid,model' in ground and 'DestroyPlayerObject(playerid' in ground
+assert 'world_id=%d AND interior_id=%d AND item_id IN (1,2,3) AND quantity>0' in ground
+assert 'serial != gGroundSerial[playerid]' in ground and 'SessionMatches(playerid,generation,AUTH_READY)' in ground
+assert 'GroundStart()' in game and 'GroundStop()' in game and 'GroundReset(playerid)' in game
+assert 'GROUND_FULL_OK' in read("local-test/LocalTest.ps1") and 'GROUND_PROTECTED_OK' in read("local-test/LocalTest.ps1")
+assert 'const canDrop=item=>[0,1,2].includes(item)' in read("cef/savana/inventory.js")
+print("PASS: physical ground projection, commit-only updates and explicit protected item policy.")

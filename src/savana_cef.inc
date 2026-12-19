@@ -12,7 +12,7 @@ forward SavanaCefBankEvent(playerid, browserid, operation, amount);
 
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana046");
+    CEF_AddResource("savana047");
     CEF_RegisterEvent("savana:ready","SavanaCefReadyEvent",Argument_Integer);
     CEF_RegisterEvent("savana:close","SavanaCefCloseEvent",Argument_Integer);
     CEF_RegisterEvent("savana:action","SavanaCefActionEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
@@ -58,11 +58,11 @@ stock SavanaCefNotice(playerid,const message[])
 stock SavanaCefSnapshot(playerid)
 {
     if (!gCefOpen[playerid] || !gCefPage[playerid] || gCefMode[playerid] != 1) return 1;
-    new data[1024], entry[64], query[384], Float:x,Float:y,Float:z;
+    new data[1024], entry[64], query[512], Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     format(data,sizeof data,"{\"id\":%d,\"q\":[%d,%d,%d,%d,%d],\"weight\":%d,\"cash\":%d,\"ground\":[",gCharId[playerid],
         gInvQuantity[playerid][0],gInvQuantity[playerid][1],gInvQuantity[playerid][2],gInvQuantity[playerid][3],gInvQuantity[playerid][4],InvWeight(playerid),gBankCash[playerid]);
-    mysql_format(gDB,query,sizeof query,"SELECT id,item_id,quantity FROM ground_inventory WHERE world_id=%d AND interior_id=%d AND quantity>0 AND POW(x-(%.5f),2)+POW(y-(%.5f),2)+POW(z-(%.5f),2)<=9 ORDER BY id LIMIT 12",GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
+    mysql_format(gDB,query,sizeof query,"SELECT id,item_id,quantity FROM ground_inventory WHERE world_id=%d AND interior_id=%d AND item_id IN (1,2,3) AND quantity>0 AND POW(x-(%.5f),2)+POW(y-(%.5f),2)+POW(z-(%.5f),2)<=9 ORDER BY POW(x-(%.5f),2)+POW(y-(%.5f),2)+POW(z-(%.5f),2),id LIMIT 12",GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
     new Cache:result = mysql_query(gDB,query);
     if (result != MYSQL_INVALID_CACHE)
     {
@@ -133,7 +133,7 @@ stock SavanaCefTryCreate(playerid)
     if (!SavanaCefValid(playerid,gCefBrowser[playerid])) return SavanaCefEnd(playerid);
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
-    CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana046/index.html" : "http://cef/savana046/bank.html",true,true);
+    CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana047/index.html" : "http://cef/savana047/bank.html",true,true);
     return 1;
 }
 stock SavanaCefShow(playerid) { return SavanaCefOpenMode(playerid,1); }
