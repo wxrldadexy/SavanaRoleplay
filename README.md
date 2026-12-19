@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.5.0-dev
+# Savana Roleplay • v0.5.1-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -131,3 +131,7 @@ V0.4.8 - Yer modeli Z ofseti duzeltildi: sise 1.05 m, yiyecek/medikal canta 1.10
 - Schema 6 yeni character_needs tablosunu ekler; 30 saniyelik kayıt, çıkışta kayıt, tüketimin envanterle tek SQL işlemi olması. Ani süreç kaybında son periyodik kayıttan sonraki süre kaybolabilir.
 - Tüketim ve yerden alma/bırakma sonrasında CEF kapanır, kısa ped animasyonu ve elde eşya modeli gösterilir. Animasyon, model hizası ve HUD gerçek istemcide test edilmelidir.
 - Payday henüz etkin değil; HUD üzerinde gösterilmez. Mevcut CEF v1.4.2 istemcisini değiştirmek gerekmez.
+
+## v0.5.1 — HUD imleç düzeltmesi
+
+HUD tarayıcısı odak ve sohbet kontrolü olmadan oluşturulur; envanter ve ATM etkileşimleri değişmez. Veritabanı şeması ve CEF istemci sürümü aynı kalır.
