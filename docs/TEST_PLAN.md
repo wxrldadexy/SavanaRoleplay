@@ -68,3 +68,7 @@
 - Test two players in same position/world/interior; another world/interior does not see or pick the item. Leave range, return; restart the server with DB preserved, approach saved row.
 - Phone/ID cannot be dropped or given. Future catalog entries default deny. Check UI and SQL guards.
 - Check model offsets on street, pavement, stairs; current model height is approximate and not terrain raycast.
+
+## v0.4.8 ground-height calibration
+- Recheck all three props on flat pavement, then on steps/slopes. The offset is calibrated by model, not a terrain raycast.
+- Old ground rows should display lower after server restart with preserved DB. Pickup distance and inventory quantities must remain unchanged.

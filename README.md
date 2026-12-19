@@ -1,4 +1,4 @@
-# Savana Roleplay • v0.4.7-dev
+# Savana Roleplay • v0.4.8-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
@@ -121,3 +121,5 @@ V0.4.5 - CEF STABILITY
 V0.4.6 - Native Chromium context menusu kapatildi. Dolu esya slotu ve yerdeki esya Savana islem menusunu korur; bos alan ve ATM sag tikta tarayici menusu gostermez. CEF v1.4.2 istemcisi degismez; ayni kurulumla kullanin.
 
 V0.4.7 - Fiziksel yer esyalari: SQL kayitlari oyuncu yaklastiginda yeniden goruntulenir (35 metre, oyuncu basina en yakin 32 obje). Yerdeki listede 3 metre icindeki en yakin 12 kayit gorunur. Su, sandvic ve bandaj yere birakilabilir; diger tum esyalar (telefon, kimlik ve gelecekteki silah, uyusturucu, arac anahtari dahil) varsayilan olarak birakilamaz veya devredilemez. Mevcut GTA modelleri kullanilir: sise, yiyecek ve medikal canta. Model yuksekligi oyun icinde test gerektirir. Son adet alininca obje kaldirilir. CEF v1.4.2 ve SQL sema 5 degismedi.
+
+V0.4.8 - Yer modeli Z ofseti duzeltildi: sise 1.05 m, yiyecek/medikal canta 1.10 m. Sadece model konumu degisir; eski yerdeki esyalar da ayni duzeltmeyle gosterilir. Eğimli zeminlerde kesin temas henuz garanti edilmez. CEF istemcisi ve SQL semasi degismedi.

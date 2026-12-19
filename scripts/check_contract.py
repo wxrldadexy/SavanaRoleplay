@@ -145,3 +145,7 @@ assert 'GroundStart()' in game and 'GroundStop()' in game and 'GroundReset(playe
 assert 'GROUND_FULL_OK' in read("local-test/LocalTest.ps1") and 'GROUND_PROTECTED_OK' in read("local-test/LocalTest.ps1")
 assert 'const canDrop=item=>[0,1,2].includes(item)' in read("cef/savana/inventory.js")
 print("PASS: physical ground projection, commit-only updates and explicit protected item policy.")
+
+assert "stock Float:GroundZOffset(item)" in ground and "pz[i]-GroundZOffset(items[i])" in ground
+assert "return 1.05;" in ground and "return 1.10;" in ground
+print("PASS: per-model visual height offset; persistent pickup coordinates unchanged.")

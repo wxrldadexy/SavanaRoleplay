@@ -20,6 +20,15 @@ stock GroundModel(item)
     if (item == _:INV_BANDAGE) return 11736; // medical satchel
     return -1;
 }
+// Visual-only foot-level calibration. Keep SQL coordinates and pickup radius unchanged.
+// Native prop pivots differ, and player-centre Z is not a terrain raycast.
+stock Float:GroundZOffset(item)
+{
+    if (item == _:INV_WATER) return 1.05;
+    if (item == _:INV_FOOD) return 1.10;
+    if (item == _:INV_BANDAGE) return 1.10;
+    return 1.05;
+}
 stock GroundRemoveSlot(playerid,slot)
 {
     if (gGroundRow[playerid][slot] > 0)
@@ -100,7 +109,7 @@ public GroundLoaded(playerid,generation,serial,world,interior)
         new slot = GroundSlot(playerid,0), model = GroundModel(items[i]);
         if (slot < 0 || model < 0) continue;
         // SQL stores player-centre Z for the 3m pickup test; display the prop at foot level.
-        new objectid = CreatePlayerObject(playerid,model,px[i],py[i],pz[i]-0.85,0.0,0.0,0.0,GROUND_VIEW_RADIUS);
+        new objectid = CreatePlayerObject(playerid,model,px[i],py[i],pz[i]-GroundZOffset(items[i]),0.0,0.0,0.0,GROUND_VIEW_RADIUS);
         if (objectid == INVALID_OBJECT_ID) continue;
         gGroundRow[playerid][slot] = rows[i];
         gGroundObject[playerid][slot] = objectid;
