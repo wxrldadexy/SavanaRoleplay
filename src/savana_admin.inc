@@ -25,7 +25,7 @@ stock bool:AdminTarget(target)
 }
 stock bool:AdminIdle(target)
 {
-    if (!AdminTarget(target)) return false;
+    if (!AdminTarget(target) || MedicalBlocked(target)) return false;
     if (gCefOpen[target] || gMarketBiz[target] || gVehicleMode[target] || gVehTest[target] || gInvState[target]!=INV_CLOSED || gBankPhase[target]!=BANK_CLOSED || gItemAnimTimer[target]) return false;
     new PLAYER_STATE:playerState=GetPlayerState(target);
     return playerState==PLAYER_STATE_ONFOOT || playerState==PLAYER_STATE_DRIVER || playerState==PLAYER_STATE_PASSENGER;
@@ -145,6 +145,7 @@ stock AdminCommand(playerid,const cmdtext[])
 {
     new cursor,command[24],first[24],second[24],third[24];
     if (!AdminArg(cmdtext,cursor,command,sizeof command)) return 0;
+    if(MedicalAdminCommand(playerid,cmdtext))return 1;
     if (AdminModeration(playerid,cmdtext,command,cursor)) return 1;
     if (AdminExtended(playerid,cmdtext,command,cursor)) return 1;
     new operation;
@@ -167,13 +168,14 @@ stock AdminCommand(playerid,const cmdtext[])
     if (!CharacterReady(playerid)) return AdminNotice(playerid,"Once karakterinize girin.");
     if (operation==12)
     {
-        if (!AdminEnd(cmdtext,cursor) || !AdminIdle(playerid)) return AdminNotice(playerid,"Once diger menuleri kapatin.");
+        if (!AdminEnd(cmdtext,cursor) || (!AdminIdle(playerid) && !(MedicalBlocked(playerid)&&!gCefOpen[playerid]&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT))) return AdminNotice(playerid,"Once diger menuleri kapatin.");
         return SavanaCefOpenMode(playerid,6);
     }
     if (operation==1)
     {
         SendClientMessage(playerid,COLOR_INFO,"Savana | Admin seviye %d (%s)",level,level==ADMIN_OWNER ? "Yonetici" : "Moderator");
         AdminNotice(playerid,"/gotopos X Y Z | /goto ID | /gethere ID | /galerigoto | /kick ID");
+        AdminNotice(playerid,"/yarala ID | /iyilestir ID | /canlandir ID | /hastaneyegonder ID | /ck ID");
         AdminNotice(playerid,"/freeze ID | /unfreeze ID | /stats ID | /checkinv ID");
         AdminNotice(playerid,"/warn ID sebep | /mute ID dakika | /unmute ID | /a mesaj");
         if(level==ADMIN_OWNER){AdminNotice(playerid,"/setcash /setbank /takeitem /fixveh /settime /setweather /setskin");AdminNotice(playerid,"/ban ID sebep | /tempban ID dakika sebep | /unban hesapID | /ann mesaj");AdminNotice(playerid,"/evolustur /evliste /evgit /evfiyat /evinterior /evsil /evgaraj /evsahip /evkilit /evduzenle");}
@@ -269,7 +271,7 @@ public SavanaCefAdminEvent(playerid,browserid,operation,target,generation,amount
 {
     if (!SavanaCefValid(playerid,browserid) || !gCefPage[playerid] || gCefMode[playerid]!=6) return 1;
     if (!AdminLevel(playerid) || !AdminTarget(target) || gGeneration[target]!=generation) return SavanaCefNotice(playerid,"Hedef veya yetki degisti.");
-    if (operation<1 || operation>14 || amount<0 || amount>BANK_MAX || item<0 || item>2) return 1;
+    if (operation<1 || operation>19 || amount<0 || amount>BANK_MAX || item<0 || item>2) return 1;
     new cmd[96];
     switch (operation)
     {
@@ -287,6 +289,11 @@ public SavanaCefAdminEvent(playerid,browserid,operation,target,generation,amount
         case 12: format(cmd,sizeof cmd,"/setcash %d %d",target,amount);
         case 13: format(cmd,sizeof cmd,"/setbank %d %d",target,amount);
         case 14: format(cmd,sizeof cmd,"/takeitem %d %d %d",target,item+1,amount);
+        case 15: format(cmd,sizeof cmd,"/yarala %d",target);
+        case 16: format(cmd,sizeof cmd,"/iyilestir %d",target);
+        case 17: format(cmd,sizeof cmd,"/canlandir %d",target);
+        case 18: format(cmd,sizeof cmd,"/hastaneyegonder %d",target);
+        case 19: format(cmd,sizeof cmd,"/ck %d",target);
     }
     SavanaCefClose(playerid);
     // Exact same server-side checks and audit as typed commands.

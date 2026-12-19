@@ -34,7 +34,7 @@ stock InvClose(playerid)
 }
 stock bool:InvCanOpen(playerid)
 {
-    return CharacterReady(playerid) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT;
+    return CharacterReady(playerid) && !MedicalBlocked(playerid) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT;
 }
 stock bool:InvMatches(playerid, generation, charid, token, E_INV_STATE:expected)
 {

@@ -149,6 +149,7 @@ stock SavanaCefOpenMode(playerid,mode)
 stock bool:SavanaCefValid(playerid,browserid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !gCefOpen[playerid] || browserid != gCefBrowser[playerid] || !CharacterReady(playerid)) return false;
+    if(MedicalBlocked(playerid)&&gCefMode[playerid]!=6)return false;
     if (gCefMode[playerid] == 9) return PhoneValid(playerid)!=0;
     if (gCefMode[playerid] == 8) return DocumentValid(playerid)!=0;
     if (gCefMode[playerid] == 7) return HouseModalValid(playerid)!=0;

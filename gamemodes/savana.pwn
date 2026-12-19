@@ -23,12 +23,13 @@
 #include <savana_house>
 #include <savana_documents>
 #include <savana_phone>
+#include <savana_medical>
 
 main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.11.1-dev");
+    SetGameModeText("Savana Roleplay v0.12-dev");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -45,13 +46,15 @@ public OnGameModeInit()
     printf("[SAVANA] HOUSES ready=%d",HouseStart());
     printf("[SAVANA] DOCUMENTS ready=%d",DocumentStart());
     printf("[SAVANA] PHONE ready=%d",DatabaseReady());
+    printf("[SAVANA] MEDICAL ready=%d",MedicalStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.11.1-dev | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.12-dev | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
 {
+    MedicalStop();
     DocumentStop();
     HouseStop();
     VehicleStop();
@@ -86,6 +89,7 @@ public OnPlayerConnect(playerid)
     PositionReset(playerid);
     VehicleReset(playerid);
     SessionStart(playerid);
+    MedicalReset(playerid);
     RPChatReset(playerid);
     PhoneReset(playerid);
     MarketReset(playerid);
@@ -105,6 +109,7 @@ public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused reason
+    MedicalSave(playerid);
     DocumentAbort(playerid);
     VehiclePlayerLeave(playerid);
     PositionSave(playerid);
@@ -117,6 +122,7 @@ public OnPlayerDisconnect(playerid, reason)
     SavanaCefReset(playerid);
     BankReset(playerid);
     CharacterReset(playerid);
+    MedicalReset(playerid);
     SessionEnd(playerid);
     return 1;
 }
@@ -158,12 +164,15 @@ public OnPlayerSpawn(playerid)
     HudTick(playerid);
     SetPlayerMapIcon(playerid,35,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,55,0,MAPICON_GLOBAL);
     SetPlayerMapIcon(playerid,36,VEH_FUEL_X,VEH_FUEL_Y,VEH_FUEL_Z,27,0,MAPICON_GLOBAL);
+    SetPlayerMapIcon(playerid,37,MED_X,MED_Y,MED_Z,22,0,MAPICON_GLOBAL);
+    if(!MedicalLoad(playerid)){SendClientMessage(playerid,COLOR_ERROR,"Savana | Saglik kaydi acilamadi.");Kick(playerid);return 1;}
     return 1;
 }
 public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
-    #pragma unused killerid, reason
+    #pragma unused killerid
+    if(CharacterReady(playerid) && !MedicalDown(playerid,_:reason)){SendClientMessage(playerid,COLOR_ERROR,"Savana | Yaralanma kaydedilemedi.");Kick(playerid);return 1;}
     DocumentAbort(playerid);
     HudStop(playerid);
     if(gCefMode[playerid]==9)SavanaCefClose(playerid);
@@ -171,7 +180,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     ItemAnimStop(playerid,false);
     NeedsSave(playerid);
     VehiclePlayerLeave(playerid);
-    PositionDeath(playerid);
+    if(CharacterReady(playerid))PositionSave(playerid);
     MarketReset(playerid);
     InvClose(playerid);
     BankReset(playerid);
@@ -181,6 +190,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 }
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(MedicalDialog(playerid,dialogid,response))return 1;
     if (AuthDialog(playerid, dialogid, response, inputtext)) return 1;
     return CharDialog(playerid, dialogid, response, listitem, inputtext);
 }
@@ -192,6 +202,13 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!SessionReady(playerid)) return 1;
+    if(MedicalAdminCommand(playerid,cmdtext))return 1;
+    if(MedicalBlocked(playerid))
+    {
+        if(RPChatCommand(playerid,cmdtext))return 1;
+        if(!strcmp(cmdtext,"/admin",true)&&AdminLevel(playerid)>0)return AdminCommand(playerid,cmdtext);
+        SendClientMessage(playerid,COLOR_ERROR,"Savana | Yarali veya tedavideyken bu islemi yapamazsin.");return 1;
+    }
     if (PhoneCommand(playerid,cmdtext)) return 1;
     if (DocumentCommand(playerid,cmdtext)) return 1;
     if (HouseAdminCommand(playerid,cmdtext)) return 1;
@@ -259,11 +276,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.11.1-dev | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.12-dev | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.11.1-dev'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.12-dev'da kullanilamiyor.");
     return 1;
 }
 
@@ -303,6 +320,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
     if (!IsPlayerNPC(playerid) && (newkeys & KEY_YES) && !(oldkeys & KEY_YES))
     {
+        if(MedicalBlocked(playerid)||MedicalInteract(playerid))return 1;
         if (!HouseOpen(playerid) && !VehicleInteract(playerid)) MarketInteract(playerid);
     }
     return 1;

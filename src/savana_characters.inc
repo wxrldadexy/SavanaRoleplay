@@ -637,7 +637,7 @@ stock CharChoose(playerid, slot)
     }
     CharWait(playerid, CHAR_SELECTING);
     new query[384];
-    mysql_format(gDB, query, sizeof query, "SELECT id,character_name,skin,birth_date,gender,nationality,birthplace,height_cm,weight_kg FROM characters WHERE account_id=%d AND slot=%d LIMIT 1", gAccountId[playerid], slot);
+    mysql_format(gDB, query, sizeof query, "SELECT id,character_name,skin,birth_date,gender,nationality,birthplace,height_cm,weight_kg,COALESCE((SELECT condition_code FROM character_medical WHERE character_id=characters.id),0) AS medical_code FROM characters WHERE account_id=%d AND slot=%d LIMIT 1", gAccountId[playerid], slot);
     mysql_tquery(gDB, query, "CharSelected", "ii", playerid, gGeneration[playerid]);
     return 1;
 }
@@ -646,6 +646,8 @@ public CharSelected(playerid, generation)
     if (!CharMatches(playerid, generation, CHAR_SELECTING)) return 1;
     CharClearTimer(playerid);
     if (cache_num_rows() != 1) return CharacterStart(playerid);
+    new medicalCode;cache_get_value_name_int(0,"medical_code",medicalCode);
+    if(medicalCode==3){SendClientMessage(playerid,COLOR_ERROR,"Savana | Bu karakter yonetim onayli CK nedeniyle kapali.");return CharacterStart(playerid);}
     cache_get_value_name_int(0, "id", gCharId[playerid]);
     cache_get_value_name(0, "character_name", gCharName[playerid], 25);
     cache_get_value_name_int(0, "skin", gActiveSkin[playerid]);

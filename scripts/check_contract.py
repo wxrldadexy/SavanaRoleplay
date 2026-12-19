@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (15)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (16)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -355,3 +355,11 @@ assert "SPECIAL_ACTION_USECELLPHONE" not in phone and "RemovePlayerAttachedObjec
 assert "CASINO" in phone and "CASINO" in read("src/savana_itemanim.inc")
 assert "home-number" in read("cef/savana/phone.html") and "home-number" in read("cef/savana/phone.js")
 print("PASS: seven-digit random line allocation, animation lifecycle and home screen.")
+
+med=read("src/savana_medical.inc")
+assert "MED_WAIT (120)" in med and "MED_TREAT_TIME (300)" in med and "MED_PRICE (3000)" in med
+assert "MedicalDown(playerid" in game and "MedicalLoad(playerid)" in game and "MedicalBlocked(playerid)" in game
+assert "MEDICAL_CK_OK" in read("local-test/LocalTest.ps1") and "condition_code" in read("sql/016_medical.sql")
+assert "MED_DIALOG" in med and "medical_code" in read("src/savana_characters.inc")
+assert 'data-op="19"' in read("cef/savana/admin.html")
+print("PASS: injury persistence, optional treatment and confirmed CK contracts.")
