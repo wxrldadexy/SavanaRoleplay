@@ -244,3 +244,19 @@ size=int(re.search(r'new query\[(\d+)\]',approval_callback).group(1))
 query=re.search(r'"(SELECT a\.whitelist_status[^"]+)"',approval_callback).group(1)
 assert len(query.replace("%d","2147483647"))+1 <= size, "Approval SQL buffer truncation"
 print("PASS: login approval SQL fits buffer")
+
+# Compact vehicle menu and authoritative close-on-success.
+vehhtml=read("cef/savana/vehicle.html")
+vehjs=read("cef/savana/vehicle.js")
+vehcss=read("cef/savana/vehicle.css")
+for page in ("main","doors","windows","trunk","services"):
+    assert 'data-page="'+page+'"' in vehhtml
+assert ".manager{justify-content:flex-end" in vehcss
+for action in (10,11,12):
+    assert 'data-action="'+str(action)+'"' in vehhtml
+assert "Number(b.dataset.item||0)" in vehjs
+assert "SetVehicleParamsCarDoors" in vehicle and "SetVehicleParamsCarWindows" in vehicle
+lock_block=vehicle.split("else if (action==2)",1)[1].split("else if (action==3)",1)[0]
+assert lock_block.index("if (!VehicleWrite(slot))") < lock_block.index("return VehicleClose(playerid);")
+assert "revision!=gVehRevision[playerid]" in vehicle
+print("PASS: compact vehicle controls and successful lock closes modal.")
