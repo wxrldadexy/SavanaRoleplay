@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Start','Approve','Smoke')][string]$Mode = 'Start'
+    [ValidateSet('Start','Approve','Smoke','Admin')][string]$Mode = 'Start'
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -89,6 +89,26 @@ if ($Mode -eq 'Approve') {
     Write-Host 'Whitelist onaylandi. Oyuna tekrar baglanin.'
     exit 0
 }
+if ($Mode -eq 'Admin') {
+    if (!(Test-Path $secretFile) -or !(Test-Path $rootCnf) -or !(Port-Open $dbPort)) {
+        throw 'Once Baslat.cmd ile Savana yerel sunucusunu acin.'
+    }
+    $account = Read-Host 'Oyuna giris yaptiginiz hesap adi (karakter adi degil)'
+    if ($account -cnotmatch '^[A-Za-z0-9_]{3,24}$') { throw 'Gecersiz hesap adi.' }
+    $id = Invoke-Sql "SELECT id FROM savana.accounts WHERE account_name='$account' AND whitelist_status=1;"
+    if ([string]$id -cnotmatch '^[1-9][0-9]*$') { throw 'Whitelist onayli hesap bulunamadi.' }
+    $level = Read-Host 'Yetki seviyesi (2=Yonetici, 1=Moderator, 0=Kaldir)'
+    if ($level -cnotmatch '^[012]$') { throw 'Gecersiz yetki seviyesi.' }
+    $confirm = Read-Host "$account icin seviye $level ayarlansin mi? (E/H)"
+    if ($confirm -ne 'E') { Write-Host 'Islem iptal edildi.'; exit 0 }
+    if ($level -eq '0') {
+        Invoke-Sql "DELETE FROM savana.account_admins WHERE account_id=$id;" | Out-Null
+    } else {
+        Invoke-Sql "INSERT INTO savana.account_admins(account_id,admin_level) VALUES($id,$level) ON DUPLICATE KEY UPDATE admin_level=VALUES(admin_level),granted_at=CURRENT_TIMESTAMP;" | Out-Null
+    }
+    Write-Host "Yetki ayarlandi: $account, seviye $level. Oyunda /admin yazin."
+    exit 0
+}
 if (!(Test-Path (Join-Path $server 'omp-server.exe'))) { throw 'Sunucu dosyalari eksik.' }
 if (Port-Open $dbPort) { throw "Yerel DB portu $dbPort dolu. Baska bir sunucuya baglanilmayacak." }
 if (Get-NetUDPEndpoint -LocalPort $gamePort -ErrorAction SilentlyContinue) { throw "Oyun portu $gamePort dolu." }
@@ -114,7 +134,7 @@ try {
     $argsList = @('--no-defaults', "--basedir=`"$dist`"", "--datadir=`"$database`"", "--port=$dbPort", '--bind-address=127.0.0.1', "--log-error=`"$log`"", '--console')
     $dbProcess = Start-Process -FilePath $daemon -ArgumentList $argsList -WorkingDirectory $dist -PassThru -NoNewWindow
     Wait-Db $dbProcess
-    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/005_ground_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/006_needs.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/007_market.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/008_state_markets_positions.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/009_vehicles.sql') -Raw)
+    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/005_ground_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/006_needs.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/007_market.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/008_state_markets_positions.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/009_vehicles.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/010_admin.sql') -Raw)
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -132,6 +152,8 @@ GRANT SELECT ON savana.business_stock TO 'savana_app'@'localhost';
 GRANT UPDATE (quantity) ON savana.business_stock TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'localhost';
+GRANT SELECT ON savana.account_admins TO 'savana_app'@'localhost';
+GRANT INSERT ON savana.admin_actions TO 'savana_app'@'localhost';
 GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.characters TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.character_inventory TO 'savana_app'@'localhost';
@@ -152,6 +174,8 @@ GRANT SELECT ON savana.business_stock TO 'savana_app'@'127.0.0.1';
 GRANT UPDATE (quantity) ON savana.business_stock TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'127.0.0.1';
+GRANT SELECT ON savana.account_admins TO 'savana_app'@'127.0.0.1';
+GRANT INSERT ON savana.admin_actions TO 'savana_app'@'127.0.0.1';
 GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.characters TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.character_inventory TO 'savana_app'@'127.0.0.1';
@@ -242,6 +266,15 @@ UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND ite
 UPDATE vehicle_trunk SET quantity=quantity+1 WHERE vehicle_id=@v AND item_id=1;
 UPDATE character_vehicles SET fuel=76,mileage=12.5,health=850,locked=0 WHERE id=@v;
 SELECT IF((SELECT bank FROM character_wallets WHERE character_id=@c)=150 AND (SELECT COUNT(*) FROM character_vehicles WHERE id=@v AND owner_character_id=@c AND fuel=76 AND mileage=12.5 AND health=850 AND locked=0)=1 AND (SELECT quantity FROM vehicle_trunk WHERE vehicle_id=@v AND item_id=1)=1 AND (SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=1 AND (SELECT COUNT(*) FROM vehicle_keys WHERE vehicle_id=@v AND character_id=@r)=1,'VEHICLE_SMOKE_OK','VEHICLE_SMOKE_FAIL');
+SELECT IF((SELECT COUNT(*) FROM account_admins WHERE account_id=@a)=0,'ADMIN_DEFAULT_OK','ADMIN_DEFAULT_FAIL');
+INSERT INTO account_admins(account_id,admin_level) VALUES(@a,2);
+UPDATE character_wallets SET cash=cash+100 WHERE character_id=@c;
+INSERT INTO admin_actions(actor_account_id,target_character_id,action,amount) VALUES(@a,@c,'paraver',100);
+UPDATE character_inventory SET quantity=quantity+2 WHERE character_id=@c AND item_id=1;
+INSERT INTO admin_actions(actor_account_id,target_character_id,action,amount,item_id) VALUES(@a,@c,'itemver',2,1);
+SELECT IF((SELECT admin_level FROM account_admins WHERE account_id=@a)=2 AND (SELECT cash FROM character_wallets WHERE character_id=@c)=296 AND (SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=3 AND (SELECT COUNT(*) FROM admin_actions WHERE actor_account_id=@a)=2,'ADMIN_SMOKE_OK','ADMIN_SMOKE_FAIL');
+DELETE FROM account_admins WHERE account_id=@a;
+SELECT IF((SELECT COUNT(*) FROM account_admins WHERE account_id=@a)=0,'ADMIN_REVOKE_OK','ADMIN_REVOKE_FAIL');
 ROLLBACK;
 '@
         $smokeResults = Invoke-Sql $invSmoke
@@ -249,6 +282,10 @@ ROLLBACK;
             if ($smokeResults -notcontains $marker) { throw "Needs smoke failed: $marker" }
         }
         Write-Host 'PASS: persistent needs, atomic inventory-consumption SQL and rollback.'
+        foreach ($marker in @('ADMIN_DEFAULT_OK','ADMIN_SMOKE_OK','ADMIN_REVOKE_OK')) {
+            if ($smokeResults -notcontains $marker) { throw "Admin SQL smoke failed: $marker" }
+        }
+        Write-Host 'PASS: admin default denial, role grant/revoke, wallet and inventory audit.'
         if ($smokeResults -notcontains 'VEHICLE_SMOKE_OK') { throw 'Vehicle SQL smoke failed.' }
         if ($smokeResults -notcontains 'POSITION_SMOKE_OK' -or $smokeResults -notcontains 'STATE_MARKET_OK') { throw 'Position/state market SQL smoke failed.' }
         if ($smokeResults -notcontains 'MARKET_SMOKE_OK') { throw 'Market SQL smoke failed.' }
@@ -268,7 +305,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.7.0 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana070' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.7.1 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana070' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

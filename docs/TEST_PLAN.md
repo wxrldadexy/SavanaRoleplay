@@ -127,3 +127,16 @@
 5. Yakındaki oyuncuya /anahtarver ID; /anahtaral ID ile geri al. Ayrı karakterler ve yeniden bağlantı.
 6. Bagaja su/kullanılabilir eşya koy/al; karşılıklı miktar, kapasite, önemli itemler korunur.
 7. Sürüşte km/yakıt, park ve yeniden başlatmada araç konumu, hasar, renk, kilit ve plaka. Idlewood servis noktasında nakit yakıt/onarım.
+
+## v0.7.1
+1. v0.7.0 local-data klasörüyle açın; sunucuda ADMIN ready=1 ve DB ready=1 görünmeli.
+2. Henüz yetkisiz oyuncu /admin, /paraver 0 100, /galerigoto yazınca reddedilmeli.
+3. Admin_Yonet.cmd ile onaylı giriş hesabını 2 yapın. Aktif karakterde /admin; tekrar giriş gerekmez.
+4. Menüleri kapatıp /paraver 0 100000, /bankaver 0 50000, /itemver 0 su 5;
+   HUD, ATM, envanter ve yeniden girişte bakiye/eşyayı kontrol edin (ID'yi gerçek ID ile değiştirin).
+5. /galerigoto ile galeriye ışınlanın, Y ile açın. /gotopos, /goto, /gethere komutlarını uygun oyuncularla sınayın.
+6. /canver 0 50, /zirhver 0 25; sıfır ve sınır dışı girişleri, negatif tutarı, dolu envanteri deneyin.
+7. Seviyeyi 1 yapınca para/eşya/can/zırh reddedilmeli, teleport çalışmalı. Seviyeyi 0 yapınca tüm yetkililer reddedilmeli.
+8. İkinci oyuncuda /kick ve eşit/yüksek yetkiliye müdahale korumasını kontrol edin.
+9. SQL smoke varsayılan yetkisizlik, rol verme/kaldırma, kayıt ve geri alma davranışını doğrular;
+   gerçek oyunculu komutlar manuel test gerektirir.

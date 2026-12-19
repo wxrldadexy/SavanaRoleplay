@@ -19,12 +19,13 @@
 #include <savana_vehicle>
 #include <savana_cef>
 #include <savana_hud>
+#include <savana_admin>
 
 main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.7.0");
+    SetGameModeText("Savana Roleplay v0.7.1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
@@ -35,9 +36,10 @@ public OnGameModeInit()
     printf("[SAVANA] MARKET ready=%d", MarketSetup());
     printf("[SAVANA] POSITION ready=%d", PositionStart());
     printf("[SAVANA] VEHICLES ready=%d",VehicleStart());
+    printf("[SAVANA] ADMIN ready=%d",AdminStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.7.0 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.7.1 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -157,6 +159,7 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!SessionReady(playerid)) return 1;
+    if (AdminCommand(playerid,cmdtext)) return 1;
     if (!strcmp(cmdtext, "/envanter", true) || !strcmp(cmdtext, "/i", true))
     {
         if (gVehicleMode[playerid] || gVehTest[playerid]) return VehicleNotice(playerid,"Once arac islemini bitirin.");
@@ -218,11 +221,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.7.0 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.7.1 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.7.0'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.7.1'da kullanilamiyor.");
     return 1;
 }
 

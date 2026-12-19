@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (9)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (10)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -199,3 +199,13 @@ assert "VehicleHasKey" in veh and "RemovePlayerFromVehicle" in veh and "VehicleS
 assert "http://cef/savana070/gallery.html" in cef and "http://cef/savana070/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
 assert "VehiclePreview" in veh and "SetPlayerCameraPos" in veh and "VehicleTrunkMove" in veh and "InvAdjust" in veh
 print("PASS: vehicle ownership, atomic purchase/trunk, temporary test drive and gallery contracts.")
+
+admin = read("src/savana_admin.inc")
+assert "AdminCommand(playerid,cmdtext)" in read("gamemodes/savana.pwn")
+assert "account_admins" in read("sql/010_admin.sql") and "admin_actions" in read("sql/010_admin.sql")
+assert "a.whitelist_status=1" in admin and "level<ADMIN_OWNER" in admin
+assert "AdminAudit(playerid,target" in admin and "MarketWriteWallet" in admin and "InvAdjust" in admin
+assert "GRANT SELECT ON savana.account_admins" in read("local-test/LocalTest.ps1")
+assert "GRANT INSERT ON savana.admin_actions" in read("local-test/LocalTest.ps1")
+assert "-Mode Admin" in read("local-test/Admin_Yonet.cmd")
+print("Admin contract OK")

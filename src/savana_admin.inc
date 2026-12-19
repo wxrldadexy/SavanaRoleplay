@@ -1,0 +1,229 @@
+// Account-level authority: every recognized command rechecks the authenticated account.
+// Local operator grants/revokes using Admin_Yonet.cmd; no game native or CEF can grant roles.
+#define ADMIN_MOD (1)
+#define ADMIN_OWNER (2)
+
+stock AdminNotice(playerid,const message[])
+{
+    SendClientMessage(playerid,COLOR_INFO,"Savana | Admin | %s",message);
+    return 1;
+}
+stock AdminLevel(playerid)
+{
+    if (playerid<0 || playerid>=MAX_PLAYERS || !IsPlayerConnected(playerid) || IsPlayerNPC(playerid) || !SessionReady(playerid) || !DatabaseReady() || gAccountId[playerid]<=0) return 0;
+    new query[192],level;
+    mysql_format(gDB,query,sizeof query,"SELECT aa.admin_level FROM account_admins aa JOIN accounts a ON a.id=aa.account_id WHERE aa.account_id=%d AND a.whitelist_status=1",gAccountId[playerid]);
+    new Cache:result=mysql_query(gDB,query);
+    if (result!=MYSQL_INVALID_CACHE && mysql_errno(gDB)==0 && cache_num_rows()==1) cache_get_value_name_int(0,"admin_level",level);
+    if (result!=MYSQL_INVALID_CACHE) cache_delete(result);
+    return level==ADMIN_MOD || level==ADMIN_OWNER ? level : 0;
+}
+stock bool:AdminTarget(target)
+{
+    if (target<0 || target>=MAX_PLAYERS || !IsPlayerConnected(target) || IsPlayerNPC(target) || !CharacterReady(target)) return false;
+    return gCharId[target]>0;
+}
+stock bool:AdminIdle(target)
+{
+    if (!AdminTarget(target)) return false;
+    if (gCefOpen[target] || gMarketBiz[target] || gVehicleMode[target] || gVehTest[target] || gInvState[target]!=INV_CLOSED || gBankPhase[target]!=BANK_CLOSED || gItemAnimTimer[target]) return false;
+    new PLAYER_STATE:playerState=GetPlayerState(target);
+    return playerState==PLAYER_STATE_ONFOOT || playerState==PLAYER_STATE_DRIVER || playerState==PLAYER_STATE_PASSENGER;
+}
+stock bool:AdminAudit(playerid,target,const action[],amount=0,item=0,const detail[]="")
+{
+    new query[512];
+    mysql_format(gDB,query,sizeof query,"INSERT INTO admin_actions(actor_account_id,target_character_id,action,amount,item_id,detail) VALUES(%d,%d,'%e',%d,%d,'%e')",gAccountId[playerid],gCharId[target],action,amount,item,detail);
+    if (!InvSQL(query,1)) return false;
+    return true;
+}
+// Parse one token, rejecting overflow rather than truncating user input.
+stock bool:AdminArg(const input[],&cursor,output[],size)
+{
+    while (input[cursor]==' ') cursor++;
+    if (!input[cursor]) {output[0]=EOS;return false;}
+    new length;
+    while (input[cursor] && input[cursor]!=' ')
+    {
+        if (length>=size-1) {output[0]=EOS;return false;}
+        output[length++]=input[cursor++];
+    }
+    output[length]=EOS;
+    return true;
+}
+stock bool:AdminEnd(const input[],cursor)
+{
+    while (input[cursor]==' ') cursor++;
+    return input[cursor]==EOS;
+}
+stock AdminNumber(const input[],maximum)
+{
+    if (!input[0] || strlen(input)>7) return -1;
+    new value;
+    for (new i; input[i]; i++)
+    {
+        if (input[i]<'0' || input[i]>'9') return -1;
+        value=value*10+input[i]-'0';
+        if (value>maximum) return -1;
+    }
+    return value;
+}
+stock bool:AdminFloat(const input[],&Float:value)
+{
+    new length=strlen(input),digits,points;
+    if (!length || length>15) return false;
+    for (new i; i<length; i++)
+    {
+        if (input[i]=='-' && i==0) continue;
+        if (input[i]=='.') {if (++points>1) return false;continue;}
+        if (input[i]<'0' || input[i]>'9') return false;
+        digits++;
+    }
+    if (!digits) return false;
+    value=floatstr(input);
+    return true;
+}
+stock AdminItem(const item[])
+{
+    if (!strcmp(item,"su",true) || !strcmp(item,"1")) return 0;
+    if (!strcmp(item,"hamburger",true) || !strcmp(item,"2")) return 1;
+    if (!strcmp(item,"bandaj",true) || !strcmp(item,"3")) return 2;
+    return -1;
+}
+stock AdminRollback(playerid,const message[])
+{
+    InvSQL("ROLLBACK");
+    return AdminNotice(playerid,message);
+}
+stock AdminMoney(playerid,target,amount,bool:toBank)
+{
+    if (!AdminIdle(target) || !gBankReady[target]) return AdminNotice(playerid,"Hedef oyunda olmali, cuzdani hazir ve menuleri kapali olmali.");
+    if (amount<1 || amount>BANK_MAX) return AdminNotice(playerid,"Tutar 1 - 1000000 olmali.");
+    if (!InvSQL("START TRANSACTION")) return AdminNotice(playerid,"Veritabani mesgul.");
+    new cash,bank;
+    if (!MarketWallet(target,cash,bank) || (toBank ? bank : cash)>BANK_MAX-amount) return AdminRollback(playerid,"Cuzdan limiti veya veritabani hatasi.");
+    if (toBank) bank+=amount;else cash+=amount;
+    if (!MarketWriteWallet(target,cash,bank) || !AdminAudit(playerid,target,toBank ? "bankaver" : "paraver",amount) || !InvSQL("COMMIT")) return AdminRollback(playerid,"Para islemi basarisiz.");
+    MarketWalletHUD(target,cash,bank);
+    SendClientMessage(target,COLOR_INFO,"Savana | Yetkili test bakiyesi: +$%d (%s).",amount,toBank ? "banka" : "nakit");
+    if (playerid!=target) SendClientMessage(playerid,COLOR_INFO,"Savana | ID %d hesabina +$%d verildi.",target,amount);
+    printf("[SAVANA][ADMIN] account=%d target=%d action=%s amount=%d",gAccountId[playerid],gCharId[target],toBank ? "bankaver" : "paraver",amount);
+    return 1;
+}
+stock AdminGiveItem(playerid,target,item,amount)
+{
+    if (!AdminIdle(target)) return AdminNotice(playerid,"Hedefin menuleri kapali olmali.");
+    if (item<0 || item>=3 || amount<1 || amount>100) return AdminNotice(playerid,"Sadece su, hamburger ve bandaj; 1-100 adet.");
+    if (!InvSQL("START TRANSACTION")) return AdminNotice(playerid,"Veritabani mesgul.");
+    if (!InvSeedSync(target) || !InvReadRows(target,true)) return AdminRollback(playerid,"Envanter okunamadi.");
+    if (gInvQuantity[target][item]+amount>100 || InvWeight(target)+amount*gInvGrams[item]>INV_CAPACITY) return AdminRollback(playerid,"Envanter kapasitesi yetersiz.");
+    if (!InvAdjust(target,item,amount) || !AdminAudit(playerid,target,"itemver",amount,item+1) || !InvSQL("COMMIT")) return AdminRollback(playerid,"Esya islemi basarisiz.");
+    SendClientMessage(target,COLOR_INFO,"Savana | Envanterinize %d adet test esyasi eklendi.",amount);
+    if (playerid!=target) AdminNotice(playerid,"Test esyasi verildi.");
+    printf("[SAVANA][ADMIN] account=%d target=%d item=%d amount=%d",gAccountId[playerid],gCharId[target],item+1,amount);
+    return 1;
+}
+stock AdminMove(playerid,target,Float:x,Float:y,Float:z,Float:a,const action[])
+{
+    if (!AdminIdle(target) || GetPlayerState(target)!=PLAYER_STATE_ONFOOT) return AdminNotice(playerid,"Hedef yuruyerek olmali ve tum menuleri kapatmali.");
+    if (!PositionValid(x,y,z,a,0,0)) return AdminNotice(playerid,"Konum harita sinirlari disinda.");
+    if (!InvSQL("START TRANSACTION")) return AdminNotice(playerid,"Veritabani mesgul.");
+    new query[512],detail[128];
+    mysql_format(gDB,query,sizeof query,"INSERT INTO character_positions(character_id,x,y,z,angle,world_id,interior_id) VALUES(%d,%f,%f,%f,%f,0,0) ON DUPLICATE KEY UPDATE x=VALUES(x),y=VALUES(y),z=VALUES(z),angle=VALUES(angle),world_id=0,interior_id=0",gCharId[target],x,y,z,a);
+    format(detail,sizeof detail,"%.2f %.2f %.2f",x,y,z);
+    if (!InvSQL(query) || !AdminAudit(playerid,target,action,0,0,detail) || !InvSQL("COMMIT")) return AdminRollback(playerid,"Konum kaydedilemedi.");
+    gMarketInside[target]=0;
+    SetPlayerVirtualWorld(target,0);SetPlayerInterior(target,0);SetPlayerPos(target,x,y,z);SetPlayerFacingAngle(target,a);SetCameraBehindPlayer(target);
+    gPositionXYZ[target][0]=x;gPositionXYZ[target][1]=y;gPositionXYZ[target][2]=z;gPositionXYZ[target][3]=a;
+    gPositionWorld[target]=0;gPositionInterior[target]=0;gPositionCached[target]=true;gPositionLast[target]=GetTickCount();
+    SendClientMessage(target,COLOR_INFO,"Savana | Yetkili konumunuza mudahale etti.");
+    if (playerid!=target) AdminNotice(playerid,"Oyuncu isinlandi.");
+    printf("[SAVANA][ADMIN] account=%d target=%d action=%s",gAccountId[playerid],gCharId[target],action);
+    return 1;
+}
+stock AdminCommand(playerid,const cmdtext[])
+{
+    new cursor,command[24],first[24],second[24],third[24];
+    if (!AdminArg(cmdtext,cursor,command,sizeof command)) return 0;
+    new operation;
+    if (!strcmp(command,"/admin",true) || !strcmp(command,"/adminyardim",true)) operation=1;
+    else if (!strcmp(command,"/paraver",true)) operation=2;
+    else if (!strcmp(command,"/bankaver",true)) operation=3;
+    else if (!strcmp(command,"/itemver",true)) operation=4;
+    else if (!strcmp(command,"/gotopos",true)) operation=5;
+    else if (!strcmp(command,"/goto",true)) operation=6;
+    else if (!strcmp(command,"/gethere",true)) operation=7;
+    else if (!strcmp(command,"/galerigoto",true)) operation=8;
+    else if (!strcmp(command,"/canver",true)) operation=9;
+    else if (!strcmp(command,"/zirhver",true)) operation=10;
+    else if (!strcmp(command,"/kick",true)) operation=11;
+    else return 0;
+
+    new level=AdminLevel(playerid);
+    if (!level) return AdminNotice(playerid,"Bu komut icin yetkiniz yok.");
+    if (!CharacterReady(playerid)) return AdminNotice(playerid,"Once karakterinize girin.");
+    if (operation==1)
+    {
+        SendClientMessage(playerid,COLOR_INFO,"Savana | Admin seviye %d (%s)",level,level==ADMIN_OWNER ? "Yonetici" : "Moderator");
+        AdminNotice(playerid,"/gotopos X Y Z | /goto ID | /gethere ID | /galerigoto | /kick ID");
+        if (level==ADMIN_OWNER)
+        {
+            AdminNotice(playerid,"/paraver ID miktar | /bankaver ID miktar | /itemver ID su/hamburger/bandaj adet");
+            AdminNotice(playerid,"/canver ID 1-100 | /zirhver ID 0-100");
+        }
+        return 1;
+    }
+    if (!AdminIdle(playerid)) return AdminNotice(playerid,"Once acik menuleri ve test surusunu kapatin.");
+    if (((operation>=2 && operation<=4) || operation==9 || operation==10) && level<ADMIN_OWNER) return AdminNotice(playerid,"Yonetici yetkisi gerekli.");
+    if (operation==8)
+    {
+        if (!AdminEnd(cmdtext,cursor)) return AdminNotice(playerid,"Kullanim: /galerigoto");
+        return AdminMove(playerid,playerid,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,0.0,"galerigoto");
+    }
+    if (operation==5)
+    {
+        new Float:x,Float:y,Float:z;
+        if (!AdminArg(cmdtext,cursor,first,sizeof first) || !AdminArg(cmdtext,cursor,second,sizeof second) || !AdminArg(cmdtext,cursor,third,sizeof third) || !AdminEnd(cmdtext,cursor) || !AdminFloat(first,x) || !AdminFloat(second,y) || !AdminFloat(third,z)) return AdminNotice(playerid,"Kullanim: /gotopos X Y Z");
+        return AdminMove(playerid,playerid,x,y,z,0.0,"gotopos");
+    }
+    if (!AdminArg(cmdtext,cursor,first,sizeof first)) return AdminNotice(playerid,"Oyuncu ID girin. /adminyardim");
+    new target=AdminNumber(first,MAX_PLAYERS-1);
+    if (!AdminTarget(target)) return AdminNotice(playerid,"Oyuncu bulunamadi veya karakter aktif degil.");
+    if (target!=playerid && (operation==7 || operation==11) && AdminLevel(target)>=level) return AdminNotice(playerid,"Bu yetkiliye mudahale edemezsiniz.");
+    if (operation==2 || operation==3 || operation==9 || operation==10)
+    {
+        if (!AdminArg(cmdtext,cursor,second,sizeof second) || !AdminEnd(cmdtext,cursor)) return AdminNotice(playerid,"ID ve miktar girin. /adminyardim");
+        new amount=AdminNumber(second,operation<=3 ? BANK_MAX : 100);
+        if (operation<=3) return AdminMoney(playerid,target,amount,operation==3);
+        if (!AdminIdle(target) || amount<0 || (operation==9 && amount==0)) return AdminNotice(playerid,"Gecersiz deger veya hedef islemde.");
+        if (!AdminAudit(playerid,target,operation==9 ? "canver" : "zirhver",amount)) return AdminNotice(playerid,"Islem loglanamadi.");
+        if (operation==9) SetPlayerHealth(target,float(amount));else SetPlayerArmour(target,float(amount));
+        return AdminNotice(playerid,"Test degeri ayarlandi.");
+    }
+    if (operation==4)
+    {
+        if (!AdminArg(cmdtext,cursor,second,sizeof second) || !AdminArg(cmdtext,cursor,third,sizeof third) || !AdminEnd(cmdtext,cursor)) return AdminNotice(playerid,"Kullanim: /itemver ID su/hamburger/bandaj adet");
+        return AdminGiveItem(playerid,target,AdminItem(second),AdminNumber(third,100));
+    }
+    if (!AdminEnd(cmdtext,cursor)) return AdminNotice(playerid,"Gecersiz parametre. /adminyardim");
+    if (operation==11)
+    {
+        if (target==playerid) return AdminNotice(playerid,"Kendinizi atamazsiniz.");
+        if (!AdminAudit(playerid,target,"kick")) return AdminNotice(playerid,"Islem loglanamadi.");
+        SendClientMessage(target,COLOR_ERROR,"Savana | Bir yetkili tarafindan sunucudan cikarildiniz.");
+        Kick(target);
+        return AdminNotice(playerid,"Oyuncu sunucudan cikarildi.");
+    }
+    new other=operation==6 ? target : playerid,Float:x,Float:y,Float:z,Float:a;
+    if (GetPlayerVirtualWorld(other)!=0 || GetPlayerInterior(other)!=0 || !AdminIdle(other)) return AdminNotice(playerid,"Hedef dis dunyada ve islem disinda olmali.");
+    GetPlayerPos(other,x,y,z);GetPlayerFacingAngle(other,a);
+    return AdminMove(playerid,operation==6 ? playerid : target,x,y,z,a,operation==6 ? "goto" : "gethere");
+}
+stock AdminStart()
+{
+    if (!DatabaseReady()) return 0;
+    new Cache:result=mysql_query(gDB,"SELECT COUNT(*) AS total FROM account_admins");
+    new bool:ok=result!=MYSQL_INVALID_CACHE && mysql_errno(gDB)==0;
+    if (result!=MYSQL_INVALID_CACHE) cache_delete(result);
+    return ok;
+}

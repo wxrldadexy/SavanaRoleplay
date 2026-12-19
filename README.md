@@ -175,3 +175,16 @@ Yere bırakma/alma UI ve sunucu kodundan çıkarıldı; yer modülü derlemeye d
 - Motor, kilit, far, bagaj, park; yakıt ve km, sağlık ve fiziksel hasar. 60 saniyede bir ve araçtan çıkış/bağlantı kesilmesinde kaydetme; hasarlı araç düşük sağlıkla yeniden doğar.
 - Idlewood benzin/servis markerı: %1 yakıt $1 nakit, onarım $100. Bagaj 50 kg, su/hamburger/bandaj transferi; önemli itemler korunur.
 - Migration 009 otomatik; local-data korunmalıdır. Fiziksel galeri/teslimat/benzin koordinatları ve canlı kamera istemci testinde kontrol edilmelidir.
+
+## v0.7.1 — Hesap tabanlı yönetim
+- Yerel test sunucusunda Baslat.cmd çalışırken Admin_Yonet.cmd dosyasını açın.
+  Whitelist onaylı giriş hesabını seçin; 2 yönetici, 1 moderatör, 0 yetki kaldırma.
+  Onaydan sonra aktif karakterde /admin yazın. Yeniden bağlanma gerekmez.
+- Yönetici: /paraver ID miktar, /bankaver ID miktar, /itemver ID su/hamburger/bandaj adet,
+  /canver ID 1-100, /zirhver ID 0-100. Nakit ve banka ayrı ayrı en fazla 1.000.000.
+- Her iki seviye: /galerigoto, /gotopos X Y Z, /goto ID, /gethere ID, /kick ID.
+- Menüleri kapatın; teleport için yürüyerek olun. Para ve eşya kalıcıdır,
+  kapasite ve bakiye sınırları geçilemez; yönetim işlemleri admin_actions tablosuna kaydedilir.
+  Can ve zırh sadece canlı test değeridir. Normal oyuncular yetki alamaz.
+- 010 numaralı eklemeli migration önceki hesapları, araçları ve konumları korur.
+  Güncellemede local-data klasörünün tamamını saklayın.

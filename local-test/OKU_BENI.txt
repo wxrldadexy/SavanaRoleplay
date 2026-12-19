@@ -122,3 +122,14 @@ ME/DO: HUD etkin iken Unicode rol mesajlari ayri CEF alani icinde gorunur.
 V0.7.0: Savana Motors Rodeo marker (539,-1292.5,17.2), Y veya /galeri.
 Bravura $900, nakit/banka. /arac veya Y, /araclarim, /anahtarver ID, /anahtaral ID.
 Idlewood benzin/servis (1942.3,-1776,13.4). Schema 9 otomatik. local-data korunmali.
+
+v0.7.1 ADMIN
+Baslat.cmd acikken Admin_Yonet.cmd dosyasini ikinci pencerede calistirin.
+Whitelist onayli GIRIS hesap adinizi yazin (karakter adi degil).
+2: Yonetici, 1: Moderator, 0: Yetki kaldir. E ile onaylayin.
+Oyunda /admin ile komutlari gorun. Tek oyuncu ID 0 ise ornek:
+/paraver 0 100000
+/bankaver 0 50000
+/itemver 0 su 5
+/galerigoto
+Guncellemede local-data klasorunu saklayin. CEF paketi degismedi.
