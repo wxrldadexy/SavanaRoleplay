@@ -1,6 +1,10 @@
 // v0.9: persistent property IDs, separate virtual worlds, authoritative transactions.
 #define HOUSE_MAX (128)
 #define HOUSE_WORLD (100000)
+#define HOUSE_MARKER_MODEL (1239)
+#define HOUSE_MARKER_Z (-0.45)
+#define HOUSE_LABEL_Z (0.30)
+#define HOUSE_LABEL_RANGE (3.5)
 enum E_HOUSE { H_ID,H_PRICE,H_RENT,H_OWNER,H_TENANT,H_UNTIL,H_LOCK,H_PRESET,Float:H_X,Float:H_Y,Float:H_Z,Float:H_A,H_PICKUP,Text3D:H_LABEL }
 new gHouse[HOUSE_MAX][E_HOUSE],gHouseCount,gHouseOpen[MAX_PLAYERS];
 new gHouseOwnerName[HOUSE_MAX][25],gHouseTenantName[HOUSE_MAX][25],gHouseLabelState[HOUSE_MAX],gHouseLabelTimer;
@@ -77,7 +81,6 @@ stock HouseLabelText(s,label[],size)
         else strcat(label,"\n{D0B16E}Sahipli konut",size);
     }
     strcat(label,gHouse[s][H_LOCK] ? "\n{D4A7A0}Kilitli" : "\n{86C79A}Acik",size);
-    strcat(label,"\n{B8B1A3}Y - Emlak",size);
     return 1;
 }
 public HouseLabelTick()
@@ -101,8 +104,8 @@ stock HouseMarkers(s)
 {
     new label[384];
     HouseLabelText(s,label,sizeof label);
-    gHouse[s][H_PICKUP]=CreatePickup(1273,1,gHouse[s][H_X],gHouse[s][H_Y],gHouse[s][H_Z],0);
-    gHouse[s][H_LABEL]=Create3DTextLabel(label,0xD0B16EFF,gHouse[s][H_X],gHouse[s][H_Y],gHouse[s][H_Z]+0.8,15.0,0,false);
+    gHouse[s][H_PICKUP]=CreatePickup(HOUSE_MARKER_MODEL,1,gHouse[s][H_X],gHouse[s][H_Y],gHouse[s][H_Z]+HOUSE_MARKER_Z,0);
+    gHouse[s][H_LABEL]=Create3DTextLabel(label,0xD0B16EFF,gHouse[s][H_X],gHouse[s][H_Y],gHouse[s][H_Z]+HOUSE_LABEL_Z,HOUSE_LABEL_RANGE,0,true);
 }
 stock HouseStart()
 {
@@ -164,6 +167,7 @@ stock HouseSnapshot(playerid)
 stock HouseNotice(playerid,const msg[]) { SavanaCefNotice(playerid,msg);return 1; }
 stock HouseMove(playerid,s,bool:inside)
 {
+    if(inside && (gHouse[s][H_LOCK] || !gHouse[s][H_OWNER])){HouseSnapshot(playerid);return HouseNotice(playerid,"Kapi kilitli veya ev satilik.");}
     new Float:x,Float:y,Float:z,Float:a,world,interior;
     if(inside){new p=gHouse[s][H_PRESET]-1;x=gHouseInterior[p][0];y=gHouseInterior[p][1];z=gHouseInterior[p][2];world=HOUSE_WORLD+gHouse[s][H_ID];interior=gHouseInteriorId[p];}
     else{x=gHouse[s][H_X];y=gHouse[s][H_Y];z=gHouse[s][H_Z];a=gHouse[s][H_A];}
@@ -208,22 +212,24 @@ stock HouseAction(playerid,action,value)
     if(action==3)
     {
         if(GetPlayerVirtualWorld(playerid)==HOUSE_WORLD+gHouse[s][H_ID])return HouseMove(playerid,s,false);
-        if(!HouseAccess(playerid,s) && (gHouse[s][H_LOCK] || !gHouse[s][H_OWNER]))return HouseNotice(playerid,"Giris yetkiniz yok.");
+        if(gHouse[s][H_LOCK] || !gHouse[s][H_OWNER]){HouseSnapshot(playerid);return HouseNotice(playerid,"Kapi kilitli veya ev satilik.");}
         return HouseMove(playerid,s,true);
+    }
+    if(action==4)
+    {
+        if(!HouseAccess(playerid,s))return HouseNotice(playerid,"Anahtar veya kiraci yetkisi gerekli.");
+        new locked=!gHouse[s][H_LOCK];
+        mysql_format(gDB,query,sizeof query,"UPDATE houses SET locked=%d WHERE id=%d AND locked=%d",locked,gHouse[s][H_ID],gHouse[s][H_LOCK]);
+        if(!InvSQL(query,1))return HouseNotice(playerid,"Kilit degistirilemedi.");
+        gHouse[s][H_LOCK]=locked;HouseRefreshLabel(s);
+        HouseSnapshot(playerid);return HouseNotice(playerid,locked ? "Kapi kilitlendi." : "Kapi kilidi acildi.");
     }
     if(!HouseOwner(playerid,s))return HouseNotice(playerid,"Ev sahibi gerekli.");
     if(action==11)return HousePark(playerid,s);
     if(action==12||action==13)return HouseFurnitureEdit(playerid,s,action,value);
     if(action==8)return HouseSell(playerid,s);
     if(action==9 || action==10)return HouseNotice(playerid,"Ev icinde envanteri acin.");
-    if(action==4)
-    {
-        new locked=!gHouse[s][H_LOCK];
-        mysql_format(gDB,query,sizeof query,"UPDATE houses SET locked=%d WHERE id=%d AND owner_id=%d",locked,gHouse[s][H_ID],gCharId[playerid]);
-        if(!InvSQL(query,1))return HouseNotice(playerid,"Kilit degistirilemedi.");
-        gHouse[s][H_LOCK]=locked;HouseRefreshLabel(s);
-    }
-    else if(action==5 && value>=0 && value<=BANK_MAX)
+    if(action==5 && value>=0 && value<=BANK_MAX)
     {
         mysql_format(gDB,query,sizeof query,"UPDATE houses SET rent=%d WHERE id=%d AND owner_id=%d",value,gHouse[s][H_ID],gCharId[playerid]);
         if(!InvSQL(query))return HouseNotice(playerid,"Kira degistirilemedi.");

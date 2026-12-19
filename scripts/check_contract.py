@@ -292,3 +292,14 @@ assert 'bridge.emit("savana:storage"' in read("cef/savana/inventory.js")
 assert 'id="storage-panel"' in read("cef/savana/index.html")
 assert 'id="trunkitems"' not in vehhtml and 'id="storage"' not in read("cef/savana/house.html")
 print("PASS: contextual inventory storage, restricted rear access and stationary vehicle menu.")
+
+# Exterior lock denies all entrants; authorized keyholders can unlock, exiting is unconditional.
+action=house.split("stock HouseAction",1)[1].split("stock HouseAdminCommand",1)[0]
+entry=action.split("if(action==3)",1)[1].split("if(action==4)",1)[0]
+assert entry.index("HouseMove(playerid,s,false)") < entry.index("gHouse[s][H_LOCK] || !gHouse[s][H_OWNER]") < entry.index("HouseMove(playerid,s,true)")
+assert "if(inside && (gHouse[s][H_LOCK] || !gHouse[s][H_OWNER]))" in house
+assert "if(!HouseAccess(playerid,s))return HouseNotice" in action
+assert "a===3&&!data.inside&&!!data.locked" in read("cef/savana/house.js")
+assert "#define HOUSE_LABEL_RANGE (3.5)" in house and "#define HOUSE_MARKER_Z (-0.45)" in house
+assert "HOUSE_LABEL_RANGE,0,true" in house and "Y - Emlak" not in house
+print("PASS: locked entrance, authorized unlock, close-range property label.")
