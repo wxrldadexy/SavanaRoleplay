@@ -1,17 +1,15 @@
 // v0.3 inventory: DB-authoritative, fixed catalogue and persistent per-character stacks.
 #define INV_ITEMS (5)
 #define INV_CAPACITY (10000)
-#define INV_DIALOG_DROP (1140)
-enum E_INV_STATE { INV_CLOSED, INV_LOADING, INV_OPEN, INV_CONFIRM, INV_WRITING }
+enum E_INV_STATE { INV_CLOSED, INV_LOADING, INV_OPEN, INV_WRITING }
 enum E_INV_ITEM { INV_WATER, INV_FOOD, INV_BANDAGE, INV_PHONE, INV_ID }
 new const gInvName[][] = {"Su", "Sandvic", "Bandaj", "Telefon", "Kimlik"};
 new const gInvGrams[] = {500, 250, 100, 180, 20};
 new E_INV_STATE:gInvState[MAX_PLAYERS];
-new gInvQuantity[MAX_PLAYERS][INV_ITEMS], gInvSelect[MAX_PLAYERS];
+new gInvQuantity[MAX_PLAYERS][INV_ITEMS];
 new gInvToken[MAX_PLAYERS], gInvTimer[MAX_PLAYERS];
 forward InvSeeded(playerid, generation, charid, token);
 forward InvLoaded(playerid, generation, charid, token);
-forward InvDebited(playerid, generation, charid, token, item, used);
 forward InvTimeout(playerid, generation, token);
 
 stock InvStopTimer(playerid)
@@ -21,13 +19,10 @@ stock InvStopTimer(playerid)
 }
 stock InvClose(playerid)
 {
-    new E_INV_STATE:previous = gInvState[playerid];
     gInvState[playerid] = INV_CLOSED;
     gInvToken[playerid]++;
     InvStopTimer(playerid);
     SavanaCefClose(playerid);
-    if (previous == INV_OPEN) CharHideUI(playerid);
-    if (previous == INV_CONFIRM) HidePlayerDialog(playerid);
     return 1;
 }
 stock bool:InvCanOpen(playerid)
@@ -49,33 +44,9 @@ stock InvShow(playerid)
 {
     if (!InvCanOpen(playerid)) return InvClose(playerid);
     gInvState[playerid] = INV_OPEN;
-    if (SavanaCefShow(playerid)) return 1;
-    CharBeginUI(playerid);
-    CharRect(playerid, 0, 207.0, 91.0, 226.0, 259.0, UI_PANEL);
-    CharRect(playerid, 1, 207.0, 91.0, 226.0, 1.0, UI_GOLD);
-    CharText(playerid, 2, 218.0, 101.0, "ENVANTER", 0.30, 1.5, UI_GOLD);
-    new line[72], used, weight = InvWeight(playerid);
-    for (new i = 0; i < INV_ITEMS; i++) if (gInvQuantity[playerid][i] > 0) used++;
-    format(line, sizeof line, "%.2f / 10.00 kg  |  %d / %d tur", float(weight)/1000.0, used, INV_ITEMS);
-    CharText(playerid, 3, 218.0, 121.0, line, 0.19, 1.0, UI_LIGHT);
-    CharRect(playerid, 4, 218.0, 138.0, 204.0, 3.0, UI_ROW);
-    if (weight > 0) CharRect(playerid, 5, 218.0, 138.0, 204.0*float(weight)/float(INV_CAPACITY), 3.0, UI_GOLD);
-    for (new i = 0; i < INV_ITEMS; i++)
-    {
-        new n = 10+i*3;
-        new Float:y = 151.0+float(i)*29.0;
-        CharRect(playerid, n, 218.0, y, 204.0, 24.0, gInvSelect[playerid] == i ? 0x62523AFF : UI_ROW, true);
-        CharText(playerid, n+1, 225.0, y+6.0, gInvName[i], 0.21, 0.95, gInvQuantity[playerid][i] ? UI_LIGHT : UI_MUTED);
-        format(line, sizeof line, "%d adet  |  %.2f kg", gInvQuantity[playerid][i], float(gInvQuantity[playerid][i]*gInvGrams[i])/1000.0);
-        CharText(playerid, n+2, 345.0, y+7.0, line, 0.16, 0.85, UI_MUTED);
-    }
-    CharCompactButton(playerid, 30, 218.0, 305.0, 76.0, 24.0, "Kullan", true);
-    CharCompactButton(playerid, 32, 300.0, 305.0, 56.0, 24.0, "At");
-    CharCompactButton(playerid, 34, 362.0, 305.0, 60.0, 24.0, "Kapat");
-    CharCenteredLabel(playerid, 36, 320.0, 334.0, "ESC - Kapat", 0.16, 0.85, UI_MUTED);
-    SelectTextDraw(playerid, UI_HOVER);
-    return 1;
+    return SavanaCefShow(playerid);
 }
+
 stock InvWait(playerid)
 {
     InvStopTimer(playerid);
@@ -99,7 +70,6 @@ stock InvOpen(playerid)
     if (gInvState[playerid] == INV_OPEN) return InvClose(playerid);
     if (gInvState[playerid] != INV_CLOSED) return 1;
     gInvState[playerid] = INV_LOADING;
-    gInvSelect[playerid] = 0;
     gInvToken[playerid]++;
     InvWait(playerid);
     new query[256], id = gCharId[playerid];
@@ -136,106 +106,155 @@ public InvLoaded(playerid, generation, charid, token)
     }
     return InvShow(playerid);
 }
-stock InvDebit(playerid, bool:used)
+// Synchronous local DB changes for multi-row transactions. No game callbacks
+// interleave these short statements; the MySQL plugin's sync connection is
+// separate from its threaded queries. Re-read rows instead of trusting UI data.
+stock bool:InvSQL(const query[], expected = -1)
 {
-    new item = gInvSelect[playerid];
-    if (!InvCanOpen(playerid) || item < 0 || item >= _:INV_PHONE || gInvQuantity[playerid][item] <= 0) return InvClose(playerid);
-    gInvState[playerid] = INV_WRITING;
-    CharHideUI(playerid);
-    InvWait(playerid);
-    new query[200], charid = gCharId[playerid];
-    // Conditional atomic debit: callbacks never grant effects without a committed row.
-    mysql_format(gDB, query, sizeof query, "UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=%d AND item_id=%d AND quantity=%d AND quantity>0", charid,item+1,gInvQuantity[playerid][item]);
-    mysql_tquery(gDB, query, "InvDebited", "iiiiii", playerid,gGeneration[playerid],charid,gInvToken[playerid],item,_:used);
+    new Cache:result = mysql_query(gDB, query);
+    new bool:ok = mysql_errno(gDB) == 0;
+    if (expected >= 0) ok = ok && cache_affected_rows() == expected;
+    if (result != MYSQL_INVALID_CACHE) cache_delete(result);
+    return ok;
+}
+stock bool:InvReadRows(playerid, bool:lockRows)
+{
+    new query[160];
+    mysql_format(gDB, query, sizeof query, "SELECT item_id,quantity FROM character_inventory WHERE character_id=%d ORDER BY item_id%s", gCharId[playerid], lockRows ? " FOR UPDATE" : "");
+    new Cache:result = mysql_query(gDB, query);
+    new values[INV_ITEMS], bool:ok = mysql_errno(gDB) == 0 && result != MYSQL_INVALID_CACHE && cache_num_rows() == INV_ITEMS;
+    if (ok)
+    {
+        for (new i; i < INV_ITEMS; i++)
+        {
+            new item, qty;
+            cache_get_value_name_int(i, "item_id", item);
+            cache_get_value_name_int(i, "quantity", qty);
+            if (item != i+1 || qty < 0 || qty > 100) { ok = false; break; }
+            values[i] = qty;
+        }
+    }
+    if (result != MYSQL_INVALID_CACHE) cache_delete(result);
+    if (ok) for (new i; i < INV_ITEMS; i++) gInvQuantity[playerid][i] = values[i];
+    return ok;
+}
+stock bool:InvSeedSync(playerid)
+{
+    new query[256], id = gCharId[playerid];
+    mysql_format(gDB, query, sizeof query, "INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,1,2),(%d,2,2),(%d,3,2),(%d,4,1),(%d,5,1)", id,id,id,id,id);
+    return InvSQL(query);
+}
+stock bool:InvNearPlayer(playerid, target)
+{
+    if (target < 0 || target >= MAX_PLAYERS || target == playerid || !IsPlayerConnected(target) || IsPlayerNPC(target) || !InvCanOpen(target)) return false;
+    if (GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(target) || GetPlayerInterior(playerid) != GetPlayerInterior(target)) return false;
+    new Float:x,Float:y,Float:z;
+    GetPlayerPos(target,x,y,z);
+    return IsPlayerInRangeOfPoint(playerid, 3.0, x,y,z);
+}
+stock bool:InvAdjust(playerid, item, delta)
+{
+    new query[256], old = gInvQuantity[playerid][item];
+    if (old+delta < 0 || old+delta > 100) return false;
+    mysql_format(gDB, query, sizeof query, "UPDATE character_inventory SET quantity=%d WHERE character_id=%d AND item_id=%d AND quantity=%d", old+delta,gCharId[playerid],item+1,old);
+    return InvSQL(query,1);
+}
+stock InvNotice(playerid, const message[])
+{
+    SendClientMessage(playerid, COLOR_INFO, "Savana | %s", message);
+    SavanaCefNotice(playerid, message);
     return 1;
 }
-public InvDebited(playerid, generation, charid, token, item, used)
+stock InvFinish(playerid, bool:ok, const message[], target = INVALID_PLAYER_ID)
 {
-    if (!InvMatches(playerid, generation, charid, token, INV_WRITING)) return 1;
-    InvStopTimer(playerid);
-    if (cache_affected_rows() != 1)
+    if (!InvSQL(ok ? "COMMIT" : "ROLLBACK")) ok = false;
+    if (!ok) InvSQL("ROLLBACK");
+    if (!InvReadRows(playerid,false)) { InvClose(playerid); return 1; }
+    if (target != INVALID_PLAYER_ID && IsPlayerConnected(target) && CharacterReady(target))
     {
-        InvClose(playerid);
-        SendClientMessage(playerid, COLOR_ERROR, "Savana | Esya degismedi. Envanteri yeniden acin.");
-        return 1;
+        if (InvReadRows(target,false) && gInvState[target] == INV_OPEN) SavanaCefSnapshot(target);
+        if (ok) SendClientMessage(target,COLOR_INFO,"Savana | Yakindaki oyuncudan esya aldiniz.");
     }
-    gInvQuantity[playerid][item]--;
-    if (used && InvCanOpen(playerid))
+    InvShow(playerid);
+    return InvNotice(playerid, ok ? message : "Islem gerceklesmedi. Miktar, mesafe veya kapasiteyi kontrol edin.");
+}
+// action: 1 use, 2 drop, 3 give, 4 pickup. item is a catalog index except
+// pickup, which takes the persistent ground row ID. All positions are server-read.
+stock InvAction(playerid, action, item, amount, target)
+{
+    if (gInvState[playerid] != INV_OPEN || !InvCanOpen(playerid)) return InvClose(playerid);
+    if (amount < 1 || amount > 100 || action < 1 || action > 4) return InvNotice(playerid,"Gecersiz islem.");
+    if (action != 4 && (item < 0 || item >= INV_ITEMS)) return InvNotice(playerid,"Gecersiz esya.");
+    if (action == 1 && item >= _:INV_PHONE)
     {
+        if (gInvQuantity[playerid][item] <= 0) return InvNotice(playerid,"Esya yok.");
+        if (item == _:INV_ID)
+        {
+            new name[25]; CharDisplayName(gCharName[playerid],name,sizeof name);
+            return InvNotice(playerid,name);
+        }
+        return InvNotice(playerid,"Telefon sistemi henuz etkin degil.");
+    }
+    if (action != 4 && item >= _:INV_PHONE) return InvNotice(playerid,"Kimlik ve telefon devredilemez.");
+    if (action == 1 && item == _:INV_BANDAGE)
+    {
+        new Float:health; GetPlayerHealth(playerid,health);
+        if (amount != 1 || health <= 0.0 || health >= 100.0) return InvNotice(playerid,"Bandaj birer adet ve yaraliyken kullanilir.");
+    }
+    if (action == 3 && (!InvNearPlayer(playerid,target) || (gInvState[target] != INV_CLOSED && gInvState[target] != INV_OPEN))) return InvNotice(playerid,"Oyuncu yakinda degil veya islemde.");
+    if (!InvSQL("START TRANSACTION")) return InvNotice(playerid,"Veritabani mesgul.");
+    // Lock both inventories in deterministic character order for transfers.
+    new bool:ok = true;
+    if (action == 3)
+    {
+        ok = InvSeedSync(target);
+        if (ok && gCharId[playerid] < gCharId[target]) ok = InvReadRows(playerid,true) && InvReadRows(target,true);
+        else if (ok) ok = InvReadRows(target,true) && InvReadRows(playerid,true);
+    }
+    else ok = InvReadRows(playerid,true);
+    if (!ok) return InvFinish(playerid,false,"",action == 3 ? target : INVALID_PLAYER_ID);
+    new query[512], Float:x,Float:y,Float:z, world = GetPlayerVirtualWorld(playerid), interior = GetPlayerInterior(playerid);
+    GetPlayerPos(playerid,x,y,z);
+    if (action == 4)
+    {
+        new ground = item, qty, catalog;
+        mysql_format(gDB,query,sizeof query,"SELECT item_id,quantity FROM ground_inventory WHERE id=%d AND world_id=%d AND interior_id=%d AND POW(x-(%.5f),2)+POW(y-(%.5f),2)+POW(z-(%.5f),2)<=9 FOR UPDATE",ground,world,interior,x,y,z);
+        new Cache:row = mysql_query(gDB,query);
+        ok = mysql_errno(gDB) == 0 && row != MYSQL_INVALID_CACHE && cache_num_rows() == 1;
+        if (ok) { cache_get_value_name_int(0,"item_id",catalog); cache_get_value_name_int(0,"quantity",qty); }
+        if (row != MYSQL_INVALID_CACHE) cache_delete(row);
+        item = catalog-1;
+        if (!ok || item < 0 || item >= _:INV_PHONE || qty < amount || InvWeight(playerid)+gInvGrams[item]*amount > INV_CAPACITY) return InvFinish(playerid,false,"");
+        ok = InvAdjust(playerid,item,amount);
+        if (ok)
+        {
+            if (qty == amount) mysql_format(gDB,query,sizeof query,"DELETE FROM ground_inventory WHERE id=%d AND quantity=%d",ground,qty);
+            else mysql_format(gDB,query,sizeof query,"UPDATE ground_inventory SET quantity=%d WHERE id=%d AND quantity=%d",qty-amount,ground,qty);
+            ok = InvSQL(query,1);
+        }
+        return InvFinish(playerid,ok,"Esya yerden alindi.");
+    }
+    if (gInvQuantity[playerid][item] < amount) return InvFinish(playerid,false,"",action == 3 ? target : INVALID_PLAYER_ID);
+    if (action == 3 && (InvWeight(target)+gInvGrams[item]*amount > INV_CAPACITY || gInvQuantity[target][item]+amount > 100)) return InvFinish(playerid,false,"",target);
+    ok = InvAdjust(playerid,item,-amount);
+    if (ok && action == 2)
+    {
+        mysql_format(gDB,query,sizeof query,"INSERT INTO ground_inventory(item_id,quantity,world_id,interior_id,x,y,z) VALUES (%d,%d,%d,%d,%.5f,%.5f,%.5f)",item+1,amount,world,interior,x,y,z);
+        ok = InvSQL(query,1);
+    }
+    if (ok && action == 3) ok = InvAdjust(target,item,amount);
+    if (action == 1)
+    {
+        // Effects are only granted after confirmed commit.
+        if (!ok || !InvSQL("COMMIT")) return InvFinish(playerid,false,"");
         if (item == _:INV_BANDAGE)
         {
-            new Float:health;
-            GetPlayerHealth(playerid, health);
-            if (health > 0.0 && health < 100.0) SetPlayerHealth(playerid, health+20.0 > 100.0 ? 100.0 : health+20.0);
+            new Float:health; GetPlayerHealth(playerid,health);
+            SetPlayerHealth(playerid,health+20.0 > 100.0 ? 100.0 : health+20.0);
         }
-        SendClientMessage(playerid, COLOR_INFO, "Savana | %s kullanildi.", gInvName[item]);
+        if (!InvReadRows(playerid,false)) return InvClose(playerid);
+        InvShow(playerid);
+        return InvNotice(playerid,"Esya kullanildi.");
     }
-    else SendClientMessage(playerid, COLOR_INFO, "Savana | %s envanterden cikarildi.", gInvName[item]);
-    return InvShow(playerid);
-}
-stock InvClick(playerid, PlayerText:clicked)
-{
-    if (gInvState[playerid] != INV_OPEN || !gCharUIVisible[playerid]) return 0;
-    if (!InvCanOpen(playerid)) return InvClose(playerid);
-    for (new i = 0; i < INV_ITEMS; i++)
-        if (clicked == gCharUI[playerid][10+i*3])
-        {
-            gInvSelect[playerid] = i;
-            return InvShow(playerid);
-        }
-    if (clicked == gCharUI[playerid][34]) return InvClose(playerid);
-    new item = gInvSelect[playerid];
-    if (clicked != gCharUI[playerid][30] && clicked != gCharUI[playerid][32]) return 1;
-    if (gInvQuantity[playerid][item] <= 0)
-    {
-        SendClientMessage(playerid, COLOR_ERROR, "Savana | Bu esya envanterinizde yok.");
-        return 1;
-    }
-    if (clicked == gCharUI[playerid][32])
-    {
-        if (item >= _:INV_PHONE)
-        {
-            SendClientMessage(playerid, COLOR_ERROR, "Savana | Kimlik ve telefon atilamaz.");
-            return 1;
-        }
-        gInvState[playerid] = INV_CONFIRM;
-        CharHideUI(playerid);
-        return ShowPlayerDialog(playerid, INV_DIALOG_DROP, DIALOG_STYLE_MSGBOX, "Savana | Esyayi at", "Bir adet esya kalici olarak silinecek. Onayliyor musunuz?", "At", "Vazgec");
-    }
-    return InvUse(playerid);
-}
-stock InvUse(playerid)
-{
-    new item = gInvSelect[playerid];
-    if (item < 0 || item >= INV_ITEMS || gInvQuantity[playerid][item] <= 0) return 1;
-    if (item == _:INV_ID)
-    {
-        new name[25];
-        CharDisplayName(gCharName[playerid], name, sizeof name);
-        SendClientMessage(playerid, COLOR_INFO, "Savana | Kimlik: %s", name);
-        return 1;
-    }
-    if (item == _:INV_PHONE)
-    {
-        SendClientMessage(playerid, COLOR_INFO, "Savana | Telefon sistemi henuz etkin degil.");
-        return 1;
-    }
-    if (item == _:INV_BANDAGE)
-    {
-        new Float:health;
-        GetPlayerHealth(playerid, health);
-        if (health >= 100.0 || health <= 0.0)
-        {
-            SendClientMessage(playerid, COLOR_ERROR, "Savana | Bandaj icin yarali olmaniz gerekir.");
-            return 1;
-        }
-    }
-    return InvDebit(playerid, true);
-}
-stock InvDialog(playerid, dialogid, response)
-{
-    if (dialogid != INV_DIALOG_DROP || gInvState[playerid] != INV_CONFIRM) return 0;
-    if (!InvCanOpen(playerid)) return InvClose(playerid);
-    if (!response) return InvShow(playerid);
-    return InvDebit(playerid, false);
+    return InvFinish(playerid,ok,action == 2 ? "Esya yere birakildi." : "Esya oyuncuya verildi.",action == 3 ? target : INVALID_PLAYER_ID);
 }

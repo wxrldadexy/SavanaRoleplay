@@ -114,7 +114,7 @@ try {
     $argsList = @('--no-defaults', "--basedir=`"$dist`"", "--datadir=`"$database`"", "--port=$dbPort", '--bind-address=127.0.0.1', "--log-error=`"$log`"", '--console')
     $dbProcess = Start-Process -FilePath $daemon -ArgumentList $argsList -WorkingDirectory $dist -PassThru -NoNewWindow
     Wait-Db $dbProcess
-    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw)
+    $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/005_ground_inventory.sql') -Raw)
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -127,6 +127,7 @@ GRANT SELECT ON savana.accounts TO 'savana_app'@'localhost';
 GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.characters TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.character_inventory TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON savana.ground_inventory TO 'savana_app'@'localhost';
 GRANT UPDATE (quantity) ON savana.character_inventory TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT (character_id) ON savana.character_wallets TO 'savana_app'@'localhost';
 GRANT UPDATE (cash,bank) ON savana.character_wallets TO 'savana_app'@'localhost';
@@ -136,6 +137,7 @@ GRANT SELECT ON savana.accounts TO 'savana_app'@'127.0.0.1';
 GRANT INSERT (account_name,password_hash) ON savana.accounts TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.characters TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.character_inventory TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE, DELETE ON savana.ground_inventory TO 'savana_app'@'127.0.0.1';
 GRANT UPDATE (quantity) ON savana.character_inventory TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT (character_id) ON savana.character_wallets TO 'savana_app'@'127.0.0.1';
 GRANT UPDATE (cash,bank) ON savana.character_wallets TO 'savana_app'@'127.0.0.1';
@@ -166,9 +168,23 @@ UPDATE character_wallets SET cash=200,bank=1050 WHERE character_id=@c AND cash=1
 UPDATE character_wallets SET cash=200,bank=1050 WHERE character_id=@c AND cash=150 AND bank=1100;
 INSERT IGNORE INTO character_wallets(character_id) VALUES (@c);
 SELECT IF((SELECT cash+bank FROM character_wallets WHERE character_id=@c)=1250 AND (SELECT cash FROM character_wallets WHERE character_id=@c)=200 AND (SELECT COUNT(*) FROM wallet_transactions WHERE character_id=@c)=2,'BANK_SMOKE_OK','BANK_SMOKE_FAIL');
+INSERT INTO ground_inventory(item_id,quantity,world_id,interior_id,x,y,z) VALUES (1,2,0,0,1480,-1770,19);
+SET @g=LAST_INSERT_ID();
+UPDATE character_inventory SET quantity=quantity+1 WHERE character_id=@c AND item_id=1;
+UPDATE ground_inventory SET quantity=quantity-1 WHERE id=@g AND quantity=2;
+SELECT IF((SELECT quantity FROM ground_inventory WHERE id=@g)=1 AND (SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=1,'GROUND_SMOKE_OK','GROUND_SMOKE_FAIL');
+INSERT INTO characters(account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) VALUES (@a,2,'Savana_Recipient','2000-01-01',0,'US','LS',180,70,'','','',21);
+SET @r=LAST_INSERT_ID();
+INSERT IGNORE INTO character_inventory VALUES (@r,1,2),(@r,2,2),(@r,3,2),(@r,4,1),(@r,5,1);
+UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND item_id=1 AND quantity=1;
+UPDATE character_inventory SET quantity=quantity+1 WHERE character_id=@r AND item_id=1 AND quantity=2;
+SELECT IF((SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=0 AND (SELECT quantity FROM character_inventory WHERE character_id=@r AND item_id=1)=3,'GIVE_SMOKE_OK','GIVE_SMOKE_FAIL');
 ROLLBACK;
 '@
         $smokeResults = Invoke-Sql $invSmoke
+        if ($smokeResults -notcontains 'GIVE_SMOKE_OK') { throw 'Transfer conservation smoke failed.' }
+        if ($smokeResults -notcontains 'GROUND_SMOKE_OK') { throw 'Ground inventory smoke failed.' }
+        Write-Host 'PASS: ground stack persistence and quantity conservation.'
         if ($smokeResults -notcontains 'BANK_SMOKE_OK') { throw 'Bank persistence and audit smoke failed.' }
         Write-Host 'PASS: bank seed, atomic deposit/withdraw, stale write rejection and audit.'
         if ($smokeResults -notcontains 'INV_SMOKE_OK') { throw 'Inventory persistence smoke failed.' }
@@ -179,7 +195,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.4.3 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains("Resource 'savana042' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.4.4 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains("Resource 'savana044' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

@@ -1,4 +1,4 @@
-name: Savana v0.4.3 Pawn build
+name: Savana v0.4.4 Pawn build
 on:
   push:
     branches: [main]
@@ -30,6 +30,8 @@ jobs:
         run: |
           python scripts/check_contract.py
           node --check cef/savana/inventory.js
+          node --check cef/savana/bank.js
+          node --check cef/savana/icons.js
       - name: Fetch official pinned toolchain and includes
         shell: pwsh
         run: |
@@ -86,7 +88,7 @@ jobs:
           ./build/smoke/LocalTest.ps1 -Mode Smoke
       - uses: actions/upload-artifact@v4
         with:
-          name: SavanaRoleplay-v0.4.3-LocalTest-Windows
+          name: SavanaRoleplay-v0.4.4-LocalTest-Windows
           path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7

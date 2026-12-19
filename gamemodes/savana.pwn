@@ -18,7 +18,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.4.3");
+    SetGameModeText("Savana Roleplay v0.4.4");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
@@ -26,7 +26,7 @@ public OnGameModeInit()
     printf("[SAVANA] ATM ready=%d", BankSetup());
     SavanaCefInit();
     DatabaseStart();
-    printf("[SAVANA] CORE v0.4.3 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.4.4 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -110,8 +110,6 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     if (AuthDialog(playerid, dialogid, response, inputtext)) return 1;
-    if (InvDialog(playerid, dialogid, response)) return 1;
-    if (BankDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     return CharDialog(playerid, dialogid, response, listitem, inputtext);
 }
 public OnPlayerText(playerid, text[])
@@ -122,15 +120,13 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!SessionReady(playerid)) return 1;
-    if (!strcmp(cmdtext, "/envanter", true) || !strcmp(cmdtext, "/i", true) || !strcmp(cmdtext, "/iklasik", true))
+    if (!strcmp(cmdtext, "/envanter", true) || !strcmp(cmdtext, "/i", true))
     {
         if (gBankPhase[playerid] != BANK_CLOSED)
         {
             SendClientMessage(playerid, COLOR_ERROR, "Savana | Banka islemi devam ediyor.");
             return 1;
         }
-        new bool:classic = !strcmp(cmdtext, "/iklasik", true);
-        if (gInvState[playerid] == INV_CLOSED) gCefClassic[playerid] = classic;
         return InvOpen(playerid);
     }
     if (!strcmp(cmdtext, "/cefkontrol", true))
@@ -181,11 +177,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.4.3 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.4.4 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.4.3'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.4.4'da kullanilamiyor.");
     return 1;
 }
 
@@ -193,14 +189,12 @@ public OnPlayerClickTextDraw(playerid, Text:clickedid)
 {
     if (clickedid == Text:INVALID_TEXT_DRAW)
     {
-        if (gInvState[playerid] == INV_OPEN && gCharUIVisible[playerid]) return InvClose(playerid);
         return CharCursorCancelled(playerid);
     }
     return 0;
 }
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
-    if (InvClick(playerid, playertextid)) return 1;
     return CharClick(playerid, playertextid);
 }
 
@@ -214,6 +208,6 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 {
     #pragma unused oldstate
     if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);
-    if (newstate != PLAYER_STATE_ONFOOT && (gBankPhase[playerid] == BANK_MENU || gBankPhase[playerid] == BANK_AMOUNT)) BankClose(playerid);
+    if (newstate != PLAYER_STATE_ONFOOT && (gBankPhase[playerid] == BANK_MENU)) BankClose(playerid);
     return 1;
 }

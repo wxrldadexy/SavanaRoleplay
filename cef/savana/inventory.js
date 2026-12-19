@@ -1,33 +1,24 @@
 "use strict";
-const $=id=>document.getElementById(id);
-let bridge=null, handshakeTimer=0, handshakeBound=false;
-const names=["Su","Sandviç","Bandaj","Telefon","Kimlik"], symbols=["◈","▤","✚","▣","▱"], desc=["İçilebilir su.","Yiyecek.","Yaralı olduğunda kullan.","Telefon sistemi henüz etkin değil.","Karakter kimliği."];
-let quantities=[0,0,0,0,0],layout=Array.from({length:20},(_,i)=>i<5?i:-1),selected=-1,drag=-1,busy=true,character=0, received=false;
-function save(){try{localStorage.setItem("savana.inv."+character,JSON.stringify(layout));}catch{}}
-function restore(){try{const a=JSON.parse(localStorage.getItem("savana.inv."+character));if(Array.isArray(a)&&a.length===20&&a.every(x=>Number.isInteger(x)&&x>=-1&&x<5)&&names.every((_,i)=>a.filter(x=>x===i).length===1))layout=a;}catch{}}
-function render(){ $("slots").replaceChildren();layout.forEach((item,i)=>{const present=item>=0&&quantities[item]>0;const s=document.createElement("div");s.className="slot"+(present&&selected===item?" selected":"");s.tabIndex=0;s.draggable=present;const num=document.createElement("span");num.className="num";num.textContent=i+1;s.append(num);if(present){const icon=document.createElement("span");icon.className="symbol";icon.textContent=symbols[item];const name=document.createElement("span");name.className="name";name.textContent=names[item];const count=document.createElement("span");count.className="qty";count.textContent="×"+quantities[item];s.append(icon,name,count);}function choose(){selected=present?item:-1;render()}s.onclick=choose;s.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")choose()};s.ondragstart=e=>{drag=i;e.dataTransfer.setData("text/plain",String(i));e.dataTransfer.effectAllowed="move"};s.ondragover=e=>{e.preventDefault();s.classList.add("over")};s.ondragleave=()=>s.classList.remove("over");s.ondragend=()=>{drag=-1;render()};s.ondrop=e=>{e.preventDefault();if(drag>=0){[layout[i],layout[drag]]=[layout[drag],layout[i]];drag=-1;save();render()}};$("slots").append(s)});const ok=selected>=0&&quantities[selected]>0;$("title").textContent=ok?names[selected]:"Eşya seç";$("description").textContent=ok?desc[selected]:"Bir slota tıkla veya eşyaları sürükleyerek düzenle.";$("use").disabled=busy||!ok;}
-function update(raw){try{const d=JSON.parse(raw);if(!Array.isArray(d.q)||d.q.length!==5)return;if(character!==d.id){character=d.id;restore()}quantities=d.q;busy=false;received=true;if(handshakeTimer){clearInterval(handshakeTimer);handshakeTimer=0;}$("weight").textContent=(d.weight/1000).toFixed(2)+" / 10.00 kg";$("fill").style.width=Math.min(100,d.weight/100)+"%";$("cash").textContent="Nakit: $"+d.cash;render()}catch{$("notice").textContent="Envanter verisi okunamadı."}}
-function close(){if(bridge)bridge.emit("savana:close",1);else document.querySelector("main").hidden=true}
-$("close").onclick=close;document.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close()}});
-$("use").onclick=()=>{if(busy||selected<0)return;if(bridge){busy=true;render();bridge.emit("savana:use",selected)}else{$("notice").textContent="Önizleme modu."}};
-render();
-function handshake(){
-    if(received)return;
-    const b=window.cef;
-    if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;
-    bridge=b;
-    try{
-        if(!handshakeBound){
-            bridge.on("savana:inventory",update);
-            bridge.on("savana:notice",msg=>{$("notice").textContent=msg;busy=false;render()});
-            handshakeBound=true;
-        }
-        bridge.emit("savana:ready",1);
-    }catch(e){$("notice").textContent="CEF bağlantısı bekleniyor.";}
-}
-handshakeTimer=setInterval(handshake,1000);
-handshake();
-if(location.protocol==="file:"||location.hostname==="localhost"){
-    clearInterval(handshakeTimer);handshakeTimer=0;
-    update(JSON.stringify({id:0,q:[2,2,2,1,1],weight:1900,cash:250}));
-}
+const $=id=>document.getElementById(id), names=["Su","Sandviç","Bandaj","Telefon","Kimlik"], desc=["İçilebilir su.","Yiyecek.","Yaralı olduğunda kullan. Her işlemde bir adet.","Telefon sistemi henüz etkin değil.","Karakter kimliği. Devredilemez."];
+let bridge=null, received=false,bound=false,retry=0,busy=true,quantities=[0,0,0,0,0],layout=Array.from({length:20},(_,i)=>i<5?i:-1),selected=null,drag=null,character=0,ground=[],near=[];
+function save(){try{localStorage.setItem("savana.inv."+character,JSON.stringify(layout))}catch{}}
+function restore(){layout=Array.from({length:20},(_,i)=>i<5?i:-1);try{const a=JSON.parse(localStorage.getItem("savana.inv."+character));if(Array.isArray(a)&&a.length===20&&a.every(x=>Number.isInteger(x)&&x>=-1&&x<5)&&names.every((_,i)=>a.filter(x=>x===i).length===1))layout=a}catch{}}
+const el=(tag,cls,text)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(text!==undefined)a.textContent=text;return a};
+function icon(item){const img=el("img","item-icon");img.src=window.savanaIcons[item];img.alt=names[item];img.draggable=false;return img}
+function select(s){selected=s;$("amount").value=1;render()}
+function selectedData(){if(!selected)return null;if(selected.type==="inv"&&quantities[selected.id]>0)return {item:selected.id,qty:quantities[selected.id]};if(selected.type==="ground"){const row=ground.find(g=>g[0]===selected.id);if(row)return {item:row[1],qty:row[2]}}return null}
+function currentAmount(){return Number($("amount").value)}
+function operation(action){const d=selectedData(),amt=currentAmount(),target=Number($("target").value);if(busy||!d||!Number.isInteger(amt)||amt<1||amt>d.qty||!bridge)return;if(action===3&&($("target").value===""||!near.includes(target)))return;if(action===4&&selected.type!=="ground")return;if(action!==4&&selected.type!=="inv")return;if((action===2||action===3)&&d.item>=3)return;busy=true;hideContext();renderDetails();bridge.emit("savana:action",action,selected.id,amt,action===3?target:-1)}
+function hideContext(){$("context").hidden=true}
+function menu(e,s){if(busy)return;e.preventDefault();e.stopPropagation();select(s);const box=$("context");box.replaceChildren();const d=selectedData();if(!d)return;const add=(label,action)=>{const b=el("button","",label);b.onclick=()=>{hideContext();if(action===3){$("target").focus();return}operation(action)};box.append(b)};if(s.type==="ground")add("Yerden al",4);else{add("Kullan",1);if(d.item<3){add("Yere bırak",2);add("Oyuncuya ver…",3)}}box.hidden=false;box.style.left=Math.min(e.clientX,window.innerWidth-box.offsetWidth-5)+"px";box.style.top=Math.min(e.clientY,window.innerHeight-box.offsetHeight-5)+"px"}
+function renderDetails(){const d=selectedData(),isGround=selected?.type==="ground";if(!d)selected=null;$("title").textContent=d?names[d.item]:"Eşya seç";$("description").textContent=d?(isGround?"Yerdeki miktar: "+d.qty:desc[d.item]):"Bir eşyaya sağ tıklayarak işlem menüsünü aç.";$("amount").max=d?d.qty:1;if(!d||currentAmount()>d.qty)$("amount").value=1;const disabled=busy||!d;$("amount").disabled=disabled;$("use").disabled=disabled||isGround;$("drop").disabled=disabled||isGround||d.item>=3;$("take").disabled=disabled||!isGround;$("give").disabled=disabled||isGround||d.item>=3||$("target").value==="";$("refresh").disabled=busy}
+function render(){const prevTarget=$("target").value;$("target").replaceChildren(new Option("Yakındaki oyuncu",""));near.forEach(id=>$("target").append(new Option("Oyuncu #"+id,String(id))));if(near.includes(Number(prevTarget))&&prevTarget!=="")$("target").value=prevTarget;
+$("slots").replaceChildren();layout.forEach((item,i)=>{const present=item>=0&&quantities[item]>0,s=el("div","slot"+(present&&selected?.type==="inv"&&selected.id===item?" selected":""));s.tabIndex=0;s.draggable=present&&!busy;s.append(el("span","num",i+1));if(present)s.append(icon(item),el("span","name",names[item]),el("span","qty","×"+quantities[item]));s.onclick=()=>select(present?{type:"inv",id:item}:null);s.onkeydown=e=>{if(e.key==="Enter")s.onclick()};s.oncontextmenu=e=>{if(present)menu(e,{type:"inv",id:item})};s.ondragstart=e=>{drag={type:"inv",id:item,index:i};e.dataTransfer.setData("text/plain","item")};s.ondragover=e=>{e.preventDefault();s.classList.add("over")};s.ondragleave=()=>s.classList.remove("over");s.ondragend=()=>{drag=null;render()};s.ondrop=e=>{e.preventDefault();e.stopPropagation();if(drag?.type==="inv"){[layout[i],layout[drag.index]]=[layout[drag.index],layout[i]];save()}else if(drag?.type==="ground"){select({type:"ground",id:drag.id});operation(4)}drag=null;render()};$("slots").append(s)});
+$("ground").replaceChildren();if(!ground.length)$("ground").append(el("div","ground-empty","Yakında eşya yok."));ground.forEach(([id,item,qty])=>{const tile=el("div","ground-item"+(selected?.type==="ground"&&selected.id===id?" selected":""));tile.draggable=!busy;tile.append(icon(item),el("span","name",names[item]),el("span","qty","×"+qty));tile.onclick=()=>select({type:"ground",id});tile.oncontextmenu=e=>menu(e,{type:"ground",id});tile.ondragstart=e=>{drag={type:"ground",id};e.dataTransfer.setData("text/plain","ground")};tile.ondragend=()=>{drag=null;render()};$("ground").append(tile)});renderDetails()}
+function update(raw){try{const d=JSON.parse(raw);if(!Array.isArray(d.q)||d.q.length!==5)return;if(character!==d.id){character=d.id;restore()}quantities=d.q;ground=Array.isArray(d.ground)?d.ground.filter(g=>g[1]>=0&&g[1]<5&&g[2]>0):[];near=Array.isArray(d.near)?d.near:[];busy=false;received=true;clearInterval(retry);$("weight").textContent=(d.weight/1000).toFixed(2)+" / 10.00 kg";$("fill").style.width=Math.min(100,d.weight/100)+"%";$("cash").textContent="Nakit: $"+d.cash;render()}catch{$("notice").textContent="Envanter verisi okunamadı."}}
+function close(){if(bridge)bridge.emit("savana:close",1)}
+$("close").onclick=close;document.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close()}});document.addEventListener("click",e=>{if(!$("context").contains(e.target))hideContext()});
+$("use").onclick=()=>operation(1);$("drop").onclick=()=>operation(2);$("give").onclick=()=>operation(3);$("take").onclick=()=>operation(4);$("target").onchange=renderDetails;$("refresh").onclick=()=>{if(bridge&&!busy){busy=true;renderDetails();bridge.emit("savana:refresh",1)}};
+$("ground").ondragover=e=>{e.preventDefault();$("ground").classList.add("over")};$("ground").ondragleave=()=>$("ground").classList.remove("over");$("ground").ondrop=e=>{e.preventDefault();$("ground").classList.remove("over");if(drag?.type==="inv"){select({type:"inv",id:drag.id});operation(2)}drag=null;render()};
+function handshake(){if(received)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;bridge=b;try{if(!bound){b.on("savana:inventory",update);b.on("savana:notice",msg=>{$("notice").textContent=msg;busy=false;renderDetails()});bound=true}b.emit("savana:ready",1)}catch{$("notice").textContent="CEF bağlantısı bekleniyor."}}
+render();retry=setInterval(handshake,1000);handshake();

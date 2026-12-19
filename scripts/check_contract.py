@@ -100,11 +100,11 @@ assert "clicked == gCharUI[playerid][20] ? 25.0 : -25.0" in chars
 inv=read("src/savana_inventory.inc")
 invsql=read("sql/003_inventory.sql")
 assert "PRIMARY KEY (character_id,item_id)" in invsql and "FOREIGN KEY(character_id)" in invsql
-assert "INSERT IGNORE INTO character_inventory" in inv and "quantity=%d AND quantity>0" in inv
-assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() != 1" in inv
+assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in inv
+assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (4)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (5)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -116,12 +116,10 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana042/index.html" in cef and "SAVANA_CEF_TIMEOUT_MS (30000)" in cef
-assert "gCefClassic[playerid] = true" in cef and "gCefReady[playerid] = false" not in cef.split("stock SavanaCefFallback",1)[1].split("public SavanaCefTimeout",1)[0]
-assert "browserid == gCefBrowser[playerid]" in cef
-assert "handshakeTimer=setInterval(handshake,1000)" in read("cef/savana/inventory.js")
-
-show=cef.split("stock SavanaCefShow",1)[1].split("stock SavanaCefFallback",1)[0]
-assert "CEF_PlayerHasPlugin(" not in show and "!gCefReady[playerid]" not in show
-assert "CEF_CreateBrowser(" in show and "gCefReady[playerid] = true;" in cef.split("public SavanaCefReadyEvent",1)[1]
-assert "/iklasik" in game
+assert "http://cef/savana044/index.html" in cef and "http://cef/savana044/bank.html" in cef
+assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
+assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
+assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
+assert "InvNearPlayer(playerid,target)" in inv and "FOR UPDATE" in inv
+assert "ground_inventory" in read("sql/005_ground_inventory.sql") and "GROUND_SMOKE_OK" in read("local-test/LocalTest.ps1")
+assert "SavanaCefActionEvent" in cef and "SavanaCefBankEvent" in cef
