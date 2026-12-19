@@ -114,3 +114,9 @@ assert "BankNear(playerid)" in bank and "IsPlayerInRangeOfPoint(playerid, 3.0" i
 assert "sql/004_banking.sql" in read("local-test/LocalTest.ps1") and "BANK_SMOKE_OK" in read("local-test/LocalTest.ps1")
 assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
+
+cef=read("src/savana_cef.inc")
+assert "http://cef/savana042/index.html" in cef and "SAVANA_CEF_TIMEOUT_MS (30000)" in cef
+assert "gCefClassic[playerid] = true" in cef and "gCefReady[playerid] = false" not in cef.split("stock SavanaCefFallback",1)[1].split("public SavanaCefTimeout",1)[0]
+assert "browserid == gCefBrowser[playerid]" in cef
+assert "handshakeTimer=setInterval(handshake,1000)" in read("cef/savana/inventory.js")
