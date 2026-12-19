@@ -271,6 +271,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 {
     if (IsPlayerNPC(playerid)) return 1;
     VehiclePlayerState(playerid,newstate,oldstate);
+    if (newstate != PLAYER_STATE_ONFOOT && gCefMode[playerid]==6) SavanaCefClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT && gMarketBiz[playerid]) MarketClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) ItemAnimStop(playerid,false);
     if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);
