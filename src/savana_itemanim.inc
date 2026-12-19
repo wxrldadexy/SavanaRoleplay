@@ -47,7 +47,7 @@ stock ItemAnimPlay(playerid,action,item)
     // Reserve slot 9 only if free; never overwrite an unrelated attachment.
     if (model > 0 && !IsPlayerAttachedObjectSlotUsed(playerid,ITEM_ANIM_SLOT))
     {
-        gItemAnimAttached[playerid] = SetPlayerAttachedObject(playerid,ITEM_ANIM_SLOT,model,6,0.08,0.02,0.0,0.0,0.0,0.0) != 0;
+        gItemAnimAttached[playerid] = SetPlayerAttachedObject(playerid,ITEM_ANIM_SLOT,model,6,0.08,0.02,0.0,0.0,0.0,0.0);
     }
     gItemAnimSerial[playerid]++;
     gItemAnimTimer[playerid] = SetTimerEx("ItemAnimFinish",duration,false,"iii",playerid,gGeneration[playerid],gItemAnimSerial[playerid]);
