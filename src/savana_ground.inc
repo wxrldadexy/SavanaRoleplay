@@ -15,12 +15,9 @@ forward GroundLoaded(playerid,generation,serial,world,interior);
 
 stock GroundModel(item)
 {
-    switch (item)
-    {
-        case _:INV_WATER: return 19570; // native bottle prop
-        case _:INV_FOOD: return 2703; // native burger/food prop
-        case _:INV_BANDAGE: return 11736; // medical satchel
-    }
+    if (item == _:INV_WATER) return 19570; // native bottle prop
+    if (item == _:INV_FOOD) return 2703; // native burger/food prop
+    if (item == _:INV_BANDAGE) return 11736; // medical satchel
     return -1;
 }
 stock GroundRemoveSlot(playerid,slot)
