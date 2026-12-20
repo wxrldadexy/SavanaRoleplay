@@ -1,4 +1,5 @@
-#define SAVANA_SCHEMA_VERSION (22)
+#define SAVANA_SCHEMA_VERSION (23)
+#define ECO_MODE (13)
 #define SERVICE_MODE (12)
 #define BINCO_MODE (10)
 #define AUTH_TIMEOUT_MS (60000)

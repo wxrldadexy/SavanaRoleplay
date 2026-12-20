@@ -1,5 +1,5 @@
 "use strict";
-// A single pending absolute angle, capped at one event per 70 ms.
+// Coalesce absolute headings at ~21 Hz; the server interpolates the car camera.
 // Do not change the model, payment, transaction or revision from here.
 function createGalleryOrbit(surface,enabled,send){
  let heading=125,pointer=null,previousX=0,lastSent=125,pending=null,timer=null;
@@ -12,7 +12,7 @@ function createGalleryOrbit(surface,enabled,send){
  }
  function queue(){
    pending=normalize(heading);
-   if(timer===null)timer=setTimeout(flush,70);
+   if(timer===null)timer=setTimeout(flush,48);
  }
  function finish(e){
    if(pointer===null||(e&&e.pointerId!==pointer))return;

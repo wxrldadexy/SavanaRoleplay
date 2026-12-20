@@ -367,8 +367,14 @@ stock VehicleOrbit(playerid,heading,revision)
     new now=GetTickCount();
     if (gVehOrbitTick[playerid] && now-gVehOrbitTick[playerid]<40) return 1;
     gVehOrbitTick[playerid]=now;
+    if(heading==gVehOrbit[playerid])return 1;
+    new Float:from=float(gVehOrbit[playerid]),Float:to=float(heading);
     gVehOrbit[playerid]=heading;
-    return VehicleOrbitCamera(playerid);
+    // Smooth local camera motion between adjacent absolute headings rather than cutting.
+    InterpolateCameraPos(playerid,VEH_PREVIEW_X-floatsin(from,degrees)*9.5,VEH_PREVIEW_Y+floatcos(from,degrees)*9.5,VEH_PREVIEW_Z+2.8,
+        VEH_PREVIEW_X-floatsin(to,degrees)*9.5,VEH_PREVIEW_Y+floatcos(to,degrees)*9.5,VEH_PREVIEW_Z+2.8,48,CAMERA_MOVE);
+    InterpolateCameraLookAt(playerid,VEH_PREVIEW_X,VEH_PREVIEW_Y,VEH_PREVIEW_Z+0.5,VEH_PREVIEW_X,VEH_PREVIEW_Y,VEH_PREVIEW_Z+0.5,48,CAMERA_MOVE);
+    return 1;
 }
 stock bool:VehicleTrunkRead(slot,qty[],bool:lockRows)
 {

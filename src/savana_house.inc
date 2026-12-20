@@ -496,7 +496,7 @@ stock InvStorageRead(playerid,&kind,&id,qty[])
     if(s<0)return 0;
     if(kind==1 && HouseStorageRead(s,qty))return 1;
     if(kind==2 && VehicleTrunkRead(s,qty,false))return 1;
-    kind=0;id=0;return 0;
+    kind=0;id=0;return -1;
 }
 stock InvStorageTick(playerid)
 {

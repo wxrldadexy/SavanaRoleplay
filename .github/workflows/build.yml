@@ -1,4 +1,4 @@
-name: Savana v0.17.1 Pawn build
+name: Savana v0.20 Pawn build
 on:
   push:
     branches: [main, v0.9-dev]
@@ -35,6 +35,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Skin catalog test failed" }
           python scripts/build_animation_catalog.py --check
           if ($LASTEXITCODE -ne 0) { throw "Animation catalog test failed" }
+          node scripts/test_economy.js
+          if ($LASTEXITCODE -ne 0) { throw "Economy UI test failed" }
           node scripts/test_service.js
           if ($LASTEXITCODE -ne 0) { throw "Service UI test failed" }
           node --check cef/savana/anim.js
@@ -133,7 +135,7 @@ jobs:
           ./build/smoke/LocalTest.ps1 -Mode Smoke
       - uses: actions/upload-artifact@v4
         with:
-          name: SavanaRoleplay-v0.17.1-LocalTest-Windows
+          name: SavanaRoleplay-v0.20-LocalTest-Windows
           path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7

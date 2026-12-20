@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (22)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (23)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -666,5 +666,28 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (22)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (23)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
+
+# v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.
+economy=read("src/savana_economy.inc")
+eco_sql=read("sql/023_economy.sql")
+assert 'id="inventory" hidden' in read("cef/savana/index.html")
+assert 'render();$("inventory").hidden=false' in read("cef/savana/inventory.js")
+assert 'InvStorageRead(playerid,kind,id,qty)<0' in cef
+assert 'InterpolateCameraPos(playerid,VEH_PREVIEW_X' in vehicle_opt and '48,CAMERA_MOVE' in vehicle_opt
+assert 'timer=setTimeout(flush,48)' in read("cef/savana/gallery-orbit.js")
+assert 'ECO_JOB_COUNT (6)' in economy and 'ECO_ROUTE_POINTS (4)' in economy
+assert 'gGeneration[playerid]!=gEcoJobGeneration[playerid]' in economy and 'GetPlayerVehicleID(playerid)!=vid' in economy
+assert 'if(p==ECO_ROUTE_POINTS-1)' in economy and 'EcoJobCancel(playerid);' in economy
+assert 'EcoPay(playerid,1,j+1,gEcoJobGross[j])' in economy
+assert 'revision!=gEcoRevision[playerid]' in economy and 'SavanaCefValid(playerid,browserid)' in economy
+assert 'private_businesses' in eco_sql and 'INSERT IGNORE INTO private_businesses' in eco_sql
+assert 'owner_character_id IS NULL' in economy and 'owner!=gCharId[playerid]' in economy
+assert 'InvAdjust(playerid,b,amount)' in economy and 'InvSQL("COMMIT")' in economy
+assert 'ECO_PAYDAY_SECONDS (3600)' in economy and 'gross/10' in economy and 'tax=total*5/100' in economy
+assert 'active_seconds=%d WHERE character_id=%d AND active_seconds=%d' in economy
+assert 'EcoReset(playerid);' in game and 'EcoStop();' in game and 'EcoJobCancel(playerid,' in med
+assert '023_economy.sql' in local_test and 'ECONOMY_SQL_OK' in local_test and 'ECONOMY_ROLLBACK_OK' in local_test
+assert 'savana:economyaction' in cef and 'savana:economyaction' in read("cef/savana/economy.js")
+print("PASS: hidden-first storage, interpolated preview, six guarded routes, independent businesses, persistent payday and tax ledger.")

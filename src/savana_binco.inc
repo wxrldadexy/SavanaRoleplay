@@ -206,6 +206,7 @@ stock BincoOrbit(playerid,heading,revision)
     new now=GetTickCount();
     if(now-gBincoLastOrbit[playerid]<35 && gBincoLastOrbit[playerid])return 1;
     gBincoLastOrbit[playerid]=now;
+    if(heading==gBincoAngle[playerid])return 1;
     gBincoAngle[playerid]=heading;
     return BincoFace(playerid);
 }

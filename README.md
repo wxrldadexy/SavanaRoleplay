@@ -1,6 +1,16 @@
-# Savana Roleplay • v0.17.1
+# Savana Roleplay • v0.20
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.20 • Ekonomi, iş yerleri, meslekler
+
+- İlk envanter görünümü ancak eşya + anahtar + yetkili depo/bagaj verisi birlikte geldikten sonra çizilir. Depo okuma başarısızsa menü kapanır; normal envanter gibi yanlış görünmez.
+- Galeri 48 ms başlık güncellemeleri arasında istemcide kamera interpolasyonu kullanır. Binco aynı yüksek frekanslı gönderimde sadece değişen açıları uygular, karakteri döndürmeye devam eder. Gerçek 0.3DL istemcide akıcılık ve kamera geometrisi test edilmeli.
+- Meslek merkezinde Y: kamyon, çöp, kargo, otobüs, balıkçılık ve taksi. İlk sürüm ortak dört duraklı rota, geçici meslek araçları, banka kazancı, bitirme/iptal/yaralanma/bağlantı kesilmesi temizliği. Balıkçılık yaya durak, taksi simüle güzergâh (gerçek yolcu/NPC veya balık modeli henüz yok). /meslekiptal. Rotayı oyun içi test edin.
+- Devlet marketleri korunur. Üç ayrı satın alınabilir özel iş yeri (su, hamburger, bandaj); sahip bankadan alış, tedarik, fiyat ayarlama, kasa çekme ve devlete %60 geri satış; diğer oyuncular stoktan bankayla alışveriş yapar. Satış vergisi %5 (tam dolar aşağı yuvarlanır), fiyata dahil. Kasa boş olmadan satış yok; satışta kalan stok devlete geçer.
+- /ekonomi: 60 dakika bağlı ve oynanabilir karakter süresi, $300 brüt payday; meslek ve payday %10 vergi. Yaralı/tedavide, sınavda ve çevrimdışı süre sayılmaz. AFK algılaması henüz yok. Kazanç ve vergi kaydı işlemin SQL transaction'ında; ilerleme periyodik ve çıkışta kaydedilir.
+- Yönetici test komutları: /meslekgoto, /isyerigoto 1-3, /paydaytest (yetkili kendi karakterinin paydayını yaklaşık 5 saniyeye getirir, audit kaydı).
+- Şema 23 eklemeli, CEF istemci v1.4.2 aynı. local-data yedeği alın; gerçek iki oyunculu test zorunlu.
 
 ## v0.17.1 • Bakım ve performans
 

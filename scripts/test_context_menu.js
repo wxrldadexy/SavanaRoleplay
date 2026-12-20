@@ -33,9 +33,11 @@ function run(page) {
   return {get,handlers,right,element,sent};
 }
 const inv=run("inventory.js");
+assert.equal(inv.get("inventory").hidden,true,"inventory must not flash before snapshot");
 inv.right(inv.get("slots").children[0]); // before data
 assert.equal(inv.get("context").hidden,true);
 inv.handlers.get("savana:inventory")(JSON.stringify({id:1,q:[2,0,0,1,1],weight:1000,cash:250,ground:[[9,0,1]],near:[9]}));
+assert.equal(inv.get("inventory").hidden,false);
 inv.right(inv.get("slots").children[0]);
 assert.equal(inv.get("context").hidden,false);
 assert.deepEqual(inv.get("context").children.map(x=>x.textContent),["Kullan","Oyuncuya ver…"]);

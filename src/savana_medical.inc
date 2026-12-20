@@ -200,6 +200,7 @@ stock MedicalMove(playerid)
 stock MedicalClose(playerid)
 {
     WeaponHolster(playerid);
+    EcoJobCancel(playerid,"Meslek yaralanma nedeniyle iptal edildi.");
     ExamEnd(playerid,false,"");
     AnimInterrupt(playerid,true);
     AccessoryCancelEdit(playerid);

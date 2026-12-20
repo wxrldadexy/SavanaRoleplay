@@ -140,6 +140,7 @@ try {
     $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/020_animations.sql') -Raw)
     $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/021_phone_prop_settings.sql') -Raw)
     $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/022_licenses_weapons.sql') -Raw)
+    $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/023_economy.sql') -Raw)
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -167,6 +168,9 @@ GRANT SELECT, INSERT, UPDATE ON savana.character_animation_settings TO 'savana_a
 GRANT SELECT, INSERT, DELETE ON savana.character_animation_favorites TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_prop_settings TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, DELETE ON savana.character_weapons TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.character_economy TO 'savana_app'@'localhost';
+GRANT SELECT, UPDATE ON savana.private_businesses TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.economy_ledger TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.wallet_transactions TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.account_admins TO 'savana_app'@'localhost';
@@ -208,6 +212,9 @@ GRANT SELECT, INSERT, UPDATE ON savana.character_animation_settings TO 'savana_a
 GRANT SELECT, INSERT, DELETE ON savana.character_animation_favorites TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_prop_settings TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, DELETE ON savana.character_weapons TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.character_economy TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, UPDATE ON savana.private_businesses TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.economy_ledger TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.wallet_transactions TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.account_admins TO 'savana_app'@'127.0.0.1';
@@ -290,6 +297,21 @@ UPDATE character_wallets SET cash=200,bank=1050 WHERE character_id=@c AND cash=1
 UPDATE character_wallets SET cash=200,bank=1050 WHERE character_id=@c AND cash=150 AND bank=1100;
 INSERT IGNORE INTO character_wallets(character_id) VALUES (@c);
 SELECT IF((SELECT cash+bank FROM character_wallets WHERE character_id=@c)=1250 AND (SELECT cash FROM character_wallets WHERE character_id=@c)=200 AND (SELECT COUNT(*) FROM wallet_transactions WHERE character_id=@c)=2,'BANK_SMOKE_OK','BANK_SMOKE_FAIL');
+SAVEPOINT economy_test;
+INSERT IGNORE INTO character_economy(character_id) VALUES(@c);
+UPDATE character_economy SET active_seconds=3595 WHERE character_id=@c;
+UPDATE character_economy SET active_seconds=0,paydays=paydays+1 WHERE character_id=@c AND active_seconds=3595;
+UPDATE character_wallets SET bank=bank+270 WHERE character_id=@c;
+INSERT INTO economy_ledger(character_id,kind,reference_id,gross,tax) VALUES(@c,2,0,300,30);
+UPDATE character_economy SET jobs_done=jobs_done+1 WHERE character_id=@c;
+UPDATE character_wallets SET bank=bank+306 WHERE character_id=@c;
+INSERT INTO economy_ledger(character_id,kind,reference_id,gross,tax) VALUES(@c,1,1,340,34);
+UPDATE private_businesses SET owner_character_id=@c,stock=10,price=15 WHERE id=1 AND owner_character_id IS NULL;
+UPDATE private_businesses SET stock=stock-2,cash=cash+29 WHERE id=1 AND stock>=2;
+SELECT IF((SELECT active_seconds FROM character_economy WHERE character_id=@c)=0 AND (SELECT paydays FROM character_economy WHERE character_id=@c)=1 AND (SELECT jobs_done FROM character_economy WHERE character_id=@c)=1 AND (SELECT bank FROM character_wallets WHERE character_id=@c)=1626 AND (SELECT SUM(tax) FROM economy_ledger WHERE character_id=@c)=64 AND (SELECT stock FROM private_businesses WHERE id=1)=8 AND (SELECT cash FROM private_businesses WHERE id=1)=29,'ECONOMY_SQL_OK','ECONOMY_SQL_FAIL');
+ROLLBACK TO SAVEPOINT economy_test;
+SELECT IF((SELECT COUNT(*) FROM character_economy WHERE character_id=@c)=0 AND (SELECT COUNT(*) FROM economy_ledger WHERE character_id=@c)=0 AND (SELECT bank FROM character_wallets WHERE character_id=@c)=1050 AND (SELECT owner_character_id IS NULL FROM private_businesses WHERE id=1)=1 AND (SELECT stock FROM private_businesses WHERE id=1)=0,'ECONOMY_ROLLBACK_OK','ECONOMY_ROLLBACK_FAIL');
+
 INSERT INTO ground_inventory(item_id,quantity,world_id,interior_id,x,y,z) VALUES (1,2,0,0,1480,-1770,19);
 SET @g=LAST_INSERT_ID();
 UPDATE character_inventory SET quantity=quantity+1 WHERE character_id=@c AND item_id=1;
@@ -456,7 +478,7 @@ ROLLBACK;
             if ($smokeResults -notcontains $marker) { throw "Binco SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: Binco wallet audit, duplicate rejection, wardrobe isolation, accessory edits and rollback.'
-        foreach ($marker in @('PHONEFIT_SQL_OK','PHONEFIT_ROLLBACK_OK','SERVICE_SQL_OK','SERVICE_ROLLBACK_OK')) {
+        foreach ($marker in @('PHONEFIT_SQL_OK','PHONEFIT_ROLLBACK_OK','SERVICE_SQL_OK','SERVICE_ROLLBACK_OK','ECONOMY_SQL_OK','ECONOMY_ROLLBACK_OK')) {
             if ($smokeResults -notcontains $marker) { throw "Phone prop SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: global phone pose isolation, idempotent seed, audit and rollback.'
@@ -495,7 +517,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.17.1 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] ANIM ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] SERVICES ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] PHONEFIT ready=1') -and $output.Contains('[SAVANA][PHONEFIT] loaded=2/2') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana014' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.20 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] ANIM ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] SERVICES ready=1') -and $output.Contains('[SAVANA] ECONOMY ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] PHONEFIT ready=1') -and $output.Contains('[SAVANA][PHONEFIT] loaded=2/2') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana014' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }
