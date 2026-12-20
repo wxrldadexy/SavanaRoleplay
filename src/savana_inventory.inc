@@ -214,6 +214,7 @@ stock InvAction(playerid, action, item, amount, target)
     }
     if (action == 3 && !InvCanTransfer(item)) return InvNotice(playerid,"Bu onemli esya devredilemez.");
     if (action == 1 && !InvCanTransfer(item)) return InvNotice(playerid,"Bu esya kullanilamaz.");
+    if (action == 1 && CallMode(playerid)==3) return InvNotice(playerid,"Once telefon gorusmesini bitir.");
     if (action == 1 && (item == _:INV_WATER || item == _:INV_FOOD))
     {
         if (amount != 1) return InvNotice(playerid,"Yiyecek ve icecek birer adet kullanilir.");

@@ -167,7 +167,7 @@ stock PhoneFitBegin(playerid,pose)
     gPhoneFit[playerid][PF_DEADLINE]=gettime()+PHONE_FIT_TTL;gPhoneFit[playerid][PF_LAST_TICK]=GetTickCount();
     GetPlayerPos(playerid,gPhoneFit[playerid][PF_X],gPhoneFit[playerid][PF_Y],gPhoneFit[playerid][PF_Z]);
     if(pose)gPhoneFitAnimated[playerid]=SetPlayerSpecialAction(playerid,SPECIAL_ACTION_USECELLPHONE);
-    else gPhoneFitAnimated[playerid]=ApplyAnimation(playerid,"CASINO","cards_loop",4.1,true,false,false,false,0,SYNC_ALL);
+    else gPhoneFitAnimated[playerid]=PhoneReadPose(playerid);
     // Use exactly the same custom pose and attachment as normal phone use.
     if(gPhoneFitAnimated[playerid])gPhoneFitAttached[playerid]=PhonePropSet(playerid,pose!=0);
     if(!gPhoneFitAttached[playerid]||!EditAttachedObject(playerid,PHONE_ANIM_SLOT))
@@ -220,7 +220,7 @@ stock PhoneFitEdited(playerid,EDIT_RESPONSE:response,index,modelid,boneid,
     }
     new pose=gPhoneFit[playerid][PF_POSE]-1;
     new Float:v[9];v[0]=fOffsetX;v[1]=fOffsetY;v[2]=fOffsetZ;v[3]=fRotX;v[4]=fRotY;v[5]=fRotZ;v[6]=fScaleX;v[7]=fScaleY;v[8]=fScaleZ;
-    new bool:ok=index==PHONE_ANIM_SLOT&&modelid==gPhoneFit[playerid][PF_MODEL]&&boneid==6&&gPhoneFitAttached[playerid]
+    new bool:ok=index==PHONE_ANIM_SLOT&&modelid==gPhoneFit[playerid][PF_MODEL]&&boneid==PhonePropBone(pose!=0)&&gPhoneFitAttached[playerid]
         && IsPlayerAttachedObjectSlotUsed(playerid,PHONE_ANIM_SLOT)&&PhoneFitStillValid(playerid)&&PhoneFitSave(playerid,pose,v);
     PhoneFitCancel(playerid,false);
     if(!ok)return PhoneFitNotice(playerid,"Ayar kaydedilemedi. Onceki ayar korundu.");

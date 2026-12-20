@@ -1,6 +1,15 @@
-# Savana Roleplay • v0.14.1
+# Savana Roleplay • v0.14.2
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.14.2 • Telefon ve icecek animasyonlari
+
+- Onaylanan 03: `CLOTHES/CLO_Pose_Watch` sol elle telefona bakma animasyonu. Normal telefon ve `/telefonayar` ayni animasyon ve kemigi kullanir.
+- Konusma pozu, sag el, yurume ve kayitli konusma ayari degismedi. Kayitli bakma degerleri silinmez; yeni sol el pozunda ekrana/ele uyumu kontrol edip gerekirse yeniden ayarla.
+- Su kullanimi sonrasi `VENDING/VEND_Drink2_P` kendiliginden baslar; sol elde stok 2601 icecek kutusu gorunur ve 3,5 saniye sonra temizlenir. Ek tusa basmak gerekmez. Yiyecek ve bandaj hareketleri korunur.
+- Esya kullanimi devam eden telefon gorusmesinde engellenir; esya harcanmaz. Gorusme icecek kullanirken baslarsa telefon pozu esya hareketinin bitmesini bekler.
+- Esya temizligi tek zamanlayici, oturum/seri kontrolu ve sahip olunan obje slotuyla korunur. Yaralanma/araca binme/baglanti kesilmesi temizligi korunur.
+- Sema 21, CEF kaynagi ve telefon modeli degismedi. Eski local-data klasorunu yedekle ve tasi; yeni pozun ve icecek kutusunun gercek istemcide gorunumu Kayra ile test edilmeli.
 
 ## v0.14.1 • Global telefon prop ayari
 

@@ -35,6 +35,16 @@ stock PhonePropStart(){
 stock PhonePropAvailable(playerid,bool:atEar=false){
     return gPhoneCustomReady[playerid]&&(atEar?gPhoneCallCustomEnabled:gPhoneCustomEnabled);
 }
+// Reading uses the left hand in the approved watch-check animation.
+// Calls keep the right-hand bone and walking-compatible native action.
+stock PhonePropBone(bool:atEar)
+{
+    return atEar ? 6 : 5;
+}
+stock bool:PhoneReadPose(playerid)
+{
+    return ApplyAnimation(playerid,"CLOTHES","CLO_Pose_Watch",4.1,true,false,false,false,0,SYNC_ALL);
+}
 stock bool:PhonePropSet(playerid,bool:atEar=false,bool:forceStock=false)
 {
     new pose=atEar?1:0;
@@ -45,7 +55,7 @@ stock bool:PhonePropSet(playerid,bool:atEar=false,bool:forceStock=false)
     new Float:turn=gPhonePropValues[pose][5];
     if(!custom&&atEar)turn-=180.0;
     if(turn<-360.0)turn+=360.0;
-    return SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,model,6,
+    return SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,model,PhonePropBone(atEar),
         gPhonePropValues[pose][0],gPhonePropValues[pose][1],gPhonePropValues[pose][2],
         gPhonePropValues[pose][3],gPhonePropValues[pose][4],turn,
         gPhonePropValues[pose][6],gPhonePropValues[pose][7],gPhonePropValues[pose][8]);
@@ -201,8 +211,8 @@ stock PhoneSendProfile(playerid,const profile[E_PHONE_PROFILE])
 {
     if(CallMode(playerid)!=3 && !gPhoneHeld[playerid] && GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_NONE)
     {
-        // Use a stock hand interaction loop instead of the native ear/phone call pose.
-        gPhoneHeld[playerid]=ApplyAnimation(playerid,"CASINO","cards_loop",4.1,true,false,false,false,0,SYNC_ALL);
+        // Reading and the native editor share precisely the same pose.
+        gPhoneHeld[playerid]=PhoneReadPose(playerid);
         if(gPhoneHeld[playerid] && !IsPlayerAttachedObjectSlotUsed(playerid,PHONE_ANIM_SLOT))
             gPhoneAttached[playerid]=PhonePropAttach(playerid);
     }

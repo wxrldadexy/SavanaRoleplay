@@ -165,10 +165,15 @@ assert "width:288px;min-height:102px" in hudcss and "pointer-events:none" in hud
 print("PASS: larger passive HUD.")
 
 assert "SetPlayerHealth(" not in needs and "gNeedsDamageTicks" not in needs
-assert "SPECIAL_ACTION_DRINK_SPRUNK" in itemanim and "SPECIAL_ACTION_NONE" in itemanim and '"BD_FIRE","wash_up"' in itemanim
-assert "11736" not in itemanim and "19570" not in itemanim and "VEND_Drink_P" not in itemanim
-assert 'model = 2703; ApplyAnimation(playerid,"FOOD","EAT_Burger"' in itemanim
-print("PASS: needs never drain health, native Sprunk action, existing burger and revised bandage.")
+assert "SetPlayerSpecialAction" not in itemanim and "SPECIAL_ACTION_DRINK_SPRUNK" not in itemanim
+assert '"VENDING","VEND_Drink2_P"' in itemanim and '"VENDING","null"' in itemanim
+assert 'duration = 3500; model = 2601; bone = 5;' in itemanim
+assert 'duration = 2500; model = 2703;' in itemanim and '"FOOD","EAT_Burger"' in itemanim and '"BD_FIRE","wash_up"' in itemanim
+assert 'duration = 3000; }' in itemanim  # bandage still has no held model
+assert itemanim.index('SetTimerEx("ItemAnimFinish"') < itemanim.index('played = ApplyAnimation') < itemanim.index('SetPlayerAttachedObject')
+assert 'serial != gItemAnimSerial[playerid]' in itemanim and 'SessionMatches(playerid,generation,AUTH_READY)' in itemanim
+assert "CallMode(playerid)==3" in inv and inv.index("CallMode(playerid)==3") < inv.index('InvSQL("START TRANSACTION")',inv.index("stock InvAction("))
+print("PASS: needs never drain health, automatic VENDING drink, left-hand can, retained burger/bandage and safe cleanup.")
 
 assert inv.index('if (!ok || !InvSQL("COMMIT"))') < inv.index("InvEmote(playerid,item)",inv.index('if (!ok || !InvSQL("COMMIT"))'))
 assert "bool:automatic = false" in chat and "if (!automatic)" in chat
@@ -354,7 +359,7 @@ print("PASS: handset, permanent line, contact, SMS and bank contracts.")
 assert "random(PHONE_LAST-PHONE_FIRST+1)" in phone and "UPDATE IGNORE phone_profiles SET number" in phone
 assert "PHONE_FIRST (1000000)" in phone and "PHONE_NUMBER_OK" in read("local-test/LocalTest.ps1")
 assert "SPECIAL_ACTION_USECELLPHONE" not in phone and "RemovePlayerAttachedObject(playerid,PHONE_ANIM_SLOT)" in phone
-assert "CASINO" in phone and "CASINO" in read("src/savana_itemanim.inc")
+assert "PhoneReadPose" in phone and "CLOTHES" in read("src/savana_itemanim.inc")
 assert "home-number" in read("cef/savana/phone.html") and "home-number" in read("cef/savana/phone.js")
 print("PASS: seven-digit random line allocation, animation lifecycle and home screen.")
 
@@ -578,3 +583,17 @@ for body in (phone.split("stock bool:PhonePropSet(",1)[1].split("stock PhoneShop
              fit.split("stock PhoneFitTick(",1)[1].split("stock PhoneFitRefresh(",1)[0]):
     assert "mysql_" not in body and "InvSQL(" not in body and "AdminLevel(" not in body
 print("PASS: native global phone prop editor, owner/session checks, pose cache, atomic audit, migration and cleanup contracts.")
+
+
+# v0.14.2: single source of truth for the selected phone reading pose.
+assert 'stock bool:PhoneReadPose(playerid)' in phone
+assert phone.count('"CLOTHES","CLO_Pose_Watch"')==1
+assert '"CLOTHES","null"' in itemanim
+assert 'gPhoneHeld[playerid]=PhoneReadPose(playerid);' in phone
+assert 'gPhoneFitAnimated[playerid]=PhoneReadPose(playerid);' in fit
+assert 'return atEar ? 6 : 5;' in phone and 'model,PhonePropBone(atEar)' in phone
+assert 'boneid==PhonePropBone(pose!=0)' in fit
+assert 'SPECIAL_ACTION_USECELLPHONE' in fit and 'SPECIAL_ACTION_USECELLPHONE' in calls
+assert 'cards_loop' not in phone and 'cards_loop' not in fit
+assert 'gItemAnimTimer[playerid]' in calls
+print("PASS: selected phone pose and matching native calibrator, separate hand/call behavior.")
