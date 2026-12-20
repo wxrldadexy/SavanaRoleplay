@@ -1,9 +1,9 @@
 // v0.3 inventory: DB-authoritative, fixed catalogue and persistent per-character stacks.
-#define INV_ITEMS (5)
+#define INV_ITEMS (9)
 #define INV_CAPACITY (10000)
 enum E_INV_STATE { INV_CLOSED, INV_LOADING, INV_OPEN }
-enum E_INV_ITEM { INV_WATER, INV_FOOD, INV_BANDAGE, INV_PHONE, INV_ID }
-new const gInvGrams[] = {500, 250, 100, 180, 20};
+enum E_INV_ITEM { INV_WATER, INV_FOOD, INV_BANDAGE, INV_PHONE, INV_ID, INV_LICENSE, INV_DRIVER, INV_WEAPON, INV_AMMO }
+new const gInvGrams[] = {500, 250, 100, 180, 20, 20, 20, 1500, 15};
 new E_INV_STATE:gInvState[MAX_PLAYERS];
 new gInvQuantity[MAX_PLAYERS][INV_ITEMS];
 new gInvToken[MAX_PLAYERS], gInvTimer[MAX_PLAYERS];
@@ -34,7 +34,7 @@ stock InvClose(playerid)
 }
 stock bool:InvCanOpen(playerid)
 {
-    return CharacterReady(playerid) && !MedicalBlocked(playerid) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT;
+    return CharacterReady(playerid) && !MedicalBlocked(playerid) && !ExamActive(playerid) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT;
 }
 stock bool:InvMatches(playerid, generation, charid, token, E_INV_STATE:expected)
 {
@@ -81,9 +81,9 @@ stock InvOpen(playerid)
     gInvState[playerid] = INV_LOADING;
     gInvToken[playerid]++;
     InvWait(playerid);
-    new query[256], id = gCharId[playerid];
+    new query[420], id = gCharId[playerid];
     // Idempotent starter kit; zero-quantity rows are never deleted or replenished.
-    mysql_format(gDB, query, sizeof query, "INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,1,2),(%d,2,2),(%d,3,2),(%d,4,0),(%d,5,1)", id,id,id,id,id);
+    mysql_format(gDB, query, sizeof query, "INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,1,2),(%d,2,2),(%d,3,2),(%d,4,0),(%d,5,1),(%d,6,0),(%d,7,0),(%d,8,0),(%d,9,0)", id,id,id,id,id,id,id,id,id);
     mysql_tquery(gDB, query, "InvSeeded", "iiii", playerid, gGeneration[playerid], id, gInvToken[playerid]);
     return 1;
 }
@@ -149,8 +149,8 @@ stock bool:InvReadRows(playerid, bool:lockRows)
 }
 stock bool:InvSeedSync(playerid)
 {
-    new query[256], id = gCharId[playerid];
-    mysql_format(gDB, query, sizeof query, "INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,1,2),(%d,2,2),(%d,3,2),(%d,4,0),(%d,5,1)", id,id,id,id,id);
+    new query[420], id = gCharId[playerid];
+    mysql_format(gDB, query, sizeof query, "INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,1,2),(%d,2,2),(%d,3,2),(%d,4,0),(%d,5,1),(%d,6,0),(%d,7,0),(%d,8,0),(%d,9,0)", id,id,id,id,id,id,id,id,id);
     return InvSQL(query);
 }
 stock bool:InvNearPlayer(playerid, target)
@@ -205,6 +205,8 @@ stock InvAction(playerid, action, item, amount, target)
     if (action != 1 && action != 3) return InvNotice(playerid,"Yere esya birakma ve alma devre disi.");
     if (amount < 1 || amount > 100) return InvNotice(playerid,"Gecersiz islem.");
     if (item < 0 || item >= INV_ITEMS) return InvNotice(playerid,"Gecersiz esya.");
+    if(action==1&&item==_:INV_WEAPON)return WeaponToggle(playerid);
+    if(action==1&&(item==_:INV_LICENSE||item==_:INV_DRIVER))return InvNotice(playerid,"Belgeyi yakindaki oyuncuya goster.");
     if (action == 1 && (item == _:INV_PHONE || item == _:INV_ID))
     {
         if (gInvQuantity[playerid][item] <= 0) return InvNotice(playerid,"Esya yok.");
@@ -215,6 +217,7 @@ stock InvAction(playerid, action, item, amount, target)
     if (action == 3 && !InvCanTransfer(item)) return InvNotice(playerid,"Bu onemli esya devredilemez.");
     if (action == 1 && !InvCanTransfer(item)) return InvNotice(playerid,"Bu esya kullanilamaz.");
     if (action == 1 && CallMode(playerid)==3) return InvNotice(playerid,"Once telefon gorusmesini bitir.");
+    if(action==1)WeaponHolster(playerid);
     if (action == 1 && (item == _:INV_WATER || item == _:INV_FOOD))
     {
         if (amount != 1) return InvNotice(playerid,"Yiyecek ve icecek birer adet kullanilir.");

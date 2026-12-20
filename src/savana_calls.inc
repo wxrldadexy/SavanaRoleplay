@@ -68,6 +68,7 @@ stock CallPoseUpdate(playerid)
     }
     if(gCallMode[playerid]==3 && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)
     {
+        WeaponHolster(playerid);
         if(gCallPose[playerid] || gItemAnimTimer[playerid])return 1;
         AnimInterrupt(playerid,true);
         if(gPhoneHeld[playerid] || gPhoneAttached[playerid])PhoneRelease(playerid);

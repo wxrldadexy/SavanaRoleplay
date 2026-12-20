@@ -4,11 +4,12 @@
 #define DOC_DURATION (90)
 new gDocFrom[MAX_PLAYERS],gDocTo[MAX_PLAYERS],gDocUntil[MAX_PLAYERS],gDocGeneration[MAX_PLAYERS],gDocCharacter[MAX_PLAYERS],gDocTimer;
 new bool:gDocPresented[MAX_PLAYERS];
+new gDocItem[MAX_PLAYERS];
 forward DocumentTick();
 
 stock bool:DocumentParticipant(playerid)
 {
-    if(playerid<0 || playerid>=MAX_PLAYERS || !IsPlayerConnected(playerid) || IsPlayerNPC(playerid) || !CharacterReady(playerid))return false;
+    if(playerid<0 || playerid>=MAX_PLAYERS || !IsPlayerConnected(playerid) || IsPlayerNPC(playerid) || !CharacterReady(playerid)||MedicalBlocked(playerid)||ExamActive(playerid))return false;
     new PLAYER_STATE:playerState=GetPlayerState(playerid);
     if(playerState==PLAYER_STATE_ONFOOT)return true;
     if(playerState!=PLAYER_STATE_DRIVER && playerState!=PLAYER_STATE_PASSENGER)return false;
@@ -30,9 +31,10 @@ stock DocumentSeed(charid)
     new query[160];mysql_format(gDB,query,sizeof query,"INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,5,1)",charid);
     return InvSQL(query) ? 1 : 0;
 }
-stock bool:DocumentOwns(playerid)
+stock bool:DocumentOwns(playerid,item=5)
 {
-    new query[160];mysql_format(gDB,query,sizeof query,"SELECT quantity FROM character_inventory WHERE character_id=%d AND item_id=5 AND quantity>0 LIMIT 1",gCharId[playerid]);
+    if(item<5||item>7)return false;
+    new query[160];mysql_format(gDB,query,sizeof query,"SELECT quantity FROM character_inventory WHERE character_id=%d AND item_id=%d AND quantity>0 LIMIT 1",gCharId[playerid],item);
     new Cache:r=mysql_query(gDB,query);
     new bool:ok=r!=MYSQL_INVALID_CACHE && mysql_errno(gDB)==0 && cache_num_rows()==1;
     if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
@@ -51,7 +53,7 @@ stock DocumentRelease(playerid)
     new source=gDocFrom[playerid]-1;
     new bool:returned=gDocPresented[playerid] && DocumentNear(source,playerid) &&
         gGeneration[source]==gDocGeneration[playerid] && gCharId[source]==gDocCharacter[playerid];
-    gDocFrom[playerid]=0;gDocUntil[playerid]=0;gDocGeneration[playerid]=0;gDocCharacter[playerid]=0;gDocPresented[playerid]=false;
+    gDocFrom[playerid]=0;gDocItem[playerid]=0;gDocUntil[playerid]=0;gDocGeneration[playerid]=0;gDocCharacter[playerid]=0;gDocPresented[playerid]=false;
     if(gDocTo[source]==playerid+1)gDocTo[source]=0;
     if(returned)
     {
@@ -83,17 +85,17 @@ stock DocumentSnapshot(playerid)
 {
     if(!DocumentValid(playerid))return SavanaCefClose(playerid);
     new source=gDocFrom[playerid]-1;
-    if(!DocumentOwns(source))return SavanaCefClose(playerid);
+    if(!DocumentOwns(source,gDocItem[playerid]))return SavanaCefClose(playerid);
     new name[25];CharDisplayName(gCharName[source],name,sizeof name);
     if(!gDocPresented[playerid])
     {
         gDocPresented[playerid]=true;
         RPChatSend(source,RP_ME,"kar\xFE;\xFD;s\xFD;ndaki ki\xFE;iye belgelerini uzat\xFD;r.",true);
     }
-    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:document",CEF_INT(gCharId[source]),CEF_STR(name),CEF_STR(gBirth[source]),CEF_STR(gBirthplace[source]),CEF_STR(gNation[source]),CEF_INT(gGender[source]),CEF_INT(CharAge(gBirth[source])),CEF_INT(gHeight[source]),CEF_INT(gWeight[source]));
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:document",CEF_INT(gCharId[source]),CEF_STR(name),CEF_STR(gBirth[source]),CEF_STR(gBirthplace[source]),CEF_STR(gNation[source]),CEF_INT(gGender[source]),CEF_INT(CharAge(gBirth[source])),CEF_INT(gHeight[source]),CEF_INT(gWeight[source]),CEF_INT(gDocItem[playerid]));
     return 1;
 }
-stock DocumentShow(playerid,target)
+stock DocumentShow(playerid,target,item=5)
 {
     if(!DocumentNear(playerid,target))return InvNotice(playerid,"Belgeler sadece 3 metre icindeki oyuncuya gosterilebilir.");
     if(gDocFrom[playerid] || gDocTo[playerid] || gDocFrom[target] || gDocTo[target])return InvNotice(playerid,"Belge incelemesi devam ediyor.");
@@ -102,9 +104,9 @@ stock DocumentShow(playerid,target)
         gItemAnimTimer[playerid] || gItemAnimTimer[target] || (gInvState[playerid]!=INV_CLOSED && gInvState[playerid]!=INV_OPEN) || gInvState[target]!=INV_CLOSED)
         return InvNotice(playerid,"Oyuncu veya sen baska bir islemle mesgulsun.");
     if(!gCefReady[target] || !CEF_PlayerHasPlugin(target))return InvNotice(playerid,"Karsi oyuncunun CEF arayuzu hazir degil.");
-    if(!DocumentOwns(playerid))return InvNotice(playerid,"Envanterinde kimlik bulunmuyor.");
+    if(!DocumentOwns(playerid,item))return InvNotice(playerid,"Envanterinde bu belge bulunmuyor.");
     if(gInvState[playerid]==INV_OPEN)InvClose(playerid);
-    gDocFrom[target]=playerid+1;gDocTo[playerid]=target+1;gDocGeneration[target]=gGeneration[playerid];gDocCharacter[target]=gCharId[playerid];gDocUntil[target]=gettime()+DOC_DURATION;gDocPresented[target]=false;
+    gDocItem[target]=item;gDocFrom[target]=playerid+1;gDocTo[playerid]=target+1;gDocGeneration[target]=gGeneration[playerid];gDocCharacter[target]=gCharId[playerid];gDocUntil[target]=gettime()+DOC_DURATION;gDocPresented[target]=false;
     SavanaCefOpenMode(target,DOC_MODE);
     return 1;
 }
@@ -120,8 +122,12 @@ stock DocumentCommand(playerid,const cmdtext[])
         target=target*10+cmdtext[start++]-'0';
     }
     while(cmdtext[start]==' ')start++;
-    if(!len || cmdtext[start]!=EOS || target>=MAX_PLAYERS)return InvNotice(playerid,"Kullanim: /belgegoster [oyuncu ID]");
-    return DocumentShow(playerid,target);
+    new item=5;
+    if(!strcmp(cmdtext[start],"ruhsat",true))item=6;
+    else if(!strcmp(cmdtext[start],"ehliyet",true))item=7;
+    else if(cmdtext[start]!=EOS&&strcmp(cmdtext[start],"kimlik",true))return InvNotice(playerid,"Kullanim: /belgegoster ID [kimlik/ruhsat/ehliyet]");
+    if(!len||target>=MAX_PLAYERS)return InvNotice(playerid,"Kullanim: /belgegoster ID [kimlik/ruhsat/ehliyet]");
+    return DocumentShow(playerid,target,item);
 }
 public DocumentTick()
 {

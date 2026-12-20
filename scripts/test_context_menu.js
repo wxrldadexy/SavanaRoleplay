@@ -137,3 +137,16 @@ atm.get("amount").value="401";atm.get("amount").oninput();assert.equal(atm.get("
 assert.equal(atm.get("transfer").onclick,undefined);
 assert.equal(atm.sent.some(a=>a[0]==="savana:banktransfer"),false);
 console.log("PASS: native context menu suppressed; Savana item actions preserved; ground actions absent.");
+const expanded=run("inventory.js");
+expanded.handlers.get("savana:inventory")(JSON.stringify({id:4,q:[1,0,0,0,1,1,1,1,20],weaponModel:22,serial:123,equipped:0,near:[{id:0,name:"Kayra"}],weight:2340,cash:300}));
+expanded.right(expanded.get("slots").children[5]);
+assert.deepEqual(expanded.get("context").children.map(x=>x.textContent),["Göster"]);
+expanded.get("target").children[0].onclick();
+expanded.get("give").onclick();assert.deepEqual(expanded.sent.at(-1),["savana:licenseshow",0,6]);
+expanded.handlers.get("savana:inventory")(JSON.stringify({id:4,q:[1,0,0,0,1,1,1,1,20],weaponModel:22,serial:123,equipped:0,near:[{id:0,name:"Kayra"}],weight:2340,cash:300}));
+expanded.get("slots").children[6].onclick();expanded.get("give").onclick();assert.deepEqual(expanded.sent.at(-1),["savana:licenseshow",0,7]);
+expanded.handlers.get("savana:inventory")(JSON.stringify({id:4,q:[1,0,0,0,1,1,1,1,20],weaponModel:22,serial:123,equipped:0,near:[0],weight:2340,cash:300}));
+expanded.right(expanded.get("slots").children[7]);assert.deepEqual(expanded.get("context").children.map(x=>x.textContent),["Kuşan"]);
+assert.equal(expanded.get("give").disabled,true);expanded.get("use").onclick();
+assert.deepEqual(expanded.sent.at(-1),["savana:action",1,7,1,-1]);
+console.log("PASS: expanded inventory, recipient-only licenses, serial item and nontransferable weapons.");

@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-let bound=false,received=false,retry=0,modal=false,lastAliasHex="",lastAlias="";
+let bound=false,received=false,retry=0,modal=false,lastAliasHex="",lastAlias="",vehicleMode=0;
 const setText=(id,value)=>{const n=$(id);if(n.textContent!==value)n.textContent=value};
 const number=value=>Math.max(0,Math.min(100,Number.isFinite(Number(value))?Math.round(Number(value)):0));
 function stat(id,value){
@@ -36,9 +36,10 @@ function call(mode,n,seconds,hex){
  setText("call-duration",active?String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"):elapsed+" sn");
  setText("call-detail",mode===2?"Y Yanıtla · N Reddet":active?"N Kapat":"N İptal");
 }
-function modalState(hidden){modal=!!hidden;$("hud").hidden=modal||!received;$("rpchat").hidden=modal}
+function vehicle(mode,speed,fuel,health){vehicleMode=Number(mode)||0;$("vehicle-hud").hidden=modal||!vehicleMode;setText("speed",String(Math.max(0,Number(speed)||0)));$("vehicle-stats").hidden=vehicleMode!==1;$("exam-hud").hidden=vehicleMode!==2;setText("vehicle-fuel",number(fuel)+"%");setText("vehicle-health",number(health)+"%")}
+function modalState(hidden){modal=!!hidden;$("hud").hidden=modal||!received;$("rpchat").hidden=modal;$("vehicle-hud").hidden=modal||!vehicleMode}
 function handshake(){
   if(received)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;
-  try{if(!bound){b.on("savana:hud",update);b.on("savana:call",call);b.on("savana:hudmodal",modalState);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}
+  try{if(!bound){b.on("savana:hud",update);b.on("savana:call",call);b.on("savana:vehhud",vehicle);b.on("savana:hudmodal",modalState);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}
 }
 retry=setInterval(handshake,1000);handshake();

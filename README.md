@@ -1,6 +1,28 @@
-# Savana Roleplay • v0.14.3
+# Savana Roleplay • v0.17
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.17 • Yakıt ve araç bakımı
+
+- Dört istasyonda mevcut araç CEF menüsünün Araç İşlemleri bölümünden %10, %25 veya dolu depo alınır ($2 / yüzde birimi). Tamir ücreti $250; motor kapalı, araç duruyor ve istasyona yakın olmalı. Araç sağlamken ücret alınmaz.
+- Yakıt sürüş mesafesi ve çalışan motorla azalır; sıfırda motor kapanır. Aynı pasif HUD'da sürücü hızı/yakıt/motor görünür, inince gizlenir.
+- Yalnız yönetici: `/yakitayarla ID 0-100` (hedef kendi aracında durmuş sürücü), /admin panelinde de mevcut.
+- Şema 22 otomatik uygulanır. CEF kaynak etiketi ve istemci sürümü değişmez. Eski local-data klasörünü yedekle. Gerçek istemci testleri gereklidir.
+
+## v0.16 • Tek tip direksiyon sınavı
+
+- Kurs markerı Los Santos belediye önü (`/kursgoto` yönetici). Y ile CEF, sadece $500 pratik sınav; teorik sınav yok.
+- Ayrı dünyada geçici sınav aracı, sıralı 9 checkpoint, 5 dakika, 80 km/sa (2 km/sa tolerans, üç saniye aşımda başarısız), hasar sınırı 15 HP. Çıkışta/iptalde araç temizlenir; gerçek konum kayıtları korunur.
+- Başarıda tek ehliyet doğrudan envantere eklenir. Kontrol, transfer ve belge gösterme sunucu tarafındadır; ehliyetsiz araç sürme teknik olarak engellenmez.
+- `/sinaviptal`, `/ehliyetver ID` / `/ehliyetal ID` (yönetici) ve CEF admin işlemleri.
+
+## v0.15 • Silah ve ruhsat
+
+- LS Ammu-Nation dışındaki marker (`/silahgoto` yönetici), Y ile CEF ruhsat ($750), üç oyun içi silah ($3000 / $5500 / $7000) ve ortak oyun mühimmatı ($5/adet).
+- Bir karakter tek seri numaralı silah taşıyabilir; ruhsat, silah ve mühimmat olmadan kuşanılamaz. Silah ve belgeler taşınamaz/verilemez, yere bırakılamaz. `/silah` veya envanterden kuşan/kaldır; ateşleme birim mühimmatı DB'de azaltır.
+- Kimlik, ruhsat ve ehliyet yalnız yakındaki alıcıda açılır: `/belgegoster ID [kimlik/ruhsat/ehliyet]` veya envanter.
+- Yönetici: `/silahver ID 1-3`, `/mermiver ID adet`, `/silahal ID`, `/ruhsatver ID`, `/ruhsatal ID`. Admin CEF entegrasyonu.
+- Ruhsat, seri numarası, mühimmat ve ehliyet veritabanında kalır; yaralanma, araç ve oturum geçişlerinde kuşanılan oyun silahı kaldırılır.
 
 ## v0.14.3 • Sabit telefon bakma pozu
 

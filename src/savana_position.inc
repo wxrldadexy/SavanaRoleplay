@@ -35,7 +35,7 @@ stock PositionRemember(playerid,Float:x,Float:y,Float:z,Float:a,world,interior)
 }
 stock PositionCapture(playerid,bool:force=false)
 {
-    if (!gPositionArmed[playerid] || gVehicleMode[playerid]==4 || SavanaCefIsMode(playerid,BINCO_MODE)) return 1;
+    if (!gPositionArmed[playerid] || ExamActive(playerid) || gVehicleMode[playerid]==4 || SavanaCefIsMode(playerid,BINCO_MODE)) return 1;
     if (!force && gPositionCached[playerid] && GetTickCount()-gPositionLast[playerid] < 1000) return 1;
     if (!CharacterReady(playerid)) return 1;
     new PLAYER_STATE:playerState = GetPlayerState(playerid);

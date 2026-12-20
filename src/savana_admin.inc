@@ -25,7 +25,7 @@ stock bool:AdminTarget(target)
 }
 stock bool:AdminIdle(target)
 {
-    if (!AdminTarget(target) || MedicalBlocked(target)) return false;
+    if (!AdminTarget(target) || MedicalBlocked(target) || ExamActive(target)) return false;
     if (AccessoryEditing(target) || gCefOpen[target] || gMarketBiz[target] || gVehicleMode[target] || gVehTest[target] || gInvState[target]!=INV_CLOSED || gBankPhase[target]!=BANK_CLOSED || gItemAnimTimer[target]) return false;
     new PLAYER_STATE:playerState=GetPlayerState(target);
     return playerState==PLAYER_STATE_ONFOOT || playerState==PLAYER_STATE_DRIVER || playerState==PLAYER_STATE_PASSENGER;
@@ -146,6 +146,7 @@ stock AdminCommand(playerid,const cmdtext[])
     new cursor,command[24],first[24],second[24],third[24];
     if (!AdminArg(cmdtext,cursor,command,sizeof command)) return 0;
     if(MedicalAdminCommand(playerid,cmdtext))return 1;
+    if(ServiceAdminCommand(playerid,cmdtext))return 1;
     if (AdminModeration(playerid,cmdtext,command,cursor)) return 1;
     if (AdminExtended(playerid,cmdtext,command,cursor)) return 1;
     new operation;
@@ -183,6 +184,9 @@ stock AdminCommand(playerid,const cmdtext[])
         {
             AdminNotice(playerid,"/paraver ID miktar | /bankaver ID miktar | /itemver ID su/hamburger/bandaj adet");
             AdminNotice(playerid,"/canver ID 1-100 | /zirhver ID 0-100");
+            AdminNotice(playerid,"/silahver ID 1-3 | /mermiver ID adet | /silahal ID | /silahgoto");
+            AdminNotice(playerid,"/ruhsatver ID | /ruhsatal ID | /ehliyetver ID | /ehliyetal ID | /kursgoto");
+            AdminNotice(playerid,"/yakitayarla ID 0-100 | hedef surucu, arac duruyor");
         }
         return 1;
     }
@@ -271,7 +275,7 @@ public SavanaCefAdminEvent(playerid,browserid,operation,target,generation,amount
 {
     if (!SavanaCefValid(playerid,browserid) || !gCefPage[playerid] || gCefMode[playerid]!=6) return 1;
     if (!AdminLevel(playerid) || !AdminTarget(target) || gGeneration[target]!=generation) return SavanaCefNotice(playerid,"Hedef veya yetki degisti.");
-    if (operation<1 || operation>19 || amount<0 || amount>BANK_MAX || item<0 || item>2) return 1;
+    if (operation<1 || operation>27 || amount<0 || amount>BANK_MAX || item<0 || item>2) return 1;
     new cmd[96];
     switch (operation)
     {
@@ -294,6 +298,14 @@ public SavanaCefAdminEvent(playerid,browserid,operation,target,generation,amount
         case 17: format(cmd,sizeof cmd,"/canlandir %d",target);
         case 18: format(cmd,sizeof cmd,"/hastaneyegonder %d",target);
         case 19: format(cmd,sizeof cmd,"/ck %d",target);
+        case 20: format(cmd,sizeof cmd,"/silahver %d %d",target,item+1);
+        case 21: format(cmd,sizeof cmd,"/mermiver %d %d",target,amount);
+        case 22: format(cmd,sizeof cmd,"/ruhsatver %d",target);
+        case 23: format(cmd,sizeof cmd,"/ruhsatal %d",target);
+        case 24: format(cmd,sizeof cmd,"/ehliyetver %d",target);
+        case 25: format(cmd,sizeof cmd,"/ehliyetal %d",target);
+        case 26: format(cmd,sizeof cmd,"/silahal %d",target);
+        case 27: format(cmd,sizeof cmd,"/yakitayarla %d %d",target,amount);
     }
     SavanaCefClose(playerid);
     // Exact same server-side checks and audit as typed commands.

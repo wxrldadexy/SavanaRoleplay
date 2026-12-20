@@ -7,6 +7,8 @@ new bool:gHudRequested[MAX_PLAYERS], bool:gHudPage[MAX_PLAYERS], bool:gHudDisabl
 new bool:gHudModalKnown[MAX_PLAYERS], bool:gHudModalHidden[MAX_PLAYERS], bool:gHudModalVisible[MAX_PLAYERS];
 new bool:gHudSnapshotKnown[MAX_PLAYERS];
 new gHudLastSnapshot[MAX_PLAYERS][7];
+new gHudVehicleLast[MAX_PLAYERS][4];
+new bool:gHudVehicleKnown[MAX_PLAYERS];
 new gHudBrowser[MAX_PLAYERS], gHudPending[MAX_PLAYERS], gHudRetry[MAX_PLAYERS], gHudFailures[MAX_PLAYERS];
 forward SavanaHudReadyEvent(playerid,browserid,version);
 
@@ -24,7 +26,7 @@ stock HudStop(playerid)
     new bool:hadPage = gHudPage[playerid];
     gHudRequested[playerid] = false;
     gHudPage[playerid] = false;
-    gHudSnapshotKnown[playerid]=false;
+    gHudSnapshotKnown[playerid]=false;gHudVehicleKnown[playerid]=false;
     gHudModalKnown[playerid] = false;
     gHudPending[playerid] = 0;
     if (hadBrowser && IsPlayerConnected(playerid) && CEF_PlayerHasPlugin(playerid))
@@ -43,7 +45,7 @@ stock HudModalState(playerid,bool:hidden)
 {
     if (gHudRequested[playerid] && gHudPage[playerid] && CEF_PlayerHasPlugin(playerid))
     {
-        if(gHudModalKnown[playerid]&&gHudModalHidden[playerid]&&!hidden)gHudSnapshotKnown[playerid]=false;
+        if(gHudModalKnown[playerid]&&gHudModalHidden[playerid]&&!hidden){gHudSnapshotKnown[playerid]=false;gHudVehicleKnown[playerid]=false;}
         new bool:visible = !hidden || CallMode(playerid)!=0;
         if (!gHudModalKnown[playerid] || gHudModalVisible[playerid] != visible)
             CEF_SetBrowserVisible(playerid,gHudBrowser[playerid],visible);
@@ -62,8 +64,28 @@ stock HudSnapshot(playerid)
     GetPlayerHealth(playerid,hp);
     return HudPublish(playerid,hp);
 }
+stock HudVehicle(playerid)
+{
+    new vals[4],slot=-1;
+    if(GetPlayerState(playerid)==PLAYER_STATE_DRIVER)slot=gVehDriverSlot[playerid];
+    if(slot>=0&&slot<VEH_LIMIT&&gVehicles[slot][V_ID]==GetPlayerVehicleID(playerid))
+    {
+        vals[0]=1;vals[1]=floatround(ExamSpeed(gVehicles[slot][V_ID]));
+        vals[2]=floatround(gVehicles[slot][V_FUEL]);vals[3]=floatround(gVehicles[slot][V_HP]/10.0);
+    }
+    else if(ExamActive(playerid)&&GetPlayerState(playerid)==PLAYER_STATE_DRIVER)
+    {
+        vals[0]=2;vals[1]=floatround(ExamSpeed(GetPlayerVehicleID(playerid)));vals[2]=80;
+    }
+    new bool:changed=!gHudVehicleKnown[playerid];
+    for(new i;!changed&&i<sizeof vals;i++)changed=vals[i]!=gHudVehicleLast[playerid][i];
+    if(!changed)return 1;
+    gHudVehicleKnown[playerid]=true;for(new i;i<sizeof vals;i++)gHudVehicleLast[playerid][i]=vals[i];
+    CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:vehhud",CEF_INT(vals[0]),CEF_INT(vals[1]),CEF_INT(vals[2]),CEF_INT(vals[3]));return 1;
+}
 stock HudPublish(playerid,Float:hp)
 {
+    HudVehicle(playerid);
     new name[25], hour, minute, second, Float:armour;
     gettime(hour,minute,second);
     GetPlayerArmour(playerid,armour);
@@ -128,7 +150,7 @@ public SavanaHudReadyEvent(playerid,browserid,version)
     if (playerid < 0 || playerid >= MAX_PLAYERS || version != 1 || !NeedsActive(playerid) || !gHudRequested[playerid] || browserid != gHudBrowser[playerid] || !CEF_PlayerHasPlugin(playerid)) return 1;
     if (!gHudPage[playerid]) printf("[SAVANA][HUD] player=%d page ready browser=%d",playerid,browserid);
     gHudPage[playerid] = true;
-    gHudSnapshotKnown[playerid]=false;
+    gHudSnapshotKnown[playerid]=false;gHudVehicleKnown[playerid]=false;
     gHudPending[playerid] = 0;
     gHudFailures[playerid] = 0;
     HudNative(playerid,false);

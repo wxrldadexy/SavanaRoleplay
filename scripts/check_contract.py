@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (21)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (22)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -335,7 +335,7 @@ print("PASS: green sale/open and red locked house marker transitions.")
 
 # Identity is non-transferable and recipient-only; authoritative item and session checks.
 doc=read("src/savana_documents.inc")
-assert "item_id=5 AND quantity>0" in doc
+assert "item_id=%d AND quantity>0" in doc and "item<5||item>7" in doc
 assert "playerid==target" in doc and "DOC_RANGE (3.0)" in doc
 assert "GetPlayerVirtualWorld(playerid)!=GetPlayerVirtualWorld(target)" in doc
 assert "gGeneration[source]==gDocGeneration[playerid]" in doc
@@ -618,3 +618,23 @@ assert "ClearAnimations(playerid,SYNC_ALL)" in cancel and "ClearAnimations(playe
 assert "!gPhoneFitNativeOpen[playerid]" in edited
 assert "SetTimer" not in fit and "mysql_" not in native and "InvSQL(" not in native
 print("PASS: one-shot phone reading pose, delayed single native editor, pending-cancel and session cleanup.")
+
+# v0.15-v0.17: licensed gameplay items, single practical exam, fuel/repair.
+services=read("src/savana_services.inc")
+migration22=read("sql/022_licenses_weapons.sql")
+assert "INV_ITEMS (9)" in read("src/savana_inventory.inc") and "item_id BETWEEN 1 AND 9" in migration22
+assert "character_weapons" in migration22 and "character_id INT NOT NULL UNIQUE" in migration22
+assert "022_licenses_weapons.sql" in local_test and "SERVICE_SQL_OK" in local_test and "SERVICE_ROLLBACK_OK" in local_test
+assert "WeaponSpendShot(playerid,weaponid)" in med and "AND quantity=%d AND quantity>0" in services
+assert "gEquippedAmmo[playerid]--" in services and "WeaponHolster(playerid)" in med
+assert "EXAM_PRICE (500)" in services and "EXAM_SPEED (80)" in services and "EXAM_WORLD (6000)" in services
+assert 'SetPlayerCheckpoint(playerid,gExamRoute[p][0]' in services and "OnPlayerEnterCheckpoint" in game
+assert 'if(++gExamPoint[playerid]<sizeof gExamRoute)' in services and "ExamActive(playerid)" in read("src/savana_position.inc")
+assert 'ExamEnd(playerid,false,"")' in game and "ExamEnd(playerid,false" in med
+assert "gDocItem[target]=item" in doc and "savana:licenseshow" in cef
+assert "ServiceAdminCommand(playerid,cmdtext)" in read("src/savana_admin.inc")
+assert "VehicleServiceNear(playerid,slot)" in read("src/savana_vehicle.inc") and "#define VEH_FUEL_PRICE (2)" in read("src/savana_vehicle.inc")
+assert "VehicleNeedsRepair(slot)" in read("src/savana_vehicle.inc") and "gVehicles[slot][V_FUEL]<=0.0" in read("src/savana_vehicle.inc")
+assert "savana:vehhud" in read("src/savana_hud.inc") and "savana:vehhud" in read("cef/savana/hud.js")
+assert "SERVICE_MODE (12)" in read("src/savana_config.inc") and "savana:serviceaction" in cef
+print("PASS: unique licensed inventory, authoritative shot deduction, isolated practical exam, service stations and passive driving HUD.")
