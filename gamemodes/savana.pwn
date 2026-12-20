@@ -33,7 +33,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.12.9-dev");
+    SetGameModeText("Savana Roleplay v0.12.10-dev");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -55,7 +55,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.12.9-dev | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.12.10-dev | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -103,7 +103,7 @@ public OnPlayerConnect(playerid)
     PhoneReset(playerid);
     MarketReset(playerid);
     InvClose(playerid);
-    SavanaCefReset(playerid);
+    SavanaCefBeginSession(playerid);
     BankReset(playerid);
     CharacterReset(playerid);
     SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
@@ -249,9 +249,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         return InvOpen(playerid);
     }
     if (!strcmp(cmdtext, "/hud", true)) return HudToggle(playerid);
+    if (!strcmp(cmdtext, "/cefyenile", true)) return SavanaCefRecover(playerid);
     if (!strcmp(cmdtext, "/cefkontrol", true))
     {
         SendClientMessage(playerid, COLOR_INFO, "Savana | CEF init=%d reason=%d ready=%d sent=%d created=%d page=%d fail=%d", gCefInitState[playerid], gCefInitReason[playerid], gCefReady[playerid], gCefRequested[playerid], gCefCreated[playerid], gCefPage[playerid], gCefFailure[playerid]);
+        SendClientMessage(playerid,COLOR_INFO,"Savana | CEF plugin=%d generation=%d browser=%d hud=%d",_:CEF_PlayerHasPlugin(playerid),gGeneration[playerid],gCefBrowser[playerid],gHudBrowser[playerid]);
         return 1;
     }
     if (VehicleCommand(playerid,cmdtext)) return 1;
@@ -298,11 +300,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.12.9-dev | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.12.10-dev | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.12.9-dev'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.12.10-dev'da kullanilamiyor.");
     return 1;
 }
 

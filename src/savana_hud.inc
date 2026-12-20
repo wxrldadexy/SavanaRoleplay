@@ -5,6 +5,8 @@
 #define HUD_RETRY_TICKS (10)
 new bool:gHudRequested[MAX_PLAYERS], bool:gHudPage[MAX_PLAYERS], bool:gHudDisabled[MAX_PLAYERS];
 new bool:gHudModalKnown[MAX_PLAYERS], bool:gHudModalHidden[MAX_PLAYERS], bool:gHudModalVisible[MAX_PLAYERS];
+new bool:gHudSnapshotKnown[MAX_PLAYERS];
+new gHudLastSnapshot[MAX_PLAYERS][7];
 new gHudBrowser[MAX_PLAYERS], gHudPending[MAX_PLAYERS], gHudRetry[MAX_PLAYERS], gHudFailures[MAX_PLAYERS];
 forward SavanaHudReadyEvent(playerid,browserid,version);
 
@@ -22,6 +24,7 @@ stock HudStop(playerid)
     new bool:hadPage = gHudPage[playerid];
     gHudRequested[playerid] = false;
     gHudPage[playerid] = false;
+    gHudSnapshotKnown[playerid]=false;
     gHudModalKnown[playerid] = false;
     gHudPending[playerid] = 0;
     if (hadBrowser && IsPlayerConnected(playerid) && CEF_PlayerHasPlugin(playerid))
@@ -40,6 +43,7 @@ stock HudModalState(playerid,bool:hidden)
 {
     if (gHudRequested[playerid] && gHudPage[playerid] && CEF_PlayerHasPlugin(playerid))
     {
+        if(gHudModalKnown[playerid]&&gHudModalHidden[playerid]&&!hidden)gHudSnapshotKnown[playerid]=false;
         new bool:visible = !hidden || CallMode(playerid)!=0;
         if (!gHudModalKnown[playerid] || gHudModalVisible[playerid] != visible)
             CEF_SetBrowserVisible(playerid,gHudBrowser[playerid],visible);
@@ -64,7 +68,13 @@ stock HudSnapshot(playerid)
     if (health > 100) health = 100;
     if (shield < 0) shield = 0;
     if (shield > 100) shield = 100;
-    CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:hud",CEF_STR(name),CEF_INT(playerid),CEF_INT(hour),CEF_INT(minute),CEF_INT(health),CEF_INT(shield),CEF_INT(NeedsPercent(gNeedsHunger[playerid],NEED_HUNGER_STEP)),CEF_INT(NeedsPercent(gNeedsThirst[playerid],NEED_THIRST_STEP)));
+    new vals[7];vals[0]=gCharId[playerid];vals[1]=hour;vals[2]=minute;vals[3]=health;vals[4]=shield;vals[5]=NeedsPercent(gNeedsHunger[playerid],NEED_HUNGER_STEP);vals[6]=NeedsPercent(gNeedsThirst[playerid],NEED_THIRST_STEP);
+    new bool:changed=!gHudSnapshotKnown[playerid];
+    for(new i;i<sizeof vals;i++)if(vals[i]!=gHudLastSnapshot[playerid][i])changed=true;
+    if(!changed)return 1;
+    for(new i;i<sizeof vals;i++)gHudLastSnapshot[playerid][i]=vals[i];
+    gHudSnapshotKnown[playerid]=true;
+    CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:hud",CEF_STR(name),CEF_INT(playerid),CEF_INT(hour),CEF_INT(minute),CEF_INT(health),CEF_INT(shield),CEF_INT(vals[5]),CEF_INT(vals[6]));
     return 1;
 }
 stock HudFail(playerid)
@@ -93,7 +103,7 @@ stock HudTick(playerid)
     gHudRequested[playerid] = true;
     gHudPending[playerid] = HUD_PENDING_TICKS;
     // First boolean is input focus, not visibility. HUD must never capture game input.
-    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana129/hud.html",false,false);
+    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana1210/hud.html",false,false);
     CEF_SetBrowserLayer(playerid,gHudBrowser[playerid],-10);
     return 1;
 }
@@ -108,6 +118,7 @@ public SavanaHudReadyEvent(playerid,browserid,version)
     if (playerid < 0 || playerid >= MAX_PLAYERS || version != 1 || !NeedsActive(playerid) || !gHudRequested[playerid] || browserid != gHudBrowser[playerid] || !CEF_PlayerHasPlugin(playerid)) return 1;
     if (!gHudPage[playerid]) printf("[SAVANA][HUD] player=%d page ready browser=%d",playerid,browserid);
     gHudPage[playerid] = true;
+    gHudSnapshotKnown[playerid]=false;
     gHudPending[playerid] = 0;
     gHudFailures[playerid] = 0;
     HudNative(playerid,false);

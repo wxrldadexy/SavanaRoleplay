@@ -3,7 +3,7 @@
 #define SAVANA_CEF_BROWSER_STRIDE (900)
 #define SAVANA_CEF_TIMEOUT_MS (30000)
 new bool:gCefReady[MAX_PLAYERS], bool:gCefOpen[MAX_PLAYERS], bool:gCefPage[MAX_PLAYERS], bool:gCefCreated[MAX_PLAYERS], bool:gCefRequested[MAX_PLAYERS];
-new gCefLastReady[MAX_PLAYERS], gCefLastNearby[MAX_PLAYERS];
+new gCefLastReady[MAX_PLAYERS], gCefLastNearby[MAX_PLAYERS],gCefLastFailureTick[MAX_PLAYERS];
 new gCefTimer[MAX_PLAYERS], gCefBrowser[MAX_PLAYERS], gCefFailure[MAX_PLAYERS], gCefMode[MAX_PLAYERS], gCefInitState[MAX_PLAYERS], gCefInitReason[MAX_PLAYERS];
 forward SavanaCefTimeout(playerid, generation, browserid);
 forward SavanaCefReadyEvent(playerid, browserid, version);
@@ -40,7 +40,7 @@ stock SavanaCefIsMode(playerid,mode)
 }
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana129");
+    CEF_AddResource("savana1210");
     CEF_RegisterEvent("savana:adminhouse","SavanaCefAdminHouseEvent",Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:houseaction","SavanaCefHouseEvent",Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:adminaction","SavanaCefAdminEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
@@ -100,6 +100,17 @@ stock SavanaCefReset(playerid)
     gCefInitReason[playerid] = -1;
     gCefFailure[playerid] = 0;
     gCefBankTransferTick[playerid]=0;
+    gCefLastFailureTick[playerid]=0;
+}
+stock SavanaCefBeginSession(playerid)
+{
+    // On some client builds the CEF callback can precede Pawn connect setup.
+    // Keep only a genuinely negotiated plugin state; never infer resource readiness.
+    new init=gCefInitState[playerid],reason=gCefInitReason[playerid],bool:ready=gCefReady[playerid];
+    new bool:negotiated=CEF_PlayerHasPlugin(playerid);
+    SavanaCefReset(playerid);
+    if(negotiated&&init==1){gCefInitState[playerid]=init;gCefInitReason[playerid]=reason;gCefReady[playerid]=ready;}
+    return 1;
 }
 stock SavanaCefNotice(playerid,const message[])
 {
@@ -165,6 +176,7 @@ stock SavanaCefOpenMode(playerid,mode)
     gCefOpen[playerid] = true;
     HudModalState(playerid,true);
     gCefMode[playerid] = mode;
+    if(gCefInitState[playerid]==-1)return SavanaCefFail(playerid,1);
     gCefFailure[playerid] = 0;
     new first=SAVANA_CEF_FIRST_BROWSER+playerid*SAVANA_CEF_BROWSER_STRIDE;
     if (gCefBrowser[playerid] < first || gCefBrowser[playerid]>=first+SAVANA_CEF_BROWSER_STRIDE-1) gCefBrowser[playerid] = first;
@@ -196,14 +208,35 @@ stock SavanaCefTryCreate(playerid)
     if (!SavanaCefValid(playerid,gCefBrowser[playerid])) return SavanaCefEnd(playerid);
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
-    if (gCefMode[playerid] == 9) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana129/phone.html",true,true);
-    else if (gCefMode[playerid] == 8) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana129/document.html",true,true);
-    else if (gCefMode[playerid] == 7) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana129/house.html",true,true);
-    else if (gCefMode[playerid] == 6) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana129/admin.html",true,true);
-    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid]==4 ? "http://cef/savana129/gallery.html" : "http://cef/savana129/vehicle.html",true,true);
-    else if (gCefMode[playerid] == 3) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana129/market.html",true,true);
-    else CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana129/index.html" : "http://cef/savana129/bank.html",true,true);
+    if (gCefMode[playerid] == 9) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1210/phone.html",true,true);
+    else if (gCefMode[playerid] == 8) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1210/document.html",true,true);
+    else if (gCefMode[playerid] == 7) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1210/house.html",true,true);
+    else if (gCefMode[playerid] == 6) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1210/admin.html",true,true);
+    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid]==4 ? "http://cef/savana1210/gallery.html" : "http://cef/savana1210/vehicle.html",true,true);
+    else if (gCefMode[playerid] == 3) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1210/market.html",true,true);
+    else CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana1210/index.html" : "http://cef/savana1210/bank.html",true,true);
     return 1;
+}
+stock SavanaCefRecover(playerid)
+{
+    // v1.4.2 has no native to start a client network handshake. Only recover
+    // local UI state when the component confirms both handshake and resources.
+    if(!CEF_PlayerHasPlugin(playerid)||!gCefReady[playerid])
+    {
+        printf("[SAVANA][CEF] recovery player=%d generation=%d init=%d reason=%d plugin=%d ready=%d",playerid,gGeneration[playerid],gCefInitState[playerid],gCefInitReason[playerid],_:CEF_PlayerHasPlugin(playerid),_:gCefReady[playerid]);
+        if(gCefInitState[playerid]==-1)
+            return SendClientMessage(playerid,COLOR_ERROR,"Savana | CEF baglantisi yok. GTA'yi tamamen kapatip tekrar baglanin.");
+        return SendClientMessage(playerid,COLOR_INFO,"Savana | CEF kaynaklari bekleniyor. Hazir olunca tekrar deneyin.");
+    }
+    if(gBankPhase[playerid]==BANK_WRITING||gInvState[playerid]==INV_WRITING)return SendClientMessage(playerid,COLOR_INFO,"Savana | Once islemin tamamlanmasini bekleyin.");
+    if(gCefOpen[playerid])SavanaCefEnd(playerid);
+    HudReset(playerid);
+    gCefFailure[playerid]=0;
+    gCefLastFailureTick[playerid]=0;
+    CEF_SetEscapeMenuMode(playerid,CEF_ESCAPE_MENU_GTA);
+    CEF_ToggleSpawnScreen(playerid,false);
+    HudTick(playerid);
+    return SendClientMessage(playerid,COLOR_INFO,"Savana | CEF arayuzleri yenilendi. Menunu tekrar ac.");
 }
 stock SavanaCefShow(playerid) { return SavanaCefOpenMode(playerid,1); }
 stock SavanaCefBankShow(playerid) { return SavanaCefOpenMode(playerid,2); }
@@ -218,8 +251,14 @@ stock SavanaCefEnd(playerid)
 stock SavanaCefFail(playerid,failure)
 {
     gCefFailure[playerid] = failure;
-    printf("[SAVANA][CEF] player=%d fail=%d",playerid,failure);
-    SendClientMessage(playerid,COLOR_ERROR,"Savana | CEF yuklenemedi (kod %d). Istemciyi kontrol edip yeniden deneyin.",failure);
+    new now=GetTickCount();
+    if(!gCefLastFailureTick[playerid]||now-gCefLastFailureTick[playerid]>=5000)
+    {
+        gCefLastFailureTick[playerid]=now;
+        printf("[SAVANA][CEF] player=%d generation=%d fail=%d init=%d reason=%d plugin=%d",playerid,gGeneration[playerid],failure,gCefInitState[playerid],gCefInitReason[playerid],_:CEF_PlayerHasPlugin(playerid));
+        if(failure==1&&gCefInitState[playerid]==-1)SendClientMessage(playerid,COLOR_ERROR,"Savana | CEF baglantisi kurulamadi. GTA'yi tamamen kapatip tekrar girin.");
+        else SendClientMessage(playerid,COLOR_ERROR,"Savana | CEF yuklenemedi (kod %d). /cefyenile ile kontrol edin.",failure);
+    }
     return SavanaCefEnd(playerid);
 }
 public SavanaCefTimeout(playerid,generation,browserid)
@@ -235,7 +274,7 @@ public OnCefInitialize(playerid,bool:success,E_CEF_INIT_REASON:reason,const mess
     if(IsPlayerNPC(playerid))return 1;
     gCefInitState[playerid] = success ? 1 : -1;
     gCefInitReason[playerid] = _:reason;
-    printf("[SAVANA][CEF] player=%d initialize=%d reason=%d message=%s",playerid,gCefInitState[playerid],_:reason,message);
+    printf("[SAVANA][CEF] player=%d generation=%d initialize=%d reason=%d message=%s",playerid,gGeneration[playerid],gCefInitState[playerid],_:reason,message);
     if (!success)
     {
         gCefReady[playerid] = false;
@@ -248,10 +287,14 @@ public OnCefReady(playerid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS) return 1;
     if(IsPlayerNPC(playerid))return 1;
+    if(!CEF_PlayerHasPlugin(playerid))return 1;
+    new bool:wasReady=gCefReady[playerid];
     gCefReady[playerid] = true;
     gCefInitState[playerid] = 1;
     gCefInitReason[playerid] = _:CEF_INIT_OK;
-    printf("[SAVANA][CEF] player=%d resources ready",playerid);
+    gCefLastFailureTick[playerid]=0;
+    if(!wasReady){HudReset(playerid);printf("[SAVANA][CEF] player=%d generation=%d resources ready",playerid,gGeneration[playerid]);}
+    CEF_ToggleSpawnScreen(playerid,false);
     SavanaCefTryCreate(playerid);
     return HudTick(playerid);
 }

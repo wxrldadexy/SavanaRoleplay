@@ -32,7 +32,7 @@ $cefComponent = Find-Required 'deps/cef' 'Cef.dll'
 Assert-X86 $cefComponent
 Copy-Item $cefComponent.FullName (Join-Path $server 'components')
 New-Item -ItemType Directory -Force -Path (Join-Path $server 'scriptfiles/cef') | Out-Null
-Copy-Item 'cef/savana' (Join-Path $server 'scriptfiles/cef/savana129') -Recurse
+Copy-Item 'cef/savana' (Join-Path $server 'scriptfiles/cef/savana1210') -Recurse
 Copy-Item $mysql.FullName $plugins
 foreach ($name in @('libmariadb.dll','log-core.dll')) {
     $dll = Find-Required 'deps/mysql' $name

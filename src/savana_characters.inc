@@ -393,7 +393,7 @@ stock CharStageBegin(playerid)
     if (!SessionReady(playerid) || gAccountId[playerid] <= 0) return 1;
     if (gCharStageAnchored[playerid]) return CharMenu(playerid);
     CharWait(playerid, CHAR_STAGE);
-    // Cover the full warm-up and rebuild; do not remove this mask until settled.
+    // Cover warm-up; do not reveal until the private scene has settled.
     CharBeginUI(playerid);
     CharRect(playerid, 0, 0.0, 0.0, 640.0, 480.0, 0x121110FF);
     CharCenteredLabel(playerid, 3, 320.0, 211.0, "SAVANA", 0.52, 2.4, UI_GOLD, false, 140.0, TEXT_DRAW_FONT_2);
@@ -426,11 +426,11 @@ public CharStageReady(playerid, generation)
 {
     if (!CharMatches(playerid, generation, CHAR_STAGE)) return 1;
     gCharStageTimer[playerid] = 0;
-    // Preserve the proven initial refresh, but do it entirely behind the mask.
-    SceneReset(playerid);
+    // Keep healthy actors, objects and camera; refresh only unstreamed actors.
     TogglePlayerControllable(playerid, false);
+    new refreshed=SceneRefreshUnstreamed(playerid);
     CharScenePair(playerid, false);
-    printf("[SAVANA][SCENE] initial refresh player=%d", playerid);
+    printf("[SAVANA][SCENE] warmup player=%d refreshed=%d", playerid,refreshed);
     gCharStageTimer[playerid] = SetTimerEx("CharStageReveal", 1200, false, "ii", playerid, generation);
     return 1;
 }
@@ -440,7 +440,7 @@ public CharStageReveal(playerid, generation)
     gCharStageTimer[playerid] = 0;
     CharClearTimer(playerid);
     gCharStageAnchored[playerid] = true;
-    // CharMenu replaces the loading mask only; the NPCs, objects and camera remain.
+    // CharMenu retries missing actors and replaces the mask without rebuilding the stage.
     return CharMenu(playerid);
 }
 stock AuthBackdrop(playerid)

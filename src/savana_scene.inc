@@ -18,6 +18,7 @@
 
 new gSceneObjects[MAX_PLAYERS][SCENE_OBJECT_COUNT];
 new gSceneCheckTimer[MAX_PLAYERS];
+new gSceneNPCSerial;
 new bool:gSceneControl[MAX_PLAYERS];
 new gSceneNPC[MAX_PLAYERS][SCENE_SLOT_COUNT]; // stored ID + 1, zero = none
 new gSceneSkin[MAX_PLAYERS][SCENE_SLOT_COUNT];
@@ -151,8 +152,9 @@ stock SceneReport(playerid)
     for (new i = 0; i < SCENE_SLOT_COUNT; i++)
     {
         if (!gSceneNPC[playerid][i]) continue;
-        created++;
         new npcid = gSceneNPC[playerid][i]-1;
+        if(!NPC_IsValid(npcid))continue;
+        created++;
         new bool:visible = NPC_IsStreamedIn(npcid, playerid);
         if (visible) streamed++;
         new Float:ax, Float:ay, Float:az;
@@ -180,7 +182,7 @@ public SceneCheck(playerid, generation, attempt)
 }
 stock SceneApplyPose(playerid, index)
 {
-    if (!gSceneNPC[playerid][index]) return 1;
+    if (!gSceneNPC[playerid][index]||!NPC_IsValid(gSceneNPC[playerid][index]-1)) return 1;
     if (gScenePose[playerid][index])
         NPC_ApplyAnimation(gSceneNPC[playerid][index]-1, "PED", "IDLE_chat", 4.1, true, false, false, false, 0);
     else
@@ -223,7 +225,12 @@ stock SceneNPCSmoke()
     if (npcid == INVALID_NPC_ID) return 0;
     new ready = SceneNPCSpawn(npcid, 21, 30000, SCENE_X, SCENE_Y, SCENE_Z);
     NPC_Destroy(npcid);
-    return ready;
+    // Verify immediate replacement with a fresh name, as on scene refresh.
+    npcid=NPC_Create("SavanaSceneProbe2");
+    if(npcid==INVALID_NPC_ID)return 0;
+    new second=SceneNPCSpawn(npcid,21,30000,SCENE_X,SCENE_Y,SCENE_Z);
+    NPC_Destroy(npcid);
+    return (ready&&second)?1:0;
 }
 stock SceneEnsureNPC(playerid, index, model)
 {
@@ -233,10 +240,13 @@ stock SceneEnsureNPC(playerid, index, model)
         SceneRemoveNPC(playerid, index);
         return 0;
     }
+    if(gSceneNPC[playerid][index]&&!NPC_IsValid(gSceneNPC[playerid][index]-1))gSceneNPC[playerid][index]=0;
     if (!gSceneNPC[playerid][index])
     {
+        // Native NPC disconnect is asynchronous: never reuse a just-destroyed name.
+        if(++gSceneNPCSerial>=1000000000)gSceneNPCSerial=1;
         new name[24];
-        format(name, sizeof name, "SavanaScene_%d_%d", playerid, index);
+        format(name, sizeof name, "SVS_%d_%d_%d", playerid, index,gSceneNPCSerial);
         new npcid = NPC_Create(name);
         if (npcid == INVALID_NPC_ID)
         {
@@ -264,6 +274,20 @@ stock SceneEnsureNPC(playerid, index, model)
         SceneApplyPose(playerid, index);
     }
     return 1;
+}
+stock SceneRefreshUnstreamed(playerid)
+{
+    new refreshed;
+    for(new i;i<SCENE_SLOT_COUNT;i++)
+    {
+        if(!gSceneNPC[playerid][i])continue;
+        new npcid=gSceneNPC[playerid][i]-1,model=gSceneSkin[playerid][i];
+        if(NPC_IsValid(npcid)&&NPC_IsStreamedIn(npcid,playerid))continue;
+        SceneRemoveNPC(playerid,i);
+        if(model>=0)SceneEnsureNPC(playerid,i,model);
+        refreshed++;
+    }
+    return refreshed;
 }
 stock SceneMove(playerid, slot, Float:angle, duration, Float:radius = SCENE_CAM_RADIUS)
 {
