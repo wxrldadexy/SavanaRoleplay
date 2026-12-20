@@ -198,6 +198,7 @@ stock MedicalMove(playerid)
 }
 stock MedicalClose(playerid)
 {
+    AnimInterrupt(playerid,true);
     AccessoryCancelEdit(playerid);
     CallFinish(playerid,4);
     DocumentAbort(playerid);

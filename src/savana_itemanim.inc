@@ -27,6 +27,7 @@ stock ItemAnimPreload(playerid)
 stock ItemAnimPlay(playerid,item)
 {
     if (!CharacterReady(playerid) || GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return 0;
+    AnimInterrupt(playerid,true);
     ItemAnimStop(playerid,true);
     new duration, model = -1;
     switch (item)

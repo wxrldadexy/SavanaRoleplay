@@ -1,6 +1,17 @@
-# Savana Roleplay • v0.13.3
+# Savana Roleplay • v0.14
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.14 • Animasyon ve etkileşim
+
+- `/anim` veya `/animasyon`: 133 yerel animasyon kimliği, kategoriler, arama, karaktere özel favoriler.
+- Yürüyüş: seçilen stil kaydedilir; yavaş yürüyüş tuşu + ileri ile uygulanır. GTA'nın normal koşusu değiştirilmez.
+- Yakındaki oyuncuyla tokalaşma, sarılma ve el çakma: 2,5 metre, aynı dünya/iç mekân, 15 saniyelik karşılıklı onay. Y/N veya `/animkabul`, `/animred`.
+- `/animiptal` durdurur; araç, telefon, eşya ve yaralanma geçişlerinde animasyon sahipliği bırakılır.
+- Yöneticiye özel `/animtest`: yerel animasyon dizini, arama, sayfalama, en fazla 5 saniyelik önizleme.
+- `020_animations.sql` otomatik uygulanır; eski local-data klasörünü yedekleyip taşı.
+- Referans fikirleri: [samp-animbrowse](https://github.com/Southclaws/samp-animbrowse) (katalog ve önizleme), [n_animation](https://github.com/nickdodd25/n_animation) (yerel animasyon isimleri). Uygulama Savana için yeniden yazıldı; üçüncü taraf kodu alınmadı.
+- Oyun testi: animasyonların pozları, yürüyüş ve iki oyuncudaki eşleşme gerçek 0.3DL istemcisinde doğrulanmalı.
 
 ## v0.13.3 • Telefon tutuşu ve yaralı araç senkronizasyonu
 

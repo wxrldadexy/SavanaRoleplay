@@ -137,6 +137,7 @@ try {
     $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/005_ground_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/006_needs.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/007_market.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/008_state_markets_positions.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/009_vehicles.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/010_admin.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/011_houses.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/012_house_extras.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/013_moderation.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/014_house_key_items.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/015_phones.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/016_medical.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/017_calls.sql') -Raw)
     $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/018_binco.sql') -Raw)
     $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/019_binco_skin_zero.sql') -Raw)
+    $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/020_animations.sql') -Raw)
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -160,6 +161,8 @@ GRANT SELECT, INSERT, UPDATE ON savana.phone_messages TO 'savana_app'@'localhost
 GRANT SELECT, INSERT ON savana.phone_transfers TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_calls TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.character_clothing TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.character_animation_settings TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON savana.character_animation_favorites TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.wallet_transactions TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.account_admins TO 'savana_app'@'localhost';
@@ -197,6 +200,8 @@ GRANT SELECT, INSERT, UPDATE ON savana.phone_messages TO 'savana_app'@'127.0.0.1
 GRANT SELECT, INSERT ON savana.phone_transfers TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_calls TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.character_clothing TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.character_animation_settings TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, DELETE ON savana.character_animation_favorites TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.wallet_transactions TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.account_admins TO 'savana_app'@'127.0.0.1';
@@ -325,6 +330,16 @@ ROLLBACK TO SAVEPOINT binco_start;
 SELECT IF((SELECT cash=200 AND bank=1050 FROM character_wallets WHERE character_id=@c)
     AND (SELECT COUNT(*) FROM character_clothing WHERE character_id IN (@c,@r))=0
     AND (SELECT COUNT(*) FROM wallet_transactions WHERE character_id=@c)=2,'BINCO_ROLLBACK_OK','BINCO_ROLLBACK_FAIL');
+SAVEPOINT anim_start;
+INSERT INTO character_animation_settings(character_id,walk_style) VALUES(@c,2),(@r,5);
+INSERT INTO character_animation_favorites(character_id,animation_id) VALUES(@c,1),(@r,1);
+INSERT IGNORE INTO character_animation_favorites(character_id,animation_id) VALUES(@c,1);
+DELETE FROM character_animation_favorites WHERE character_id=@c AND animation_id=1;
+SELECT IF((SELECT walk_style FROM character_animation_settings WHERE character_id=@c)=2
+    AND (SELECT walk_style FROM character_animation_settings WHERE character_id=@r)=5
+    AND (SELECT COUNT(*) FROM character_animation_favorites WHERE character_id=@c)=0
+    AND (SELECT COUNT(*) FROM character_animation_favorites WHERE character_id=@r)=1,'ANIM_SQL_OK','ANIM_SQL_FAIL');
+ROLLBACK TO SAVEPOINT anim_start;
 SET @stock=(SELECT quantity FROM business_stock WHERE business_id=1 AND item_id=1);
 SET @till=(SELECT cash FROM businesses WHERE id=1);
 UPDATE business_stock SET quantity=quantity-2 WHERE business_id=1 AND item_id=1 AND quantity>=2;
@@ -407,7 +422,7 @@ SELECT IF((SELECT condition_code FROM character_medical WHERE character_id=@c)=3
 ROLLBACK;
 '@
         $smokeResults = Invoke-Sql $invSmoke
-        foreach ($marker in @('BINCO_BUY_OK','BINCO_DUP_OK','BINCO_WEAR_OK','BINCO_ZERO_OK','BINCO_ROLLBACK_OK')) {
+        foreach ($marker in @('BINCO_BUY_OK','BINCO_DUP_OK','BINCO_WEAR_OK','BINCO_ZERO_OK','BINCO_ROLLBACK_OK','ANIM_SQL_OK')) {
             if ($smokeResults -notcontains $marker) { throw "Binco SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: Binco wallet audit, duplicate rejection, wardrobe isolation, accessory edits and rollback.'
@@ -446,7 +461,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.13.3 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana0131' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.14 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] ANIM ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana014' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

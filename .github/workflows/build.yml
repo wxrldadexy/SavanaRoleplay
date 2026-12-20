@@ -1,4 +1,4 @@
-name: Savana v0.13.3 Pawn build
+name: Savana v0.14 Pawn build
 on:
   push:
     branches: [main, v0.9-dev]
@@ -32,6 +32,12 @@ jobs:
           python scripts/check_contract.py
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           python scripts/test_skin_catalog.py
+          if ($LASTEXITCODE -ne 0) { throw "Skin catalog test failed" }
+          python scripts/build_animation_catalog.py --check
+          if ($LASTEXITCODE -ne 0) { throw "Animation catalog test failed" }
+          node --check cef/savana/anim.js
+          if ($LASTEXITCODE -ne 0) { throw "Animation JS parse failed" }
+          node scripts/test_animation.js
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/binco.js
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
@@ -125,7 +131,7 @@ jobs:
           ./build/smoke/LocalTest.ps1 -Mode Smoke
       - uses: actions/upload-artifact@v4
         with:
-          name: SavanaRoleplay-v0.13.3-LocalTest-Windows
+          name: SavanaRoleplay-v0.14-LocalTest-Windows
           path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7

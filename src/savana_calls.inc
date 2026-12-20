@@ -69,6 +69,7 @@ stock CallPoseUpdate(playerid)
     if(gCallMode[playerid]==3 && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)
     {
         if(gCallPose[playerid] || gItemAnimTimer[playerid])return 1;
+        AnimInterrupt(playerid,true);
         if(gPhoneHeld[playerid] || gPhoneAttached[playerid])PhoneRelease(playerid);
         new SPECIAL_ACTION:action=GetPlayerSpecialAction(playerid);
         if(action!=SPECIAL_ACTION_NONE && action!=SPECIAL_ACTION_USECELLPHONE)return 1;
