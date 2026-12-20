@@ -242,7 +242,7 @@ stock PhoneTransfer(playerid,target,amount)
     new id=gCharId[playerid],other=PhoneFind(target);
     if(!other || other==id || amount<=0 || amount>BANK_MAX)return PhoneNotice(playerid,"Gecersiz numara veya tutar.");
     new online=PhoneOnline(other);
-    if(online!=INVALID_PLAYER_ID && gBankPhase[online]!=BANK_CLOSED)return PhoneNotice(playerid,"Alicinin banka islemi devam ediyor.");
+    if(online!=INVALID_PLAYER_ID && (gBankPhase[online]==BANK_LOADING||gBankPhase[online]==BANK_WRITING))return PhoneNotice(playerid,"Alicinin banka islemi devam ediyor.");
     if(!InvSQL("START TRANSACTION"))return PhoneNotice(playerid,"Veritabani mesgul.");
     new query[384];mysql_format(gDB,query,sizeof query,"SELECT character_id,cash,bank FROM character_wallets WHERE character_id IN (%d,%d) ORDER BY character_id FOR UPDATE",id,other);
     new Cache:r=mysql_query(gDB,query);new cash,bank,otherCash,otherBank;
@@ -263,7 +263,7 @@ stock PhoneTransfer(playerid,target,amount)
     mysql_format(gDB,query,sizeof query,"INSERT INTO phone_transfers(sender_id,receiver_id,amount,created_at) VALUES(%d,%d,%d,%d)",id,other,amount,gettime());
     if(!ok || !InvSQL(query,1) || !InvSQL("COMMIT")){InvSQL("ROLLBACK");return PhoneNotice(playerid,"Transfer tamamlanamadi.");}
     MarketWalletHUD(playerid,cash,bank-amount);
-    if(online!=INVALID_PLAYER_ID && gBankReady[online])MarketWalletHUD(online,otherCash,otherBank+amount);
+    if(online!=INVALID_PLAYER_ID && gBankReady[online]){MarketWalletHUD(online,otherCash,otherBank+amount);if(gBankPhase[online]==BANK_MENU)SavanaCefBankSnapshot(online);}
     PhoneAlert(other,true);
     return PhoneNotice(playerid,"Transfer tamamlandi.");
 }

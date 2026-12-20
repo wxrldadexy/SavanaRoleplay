@@ -1,5 +1,6 @@
 // CEF-only inventory / ATM; no classic UI fallback.
 #define SAVANA_CEF_FIRST_BROWSER (410)
+#define SAVANA_CEF_BROWSER_STRIDE (900)
 #define SAVANA_CEF_TIMEOUT_MS (30000)
 new bool:gCefReady[MAX_PLAYERS], bool:gCefOpen[MAX_PLAYERS], bool:gCefPage[MAX_PLAYERS], bool:gCefCreated[MAX_PLAYERS], bool:gCefRequested[MAX_PLAYERS];
 new gCefLastReady[MAX_PLAYERS], gCefLastNearby[MAX_PLAYERS];
@@ -14,6 +15,8 @@ forward SavanaCefKeyEvent(playerid,browserid,id,target);
 forward SavanaCefRefreshEvent(playerid, browserid, version);
 forward SavanaCefNearbyEvent(playerid,browserid,version);
 forward SavanaCefBankEvent(playerid, browserid, operation, amount);
+forward SavanaCefBankTransferEvent(playerid,browserid,number,amount);
+new gCefBankTransferTick[MAX_PLAYERS];
 
 forward SavanaCefPhoneEvent(playerid,browserid,action,a,b,revision,const hex[]);
 forward SavanaCefPhoneShopEvent(playerid,browserid,product,payment,revision);
@@ -37,7 +40,7 @@ stock SavanaCefIsMode(playerid,mode)
 }
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana128");
+    CEF_AddResource("savana129");
     CEF_RegisterEvent("savana:adminhouse","SavanaCefAdminHouseEvent",Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:houseaction","SavanaCefHouseEvent",Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:adminaction","SavanaCefAdminEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
@@ -59,6 +62,7 @@ stock SavanaCefInit()
     CEF_RegisterEvent("savana:vehtest","SavanaCefVehicleTestEvent",Argument_Integer);
     CEF_RegisterEvent("savana:vehcontrol","SavanaCefVehicleControlEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:bank","SavanaCefBankEvent",Argument_Integer,Argument_Integer);
+    CEF_RegisterEvent("savana:banktransfer","SavanaCefBankTransferEvent",Argument_Integer,Argument_Integer);
 }
 stock SavanaCefClose(playerid)
 {
@@ -95,6 +99,7 @@ stock SavanaCefReset(playerid)
     gCefInitState[playerid] = 0;
     gCefInitReason[playerid] = -1;
     gCefFailure[playerid] = 0;
+    gCefBankTransferTick[playerid]=0;
 }
 stock SavanaCefNotice(playerid,const message[])
 {
@@ -161,7 +166,8 @@ stock SavanaCefOpenMode(playerid,mode)
     HudModalState(playerid,true);
     gCefMode[playerid] = mode;
     gCefFailure[playerid] = 0;
-    if (gCefBrowser[playerid] < SAVANA_CEF_FIRST_BROWSER || gCefBrowser[playerid] >= 1000000) gCefBrowser[playerid] = SAVANA_CEF_FIRST_BROWSER;
+    new first=SAVANA_CEF_FIRST_BROWSER+playerid*SAVANA_CEF_BROWSER_STRIDE;
+    if (gCefBrowser[playerid] < first || gCefBrowser[playerid]>=first+SAVANA_CEF_BROWSER_STRIDE-1) gCefBrowser[playerid] = first;
     else gCefBrowser[playerid]++;
     printf("[SAVANA][CEF] player=%d mode=%d browser=%d",playerid,mode,gCefBrowser[playerid]);
     SendClientMessage(playerid,COLOR_INFO,"Savana | CEF yukleniyor...");
@@ -190,13 +196,13 @@ stock SavanaCefTryCreate(playerid)
     if (!SavanaCefValid(playerid,gCefBrowser[playerid])) return SavanaCefEnd(playerid);
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
-    if (gCefMode[playerid] == 9) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana128/phone.html",true,true);
-    else if (gCefMode[playerid] == 8) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana128/document.html",true,true);
-    else if (gCefMode[playerid] == 7) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana128/house.html",true,true);
-    else if (gCefMode[playerid] == 6) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana128/admin.html",true,true);
-    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid]==4 ? "http://cef/savana128/gallery.html" : "http://cef/savana128/vehicle.html",true,true);
-    else if (gCefMode[playerid] == 3) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana128/market.html",true,true);
-    else CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana128/index.html" : "http://cef/savana128/bank.html",true,true);
+    if (gCefMode[playerid] == 9) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana129/phone.html",true,true);
+    else if (gCefMode[playerid] == 8) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana129/document.html",true,true);
+    else if (gCefMode[playerid] == 7) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana129/house.html",true,true);
+    else if (gCefMode[playerid] == 6) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana129/admin.html",true,true);
+    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid]==4 ? "http://cef/savana129/gallery.html" : "http://cef/savana129/vehicle.html",true,true);
+    else if (gCefMode[playerid] == 3) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana129/market.html",true,true);
+    else CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana129/index.html" : "http://cef/savana129/bank.html",true,true);
     return 1;
 }
 stock SavanaCefShow(playerid) { return SavanaCefOpenMode(playerid,1); }
@@ -226,6 +232,7 @@ public SavanaCefTimeout(playerid,generation,browserid)
 public OnCefInitialize(playerid,bool:success,E_CEF_INIT_REASON:reason,const message[])
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS) return 1;
+    if(IsPlayerNPC(playerid))return 1;
     gCefInitState[playerid] = success ? 1 : -1;
     gCefInitReason[playerid] = _:reason;
     printf("[SAVANA][CEF] player=%d initialize=%d reason=%d message=%s",playerid,gCefInitState[playerid],_:reason,message);
@@ -240,6 +247,7 @@ public OnCefInitialize(playerid,bool:success,E_CEF_INIT_REASON:reason,const mess
 public OnCefReady(playerid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS) return 1;
+    if(IsPlayerNPC(playerid))return 1;
     gCefReady[playerid] = true;
     gCefInitState[playerid] = 1;
     gCefInitReason[playerid] = _:CEF_INIT_OK;
@@ -339,6 +347,16 @@ public SavanaCefBankEvent(playerid,browserid,operation,amount)
     return BankWrite(playerid,amount);
 }
 
+
+public SavanaCefBankTransferEvent(playerid,browserid,number,amount)
+{
+    if(!SavanaCefValid(playerid,browserid)||!gCefPage[playerid]||gCefMode[playerid]!=2||!gBankReady[playerid])return 1;
+    new now=GetTickCount();
+    if(gCefBankTransferTick[playerid]&&now-gCefBankTransferTick[playerid]<800)return SavanaCefNotice(playerid,"Biraz bekleyip tekrar deneyin.");
+    gCefBankTransferTick[playerid]=now;
+    PhoneTransfer(playerid,number,amount);
+    return SavanaCefBankSnapshot(playerid);
+}
 
 stock SavanaCefMarketShow(playerid) { return SavanaCefOpenMode(playerid,3); }
 stock SavanaCefMarketClose(playerid)

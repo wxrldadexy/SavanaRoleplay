@@ -13,15 +13,40 @@ new gMedCode[MAX_PLAYERS],gMedUntil[MAX_PLAYERS],gMedHP[MAX_PLAYERS],gMedCause[M
 new Float:gMedPos[MAX_PLAYERS][4];
 new bool:gMedLoaded[MAX_PLAYERS],bool:gMedPose[MAX_PLAYERS];
 new gMedTimer,gMedPickup,gMedTick;
+new gMedRespawnTimer[MAX_PLAYERS];
 new Text3D:gMedLabel;
 new gMedCKTarget[MAX_PLAYERS],gMedCKGeneration[MAX_PLAYERS],gMedCKChar[MAX_PLAYERS],gMedCKExpiry[MAX_PLAYERS];
 forward MedicalTick();
+forward MedicalRespawn(playerid,generation,charid);
+stock MedicalCancelRespawn(playerid)
+{
+    if(gMedRespawnTimer[playerid])KillTimer(gMedRespawnTimer[playerid]);
+    gMedRespawnTimer[playerid]=0;
+    return 1;
+}
+stock MedicalQueueRespawn(playerid)
+{
+    if(!CharacterReady(playerid)||!gMedLoaded[playerid]||!gMedCode[playerid]||gMedCode[playerid]==MED_CK)return 0;
+    if(!gMedRespawnTimer[playerid])gMedRespawnTimer[playerid]=SetTimerEx("MedicalRespawn",1800,false,"iii",playerid,gGeneration[playerid],gCharId[playerid]);
+    return 1;
+}
+public MedicalRespawn(playerid,generation,charid)
+{
+    if(!SessionMatches(playerid,generation,AUTH_READY)||!CharacterReady(playerid)||gCharId[playerid]!=charid)return 1;
+    gMedRespawnTimer[playerid]=0;
+    if(!gMedLoaded[playerid]||!gMedCode[playerid]||gMedCode[playerid]==MED_CK||gMedPose[playerid])return 1;
+    SetSpawnInfo(playerid,NO_TEAM,gActiveSkin[playerid],gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3],WEAPON_FIST,0,WEAPON_FIST,0,WEAPON_FIST,0);
+    printf("[SAVANA][MED] auto respawn player=%d char=%d",playerid,charid);
+    if(!SpawnPlayer(playerid))MedicalQueueRespawn(playerid);
+    return 1;
+}
 stock MedicalBlocked(playerid)
 {
     return CharacterReady(playerid) && (!gMedLoaded[playerid] || gMedCode[playerid]!=0);
 }
 stock MedicalReset(playerid)
 {
+    MedicalCancelRespawn(playerid);
     gMedCode[playerid]=0;gMedUntil[playerid]=0;gMedHP[playerid]=100;gMedCause[playerid]=0;
     gMedLoaded[playerid]=false;gMedPose[playerid]=false;gMedCKTarget[playerid]=INVALID_PLAYER_ID;gMedCKExpiry[playerid]=0;
     return 1;
@@ -141,7 +166,7 @@ stock MedicalSave(playerid)
 stock MedicalDown(playerid,cause)
 {
     if(!CharacterReady(playerid))return 0;
-    if(gMedCode[playerid]){if(GetPlayerState(playerid)!=PLAYER_STATE_WASTED)MedicalApply(playerid);return 1;}
+    if(gMedCode[playerid]){gMedPose[playerid]=false;if(GetPlayerState(playerid)!=PLAYER_STATE_WASTED)MedicalApply(playerid);return 1;}
     MedicalCapture(playerid);
     new expiry=gettime()+MED_WAIT;
     if(!MedicalWrite(playerid,MED_DOWN,expiry,20,cause))return 0;
@@ -197,7 +222,8 @@ public MedicalTick()
     {
         if(!IsPlayerConnected(i)||IsPlayerNPC(i)||!CharacterReady(i)||!gMedLoaded[i])continue;
         if(!gMedCode[i]){if(gMedTick%30==0)MedicalSave(i);continue;}
-        if(gMedCode[i]==MED_CK||GetPlayerState(i)==PLAYER_STATE_WASTED)continue;
+        if(gMedCode[i]==MED_CK)continue;
+        if(!gMedPose[i]&&(GetPlayerState(i)==PLAYER_STATE_WASTED||GetPlayerState(i)==PLAYER_STATE_NONE||GetPlayerState(i)==PLAYER_STATE_SPECTATING)){MedicalQueueRespawn(i);continue;}
         if(gettime()>=gMedUntil[i])
         {
             new hp=gMedCode[i]==MED_DOWN?20:100;

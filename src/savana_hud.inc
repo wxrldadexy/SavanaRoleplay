@@ -1,5 +1,6 @@
 // Permanent, unfocused HUD browser, separate from focused inventory/ATM browser.
 #define HUD_FIRST_BROWSER (1000010)
+#define HUD_BROWSER_STRIDE (100)
 #define HUD_PENDING_TICKS (20)
 #define HUD_RETRY_TICKS (10)
 new bool:gHudRequested[MAX_PLAYERS], bool:gHudPage[MAX_PLAYERS], bool:gHudDisabled[MAX_PLAYERS];
@@ -86,12 +87,13 @@ stock HudTick(playerid)
     }
     if (gCefOpen[playerid] || gHudFailures[playerid] >= 3) return 1;
     if (gHudRetry[playerid] > 0 && --gHudRetry[playerid] > 0) return 1;
-    if (gHudBrowser[playerid] < HUD_FIRST_BROWSER || gHudBrowser[playerid] > 1100000) gHudBrowser[playerid] = HUD_FIRST_BROWSER;
+    new first=HUD_FIRST_BROWSER+playerid*HUD_BROWSER_STRIDE;
+    if (gHudBrowser[playerid] < first || gHudBrowser[playerid]>=first+HUD_BROWSER_STRIDE-1) gHudBrowser[playerid] = first;
     else gHudBrowser[playerid]++;
     gHudRequested[playerid] = true;
     gHudPending[playerid] = HUD_PENDING_TICKS;
     // First boolean is input focus, not visibility. HUD must never capture game input.
-    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana128/hud.html",false,false);
+    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana129/hud.html",false,false);
     CEF_SetBrowserLayer(playerid,gHudBrowser[playerid],-10);
     return 1;
 }

@@ -314,7 +314,7 @@ stock HouseStorageRead(s,qty[])
 }
 stock HouseStorage(playerid,s,bool:put,item,amount)
 {
-    if(!HouseOwner(playerid,s)||HouseLocation(playerid)!=s||GetPlayerVirtualWorld(playerid)!=HOUSE_WORLD+gHouse[s][H_ID]||item<0||item>=3||amount<1||amount>100)return HouseNotice(playerid,"Ev icinde ve gecerli miktar gerekli.");
+    if(!HouseAccess(playerid,s)||HouseLocation(playerid)!=s||GetPlayerVirtualWorld(playerid)!=HOUSE_WORLD+gHouse[s][H_ID]||item<0||item>=3||amount<1||amount>100)return HouseNotice(playerid,"Ev icinde ve gecerli miktar gerekli.");
     if(!InvSQL("START TRANSACTION"))return HouseNotice(playerid,"Veritabani mesgul.");
     new qty[3],query[256];
     if(!HouseStorageRead(s,qty)||!InvSeedSync(playerid)||!InvReadRows(playerid,true))return InvStorageResult(playerid,false,"Depo islemi basarisiz.");
@@ -322,6 +322,9 @@ stock HouseStorage(playerid,s,bool:put,item,amount)
     if(qty[item]+delta<0||qty[item]+delta>100||gInvQuantity[playerid][item]-delta<0||gInvQuantity[playerid][item]-delta>100||(!put && InvWeight(playerid)+amount*gInvGrams[item]>INV_CAPACITY))return InvStorageResult(playerid,false,"Depo islemi basarisiz.");
     mysql_format(gDB,query,sizeof query,"INSERT INTO house_storage(house_id,item_id,quantity) VALUES(%d,%d,%d) ON DUPLICATE KEY UPDATE quantity=VALUES(quantity)",gHouse[s][H_ID],item+1,qty[item]+delta);
     if(!InvSQL(query)||!InvAdjust(playerid,item,-delta)||!InvSQL("COMMIT"))return InvStorageResult(playerid,false,"Depo islemi basarisiz.");
+    // Refresh every open view of this shared storage only after commit.
+    for(new i;i<MAX_PLAYERS;i++)
+        if(i!=playerid&&IsPlayerConnected(i)&&gInvState[i]==INV_OPEN&&gInvStorageKind[i]==1&&gInvStorageId[i]==gHouse[s][H_ID])SavanaCefSnapshot(i);
     return InvStorageResult(playerid,true,"Depo islemi tamamlandi.");
 }
 stock HouseSell(playerid,s)
@@ -397,7 +400,7 @@ stock HousePark(playerid,s)
     SetVehiclePos(vid,x,y,z);SetVehicleZAngle(vid,a);VehicleCapture(slot,false);VehicleSave(slot);
     return HouseNotice(playerid,"Arac park edildi.");
 }
-/* One contextual storage at a time. Owner-only house storage, keyed vehicle storage. */
+/* One contextual storage at a time. Authorized house storage, keyed vehicle storage. */
 stock InvStorageContext(playerid,&kind,&id)
 {
     kind=0;id=0;
@@ -405,7 +408,7 @@ stock InvStorageContext(playerid,&kind,&id)
     new s=HouseWorldSlot(GetPlayerVirtualWorld(playerid));
     if(s>=0)
     {
-        if(HouseLocation(playerid)==s && HouseOwner(playerid,s)){kind=1;id=gHouse[s][H_ID];return s;}
+        if(HouseLocation(playerid)==s && HouseAccess(playerid,s)){kind=1;id=gHouse[s][H_ID];return s;}
         return -1;
     }
     for(new i;i<VEH_LIMIT;i++)

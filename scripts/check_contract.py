@@ -116,7 +116,7 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana128/index.html" in cef and "http://cef/savana128/bank.html" in cef
+assert "http://cef/savana129/index.html" in cef and "http://cef/savana129/bank.html" in cef
 assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
 assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
 assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
@@ -150,7 +150,7 @@ assert "NEED_HUNGER_STEP (180)" in needs and "NEED_THIRST_STEP (120)" in needs
 assert "if (!IsPlayerConnected(i) || IsPlayerNPC(i) || !CharacterReady(i)) continue;" in needs
 assert "FOR UPDATE" in needs and "NeedsWrite(playerid,hunger,thirst)" in needs
 assert inv.index("NeedsStageConsume") < inv.index('InvSQL("COMMIT")',inv.index("NeedsStageConsume")) < inv.index("NeedsCommitConsume")
-assert '"http://cef/savana128/hud.html",false,false' in hud
+assert '"http://cef/savana129/hud.html",false,false' in hud
 assert "CEF_FocusBrowser" not in hud
 assert "HUD_COMPONENT_HEALTH" in hud and "HUD_COMPONENT_ARMOUR" in hud
 assert "HUD_COMPONENT_MONEY" not in hud and "HUD_COMPONENT_RADAR" not in hud
@@ -177,7 +177,7 @@ market=read("src/savana_market.inc")
 assert "FOR UPDATE" in market and 'InvSQL("START TRANSACTION")' in market and 'InvSQL("COMMIT")' in market and 'InvSQL("ROLLBACK")' in market
 assert "MarketWriteWallet" in market and "InvAdjust" in market and "INV_CAPACITY" in market and "revision != gMarketRevision[playerid]" in market
 assert "MARKET_SMOKE_OK" in read("local-test/LocalTest.ps1") and "sql/007_market.sql" in read("local-test/LocalTest.ps1")
-assert "http://cef/savana128/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
+assert "http://cef/savana129/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
 assert "RPChatTurkish(clean)" in read("src/savana_rpchat.inc")
 print("PASS: market transaction, CEF and Turkish chat source contracts.")
 
@@ -196,7 +196,7 @@ veh=read("src/savana_vehicle.inc")
 assert "character_vehicles" in read("sql/009_vehicles.sql") and "vehicle_keys" in read("sql/009_vehicles.sql") and "vehicle_trunk" in read("sql/009_vehicles.sql")
 assert "MarketWriteWallet" in veh and 'InvSQL("START TRANSACTION")' in veh and 'InvSQL("COMMIT")' in veh and 'InvSQL("ROLLBACK")' in veh
 assert "VehicleHasKey" in veh and "RemovePlayerFromVehicle" in veh and "VehicleSave" in veh and "VehicleTestTimeout" in veh
-assert "http://cef/savana128/gallery.html" in cef and "http://cef/savana128/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
+assert "http://cef/savana129/gallery.html" in cef and "http://cef/savana129/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
 assert "VehiclePreview" in veh and "SetPlayerCameraPos" in veh and "VehicleTrunkMove" in veh and "InvAdjust" in veh
 print("PASS: vehicle ownership, atomic purchase/trunk, temporary test drive and gallery contracts.")
 
@@ -285,7 +285,7 @@ print("PASS: rental signage, owner name, rent and lease expiry refresh.")
 assert "InvStorageTransfer(playerid,kind,id,item,amount,direction)" in cef
 assert "kind!=currentKind || id!=currentId" in house
 assert "VehicleTrunkNear(playerid,i)&&VehicleHasKey(playerid,i)" in house
-assert "HouseLocation(playerid)==s && HouseOwner(playerid,s)" in house
+assert "HouseLocation(playerid)==s && HouseAccess(playerid,s)" in house
 assert "VehicleStationary(gVehManaged[playerid])" in vehicle
 assert "InvStorageTick(i)" in vehicle and "gInvStorageKind[playerid]" in inv
 assert 'bridge.emit("savana:storage"' in read("cef/savana/inventory.js")
@@ -339,7 +339,7 @@ assert "DocumentAbort(playerid)" in game and "DocumentStart()" in game
 assert "DocumentSeed(charid)" in chars and "DocumentSeed(gCharId[playerid])" in game
 assert "DocumentCommand(playerid,cmdtext)" in game
 assert "savana:docshow" in cef and 'bridge.emit("savana:docshow",target)' in read("cef/savana/inventory.js")
-assert "http://cef/savana128/document.html" in cef
+assert "http://cef/savana129/document.html" in cef
 assert "ui_guard.js" in read("cef/savana/document.html") and "ui_guard.css" in read("cef/savana/document.html")
 print("PASS: server-owned identity, recipient-only presentation, lifecycle and document protection.")
 
@@ -403,3 +403,8 @@ assert 'senderNumber' in phone and 'PhoneAlert(peer,false,number)' in phone
 assert 'scheduleLive' in read('cef/savana/phone.js') and 'targetId' in read('cef/savana/inventory.js')
 assert '<select id="target"' not in read('cef/savana/index.html')
 print("PASS: incoming SMS refresh and CEF-native recipient buttons.")
+
+assert 'MedicalQueueRespawn(playerid)' in game and 'forward MedicalRespawn' in med and 'SpawnPlayer(playerid)' in med
+assert 'savana:banktransfer' in cef and 'savana:banktransfer' in read('cef/savana/bank.js')
+assert 'SAVANA_CEF_BROWSER_STRIDE' in cef and 'HUD_BROWSER_STRIDE' in hud
+print("PASS: automatic injury spawn, shared authorized storage, ATM transfers and per-player browser ranges.")

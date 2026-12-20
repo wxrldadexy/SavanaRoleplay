@@ -33,7 +33,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.12.8-dev");
+    SetGameModeText("Savana Roleplay v0.12.9-dev");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -55,7 +55,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.12.8-dev | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.12.9-dev | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -146,11 +146,13 @@ public OnPlayerRequestClass(playerid, classid)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused classid
+    if(CharacterReady(playerid)&&gMedCode[playerid]){MedicalQueueRespawn(playerid);return 0;}
     return CharacterReady(playerid);
 }
 public OnPlayerRequestSpawn(playerid)
 {
     if (IsPlayerNPC(playerid)) return 1;
+    if(CharacterReady(playerid)&&gMedCode[playerid]){MedicalQueueRespawn(playerid);return 0;}
     return CharacterReady(playerid) || (SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE);
 }
 public OnPlayerSpawn(playerid)
@@ -162,6 +164,7 @@ public OnPlayerSpawn(playerid)
         TogglePlayerSpectating(playerid, true);
         return 1;
     }
+    MedicalCancelRespawn(playerid);
     ItemAnimStop(playerid,true);
     SetPlayerSpecialAction(playerid,SPECIAL_ACTION_NONE);
     PositionSpawn(playerid);
@@ -170,7 +173,7 @@ public OnPlayerSpawn(playerid)
     SetPlayerSkin(playerid, gActiveSkin[playerid]);
     SetCameraBehindPlayer(playerid);
     TogglePlayerControllable(playerid, true);
-    SendClientMessage(playerid, COLOR_INFO, "Savana | Karakteriniz ile Los Santos'a hos geldiniz.");
+    if(!gMedCode[playerid])SendClientMessage(playerid, COLOR_INFO, "Savana | Karakteriniz ile Los Santos'a hos geldiniz.");
     BankReset(playerid);
     ResetPlayerMoney(playerid);
     BankLoad(playerid, false);
@@ -181,6 +184,7 @@ public OnPlayerSpawn(playerid)
     SetPlayerMapIcon(playerid,35,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,55,0,MAPICON_GLOBAL);
     SetPlayerMapIcon(playerid,36,VEH_FUEL_X,VEH_FUEL_Y,VEH_FUEL_Z,27,0,MAPICON_GLOBAL);
     SetPlayerMapIcon(playerid,37,MED_X,MED_Y,MED_Z,22,0,MAPICON_GLOBAL);
+    printf("[SAVANA][CEF] spawn player=%d init=%d ready=%d hud=%d",playerid,gCefInitState[playerid],_:gCefReady[playerid],gHudBrowser[playerid]);
     if(!MedicalLoad(playerid)){SendClientMessage(playerid,COLOR_ERROR,"Savana | Saglik kaydi acilamadi.");Kick(playerid);return 1;}
     return 1;
 }
@@ -201,6 +205,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     MarketReset(playerid);
     InvClose(playerid);
     BankReset(playerid);
+    if(CharacterReady(playerid)&&gMedCode[playerid]){gMedPose[playerid]=false;MedicalQueueRespawn(playerid);}
     if (SessionReady(playerid) && !CharacterReady(playerid))
         return AuthClose(playerid, "Sahne oturumu sonlandi. Tekrar baglanin.");
     return 1;
@@ -293,11 +298,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.12.8-dev | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.12.9-dev | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.12.8-dev'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.12.9-dev'da kullanilamiyor.");
     return 1;
 }
 
