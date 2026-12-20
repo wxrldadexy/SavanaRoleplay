@@ -203,7 +203,16 @@ public MedicalTick()
             new hp=gMedCode[i]==MED_DOWN?20:100;
             if(MedicalFinish(i,hp))SendClientMessage(i,COLOR_INFO,hp==20?"Savana | Ayaga kalktin. Canin 20.":"Savana | Tedavi tamamlandi. Canin 100.");
         }
-        else if(!gMedPose[i])MedicalApply(i);
+        else
+        {
+            if(!gMedPose[i])MedicalApply(i);
+            if(gMedCode[i]==MED_DOWN)
+            {
+                new remaining[64];
+                format(remaining,sizeof remaining,"~r~YARALANDIN~n~~w~KALAN: %d SANIYE",gMedUntil[i]-gettime());
+                GameTextForPlayer(i,remaining,1100,3);
+            }
+        }
     }
     return 1;
 }

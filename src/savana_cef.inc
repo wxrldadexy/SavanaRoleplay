@@ -2,7 +2,7 @@
 #define SAVANA_CEF_FIRST_BROWSER (410)
 #define SAVANA_CEF_TIMEOUT_MS (30000)
 new bool:gCefReady[MAX_PLAYERS], bool:gCefOpen[MAX_PLAYERS], bool:gCefPage[MAX_PLAYERS], bool:gCefCreated[MAX_PLAYERS], bool:gCefRequested[MAX_PLAYERS];
-new gCefLastReady[MAX_PLAYERS];
+new gCefLastReady[MAX_PLAYERS], gCefLastNearby[MAX_PLAYERS];
 new gCefTimer[MAX_PLAYERS], gCefBrowser[MAX_PLAYERS], gCefFailure[MAX_PLAYERS], gCefMode[MAX_PLAYERS], gCefInitState[MAX_PLAYERS], gCefInitReason[MAX_PLAYERS];
 forward SavanaCefTimeout(playerid, generation, browserid);
 forward SavanaCefReadyEvent(playerid, browserid, version);
@@ -12,6 +12,7 @@ forward SavanaCefStorageEvent(playerid,browserid,kind,id,item,amount,direction);
 forward SavanaCefDocumentEvent(playerid,browserid,target);
 forward SavanaCefKeyEvent(playerid,browserid,id,target);
 forward SavanaCefRefreshEvent(playerid, browserid, version);
+forward SavanaCefNearbyEvent(playerid,browserid,version);
 forward SavanaCefBankEvent(playerid, browserid, operation, amount);
 
 forward SavanaCefPhoneEvent(playerid,browserid,action,a,b,revision,const hex[]);
@@ -26,13 +27,13 @@ forward SavanaCefVehicleControlEvent(playerid,browserid,action,item,amount,revis
 forward SavanaCefAdminEvent(playerid,browserid,operation,target,generation,amount,item);
 forward SavanaCefAdminHouseEvent(playerid,browserid,operation,id,value);
 forward SavanaCefHouseEvent(playerid,browserid,action,value);
-stock bool:SavanaCefMenuBusy(playerid,mode=0)
+stock SavanaCefMenuBusy(playerid,mode=0)
 {
-    return gCefOpen[playerid] && (!mode || gCefMode[playerid]!=mode);
+    return (gCefOpen[playerid] && (!mode || gCefMode[playerid]!=mode)) ? 1 : 0;
 }
-stock bool:SavanaCefIsMode(playerid,mode)
+stock SavanaCefIsMode(playerid,mode)
 {
-    return gCefMode[playerid]==mode;
+    return gCefMode[playerid]==mode ? 1 : 0;
 }
 stock SavanaCefInit()
 {
@@ -48,6 +49,7 @@ stock SavanaCefInit()
     CEF_RegisterEvent("savana:docshow","SavanaCefDocumentEvent",Argument_Integer);
     CEF_RegisterEvent("savana:keygive","SavanaCefKeyEvent",Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:refresh","SavanaCefRefreshEvent",Argument_Integer);
+    CEF_RegisterEvent("savana:nearby","SavanaCefNearbyEvent",Argument_Integer);
     CEF_RegisterEvent("savana:phoneaction","SavanaCefPhoneEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_String);
     CEF_RegisterEvent("savana:phonebuy","SavanaCefPhoneShopEvent",Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:marketbuy","SavanaCefMarketEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
@@ -63,6 +65,7 @@ stock SavanaCefClose(playerid)
     if (gCefTimer[playerid]) KillTimer(gCefTimer[playerid]);
     gCefTimer[playerid] = 0;
     gCefLastReady[playerid] = 0;
+    gCefLastNearby[playerid] = 0;
     new bool:wasRequested = gCefRequested[playerid], bool:wasOpen = gCefOpen[playerid];
     gCefRequested[playerid] = false;
     gCefOpen[playerid] = false;
@@ -98,23 +101,33 @@ stock SavanaCefNotice(playerid,const message[])
     if (gCefOpen[playerid] && gCefPage[playerid]) CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:notice",CEF_STR(message));
     return 1;
 }
+stock SavanaCefNearList(playerid,data[],size)
+{
+    format(data,size,"[");
+    new count,entry[96],name[25];
+    for(new i;i<MAX_PLAYERS && count<12;i++)
+    {
+        if(!InvNearPlayer(playerid,i))continue;
+        CharDisplayName(gCharName[i],name,sizeof name);
+        for(new j;name[j];j++)
+            if(!((name[j]>='A'&&name[j]<='Z')||(name[j]>='a'&&name[j]<='z')||name[j]==' '||name[j]=='_'))name[j]='?';
+        format(entry,sizeof entry,"%s{\"id\":%d,\"name\":\"%s\"}",count?",":"",i,name);
+        strcat(data,entry,size);count++;
+    }
+    strcat(data,"]",size);
+    return 1;
+}
 stock SavanaCefSnapshot(playerid)
 {
     if (!gCefOpen[playerid] || !gCefPage[playerid] || gCefMode[playerid] != 1) return 1;
-    new data[2048], entry[64];
-    format(data,sizeof data,"{\"id\":%d,\"q\":[%d,%d,%d,%d,%d],\"weight\":%d,\"cash\":%d,\"near\":[",gCharId[playerid],
+    new data[2048], entry[64], nearby[768];
+    format(data,sizeof data,"{\"id\":%d,\"q\":[%d,%d,%d,%d,%d],\"weight\":%d,\"cash\":%d,\"near\":",gCharId[playerid],
         gInvQuantity[playerid][0],gInvQuantity[playerid][1],gInvQuantity[playerid][2],gInvQuantity[playerid][3],gInvQuantity[playerid][4],InvWeight(playerid),gBankCash[playerid]);
-    new count;
-    for (new i; i < MAX_PLAYERS && count < 12; i++)
-    {
-        if (!InvNearPlayer(playerid,i)) continue;
-        format(entry,sizeof entry,"%s%d",count ? "," : "",i);
-        strcat(data,entry,sizeof data);
-        count++;
-    }
+    SavanaCefNearList(playerid,nearby,sizeof nearby);
+    strcat(data,nearby,sizeof data);
     new kind,id,qty[3];InvStorageRead(playerid,kind,id,qty);
     gInvStorageKind[playerid]=kind;gInvStorageId[playerid]=id;
-    format(entry,sizeof entry,"],\"storage\":{\"kind\":%d,\"id\":%d,",kind,id);strcat(data,entry,sizeof data);
+    format(entry,sizeof entry,",\"storage\":{\"kind\":%d,\"id\":%d,",kind,id);strcat(data,entry,sizeof data);
     format(entry,sizeof entry,"\"q\":[%d,%d,%d]}",qty[0],qty[1],qty[2]);strcat(data,entry,sizeof data);
     HouseInventoryKeys(playerid,data,sizeof data);strcat(data,"}",sizeof data);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:inventory",CEF_STR(data));
@@ -303,6 +316,16 @@ public SavanaCefRefreshEvent(playerid,browserid,version)
     if (version != 1 || !SavanaCefValid(playerid,browserid) || !gCefPage[playerid] || gCefMode[playerid] != 1) return 1;
     if (!InvReadRows(playerid,false)) return InvClose(playerid);
     return SavanaCefSnapshot(playerid);
+}
+public SavanaCefNearbyEvent(playerid,browserid,version)
+{
+    if(version!=1||!SavanaCefValid(playerid,browserid)||!gCefPage[playerid]||gCefMode[playerid]!=1)return 1;
+    new now=GetTickCount();
+    if(gCefLastNearby[playerid] && now-gCefLastNearby[playerid]<1500)return 1;
+    gCefLastNearby[playerid]=now;
+    new data[768];SavanaCefNearList(playerid,data,sizeof data);
+    CEF_EmitEvent(playerid,browserid,"savana:nearby",CEF_STR(data));
+    return 1;
 }
 public SavanaCefBankEvent(playerid,browserid,operation,amount)
 {

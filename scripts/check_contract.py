@@ -393,3 +393,8 @@ assert '!SavanaCefMenuBusy(playerid) && !gVehicleMode[playerid]' in read('src/sa
 assert '|| SavanaCefMenuBusy(playerid) || gVehicleMode[playerid]' in read('src/savana_market.inc')
 assert 'if(gCefOpen[playerid] || MedicalBlocked(playerid)' in game
 print("PASS: per-player focused menu guards, async inventory isolation, and coalesced ready events.")
+
+assert 'SavanaCefNearList' in cef and 'savana:nearby' in cef and 'CharDisplayName(gCharName[i]' in cef
+assert 'readNearby' in read('cef/savana/inventory.js') and 'savana:nearby' in read('cef/savana/inventory.js')
+assert 'YARALANDIN' in med and 'GameTextForPlayer(i,remaining,1100,3)' in med
+print("PASS: nearby character names, refresh, and native injury countdown.")
