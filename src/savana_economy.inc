@@ -256,6 +256,7 @@ stock EcoJobCheckpoint(playerid)
 stock EcoJobStart(playerid,j)
 {
     if(!EcoValid(playerid)||gEcoMenu[playerid]!=1||j<0||j>=ECO_JOB_COUNT||JobActive(playerid))return EcoSnapshot(playerid);
+    if(BetaMedicalDuty(playerid))return EcoNotice(playerid,"Once saglik gorevini bitir.");
     if(gTaxiRequest[playerid]||gTaxiDriver[playerid])return EcoNotice(playerid,"Once taksi cagrini iptal et.");
     new vid=0;
     if(gEcoJobModels[j])
@@ -409,11 +410,12 @@ stock EcoStop()
 }
 public EconomyTick()
 {
-    new phase=gEcoPhase,now=gettime();gEcoPhase=(gEcoPhase+1)%60;
+    new started=GetTickCount(),players,phase=gEcoPhase,now=gettime();gEcoPhase=(gEcoPhase+1)%60;
     for(new i,limit=PlayerSlotLimit();i<limit;i++)
     {
         if(!gEcoChar[i]&&!JobActive(i)&&!gEcoMenu[i]&&!gLawChar[i])continue;
         if(!CharacterReady(i)||!IsPlayerConnected(i))continue;
+        players++;BetaTick(i,now,phase);
         if(LawRestricted(i))LawTick(i,now);
         if(JobActive(i))EcoJobProgress(i);
         if(gTaxiRequest[i]||gTaxiCustomer[i])TaxiTick(i,now);
@@ -423,5 +425,5 @@ public EconomyTick()
         if(gEcoSeconds[i]>=ECO_PAYDAY_SECONDS&&phase%5==i%5){EcoPay(i,2,0,ECO_PAYDAY_GROSS);continue;}
         if(phase==i%60)EcoSave(i);
     }
-    return 1;
+    BetaPerformance(started,players);return 1;
 }

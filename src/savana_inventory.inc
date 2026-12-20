@@ -214,6 +214,7 @@ stock InvAction(playerid, action, item, amount, target)
             return InvNotice(playerid,"Kimligini gormek yerine yakindaki oyuncuya goster.");
         return PhoneOpen(playerid);
     }
+    if(action==3&&ArmoryCanMove(item))return ArmoryGive(playerid,target,item,amount);
     if (action == 3 && !InvCanTransfer(item)) return InvNotice(playerid,"Bu onemli esya devredilemez.");
     if (action == 1 && !InvCanTransfer(item)) return InvNotice(playerid,"Bu esya kullanilamaz.");
     if (action == 1 && CallMode(playerid)==3) return InvNotice(playerid,"Once telefon gorusmesini bitir.");

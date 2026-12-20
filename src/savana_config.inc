@@ -1,4 +1,5 @@
-#define SAVANA_SCHEMA_VERSION (27)
+#define SAVANA_SCHEMA_VERSION (28)
+#define BETA_MODE (15)
 #define FAC_MODE (14)
 #define JAIL_WORLD (1900000)
 #define ECO_MODE (13)

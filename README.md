@@ -1,6 +1,16 @@
-# Savana Roleplay • v0.23.1
+# Savana Roleplay • v0.30-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.24–v0.30 • Kapalı beta geliştirme paketi
+
+- v0.24: ruhsatlı ekipman devri, seri numarasının korunması, ev ve araç deposunda silah/mühimmat, sanal şarjör ve /sarjor. Karakter başına ve depo başına bir seri; depo mühimmatı en fazla 100. Yere bırakma yok.
+- v0.25: tamamen kurgusal kayıt dışı atölye; koordinat (2491, -2117, 13.55), Y veya /atolye. Bankadan $120 malzeme, 60 saniye paket hazırlama, $180 satış. Test fiyatları; üretim tarifi yok.
+- v0.26: /ustara ID, /cezakes ID miktar (1–3000, son sicil kaydı başına bir kez), /silahaelkoy ID. Görevli polis ve yakın kelepçeli hedef; ceza karakolda. Önceki tutuklama/kelepçe/sicil sistemi korunur.
+- v0.27: All Saints Medical Services birliği; /birlikliste ile ID, yönetici /birlikata ile üyelik. Hastanede /saglikgorev ve /ambulans; dışarıda yaralı /112, /112iptal; sağlık görevlisi /112kabul ID, /ilkyardim ID, /112birak. İlk yardım 20 can, normal 120 saniye ve 5 dakikalık hastane tedavisi korunur. Ambulans geçici.
+- v0.28: /destek, /rapor, /raporlar ve /admin destek sekmesi; aktif tek talep, Türkçe metin, üstlenme, çözüm veya sıraya iade. Yönetici bekleyen/üstlenilen kayıtları yönetebilir.
+- v0.29: mevcut ekonomi turunda üçe bölünmüş ekipman tutarlılığı kontrolü, düzeltme ve sınırlı log; otomatik ban yok. /performans yalnız yetkili; son pencerenin ekonomi turu ölçümleri, toplam CPU/FPS değildir.
+- v0.30: eklemeli şema 28, transaction ve CEF testleri, önceki sistemler korunur. Eski local-data klasörünü yedekleyin. CEF istemci v1.4.2 korunur. Gerçek istemci, iki oyunculu test ve uzun süreli yük testi gerekir.
 
 ## v0.23.1 • Optimizasyon ve hata düzeltme
 

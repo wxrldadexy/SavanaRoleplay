@@ -137,7 +137,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 27) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 28) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -154,6 +154,7 @@ try {
     if ($installedSchema -lt 25) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/025_taxi.sql') -Raw) }
     if ($installedSchema -lt 26) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/026_factions.sql') -Raw) }
     if ($installedSchema -lt 27) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/027_law.sql') -Raw) }
+    if ($installedSchema -lt 28) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/028_beta.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -180,7 +181,7 @@ GRANT SELECT, INSERT, UPDATE ON savana.character_clothing TO 'savana_app'@'local
 GRANT SELECT, INSERT, UPDATE ON savana.character_animation_settings TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, DELETE ON savana.character_animation_favorites TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_prop_settings TO 'savana_app'@'localhost';
-GRANT SELECT, INSERT, DELETE ON savana.character_weapons TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON savana.character_weapons TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.character_economy TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.private_businesses TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.business_locations TO 'savana_app'@'localhost';
@@ -192,6 +193,13 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON savana.faction_members TO 'savana_app'@'
 GRANT SELECT, INSERT ON savana.faction_audit TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.character_law TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.law_records TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.weapon_history TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.armory_storage TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.rp_workshop TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.rp_workshop_ledger TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.medical_assistance TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.law_fines TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.support_tickets TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.account_admins TO 'savana_app'@'localhost';
 GRANT INSERT ON savana.admin_actions TO 'savana_app'@'localhost';
@@ -231,7 +239,7 @@ GRANT SELECT, INSERT, UPDATE ON savana.character_clothing TO 'savana_app'@'127.0
 GRANT SELECT, INSERT, UPDATE ON savana.character_animation_settings TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, DELETE ON savana.character_animation_favorites TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_prop_settings TO 'savana_app'@'127.0.0.1';
-GRANT SELECT, INSERT, DELETE ON savana.character_weapons TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE, DELETE ON savana.character_weapons TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.character_economy TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.private_businesses TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.business_locations TO 'savana_app'@'127.0.0.1';
@@ -243,6 +251,13 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON savana.faction_members TO 'savana_app'@'
 GRANT SELECT, INSERT ON savana.faction_audit TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.character_law TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.law_records TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.weapon_history TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.armory_storage TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.rp_workshop TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.rp_workshop_ledger TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.medical_assistance TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.law_fines TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.support_tickets TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.account_admins TO 'savana_app'@'127.0.0.1';
 GRANT INSERT ON savana.admin_actions TO 'savana_app'@'127.0.0.1';
@@ -523,6 +538,25 @@ INSERT INTO law_records(character_id,officer_id,action,points,jail_seconds,reaso
 UPDATE character_law SET wanted=0,jail_until=123456 WHERE character_id=@r;
 INSERT INTO law_records(character_id,officer_id,action,points,jail_seconds,reason) VALUES(@r,@c,2,2,600,'Smoke jail');
 SELECT IF((SELECT SUM(bank) FROM character_wallets WHERE character_id IN (@c,@r))=@taxi_total AND (SELECT COUNT(*) FROM taxi_trips WHERE driver_id=@c AND passenger_id=@r AND fare=10)=1 AND (SELECT COUNT(*) FROM faction_members WHERE faction_id=1 AND character_id IN(@c,@r))=2 AND (SELECT jail_until FROM character_law WHERE character_id=@r)=123456 AND (SELECT COUNT(*) FROM law_records WHERE character_id=@r)=2,'V23_SQL_OK','V23_SQL_FAIL');
+SAVEPOINT beta_test;
+INSERT INTO character_weapons(character_id,model) VALUES(@c,22);
+SET @serial=LAST_INSERT_ID();
+UPDATE character_weapons SET storage_kind=1,storage_id=987 WHERE id=@serial;
+INSERT INTO weapon_history(serial_id,actor_id,target_id,action,storage_kind,storage_id) VALUES(@serial,@c,@c,'store',1,987);
+INSERT INTO armory_storage(kind,storage_id,ammo) VALUES(1,987,20);
+UPDATE character_weapons SET character_id=@r,storage_kind=0,storage_id=NULL WHERE id=@serial;
+INSERT INTO weapon_history(serial_id,actor_id,target_id,action) VALUES(@serial,@c,@r,'retrieve');
+INSERT INTO rp_workshop(character_id,supplies,packages) VALUES(@c,1,1);
+INSERT INTO rp_workshop_ledger(character_id,operation,amount) VALUES(@c,1,-120);
+INSERT INTO medical_assistance(patient_id,medic_id) VALUES(@r,@c);
+INSERT INTO law_fines(character_id,officer_id,record_id,amount,reason) SELECT @r,@c,id,100,'Smoke' FROM law_records WHERE character_id=@r AND action=1 LIMIT 1;
+INSERT INTO support_tickets(character_id,body) VALUES(@r,'54657374');
+SET @ticket=LAST_INSERT_ID();
+UPDATE support_tickets SET status=1,assigned_id=@c WHERE id=@ticket AND status=0;
+UPDATE support_tickets SET status=2,resolution='4f4b' WHERE id=@ticket AND assigned_id=@c;
+SELECT IF((SELECT COUNT(*) FROM character_weapons WHERE id=@serial AND character_id=@r AND storage_kind=0)=1 AND (SELECT COUNT(*) FROM weapon_history WHERE serial_id=@serial)=2 AND (SELECT ammo FROM armory_storage WHERE kind=1 AND storage_id=987)=20 AND (SELECT COUNT(*) FROM rp_workshop_ledger WHERE character_id=@c)=1 AND (SELECT COUNT(*) FROM medical_assistance WHERE patient_id=@r)=1 AND (SELECT COUNT(*) FROM law_fines WHERE character_id=@r)=1 AND (SELECT status FROM support_tickets WHERE id=@ticket)=2,'BETA_SQL_OK','BETA_SQL_FAIL');
+ROLLBACK TO SAVEPOINT beta_test;
+SELECT IF((SELECT COUNT(*) FROM character_weapons WHERE id=@serial)=0 AND (SELECT COUNT(*) FROM weapon_history WHERE serial_id=@serial)=0 AND (SELECT COUNT(*) FROM support_tickets WHERE id=@ticket)=0 AND (SELECT COUNT(*) FROM medical_assistance WHERE patient_id=@r)=0 AND (SELECT COUNT(*) FROM law_fines WHERE character_id=@r)=0,'BETA_ROLLBACK_OK','BETA_ROLLBACK_FAIL');
 ROLLBACK TO SAVEPOINT v23_test;
 SELECT IF((SELECT COUNT(*) FROM taxi_trips WHERE driver_id=@c)=0 AND (SELECT COUNT(*) FROM faction_members WHERE character_id=@c)=0 AND (SELECT COUNT(*) FROM character_law WHERE character_id=@r)=0,'V23_ROLLBACK_OK','V23_ROLLBACK_FAIL');
 ROLLBACK;
@@ -532,7 +566,7 @@ ROLLBACK;
             if ($smokeResults -notcontains $marker) { throw "Binco SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: Binco wallet audit, duplicate rejection, wardrobe isolation, accessory edits and rollback.'
-        foreach ($marker in @('PHONEFIT_SQL_OK','PHONEFIT_ROLLBACK_OK','SERVICE_SQL_OK','SERVICE_ROLLBACK_OK','ECONOMY_SQL_OK','ECONOMY_ROLLBACK_OK','DYNAMIC_BIZ_OK','DYNAMIC_BIZ_ARCHIVE_OK','PHONE_THREAD_INDEX_OK','V23_SQL_OK','V23_ROLLBACK_OK')) {
+        foreach ($marker in @('PHONEFIT_SQL_OK','PHONEFIT_ROLLBACK_OK','SERVICE_SQL_OK','SERVICE_ROLLBACK_OK','ECONOMY_SQL_OK','ECONOMY_ROLLBACK_OK','DYNAMIC_BIZ_OK','DYNAMIC_BIZ_ARCHIVE_OK','PHONE_THREAD_INDEX_OK','V23_SQL_OK','V23_ROLLBACK_OK','BETA_SQL_OK','BETA_ROLLBACK_OK')) {
             if ($smokeResults -notcontains $marker) { throw "Phone prop SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: phone pose, economy, dynamic business creation/edit/archive and rollback.'
@@ -571,7 +605,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.23.1 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] ANIM ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] SERVICES ready=1') -and $output.Contains('[SAVANA] ECONOMY ready=1') -and $output.Contains('[SAVANA] LAW ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] PHONEFIT ready=1') -and $output.Contains('[SAVANA][PHONEFIT] loaded=2/2') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana014' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.30 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] ANIM ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] SERVICES ready=1') -and $output.Contains('[SAVANA] ECONOMY ready=1') -and $output.Contains('[SAVANA] LAW ready=1') -and $output.Contains('[SAVANA] BETA ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] PHONEFIT ready=1') -and $output.Contains('[SAVANA][PHONEFIT] loaded=2/2') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana014' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

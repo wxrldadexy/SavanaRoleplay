@@ -200,6 +200,7 @@ stock MedicalMove(playerid)
 stock MedicalClose(playerid)
 {
     WeaponHolster(playerid);
+    BetaMedicOff(playerid);BetaPatientClear(playerid);
     TaxiResetPlayer(playerid);LawUncuff(playerid);LawDutyOff(playerid);
     EcoJobCancel(playerid,"Meslek yaralanma nedeniyle iptal edildi.");
     ExamEnd(playerid,false,"");
@@ -228,10 +229,10 @@ stock MedicalApply(playerid)
     gMedPose[playerid]=true;
     return 1;
 }
-stock MedicalFinish(playerid,hp)
+stock MedicalFinish(playerid,hp,bool:persist=true)
 {
-    if(!MedicalWrite(playerid,0,0,hp,gMedCause[playerid]))return 0;
-    MedicalGhost(playerid,false);
+    if(persist&&!MedicalWrite(playerid,0,0,hp,gMedCause[playerid]))return 0;
+    BetaPatientClear(playerid);MedicalGhost(playerid,false);
     gMedCode[playerid]=0;gMedUntil[playerid]=0;gMedHP[playerid]=hp;
     if(GetPlayerState(playerid)!=PLAYER_STATE_WASTED)
     {
@@ -290,7 +291,7 @@ stock MedicalDown(playerid,cause)
     MedicalClose(playerid);
     PositionRemember(playerid,gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3],gMedWorld[playerid],gMedInterior[playerid]);
     PositionSave(playerid);
-    SendClientMessage(playerid,COLOR_ERROR,"Savana | Yaralandin. 2 dakika sonra 20 canla ayaga kalkacaksin.");
+    SendClientMessage(playerid,COLOR_ERROR,"Savana | Yaralandin. 2 dakika sonra 20 canla ayaga kalkacaksin. Saglik ekibi: /112.");
     return 1;
 }
 stock MedicalNear(playerid)

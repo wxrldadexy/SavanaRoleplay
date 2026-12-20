@@ -350,7 +350,7 @@ stock HouseAdminCommand(playerid,const cmdtext[])
     if(op==5){SendClientMessage(playerid,COLOR_INFO,"Ev #%d | Fiyat %d | Sahip %d | Interior %d",id,gHouse[s][H_PRICE],gHouse[s][H_OWNER],gHouse[s][H_PRESET]);return 1;}
     if(op==7)
     {
-        if(gHouse[s][H_OWNER])return AdminNotice(playerid,"Sahipli ev silinemez.");
+        if(gHouse[s][H_OWNER]||!ArmoryEmpty(1,id))return AdminNotice(playerid,"Sahipli veya dolu ev silinemez.");
         mysql_format(gDB,query,sizeof query,"UPDATE houses SET enabled=0 WHERE id=%d AND owner_id IS NULL",id);
     }
     else
@@ -402,7 +402,7 @@ stock HouseSell(playerid,s)
     if(HouseNear(playerid)!=s || gHouse[s][H_UNTIL]>gettime() || !gBankReady[playerid])return HouseNotice(playerid,"Kiraci olmayan evin disinda olun.");
     if(!InvSQL("START TRANSACTION"))return HouseNotice(playerid,"Veritabani mesgul.");
     new qty[3],cash,bank,query[256],price=gHouse[s][H_PRICE]/2;
-    if(!HouseStorageRead(s,qty)||qty[0]+qty[1]+qty[2]||!MarketWallet(playerid,cash,bank)||bank>BANK_MAX-price)return HouseRollback(playerid);
+    if(!HouseStorageRead(s,qty)||qty[0]+qty[1]+qty[2]||!ArmoryEmpty(1,gHouse[s][H_ID])||!MarketWallet(playerid,cash,bank)||bank>BANK_MAX-price)return HouseRollback(playerid);
     mysql_format(gDB,query,sizeof query,"UPDATE houses SET owner_id=NULL,tenant_id=NULL,rent_until=0,rent=0,locked=1 WHERE id=%d AND owner_id=%d AND rent_until<=%d",gHouse[s][H_ID],gCharId[playerid],gettime());
     if(!InvSQL(query,1))return HouseRollback(playerid);
     mysql_format(gDB,query,sizeof query,"DELETE FROM house_furniture WHERE house_id=%d",gHouse[s][H_ID]);
@@ -508,10 +508,11 @@ stock InvStorageTick(playerid)
 stock InvStorageTransfer(playerid,kind,id,item,amount,direction)
 {
     if(gInvState[playerid]!=INV_OPEN || !InvCanOpen(playerid))return InvClose(playerid);
-    if(gItemAnimTimer[playerid] || !InvCanTransfer(item) || amount<1 || amount>100 || (direction!=1&&direction!=2))return InvNotice(playerid,"Gecersiz depo islemi.");
+    if(gItemAnimTimer[playerid] || (!InvCanTransfer(item)&&!ArmoryCanMove(item)) || amount<1 || amount>100 || (direction!=1&&direction!=2))return InvNotice(playerid,"Gecersiz depo islemi.");
     new currentKind,currentId,s=InvStorageContext(playerid,currentKind,currentId);
     if(s<0 || kind!=currentKind || id!=currentId || kind!=gInvStorageKind[playerid] || id!=gInvStorageId[playerid])
     {SavanaCefSnapshot(playerid);return InvNotice(playerid,"Depoya veya acik bagaja erisim yok.");}
+    if(ArmoryCanMove(item))return ArmoryMove(playerid,kind,id,s,item,amount,direction);
     if(kind==1)return HouseStorage(playerid,s,direction==1,item,amount);
     if(kind==2)return VehicleTrunkMove(playerid,s,item,amount,direction);
     return 1;

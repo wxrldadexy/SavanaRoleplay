@@ -569,12 +569,16 @@ stock VehicleTrunkMove(playerid,slot,item,amount,direction)
     new qty[3],weight;
     if (!InvSeedSync(playerid) || !InvReadRows(playerid,true) || !VehicleTrunkRead(slot,qty,true)) return InvStorageResult(playerid,false,"Bagaj verisi okunamadi.");
     for (new i; i<3; i++) weight+=qty[i]*gInvGrams[i];
+    new serial,model,ammo;
+    if(!ArmoryStorageRead(2,gVehicles[slot][V_DB],serial,model,ammo))return InvStorageResult(playerid,false,"Bagaj ekipmani okunamadi.");
+    weight+=(serial?1500:0)+ammo*15;
     new delta=direction==1 ? amount : -amount;
     if (qty[item]+delta<0 || qty[item]+delta>100 || gInvQuantity[playerid][item]-delta<0 || gInvQuantity[playerid][item]-delta>100 || weight+delta*gInvGrams[item]>50000 || InvWeight(playerid)-delta*gInvGrams[item]>INV_CAPACITY)
         return InvStorageResult(playerid,false,"Esya veya kapasite yetersiz.");
     new query[256];
     mysql_format(gDB,query,sizeof query,"UPDATE vehicle_trunk SET quantity=%d WHERE vehicle_id=%d AND item_id=%d AND quantity=%d",qty[item]+delta,gVehicles[slot][V_DB],item+1,qty[item]);
     if (!InvSQL(query,1) || !InvAdjust(playerid,item,-delta) || !InvSQL("COMMIT")) return InvStorageResult(playerid,false,"Bagaj islemi basarisiz.");
+    ArmoryRefresh(2,gVehicles[slot][V_DB],playerid);
     return InvStorageResult(playerid,true,"Bagaj islemi tamamlandi.");
 }
 stock VehicleRearDoors(slot)

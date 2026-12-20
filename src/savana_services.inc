@@ -14,7 +14,7 @@
 new const gServiceModels[]={22,25,28};
 new const gServicePrices[]={3000,5500,7000};
 new gServiceKind[MAX_PLAYERS],gServiceRevision[MAX_PLAYERS];
-new gEquippedWeapon[MAX_PLAYERS],gEquippedAmmo[MAX_PLAYERS];
+new gEquippedWeapon[MAX_PLAYERS],gEquippedAmmo[MAX_PLAYERS],gLoadedAmmo[MAX_PLAYERS];
 new gExamVehicle[MAX_PLAYERS],gExamPoint[MAX_PLAYERS],gExamUntil[MAX_PLAYERS],gExamFast[MAX_PLAYERS],gExamGeneration[MAX_PLAYERS];
 new const Float:gExamRoute[][3]={
     {1850.0,-2490.0,13.5},{1750.0,-2490.0,13.5},{1650.0,-2490.0,13.5},
@@ -24,6 +24,7 @@ new const Float:gExamRoute[][3]={
 stock bool:ExamActive(playerid){return gExamVehicle[playerid]!=0;}
 stock ExamVehicle(playerid){return gExamVehicle[playerid];}
 stock WeaponEquipped(playerid){return gEquippedWeapon[playerid];}
+stock WeaponLoaded(playerid){return gLoadedAmmo[playerid];}
 stock ServiceNotice(playerid,const message[])
 {
     SendClientMessage(playerid,COLOR_INFO,"Savana | %s",message);
@@ -38,7 +39,7 @@ stock WeaponModelIndex(model)
 stock bool:WeaponInfo(playerid,&model,&serial)
 {
     model=0;serial=0;
-    new q[160];mysql_format(gDB,q,sizeof q,"SELECT id,model FROM character_weapons WHERE character_id=%d",gCharId[playerid]);
+    new q[160];mysql_format(gDB,q,sizeof q,"SELECT id,model FROM character_weapons WHERE character_id=%d AND storage_kind=0",gCharId[playerid]);
     new Cache:r=mysql_query(gDB,q);
     new bool:ok=r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_num_rows()==1;
     if(ok){cache_get_value_name_int(0,"id",serial);cache_get_value_name_int(0,"model",model);}
@@ -48,7 +49,7 @@ stock bool:WeaponInfo(playerid,&model,&serial)
 stock WeaponHolster(playerid,bool:emote=false)
 {
     new model=gEquippedWeapon[playerid];
-    gEquippedWeapon[playerid]=0;gEquippedAmmo[playerid]=0;
+    gEquippedWeapon[playerid]=0;gEquippedAmmo[playerid]=0;gLoadedAmmo[playerid]=0;
     if(!model||!IsPlayerConnected(playerid))return 1;
     SetPlayerAmmo(playerid,WEAPON:model,0);SetPlayerArmedWeapon(playerid,WEAPON_FIST);
     if(emote&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)
@@ -69,9 +70,9 @@ stock WeaponToggle(playerid)
     if(!WeaponInfo(playerid,model,serial))return InvNotice(playerid,"Silah kaydi bulunamadi.");
     AnimInterrupt(playerid,true);
     InvClose(playerid);ResetPlayerWeapons(playerid);
-    new ammo=gInvQuantity[playerid][_:INV_AMMO];
-    if(!GivePlayerWeapon(playerid,WEAPON:model,ammo))return InvNotice(playerid,"Silah kusanilamadi.");
-    gEquippedWeapon[playerid]=model;gEquippedAmmo[playerid]=ammo;
+    new ammo=gInvQuantity[playerid][_:INV_AMMO],loaded=ammo>10?10:ammo;
+    if(!GivePlayerWeapon(playerid,WEAPON:model,loaded))return InvNotice(playerid,"Silah kusanilamadi.");
+    gEquippedWeapon[playerid]=model;gEquippedAmmo[playerid]=ammo;gLoadedAmmo[playerid]=loaded;
     SetPlayerArmedWeapon(playerid,WEAPON:model);
     ApplyAnimation(playerid,"PED","GUN_STAND",4.1,false,false,false,false,500,SYNC_ALL);
     RPChatSend(playerid,RP_ME,"silahini cikarir.",true);
@@ -81,13 +82,22 @@ stock bool:WeaponSpendShot(playerid,WEAPON:weaponid)
 {
     // Server-side ammunition decrement; no ammo can be created by a client event.
     if(!CharacterReady(playerid)||MedicalBlocked(playerid)||gCefOpen[playerid]||ExamActive(playerid)||
-        GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||gEquippedWeapon[playerid]!=_:weaponid||gEquippedAmmo[playerid]<1)
+        GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||gEquippedWeapon[playerid]!=_:weaponid||gEquippedAmmo[playerid]<1||gLoadedAmmo[playerid]<1||LawRestricted(playerid))
         return false;
     new q[256];mysql_format(gDB,q,sizeof q,"UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=%d AND item_id=9 AND quantity=%d AND quantity>0",gCharId[playerid],gEquippedAmmo[playerid]);
     if(!InvSQL(q,1)){WeaponHolster(playerid);return false;}
-    gEquippedAmmo[playerid]--;gInvQuantity[playerid][_:INV_AMMO]=gEquippedAmmo[playerid];
+    gLoadedAmmo[playerid]--;gEquippedAmmo[playerid]--;gInvQuantity[playerid][_:INV_AMMO]=gEquippedAmmo[playerid];
     if(!gEquippedAmmo[playerid])WeaponHolster(playerid);
+    else if(!gLoadedAmmo[playerid])ServiceNotice(playerid,"Sanal sarjor bos. /sarjor ile yenile.");
     return true;
+}
+stock WeaponReload(playerid)
+{
+    if(!InvCanOpen(playerid)||gCefOpen[playerid]||!gEquippedWeapon[playerid]||gLoadedAmmo[playerid]>=10||!gEquippedAmmo[playerid]||CallMode(playerid)||gItemAnimTimer[playerid])return ServiceNotice(playerid,"Sarjor yenilenemedi.");
+    new loaded=gEquippedAmmo[playerid]>10?10:gEquippedAmmo[playerid];
+    if(loaded<=gLoadedAmmo[playerid])return ServiceNotice(playerid,"Yedek muhimmat yok.");
+    gLoadedAmmo[playerid]=loaded;SetPlayerAmmo(playerid,WEAPON:gEquippedWeapon[playerid],loaded);SetPlayerArmedWeapon(playerid,WEAPON:gEquippedWeapon[playerid]);
+    return ServiceNotice(playerid,"Sarjor yenilendi.");
 }
 stock bool:ServiceNear(playerid,kind)
 {
@@ -126,7 +136,8 @@ stock bool:ServiceWeaponInsert(playerid,model)
 {
     if(WeaponModelIndex(model)<0)return false;
     new q[192];mysql_format(gDB,q,sizeof q,"INSERT INTO character_weapons(character_id,model) VALUES(%d,%d)",gCharId[playerid],model);
-    return InvSQL(q,1);
+    if(!InvSQL(q,1))return false;
+    new serial,actual;return WeaponInfo(playerid,actual,serial)&&ArmoryLog(serial,playerid,playerid,"issue");
 }
 stock ServiceAbort(playerid,const message[])
 {
@@ -180,6 +191,7 @@ stock ExamStartError(playerid,const message[])
 }
 stock ExamStart(playerid)
 {
+    if(BetaMedicalDuty(playerid))return ExamStartError(playerid,"Once saglik gorevini bitir.");
     if(!ServiceValid(playerid)||gServiceKind[playerid]!=2||!InvSeedSync(playerid)||!InvReadRows(playerid,false))return ExamStartError(playerid,"Sinav su anda baslatilamadi.");
     if(gInvQuantity[playerid][_:INV_DRIVER])return ExamStartError(playerid,"Zaten ehliyetin var.");
     if(InvWeight(playerid)+gInvGrams[_:INV_DRIVER]>INV_CAPACITY)return ExamStartError(playerid,"Ehliyet icin envanterinde yer ac.");
@@ -246,6 +258,7 @@ stock ServicePurchase(playerid,action,value,revision)
         case 3:{if(value<1||value>100)return ServiceSnapshot(playerid);item=_:INV_AMMO;amount=value;cost=value*AMMO_PRICE;}
         default:return ServiceSnapshot(playerid);
     }
+    WeaponHolster(playerid);
     if(!InvSQL("START TRANSACTION")){ServiceSnapshot(playerid);return ServiceNotice(playerid,"Veritabani mesgul.");}
     new cash,bank;
     if(!InvSeedSync(playerid)||!InvReadRows(playerid,true)||!MarketWallet(playerid,cash,bank)||cash<cost)return ServiceAbort(playerid,"Nakit veya envanter yetersiz.");
@@ -281,6 +294,7 @@ stock ServiceIcons(playerid)
 stock ServicePlayerCommand(playerid,const cmdtext[])
 {
     if(!strcmp(cmdtext,"/silah",true))return WeaponToggle(playerid);
+    if(!strcmp(cmdtext,"/sarjor",true))return WeaponReload(playerid);
     if(!strcmp(cmdtext,"/sinaviptal",true)){if(ExamActive(playerid))return ExamEnd(playerid,true,"Direksiyon sinavi iptal edildi.");return ServiceNotice(playerid,"Aktif sinav yok.");}
     return 0;
 }
@@ -337,7 +351,9 @@ stock ServiceAdminCommand(playerid,const cmdtext[])
     if(op==20&&!ServiceWeaponInsert(target,gServiceModels[value-1]))return AdminRollback(playerid,"Silah kaydi basarisiz.");
     if(op==26)
     {
-        new q[128];mysql_format(gDB,q,sizeof q,"DELETE FROM character_weapons WHERE character_id=%d",gCharId[target]);
+        new q[128],serial,model;
+        if(!WeaponInfo(target,model,serial)||!ArmoryLog(serial,playerid,target,"revoke"))return AdminRollback(playerid,"Silah kaydi bulunamadi.");
+        mysql_format(gDB,q,sizeof q,"DELETE FROM character_weapons WHERE character_id=%d AND storage_kind=0",gCharId[target]);
         if(!InvSQL(q,1))return AdminRollback(playerid,"Silah kaydi bulunamadi.");
     }
     if(!InvAdjust(target,item,delta)||!AdminAudit(playerid,target,cmd[1],delta,item+1)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Islem basarisiz.");

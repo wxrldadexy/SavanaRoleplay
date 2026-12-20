@@ -179,6 +179,7 @@ stock AdminCommand(playerid,const cmdtext[])
         AdminNotice(playerid,"/yarala ID | /iyilestir ID | /canlandir ID | /hastaneyegonder ID | /ck ID");
         AdminNotice(playerid,"/freeze ID | /unfreeze ID | /stats ID | /checkinv ID");
         AdminNotice(playerid,"/warn ID sebep | /mute ID dakika | /unmute ID | /a mesaj");
+        AdminNotice(playerid,"/raporlar | /performans | /ustara ID | /cezakes ID miktar | /silahaelkoy ID");
         if(level==ADMIN_OWNER){AdminNotice(playerid,"/setcash /setbank /takeitem /fixveh /settime /setweather /setskin");AdminNotice(playerid,"/ban ID sebep | /tempban ID dakika sebep | /unban hesapID | /ann mesaj");AdminNotice(playerid,"/evolustur /evliste /evgit /evfiyat /evinterior /evsil /evgaraj /evsahip /evkilit /evduzenle");}
         if (level==ADMIN_OWNER)
         {

@@ -22,3 +22,5 @@ $("bizyes").onclick=()=>{if(bizPending)bizSend(bizPending);bizPending=0;$("bizco
 $("bizno").onclick=()=>{bizPending=0;$("bizconfirm").hidden=true};
 
 $("tabfactions").onclick=()=>{if(bridge&&loaded&&level===2)bridge.emit("savana:factionadmin",1)};
+
+$("tabsupport").onclick=()=>{if(bridge&&loaded&&level)bridge.emit("savana:betaadmin",1)};

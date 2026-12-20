@@ -38,14 +38,14 @@ stock bool:FacLoad(playerid)
     gFacId[playerid]=0;gFacRank[playerid]=0;gFacKind[playerid]=0;gFacName[playerid][0]=EOS;
     mysql_format(gDB,q,sizeof q,"SELECT f.id,f.name,f.kind,m.rank_no FROM faction_members m JOIN factions f ON f.id=m.faction_id WHERE m.character_id=%d AND f.enabled=1",gCharId[playerid]);
     new Cache:r=mysql_query(gDB,q);
-    if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);LawDutyOff(playerid);return false;}
+    if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);LawDutyOff(playerid);BetaMedicOff(playerid);return false;}
     if(cache_num_rows()==1)
     {
         cache_get_value_name_int(0,"id",gFacId[playerid]);cache_get_value_name_int(0,"kind",gFacKind[playerid]);cache_get_value_name_int(0,"rank_no",gFacRank[playerid]);cache_get_value_name(0,"name",gFacName[playerid],41);
         if(!FacNameValid(gFacName[playerid])){gFacId[playerid]=0;gFacRank[playerid]=0;gFacKind[playerid]=0;gFacName[playerid][0]=EOS;}
     }
     cache_delete(r);
-    if(old!=gFacId[playerid]||kind!=gFacKind[playerid]||rank!=gFacRank[playerid])LawDutyOff(playerid);
+    if(old!=gFacId[playerid]||kind!=gFacKind[playerid]||rank!=gFacRank[playerid]){LawDutyOff(playerid);BetaMedicOff(playerid);}
     return true;
 }
 stock bool:FacAudit(actor,target,faction,const action[],rank=0)
@@ -62,7 +62,7 @@ stock FacSnapshot(playerid)
     if(!FacValid(playerid))return SavanaCefClose(playerid);
     new data[1800],entry[96],name[25],n;
     gFacRevision[playerid]++;
-    format(data,sizeof data,"{\"id\":%d,\"name\":\"%s\",\"kind\":%d,\"rank\":%d,\"admin\":%d,\"duty\":%d,\"invite\":%d,\"rev\":%d,\"members\":[",gFacId[playerid],gFacName[playerid],gFacKind[playerid],gFacRank[playerid],AdminLevel(playerid)==ADMIN_OWNER,LawOnDuty(playerid),FacInviteCurrent(playerid),gFacRevision[playerid]);
+    format(data,sizeof data,"{\"id\":%d,\"name\":\"%s\",\"kind\":%d,\"rank\":%d,\"admin\":%d,\"duty\":%d,\"invite\":%d,\"medical\":%d,\"rev\":%d,\"members\":[",gFacId[playerid],gFacName[playerid],gFacKind[playerid],gFacRank[playerid],AdminLevel(playerid)==ADMIN_OWNER,LawOnDuty(playerid),FacInviteCurrent(playerid),BetaMedicalMember(playerid),gFacRevision[playerid]);
     if(gFacId[playerid])for(new i,limit=PlayerSlotLimit();i<limit&&n<16;i++)
     {
         if(gFacId[i]!=gFacId[playerid]||!AdminTarget(i))continue;
@@ -208,9 +208,18 @@ public SavanaCefFactionEvent(playerid,browserid,op,target,value,extra,revision,c
         case 16:format(cmd,sizeof cmd,"/birlikuyeler");
         case 17:format(cmd,sizeof cmd,"/hapissal %d",target);
         case 18:format(cmd,sizeof cmd,"/polisgoto");
+        case 19:format(cmd,sizeof cmd,"/ustara %d",target);
+        case 20:format(cmd,sizeof cmd,"/cezakes %d %d",target,value);
+        case 21:format(cmd,sizeof cmd,"/silahaelkoy %d",target);
+        case 22:format(cmd,sizeof cmd,"/saglikgorev");
+        case 23:format(cmd,sizeof cmd,"/ambulans");
+        case 24:format(cmd,sizeof cmd,"/112kabul %d",target);
+        case 25:format(cmd,sizeof cmd,"/ilkyardim %d",target);
+        case 26:format(cmd,sizeof cmd,"/112birak");
         default:return SavanaCefNotice(playerid,"Gecersiz islem.");
     }
     SavanaCefClose(playerid);
+    if(op>=19)return BetaCommand(playerid,cmd);
     if(op>=10&&op!=16)return LawCommand(playerid,cmd);
     return FacCommand(playerid,cmd);
 }
