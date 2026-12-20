@@ -43,7 +43,8 @@ stock PhonePropBone(bool:atEar)
 }
 stock bool:PhoneReadPose(playerid)
 {
-    return ApplyAnimation(playerid,"CLOTHES","CLO_Pose_Watch",4.1,true,false,false,false,0,SYNC_ALL);
+    // Play once, then hold the final frame until PhoneRelease / PhoneFitCancel.
+    return ApplyAnimation(playerid,"CLOTHES","CLO_Pose_Watch",4.1,false,false,false,true,0,SYNC_ALL);
 }
 stock bool:PhonePropSet(playerid,bool:atEar=false,bool:forceStock=false)
 {

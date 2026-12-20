@@ -1,6 +1,13 @@
-# Savana Roleplay • v0.14.2
+# Savana Roleplay • v0.14.3
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.14.3 • Sabit telefon bakma pozu
+
+- Telefon acildiginda `CLOTHES/CLO_Pose_Watch` bir defa oynatilir ve son pozda sabit kalir; kapatildiginda animasyon temizlenir.
+- `/telefonayar` bakma modunda kolun sabitlenmesi icin yaklasik 3,7 saniye bekler, sonra yerel obje duzenleyici acilir (yeni zamanlayici yok). Beklerken `/telefonayariptal` kullanilabilir; duzenleyicide ESC veya disket mevcut islevini korur.
+- Telefonla konusma, yurume, kemik ve kayitli prop konum/rotasyon/olcek ayarlari degismedi. Sema 21 ve CEF kaynaklari ayni.
+- Gercek istemcide son pozun ele uyumunu, kapatma/yeniden acma, duzenleme/iptal/kaydetme ve konusurken yurume davranisini test edin.
 
 ## v0.14.2 • Telefon ve icecek animasyonlari
 

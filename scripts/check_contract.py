@@ -597,3 +597,24 @@ assert 'SPECIAL_ACTION_USECELLPHONE' in fit and 'SPECIAL_ACTION_USECELLPHONE' in
 assert 'cards_loop' not in phone and 'cards_loop' not in fit
 assert 'gItemAnimTimer[playerid]' in calls
 print("PASS: selected phone pose and matching native calibrator, separate hand/call behavior.")
+
+# v0.14.3: one-shot frozen reading pose; editor opens after the pose settles.
+read_pose=phone.split("stock bool:PhoneReadPose(",1)[1].split("stock bool:PhonePropSet(",1)[0]
+assert '4.1,false,false,false,true,0,SYNC_ALL' in read_pose
+begin=fit.split("stock PhoneFitBegin(",1)[1].split("stock PhoneFitCommand(",1)[0]
+native=fit.split("stock PhoneFitOpenNative(",1)[1].split("stock PhoneFitTick(",1)[0]
+tick=fit.split("stock PhoneFitTick(",1)[1].split("stock PhoneFitRefresh(",1)[0]
+cancel=fit.split("stock PhoneFitCancel(",1)[1].split("stock PhoneFitOpenNative(",1)[0]
+edited=fit.split("stock PhoneFitEdited(",1)[1]
+assert "if(pose)return PhoneFitOpenNative(playerid);" in begin
+assert "GetTickCount()+PHONE_FIT_READ_SETTLE_MS" in begin
+assert "#define PHONE_FIT_READ_SETTLE_MS (3700)" in fit
+assert "if(!PhoneFitStillValid(playerid))" in tick and "now-gPhoneFit[playerid][PF_EDIT_AT]>=0" in tick
+assert "if(gPhoneFitNativeOpen[playerid])return 1;" in native
+assert native.index("PhoneFitStillValid(playerid)")<native.index("EditAttachedObject(playerid,PHONE_ANIM_SLOT)")<native.index("gPhoneFitNativeOpen[playerid]=true")
+assert "gPhoneFitNativeOpen[playerid]=false" in cancel and "gPhoneFit[playerid][PF_EDIT_AT]=0" in cancel
+assert "if(pose&&nativeOpen&&cancelNative)CancelEdit(playerid);" in cancel
+assert "ClearAnimations(playerid,SYNC_ALL)" in cancel and "ClearAnimations(playerid,SYNC_ALL)" in phone
+assert "!gPhoneFitNativeOpen[playerid]" in edited
+assert "SetTimer" not in fit and "mysql_" not in native and "InvSQL(" not in native
+print("PASS: one-shot phone reading pose, delayed single native editor, pending-cancel and session cleanup.")

@@ -3,13 +3,15 @@
 #define PHONE_FIT_MENU (1970)
 #define PHONE_FIT_CONFIRM (1971)
 #define PHONE_FIT_TTL (180)
+// The watch-check clip is about 3.33 seconds; give it time to settle.
+#define PHONE_FIT_READ_SETTLE_MS (3700)
 enum E_PHONE_FIT
 {
-    PF_POSE, PF_MODEL, PF_CHAR, PF_ACCOUNT, PF_GENERATION, PF_WORLD, PF_INTERIOR, PF_DEADLINE, PF_LAST_TICK,
+    PF_POSE, PF_MODEL, PF_CHAR, PF_ACCOUNT, PF_GENERATION, PF_WORLD, PF_INTERIOR, PF_DEADLINE, PF_LAST_TICK, PF_EDIT_AT,
     Float:PF_X, Float:PF_Y, Float:PF_Z
 }
 new gPhoneFit[MAX_PLAYERS][E_PHONE_FIT],gPhoneFitMenu[MAX_PLAYERS],gPhoneFitMenuGen[MAX_PLAYERS];
-new bool:gPhoneFitAttached[MAX_PLAYERS],bool:gPhoneFitAnimated[MAX_PLAYERS];
+new bool:gPhoneFitAttached[MAX_PLAYERS],bool:gPhoneFitAnimated[MAX_PLAYERS],bool:gPhoneFitNativeOpen[MAX_PLAYERS];
 new gPhoneFitOwner=INVALID_PLAYER_ID,gPhoneFitLastEnd[MAX_PLAYERS];
 stock PhoneFitNotice(playerid,const msg[])
 {
@@ -67,13 +69,15 @@ stock bool:PhoneFitStillValid(playerid)
 stock PhoneFitCancel(playerid,bool:cancelNative=true)
 {
     new pose=gPhoneFit[playerid][PF_POSE],menu=gPhoneFitMenu[playerid];
+    new bool:nativeOpen=gPhoneFitNativeOpen[playerid];
+    gPhoneFitNativeOpen[playerid]=false;gPhoneFit[playerid][PF_EDIT_AT]=0;
     gPhoneFit[playerid][PF_POSE]=0;gPhoneFitMenu[playerid]=0;gPhoneFitMenuGen[playerid]=0;
     if(gPhoneFitOwner==playerid)gPhoneFitOwner=INVALID_PLAYER_ID;
     if(pose)gPhoneFitLastEnd[playerid]=GetTickCount();
     if(IsPlayerConnected(playerid))
     {
         if(menu)HidePlayerDialog(playerid);
-        if(pose&&cancelNative)CancelEdit(playerid);
+        if(pose&&nativeOpen&&cancelNative)CancelEdit(playerid);
         if(gPhoneFitAttached[playerid])RemovePlayerAttachedObject(playerid,PHONE_ANIM_SLOT);
         if(gPhoneFitAnimated[playerid]&&!gMedPose[playerid])
         {
@@ -88,6 +92,18 @@ stock PhoneFitCancel(playerid,bool:cancelNative=true)
     gPhoneFitAttached[playerid]=false;gPhoneFitAnimated[playerid]=false;
     return 1;
 }
+stock PhoneFitOpenNative(playerid)
+{
+    if(gPhoneFitNativeOpen[playerid])return 1;
+    gPhoneFit[playerid][PF_EDIT_AT]=0;
+    if(!PhoneFitStillValid(playerid)||!gPhoneFitAttached[playerid]||
+        !IsPlayerAttachedObjectSlotUsed(playerid,PHONE_ANIM_SLOT)||!EditAttachedObject(playerid,PHONE_ANIM_SLOT))
+    {
+        PhoneFitCancel(playerid);return PhoneFitNotice(playerid,"Obje duzenleyici acilamadi.");
+    }
+    gPhoneFitNativeOpen[playerid]=true;
+    return PhoneFitNotice(playerid,"Konum, rotasyon ve olcek ayarla. Disket = herkes icin kaydet; ESC = iptal. /telefonayariptal");
+}
 stock PhoneFitTick(playerid)
 {
     if(!PhoneFitEditing(playerid))return 1;
@@ -97,8 +113,11 @@ stock PhoneFitTick(playerid)
     if(!PhoneFitStillValid(playerid))
     {
         PhoneFitCancel(playerid);
-        PhoneFitNotice(playerid,"Duzenleme iptal edildi. Kayit degismedi.");
+        return PhoneFitNotice(playerid,"Duzenleme iptal edildi. Kayit degismedi.");
     }
+    // No new timer: the existing editor tick opens the native editor once.
+    if(!gPhoneFitNativeOpen[playerid]&&now-gPhoneFit[playerid][PF_EDIT_AT]>=0)
+        return PhoneFitOpenNative(playerid);
     return 1;
 }
 stock PhoneFitRefresh(pose)
@@ -165,16 +184,19 @@ stock PhoneFitBegin(playerid,pose)
     gPhoneFit[playerid][PF_CHAR]=gCharId[playerid];gPhoneFit[playerid][PF_ACCOUNT]=gAccountId[playerid];gPhoneFit[playerid][PF_GENERATION]=gGeneration[playerid];
     gPhoneFit[playerid][PF_WORLD]=GetPlayerVirtualWorld(playerid);gPhoneFit[playerid][PF_INTERIOR]=GetPlayerInterior(playerid);
     gPhoneFit[playerid][PF_DEADLINE]=gettime()+PHONE_FIT_TTL;gPhoneFit[playerid][PF_LAST_TICK]=GetTickCount();
+    gPhoneFit[playerid][PF_EDIT_AT]=0;gPhoneFitNativeOpen[playerid]=false;
     GetPlayerPos(playerid,gPhoneFit[playerid][PF_X],gPhoneFit[playerid][PF_Y],gPhoneFit[playerid][PF_Z]);
     if(pose)gPhoneFitAnimated[playerid]=SetPlayerSpecialAction(playerid,SPECIAL_ACTION_USECELLPHONE);
     else gPhoneFitAnimated[playerid]=PhoneReadPose(playerid);
     // Use exactly the same custom pose and attachment as normal phone use.
     if(gPhoneFitAnimated[playerid])gPhoneFitAttached[playerid]=PhonePropSet(playerid,pose!=0);
-    if(!gPhoneFitAttached[playerid]||!EditAttachedObject(playerid,PHONE_ANIM_SLOT))
+    if(!gPhoneFitAttached[playerid])
     {
         PhoneFitCancel(playerid);return PhoneFitNotice(playerid,"Obje duzenleyici acilamadi.");
     }
-    return PhoneFitNotice(playerid,"Konum, rotasyon ve olcek ayarla. Disket = herkes icin kaydet; ESC = iptal. /telefonayariptal");
+    if(pose)return PhoneFitOpenNative(playerid);
+    gPhoneFit[playerid][PF_EDIT_AT]=GetTickCount()+PHONE_FIT_READ_SETTLE_MS;
+    return PhoneFitNotice(playerid,"Kol sabitleniyor. Duzenleyici birazdan acilacak. Iptal: /telefonayariptal");
 }
 stock PhoneFitCommand(playerid,const cmdtext[])
 {
@@ -213,7 +235,7 @@ stock PhoneFitDialog(playerid,dialogid,response,listitem)
 stock PhoneFitEdited(playerid,EDIT_RESPONSE:response,index,modelid,boneid,
     Float:fOffsetX,Float:fOffsetY,Float:fOffsetZ,Float:fRotX,Float:fRotY,Float:fRotZ,Float:fScaleX,Float:fScaleY,Float:fScaleZ)
 {
-    if(!PhoneFitEditing(playerid)||response==EDIT_RESPONSE_UPDATE)return 1;
+    if(!PhoneFitEditing(playerid)||!gPhoneFitNativeOpen[playerid]||response==EDIT_RESPONSE_UPDATE)return 1;
     if(response!=EDIT_RESPONSE_FINAL)
     {
         PhoneFitCancel(playerid,false);return PhoneFitNotice(playerid,"Iptal edildi. Kayit degismedi.");
