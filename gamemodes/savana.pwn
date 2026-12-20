@@ -17,6 +17,8 @@ forward bool:AccessoryEditing(playerid);
 forward bool:PhoneFitEditing(playerid);
 forward PhoneFitCancel(playerid,bool:cancelNative=true);
 forward bool:BincoSaveTransform(playerid,category,model,const Float:values[],bool:defaults=false);
+forward bool:AdminAudit(playerid,target,const action[],amount=0,item=0,const detail[]="");
+forward bool:WeaponInfo(playerid,&model,&serial);
 forward bool:ExamActive(playerid);
 forward bool:WeaponSpendShot(playerid,WEAPON:weaponid);
 forward Float:ExamSpeed(vehicleid);
