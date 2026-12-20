@@ -1,5 +1,5 @@
 // Save last playable location only. Never save the character selection scene.
-new bool:gPositionArmed[MAX_PLAYERS], bool:gPositionCached[MAX_PLAYERS];
+new bool:gPositionArmed[MAX_PLAYERS], bool:gPositionCached[MAX_PLAYERS], bool:gPositionDirty[MAX_PLAYERS];
 new Float:gPositionXYZ[MAX_PLAYERS][4];
 new gPositionWorld[MAX_PLAYERS], gPositionInterior[MAX_PLAYERS], gPositionLast[MAX_PLAYERS], gPositionTimer;
 forward PositionAutosave();
@@ -7,6 +7,7 @@ stock PositionReset(playerid)
 {
     gPositionArmed[playerid] = false;
     gPositionCached[playerid] = false;
+    gPositionDirty[playerid] = false;
     gPositionLast[playerid] = 0;
 }
 stock bool:PositionValid(Float:x,Float:y,Float:z,Float:a,world,interior)
@@ -20,6 +21,7 @@ stock bool:PositionValid(Float:x,Float:y,Float:z,Float:a,world,interior)
 stock PositionRemember(playerid,Float:x,Float:y,Float:z,Float:a,world,interior)
 {
     if (!gPositionArmed[playerid] || !CharacterReady(playerid) || !PositionValid(x,y,z,a,world,interior)) return 0;
+    if(!gPositionCached[playerid]||gPositionXYZ[playerid][0]!=x||gPositionXYZ[playerid][1]!=y||gPositionXYZ[playerid][2]!=z||gPositionXYZ[playerid][3]!=a||gPositionWorld[playerid]!=world||gPositionInterior[playerid]!=interior)gPositionDirty[playerid]=true;
     gPositionXYZ[playerid][0]=x;
     gPositionXYZ[playerid][1]=y;
     gPositionXYZ[playerid][2]=z;
@@ -46,14 +48,17 @@ stock PositionCapture(playerid,bool:force=false)
 }
 stock PositionSave(playerid)
 {
-    if (!DatabaseReady() || !gPositionCached[playerid] || gCharId[playerid] <= 0) return 1;
+    if (!DatabaseReady() || !gPositionCached[playerid] || !gPositionDirty[playerid] || gCharId[playerid] <= 0) return 1;
     new query[512];
     mysql_format(gDB,query,sizeof query,"INSERT INTO character_positions(character_id,x,y,z,angle,world_id,interior_id) VALUES(%d,%f,%f,%f,%f,%d,%d) ON DUPLICATE KEY UPDATE x=VALUES(x),y=VALUES(y),z=VALUES(z),angle=VALUES(angle),world_id=VALUES(world_id),interior_id=VALUES(interior_id)",
         gCharId[playerid],gPositionXYZ[playerid][0],gPositionXYZ[playerid][1],gPositionXYZ[playerid][2],gPositionXYZ[playerid][3],gPositionWorld[playerid],gPositionInterior[playerid]);
-    return InvSQL(query);
+    if(!InvSQL(query))return 0;
+    gPositionDirty[playerid]=false;
+    return 1;
 }
 stock PositionDefault(playerid)
 {
+    gPositionDirty[playerid]=true;
     gPositionXYZ[playerid][0]=SAVANA_SPAWN_X;
     gPositionXYZ[playerid][1]=SAVANA_SPAWN_Y;
     gPositionXYZ[playerid][2]=SAVANA_SPAWN_Z;
@@ -87,6 +92,7 @@ stock PositionSpawn(playerid)
                 gPositionXYZ[playerid][3]=a;
                 gPositionWorld[playerid]=world;
                 gPositionInterior[playerid]=interior;
+                gPositionDirty[playerid]=false;
             }
         }
         if (result != MYSQL_INVALID_CACHE) cache_delete(result);

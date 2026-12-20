@@ -6,4 +6,3 @@
 
 .target-heading{font-size:12px;color:#c0bcad;margin-top:12px}#target{display:flex;flex-direction:column;gap:4px;max-height:116px;overflow-y:auto;margin:5px 0}#target button{text-align:left;font-size:12px;padding:7px 9px;overflow-wrap:anywhere}#target button[aria-pressed=true]{background:#494232;border-color:#d2b779;color:#eee1b9}#target p{margin:3px 0}.give button{flex:1}
 
-.atm-transfer{margin-top:16px;border-top:1px solid #464538;padding-top:12px}.atm-transfer h2{font-size:16px;margin-bottom:8px}.atm-transfer label{display:block;font-size:12px;margin-bottom:5px;color:#c0bcad}.atm-transfer input{width:100%;margin-bottom:8px}.atm-transfer button{width:100%;color:#e4d3a9}

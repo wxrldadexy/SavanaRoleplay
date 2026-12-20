@@ -59,7 +59,6 @@ stock HudSnapshot(playerid)
 {
     if (!gHudPage[playerid] || !NeedsActive(playerid) || !CEF_PlayerHasPlugin(playerid) || gCefOpen[playerid]) return 1;
     new name[25], hour, minute, second, Float:hp,Float:armour;
-    CharDisplayName(gCharName[playerid],name,sizeof name);
     gettime(hour,minute,second);
     GetPlayerHealth(playerid,hp);
     GetPlayerArmour(playerid,armour);
@@ -72,6 +71,7 @@ stock HudSnapshot(playerid)
     new bool:changed=!gHudSnapshotKnown[playerid];
     for(new i;i<sizeof vals;i++)if(vals[i]!=gHudLastSnapshot[playerid][i])changed=true;
     if(!changed)return 1;
+    CharDisplayName(gCharName[playerid],name,sizeof name);
     for(new i;i<sizeof vals;i++)gHudLastSnapshot[playerid][i]=vals[i];
     gHudSnapshotKnown[playerid]=true;
     CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:hud",CEF_STR(name),CEF_INT(playerid),CEF_INT(hour),CEF_INT(minute),CEF_INT(health),CEF_INT(shield),CEF_INT(vals[5]),CEF_INT(vals[6]));
@@ -103,7 +103,7 @@ stock HudTick(playerid)
     gHudRequested[playerid] = true;
     gHudPending[playerid] = HUD_PENDING_TICKS;
     // First boolean is input focus, not visibility. HUD must never capture game input.
-    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana1210/hud.html",false,false);
+    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana1212/hud.html",false,false);
     CEF_SetBrowserLayer(playerid,gHudBrowser[playerid],-10);
     return 1;
 }
