@@ -1,6 +1,15 @@
-# Savana Roleplay • v0.17
+# Savana Roleplay • v0.17.1
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.17.1 • Bakım ve performans
+
+- Konum kayıtları 60 saniyelik süre korunarak oyuncu ID'sine göre saniyelere dağıtılır. Kapanışta tüm aktif konumlar kaydedilir. Geçersiz konumda bile paket başına değil saniyede en çok bir otomatik yakalama yapılır.
+- Aktif sürücünün aracı doğrudan güncellenir; diğer araçlar önceki gibi beş saniyede bir kontrol edilir. Mesafe karekökü sadece çalışan motorla ölçülen sürüşte hesaplanır. Yakıt formülü ve kayıt sınırları korunur.
+- İhtiyaç ve sağlık kayıtları aynı anda giren oyuncular için 30 saniyelik pencereye yayılır; yaralanma sayacı ve tedavi kontrolleri saniyelik kalır.
+- CEF HUD ve telefon, aynı metin/görünürlük değerini gereksiz yere tekrar yazmaz. Yeni tarayıcı, yeni istemci dosyası veya şema değişimi yoktur.
+- SQL para/eşya/anahtar/mühimmat işlemlerinin otoritesi ve atomik işlemleri değiştirilmedi. Silah sistemi için geliştirme ertelendi; mevcut sistem silinmedi.
+- Sonraki yük testinde ölçülecek: yoğun mesaj trafiğinde okuma sorguları, eşya işlemlerindeki senkron SQL gecikmesi, çok oyunculu NPC/CEF kaynak tüketimi. Ölçüm olmadan DB önbelleği veya timer birleşimine geçilmeyecek.
 
 ## v0.17 • Yakıt ve araç bakımı
 

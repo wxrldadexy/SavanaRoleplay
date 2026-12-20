@@ -190,7 +190,7 @@ print("PASS: market transaction, CEF and Turkish chat source contracts.")
 
 pos=read("src/savana_position.inc")
 assert "PositionSave(playerid)" in game and "PositionSpawn(playerid)" in game and "PositionCapture(playerid)" in game
-assert "character_positions" in pos and "PositionValid" in pos and "60000" in pos
+assert "character_positions" in pos and "PositionValid" in pos and "POSITION_SAVE_SECONDS (60)" in pos and 'SetTimer("PositionAutosave",1000,true)' in pos
 assert "KEY_YES" in game and "MarketInteract(playerid)" in game and "MarketCommand" not in game
 assert "MARKET_COUNT (14)" in market and "CreatePickup" in market and "MarketOwnerAction" not in market
 assert "savana:rpchat" in hud and "String.fromCharCode" in read("cef/savana/hud.js")
@@ -638,3 +638,33 @@ assert "VehicleNeedsRepair(slot)" in read("src/savana_vehicle.inc") and "gVehicl
 assert "savana:vehhud" in read("src/savana_hud.inc") and "savana:vehhud" in read("cef/savana/hud.js")
 assert "SERVICE_MODE (12)" in read("src/savana_config.inc") and "savana:serviceaction" in cef
 print("PASS: unique licensed inventory, authoritative shot deduction, isolated practical exam, service stations and passive driving HUD.")
+
+# v0.17.1: stagger non-transactional autosaves, preserve hot-path behavior.
+pos_opt=read("src/savana_position.inc")
+capture=pos_opt.split("stock PositionCapture(",1)[1].split("stock PositionSave(",1)[0]
+assert capture.index("gPositionLast[playerid]=now")<capture.index("GetPlayerPos(playerid")
+assert "if (!force && now-gPositionLast[playerid] < 1000)" in capture
+assert "ExamActive(playerid)" in capture and "SavanaCefIsMode(playerid,BINCO_MODE)" in capture
+autosave=pos_opt.split("public PositionAutosave()\n{",1)[1].split("stock PositionStop()",1)[0]
+assert "i=gPositionSavePhase" in autosave and "i+=POSITION_SAVE_SECONDS" in autosave
+assert "gPositionSavePhase=(gPositionSavePhase+1)%POSITION_SAVE_SECONDS" in autosave
+stop=pos_opt.split("stock PositionStop()",1)[1]
+assert "for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)" in stop
+assert "PositionCapture(i,true);PositionSave(i);" in stop
+for slots in (1,50,60,61,1000):
+    visited=[i for phase in range(60) for i in range(phase,slots,60)]
+    assert sorted(visited)==list(range(slots)),slots
+needs_opt=read("src/savana_needs.inc")
+assert "NEED_SAVE_TICKS-(playerid%NEED_SAVE_TICKS)" in needs_opt
+assert "gNeedsSaveTicks[playerid] = NEED_SAVE_TICKS;" in needs_opt
+assert "(!gMedCode[i] && i%30!=savePhase)" in med
+assert "gMedTick=(gMedTick+1)%30" in med and "if(now>=gMedUntil[i])" in med
+vehicle_opt=read("src/savana_vehicle.inc")
+veh_tick=vehicle_opt.split("public VehicleTick()\n{",1)[1].split("stock VehicleAdminFuel",1)[0]
+assert "VehicleCapture(slot,true);" in veh_tick and "captured[slot]=true;" in veh_tick
+assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]) VehicleCapture(i,false);" in veh_tick
+assert "if (++gVehTicks>=60)" in veh_tick
+assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
+assert "distance/1000.0*1.25+0.003" in vehicle_opt
+assert "#define SAVANA_SCHEMA_VERSION (22)" in read("src/savana_config.inc")
+print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")

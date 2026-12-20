@@ -1,19 +1,22 @@
 "use strict";
 const $=id=>document.getElementById(id);
 let bound=false,received=false,retry=0,modal=false,lastAliasHex="",lastAlias="",vehicleMode=0;
-const setText=(id,value)=>{const n=$(id);if(n.textContent!==value)n.textContent=value};
+const setText=(id,value)=>{const n=$(id),text=String(value);if(n.textContent!==text)n.textContent=text};
+const setHidden=(id,value)=>{const n=$(id);if(n.hidden!==value)n.hidden=value};
 const number=value=>Math.max(0,Math.min(100,Number.isFinite(Number(value))?Math.round(Number(value)):0));
 function stat(id,value){
-  const n=number(value),node=$(id);node.querySelector("b").textContent=n;
+  const n=number(value),node=$(id),label=node.querySelector("b"),text=String(n);
+  if(label.textContent===text)return;
+  label.textContent=text;
   // No armour is normal rather than a critical survival warning.
   node.classList.toggle("critical",id!=="armour"&&n<=20);
   node.classList.toggle("warning",id!=="armour"&&n>20&&n<=40);
 }
 function update(name,id,hour,minute,health,armour,hunger,thirst){
-  $("name").textContent=String(name);$("player-id").textContent="ID "+String(id);
-  $("clock").textContent=String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0");
+  setText("name",name);setText("player-id","ID "+String(id));
+  setText("clock",String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0"));
   stat("health",health);stat("armour",armour);stat("hunger",hunger);stat("thirst",thirst);
-  $("hud").hidden=modal;received=true;clearInterval(retry);
+  setHidden("hud",modal);if(!received){received=true;clearInterval(retry);}
 }
 document.addEventListener("contextmenu",e=>e.preventDefault(),{capture:true});
 function rpchat(raw,isDo){
@@ -28,7 +31,7 @@ function callAlias(hex){
 }
 function call(mode,n,seconds,hex){
  const active=mode===3,elapsed=Math.max(0,Math.floor(Number(seconds)||0));
- const banner=$("call-banner");if(banner.hidden!==!mode)banner.hidden=!mode;banner.classList.toggle("connected",active);
+ const banner=$("call-banner");setHidden("call-banner",!mode);banner.classList.toggle("connected",active);
  if(!mode)return;
  if(hex!==lastAliasHex){lastAliasHex=hex;lastAlias=callAlias(hex)}
  setText("call-label",mode===2?"GELEN ARAMA":active?"GÖRÜŞMEDE":"ARANIYOR");
@@ -36,8 +39,8 @@ function call(mode,n,seconds,hex){
  setText("call-duration",active?String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"):elapsed+" sn");
  setText("call-detail",mode===2?"Y Yanıtla · N Reddet":active?"N Kapat":"N İptal");
 }
-function vehicle(mode,speed,fuel,health){vehicleMode=Number(mode)||0;$("vehicle-hud").hidden=modal||!vehicleMode;setText("speed",String(Math.max(0,Number(speed)||0)));$("vehicle-stats").hidden=vehicleMode!==1;$("exam-hud").hidden=vehicleMode!==2;setText("vehicle-fuel",number(fuel)+"%");setText("vehicle-health",number(health)+"%")}
-function modalState(hidden){modal=!!hidden;$("hud").hidden=modal||!received;$("rpchat").hidden=modal;$("vehicle-hud").hidden=modal||!vehicleMode}
+function vehicle(mode,speed,fuel,health){vehicleMode=Number(mode)||0;setHidden("vehicle-hud",modal||!vehicleMode);setText("speed",String(Math.max(0,Number(speed)||0)));setHidden("vehicle-stats",vehicleMode!==1);setHidden("exam-hud",vehicleMode!==2);setText("vehicle-fuel",number(fuel)+"%");setText("vehicle-health",number(health)+"%")}
+function modalState(hidden){modal=!!hidden;setHidden("hud",modal||!received);setHidden("rpchat",modal);setHidden("vehicle-hud",modal||!vehicleMode)}
 function handshake(){
   if(received)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;
   try{if(!bound){b.on("savana:hud",update);b.on("savana:call",call);b.on("savana:vehhud",vehicle);b.on("savana:hudmodal",modalState);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}

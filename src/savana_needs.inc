@@ -78,7 +78,8 @@ stock NeedsLoad(playerid)
     gNeedsCharacter[playerid] = gCharId[playerid];
     gNeedsReady[playerid] = true;
     gNeedsDirty[playerid] = false;
-    gNeedsSaveTicks[playerid] = NEED_SAVE_TICKS;
+    // Spread simultaneous logins across the same 30-second save window.
+    gNeedsSaveTicks[playerid] = NEED_SAVE_TICKS-(playerid%NEED_SAVE_TICKS);
     return 1;
 }
 stock bool:NeedsCanConsume(playerid,bool:water)

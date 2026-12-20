@@ -1,7 +1,8 @@
 const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs");
 const nodes=new Map(),handlers={},sent=[],keys={};
 function element(){
- return {hidden:false,value:"",textContent:"",children:[],classList:{toggle(){}},
+ let hidden=false,textContent="";
+ return {hiddenWrites:0,textWrites:0,get hidden(){return hidden},set hidden(v){this.hiddenWrites++;hidden=!!v},get textContent(){return textContent},set textContent(v){this.textWrites++;textContent=String(v)},value:"",children:[],classList:{toggle(){}},
   clientHeight:100,scrollTop:0,get scrollHeight(){return this.children.length*20},
   append(...x){this.children.push(...x)},prepend(...x){this.children.unshift(...x)},
   replacements:0,replaceChildren(...x){this.replacements++;this.children=x}}
@@ -19,7 +20,11 @@ const state=(n,p=1)=>handlers["savana:phone"](n,0,p,0,0,500,0,1);
 const event=(name,...args)=>handlers["savana:"+name](...args);
 const submit=id=>get(id).onsubmit({preventDefault(){}});
 state(0);apps[1].onclick();assert.match(get("notice").textContent,/hat/);
-state(1729364);assert.equal(get("home-number").textContent,"1729364");assert.equal(get("home-line").hidden,false);apps[0].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",1,0,0,1,""]);
+state(1729364);assert.equal(get("home-number").textContent,"1729364");assert.equal(get("home-line").hidden,false);
+const stableIds=["home","app","off","title","carrier","line-state","home-number","home-line","number","balance","badge","older"];
+const writes=()=>stableIds.map(id=>[get(id).textWrites,get(id).hiddenWrites]);
+const oldWrites=writes();state(1729364);assert.deepEqual(writes(),oldWrites);
+apps[0].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",1,0,0,1,""]);
 event("phlist",1,0,0,1);event("phcontact",5000002,"c38761c49f72c4b1");event("phlistend",1,0);assert.equal(get("contact-list").children.length,1);
 get("contact-number").value="2847391";get("contact-name").value="Çağrı";submit("contact-form");assert.equal(encodes,1);assert.equal(sent.at(-1)[2],2847391);assert.equal(sent.at(-1)[5],"c38761c49f72c4b1");
 state(5000001);get("home-button").onclick();apps[1].onclick();event("phlist",2,0,0,0);event("phlistend",2,0);

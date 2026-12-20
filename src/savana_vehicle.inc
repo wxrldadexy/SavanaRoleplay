@@ -141,21 +141,21 @@ stock VehicleCapture(slot,bool:moving)
     GetVehiclePos(vid,x,y,z);GetVehicleZAngle(vid,a);GetVehicleHealth(vid,hp);
     if (!VehiclePositionValid(x,y,z,a) || hp<250.0) return 1;
     new Float:dx=x-gVehicles[slot][V_X],Float:dy=y-gVehicles[slot][V_Y],Float:dz=z-gVehicles[slot][V_Z];
-    new Float:distance=floatsqroot(dx*dx+dy*dy+dz*dz);
-    if (moving && distance<=150.0 && gVehicles[slot][V_ENGINE])
+    new Float:distanceSquared=dx*dx+dy*dy+dz*dz;
+    if (moving && distanceSquared<=22500.0 && gVehicles[slot][V_ENGINE])
     {
+        new Float:distance=floatsqroot(distanceSquared);
         gVehicles[slot][V_KM]+=distance/1000.0;
         gVehicles[slot][V_FUEL]-=distance/1000.0*1.25+0.003;
         if (gVehicles[slot][V_FUEL]<=0.0)
         {
             gVehicles[slot][V_FUEL]=0.0;gVehicles[slot][V_ENGINE]=0;VehicleApply(slot);
-            gVehicles[slot][V_DIRTY]=true;
         }
         gVehicles[slot][V_DIRTY]=true;
     }
     new VEHICLE_PANEL_STATUS:panels,VEHICLE_DOOR_STATUS:doors,VEHICLE_LIGHT_STATUS:lights,VEHICLE_TIRE_STATUS:tires;
     GetVehicleDamageStatus(vid,panels,doors,lights,tires);
-    if (distance>0.01 || floatabs(a-gVehicles[slot][V_A])>0.1 || floatabs(hp-gVehicles[slot][V_HP])>0.1 || _:panels!=gVehicles[slot][V_PANELS] || _:doors!=gVehicles[slot][V_DOORS] || _:lights!=gVehicles[slot][V_LIGHTD] || _:tires!=gVehicles[slot][V_TIRES]) gVehicles[slot][V_DIRTY]=true;
+    if (distanceSquared>0.0001 || floatabs(a-gVehicles[slot][V_A])>0.1 || floatabs(hp-gVehicles[slot][V_HP])>0.1 || _:panels!=gVehicles[slot][V_PANELS] || _:doors!=gVehicles[slot][V_DOORS] || _:lights!=gVehicles[slot][V_LIGHTD] || _:tires!=gVehicles[slot][V_TIRES]) gVehicles[slot][V_DIRTY]=true;
     gVehicles[slot][V_X]=x;gVehicles[slot][V_Y]=y;gVehicles[slot][V_Z]=z;gVehicles[slot][V_A]=a;
     gVehicles[slot][V_HP]=hp>1000.0 ? 1000.0 : hp;
     gVehicles[slot][V_PANELS]=_:panels;gVehicles[slot][V_DOORS]=_:doors;gVehicles[slot][V_LIGHTD]=_:lights;gVehicles[slot][V_TIRES]=_:tires;
@@ -723,7 +723,8 @@ stock VehicleSpawn(vehicleid)
 public VehicleTick()
 {
     if (!gVehReady) return 1;
-    new bool:moving[VEH_LIMIT],bool:hasDriver=false;
+    new bool:captured[VEH_LIMIT];
+    new bool:pollParked=(gVehTicks%5==0);
     for (new i,limit=PlayerSlotLimit(); i<limit; i++)
     {
         if(ExamActive(i))ExamTick(i);
@@ -733,18 +734,16 @@ public VehicleTick()
         if(gVehicleMode[i]==5 && !VehicleStationary(gVehManaged[i]))VehicleClose(i);
         if (gInvState[i]==INV_OPEN) InvStorageTick(i);
         new slot=gVehDriverSlot[i];
-        if (slot>=0 && GetPlayerState(i)==PLAYER_STATE_DRIVER && GetPlayerVehicleID(i)==gVehicles[slot][V_ID])
+        if (slot>=0 && slot<VEH_LIMIT && !captured[slot] && gVehicles[slot][V_DB] && GetPlayerState(i)==PLAYER_STATE_DRIVER && GetPlayerVehicleID(i)==gVehicles[slot][V_ID])
         {
-            moving[slot]=true;
-            hasDriver=true;
+            VehicleCapture(slot,true);
+            captured[slot]=true;
         }
     }
-    new bool:pollParked=(gVehTicks%5==0);
-    if (pollParked || hasDriver)
-    {
+    // Driven vehicles were captured above. Only poll the rest every five seconds.
+    if (pollParked)
         for (new i; i<VEH_LIMIT; i++)
-            if ((pollParked || moving[i]) && gVehicles[i][V_DB]) VehicleCapture(i,moving[i]);
-    }
+            if (!captured[i] && gVehicles[i][V_DB]) VehicleCapture(i,false);
     if (++gVehTicks>=60)
     {
         gVehTicks=0;

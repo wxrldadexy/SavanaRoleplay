@@ -336,11 +336,12 @@ stock MedicalStop()
 }
 public MedicalTick()
 {
-    new bool:saveHealth=(++gMedTick%30==0);
+    new savePhase=gMedTick;
+    gMedTick=(gMedTick+1)%30;
     new now=gettime();
     for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
     {
-        if(!gMedLoaded[i] || (!gMedCode[i] && !saveHealth))continue;
+        if(!gMedLoaded[i] || (!gMedCode[i] && i%30!=savePhase))continue;
         if(!CharacterReady(i)||!IsPlayerConnected(i)||IsPlayerNPC(i))continue;
         if(!gMedCode[i]){MedicalSave(i);continue;}
         if(gMedCode[i]==MED_CK||gMedRespawnPending[i])continue;

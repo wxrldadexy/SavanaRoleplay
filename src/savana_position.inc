@@ -1,7 +1,8 @@
 // Save last playable location only. Never save the character selection scene.
 new bool:gPositionArmed[MAX_PLAYERS], bool:gPositionCached[MAX_PLAYERS], bool:gPositionDirty[MAX_PLAYERS];
 new Float:gPositionXYZ[MAX_PLAYERS][4];
-new gPositionWorld[MAX_PLAYERS], gPositionInterior[MAX_PLAYERS], gPositionLast[MAX_PLAYERS], gPositionTimer;
+#define POSITION_SAVE_SECONDS (60)
+new gPositionWorld[MAX_PLAYERS], gPositionInterior[MAX_PLAYERS], gPositionLast[MAX_PLAYERS], gPositionTimer,gPositionSavePhase;
 forward PositionAutosave();
 stock PositionReset(playerid)
 {
@@ -36,7 +37,11 @@ stock PositionRemember(playerid,Float:x,Float:y,Float:z,Float:a,world,interior)
 stock PositionCapture(playerid,bool:force=false)
 {
     if (!gPositionArmed[playerid] || ExamActive(playerid) || gVehicleMode[playerid]==4 || SavanaCefIsMode(playerid,BINCO_MODE)) return 1;
-    if (!force && gPositionCached[playerid] && GetTickCount()-gPositionLast[playerid] < 1000) return 1;
+    new now=GetTickCount();
+    if (!force && now-gPositionLast[playerid] < 1000) return 1;
+    // Rate-limit failed captures as well: an invalid/private world must not trigger
+    // position natives on every incoming sync packet. Explicit transitions can force.
+    gPositionLast[playerid]=now;
     if (!CharacterReady(playerid)) return 1;
     new PLAYER_STATE:playerState = GetPlayerState(playerid);
     if (playerState != PLAYER_STATE_ONFOOT && playerState != PLAYER_STATE_DRIVER && playerState != PLAYER_STATE_PASSENGER) return 1;
@@ -108,18 +113,23 @@ stock PositionSpawn(playerid)
 }
 stock PositionStart()
 {
-    gPositionTimer=SetTimer("PositionAutosave",60000,true);
+    gPositionSavePhase=0;
+    gPositionTimer=SetTimer("PositionAutosave",1000,true);
     return gPositionTimer != 0;
 }
 public PositionAutosave()
 {
-    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
+    // One slot bucket per second; each player still saves at most once per minute.
+    for (new i=gPositionSavePhase, slotLimit = PlayerSlotLimit(); i < slotLimit; i+=POSITION_SAVE_SECONDS)
         if (gPositionArmed[i] && IsPlayerConnected(i) && !IsPlayerNPC(i)) { PositionCapture(i);PositionSave(i); }
+    gPositionSavePhase=(gPositionSavePhase+1)%POSITION_SAVE_SECONDS;
     return 1;
 }
 stock PositionStop()
 {
     if (gPositionTimer) KillTimer(gPositionTimer);
     gPositionTimer=0;
-    PositionAutosave();
+    // Shutdown must flush every bucket, not only the current timer phase.
+    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
+        if (gPositionArmed[i] && IsPlayerConnected(i) && !IsPlayerNPC(i)) { PositionCapture(i,true);PositionSave(i); }
 }

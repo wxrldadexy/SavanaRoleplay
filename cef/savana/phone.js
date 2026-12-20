@@ -27,15 +27,15 @@ function callHistory(end){if(!end){$("call-history").replaceChildren();return}se
 function callRow(n,out,status,at,secs){const names=["Çalıyor","Görüşme","Cevapsız","Reddedildi","İptal edildi","Ulaşılamıyor","Meşgul"];const r=row(label(n),(out?"Giden":"Gelen")+" · "+(names[status]||"Bilinmiyor")+" · "+stamp(at)+(secs?" · "+duration(secs):""));r.append(btn("Ara",()=>dial(n)));$("call-history").append(r)}
 function render(){
  $("phone").classList.toggle("light",theme===1);for(let i=0;i<3;i++)$("phone").classList.toggle("wall"+i,wallpaper===i);
- $("home").hidden=!powered||view!=="home";$("app").hidden=!powered||view==="home";$("off").hidden=!!powered;
- $("title").textContent=titles[view]||"";pages.forEach(p=>$(p).hidden=view!==p);
- $("carrier").textContent=number?"Savana Mobil":"Hat yok";$("line-state").textContent=number?"Hat aktif":"Hat bulunmuyor";$("home-hint").textContent=number?"":"Devlet marketinden hat satın alabilirsin.";
- $("badge").hidden=!unread;$("badge").textContent=unread>99?"99+":String(unread);
- $("home-line").hidden=!number;$("home-number").textContent=number?String(number):"";$("number").textContent=number||"Hat yok";$("active-line").textContent=number?"Aktif":"Pasif";$("silent").textContent=silent?"Açık":"Kapalı";$("silent").classList.toggle("on",!!silent);
- $("theme").textContent=theme?"Açık":"Koyu";$("wall").textContent=["Mor","Okyanus","Gün batımı"][wallpaper]||"Mor";$("balance").textContent=money(balance);
+ setHidden("home",!powered||view!=="home");setHidden("app",!powered||view==="home");setHidden("off",!!powered);
+ setText("title",titles[view]||"");pages.forEach(p=>setHidden(p,view!==p));
+ setText("carrier",number?"Savana Mobil":"Hat yok");setText("line-state",number?"Hat aktif":"Hat bulunmuyor");setText("home-hint",number?"":"Devlet marketinden hat satın alabilirsin.");
+ setHidden("badge",!unread);setText("badge",unread>99?"99+":String(unread));
+ setHidden("home-line",!number);setText("home-number",number?String(number):"");setText("number",number||"Hat yok");setText("active-line",number?"Aktif":"Pasif");setText("silent",silent?"Açık":"Kapalı");$("silent").classList.toggle("on",!!silent);
+ setText("theme",theme?"Açık":"Koyu");setText("wall",["Mor","Okyanus","Gün batımı"][wallpaper]||"Mor");setText("balance",money(balance));
  renderCall();clock();
- $("peer-title").textContent=label(peer);$("older").hidden=!nextBefore;
- for(const b of document.querySelectorAll("form button,#refresh,#silent,#theme,#wall,#power-off,#power-on,#older,.row button"))b.disabled=busy;
+ setText("peer-title",label(peer));setHidden("older",!nextBefore);
+ for(const b of document.querySelectorAll("form button,#refresh,#silent,#theme,#wall,#power-off,#power-on,#older,.row button"))if(b.disabled!==busy)b.disabled=busy;
 }
 const normalizeName=value=>String(value).trim().toLocaleLowerCase("tr-TR");
 function messageMatches(value){const q=normalizeName(value);if(!q)return [];return Array.from(contacts).filter(([n,name])=>String(n).includes(q)||normalizeName(name).includes(q))}
