@@ -267,17 +267,25 @@ stock PhoneTransfer(playerid,target,amount)
     PhoneAlert(other,true);
     return PhoneNotice(playerid,"Transfer tamamlandi.");
 }
+// The long SMS query must leave the stack before snapshots and list serialization.
+stock bool:PhoneStoreSms(id,peer,const hex[])
+{
+    new query[1700];
+    mysql_format(gDB,query,sizeof query,"INSERT INTO phone_messages(sender_id,receiver_id,body_hex,created_at) VALUES(%d,%d,'%e',%d)",id,peer,hex,gettime());
+    return InvSQL(query,1);
+}
 stock PhoneAction(playerid,action,a,b,revision,const hex[])
 {
     if(!PhoneValid(playerid))return SavanaCefClose(playerid);
     new tick=GetTickCount();if(gPhoneLastRead[playerid] && tick-gPhoneLastRead[playerid]<150)return PhoneNotice(playerid,"Biraz bekleyip tekrar deneyin.");
     gPhoneLastRead[playerid]=tick;
     if(revision!=gPhoneRevision[playerid])return PhoneSnapshot(playerid);
-    new owned,num,number,silent,powered,theme,wallpaper,id=gCharId[playerid],query[1700];
+    new owned,num,number,silent,powered,theme,wallpaper,id=gCharId[playerid];
     if(!PhoneShopState(playerid,owned,num)||owned<=0||!PhoneProfile(id,number,silent,powered,theme,wallpaper))return SavanaCefClose(playerid);
     if(action==10)return PhoneSnapshot(playerid);
     if(action==9)
     {
+        new query[256];
         if(a==1 && b>=0 && b<=1)mysql_format(gDB,query,sizeof query,"UPDATE phone_profiles SET silent=%d WHERE character_id=%d",b,id);
         else if(a==2 && b>=0 && b<=1)mysql_format(gDB,query,sizeof query,"UPDATE phone_profiles SET powered=%d WHERE character_id=%d",b,id);
         else if(a==3 && b>=0 && b<=1)mysql_format(gDB,query,sizeof query,"UPDATE phone_profiles SET theme=%d WHERE character_id=%d",b,id);
@@ -300,19 +308,20 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
     if(action==4)
     {
         if(!PhoneHex(hex,256)){PhoneSnapshot(playerid);return PhoneNotice(playerid,"Gecersiz kisi adi.");}
+        new query[640];
         mysql_format(gDB,query,sizeof query,"INSERT INTO phone_contacts(owner_id,number,name_hex) SELECT %d,%d,'%e' FROM DUAL WHERE (SELECT COUNT(*) FROM phone_contacts WHERE owner_id=%d)<100 OR EXISTS (SELECT 1 FROM phone_contacts WHERE owner_id=%d AND number=%d) ON DUPLICATE KEY UPDATE name_hex=VALUES(name_hex)",id,a,hex,id,id,a);
         if(!InvSQL(query)){PhoneSnapshot(playerid);return PhoneNotice(playerid,"Kisi kaydedilemedi.");}
     }
     else if(action==5)
     {
+        new query[192];
         mysql_format(gDB,query,sizeof query,"DELETE FROM phone_contacts WHERE owner_id=%d AND number=%d",id,a);
         if(!InvSQL(query)){PhoneSnapshot(playerid);return PhoneNotice(playerid,"Kisi silinemedi.");}
     }
     else if(action==6)
     {
         if(!PhoneHex(hex,1280)){PhoneSnapshot(playerid);return PhoneNotice(playerid,"Gecersiz mesaj.");}
-        mysql_format(gDB,query,sizeof query,"INSERT INTO phone_messages(sender_id,receiver_id,body_hex,created_at) VALUES(%d,%d,'%e',%d)",id,peer,hex,gettime());
-        if(!InvSQL(query,1)){PhoneSnapshot(playerid);return PhoneNotice(playerid,"Mesaj gonderilemedi.");}
+        if(!PhoneStoreSms(id,peer,hex)){PhoneSnapshot(playerid);return PhoneNotice(playerid,"Mesaj gonderilemedi.");}
         PhoneAlert(peer);
     }
     else PhoneTransfer(playerid,a,b);

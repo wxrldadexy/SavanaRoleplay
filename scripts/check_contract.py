@@ -376,3 +376,10 @@ assert '/tkapat' not in calls and '/telefonkapat' not in calls
 assert 'PHONE_MODEL (18868)' in phone and 'AddSimpleModel(-1,PHONE_MODEL,PHONE_CUSTOM_MODEL' in phone
 assert 'phone_prop.ok' in read('local-test/LocalTest.ps1') and 'PhonePropAttach(playerid,true)' in calls
 assert 'if(action==2)PhoneList(playerid,1,0,0)' in phone and 'messageMatches(value)' in read('cef/savana/phone.js')
+
+# SMS serialization headroom: avoid holding a large query across nested CEF responses.
+assert '#pragma dynamic 32768' in game
+phone_action=phone.split('stock PhoneAction(',1)[1]
+assert 'query[1700]' not in phone_action and 'PhoneStoreSms(id,peer,hex)' in phone_action
+assert 'return InvSQL(query,1);' in phone.split('stock bool:PhoneStoreSms(',1)[1].split('stock PhoneAction(',1)[0]
+print("PASS: bounded Pawn stack headroom and isolated SMS query buffer.")
