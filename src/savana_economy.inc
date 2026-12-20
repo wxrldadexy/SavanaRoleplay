@@ -259,23 +259,23 @@ stock bool:EcoJobNearPoint(playerid)
 }
 stock bool:EcoJobCanWork(playerid)
 {
-    new j=gEcoJob[playerid]-1,vid=gEcoVehicle[playerid],state=_:GetPlayerState(playerid);
+    new j=gEcoJob[playerid]-1,vid=gEcoVehicle[playerid],playerState=_:GetPlayerState(playerid);
     if(!EcoJobNearPoint(playerid)||MedicalBlocked(playerid)||LawRestricted(playerid)||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
     if(j==1||j==2)
     {
-        if(!IsValidVehicle(vid)||state!=_:PLAYER_STATE_ONFOOT)return false;
+        if(!IsValidVehicle(vid)||playerState!=_:PLAYER_STATE_ONFOOT)return false;
         new Float:x,Float:y,Float:z;GetVehiclePos(vid,x,y,z);
         return IsPlayerInRangeOfPoint(playerid,12.0,x,y,z);
     }
-    if(j==4)return state==_:PLAYER_STATE_ONFOOT;
-    return vid&&IsValidVehicle(vid)&&state==_:PLAYER_STATE_DRIVER&&GetPlayerVehicleID(playerid)==vid&&ExamSpeed(vid)<2.0;
+    if(j==4)return playerState==_:PLAYER_STATE_ONFOOT;
+    return vid&&IsValidVehicle(vid)&&playerState==_:PLAYER_STATE_DRIVER&&GetPlayerVehicleID(playerid)==vid&&ExamSpeed(vid)<2.0;
 }
 stock EcoJobProgress(playerid)
 {
     if(!JobActive(playerid))return 0;
     new j=gEcoJob[playerid]-1,now=gettime();
     if(!CharacterReady(playerid)||MedicalBlocked(playerid)||LawRestricted(playerid)||gGeneration[playerid]!=gEcoJobGeneration[playerid]||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0||ExamActive(playerid))return EcoJobCancel(playerid,"Meslek iptal edildi.");
-    if(j==TAXI_JOB-1)return 1; // Taxi has no scripted checkpoints or state payout.
+    if(j==TAXI_JOB-1)return 1; // Taxi has no scripted checkpoints or playerState payout.
     if(now>=gEcoDeadline[playerid])return EcoJobCancel(playerid,"Meslek suresi doldu.");
     if(!EcoJobNearPoint(playerid)){gEcoWorkUntil[playerid]=0;gEcoArrival[playerid]=0;return 1;}
     if(!gEcoArrival[playerid])

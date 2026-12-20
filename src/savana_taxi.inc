@@ -25,22 +25,22 @@ stock TaxiState(playerid)
 stock TaxiPhoneSnapshot(playerid)
 {
     if(!IsPlayerConnected(playerid)||gCefMode[playerid]!=9||!gCefPage[playerid])return 1;
-    new state=TaxiState(playerid),d=gTaxiDriver[playerid]-1,name[25],fare;
-    if(d>=0&&d<MAX_PLAYERS&&state>=2)
+    new playerState=TaxiState(playerid),d=gTaxiDriver[playerid]-1,name[25],fare;
+    if(d>=0&&d<MAX_PLAYERS&&playerState>=2)
     {
         CharDisplayName(gCharName[d],name,sizeof name);fare=gTaxiFare[d];
     }
-    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:taxi",CEF_INT(state),CEF_STR(name),CEF_INT(fare));return 1;
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:taxi",CEF_INT(playerState),CEF_STR(name),CEF_INT(fare));return 1;
 }
 stock TaxiHud(playerid)
 {
     if(!IsPlayerConnected(playerid)||!gHudPage[playerid])return 1;
-    new state,fare,d=gTaxiDriver[playerid]-1;
-    if(gEcoJob[playerid]==TAXI_JOB){state=gTaxiStarted[playerid]?3:gTaxiCustomer[playerid]?2:1;fare=gTaxiFare[playerid];}
-    else if(d>=0&&d<MAX_PLAYERS&&gTaxiCustomer[d]==playerid+1&&gTaxiStarted[d]){state=3;fare=gTaxiFare[d];}
-    if(gTaxiHudBrowser[playerid]==gHudBrowser[playerid]&&gTaxiHudState[playerid]==state&&gTaxiHudFare[playerid]==fare)return 1;
-    gTaxiHudBrowser[playerid]=gHudBrowser[playerid];gTaxiHudState[playerid]=state;gTaxiHudFare[playerid]=fare;
-    CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:taximeter",CEF_INT(state),CEF_INT(fare));return 1;
+    new playerState,fare,d=gTaxiDriver[playerid]-1;
+    if(gEcoJob[playerid]==TAXI_JOB){playerState=gTaxiStarted[playerid]?3:gTaxiCustomer[playerid]?2:1;fare=gTaxiFare[playerid];}
+    else if(d>=0&&d<MAX_PLAYERS&&gTaxiCustomer[d]==playerid+1&&gTaxiStarted[d]){playerState=3;fare=gTaxiFare[d];}
+    if(gTaxiHudBrowser[playerid]==gHudBrowser[playerid]&&gTaxiHudState[playerid]==playerState&&gTaxiHudFare[playerid]==fare)return 1;
+    gTaxiHudBrowser[playerid]=gHudBrowser[playerid];gTaxiHudState[playerid]=playerState;gTaxiHudFare[playerid]=fare;
+    CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:taximeter",CEF_INT(playerState),CEF_INT(fare));return 1;
 }
 stock TaxiNotify(playerid,const message[])
 {

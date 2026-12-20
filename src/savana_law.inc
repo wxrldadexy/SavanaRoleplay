@@ -80,10 +80,10 @@ stock LawTick(playerid)
     }
     return 1;
 }
-stock LawState(playerid,PLAYER_STATE:state)
+stock LawState(playerid,PLAYER_STATE:playerState)
 {
-    if(LawRestricted(playerid)&&state==PLAYER_STATE_DRIVER)RemovePlayerFromVehicle(playerid);
-    if(gLawCuffedBy[playerid]&&state==PLAYER_STATE_ONFOOT)SetPlayerSpecialAction(playerid,SPECIAL_ACTION_CUFFED);
+    if(LawRestricted(playerid)&&playerState==PLAYER_STATE_DRIVER)RemovePlayerFromVehicle(playerid);
+    if(gLawCuffedBy[playerid]&&playerState==PLAYER_STATE_ONFOOT)SetPlayerSpecialAction(playerid,SPECIAL_ACTION_CUFFED);
     return 1;
 }
 stock LawStart()
