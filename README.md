@@ -1,6 +1,13 @@
-# Savana Roleplay • v0.13.2
+# Savana Roleplay • v0.13.3
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.13.3 • Telefon tutuşu ve yaralı araç senkronizasyonu
+
+- Özgün Savana telefonunun ekran ve arka yüz yönleri düzeltildi. Onaylanan önizleme açıları modele işlendi: okuma `B0,-11,11,0,0,0,0`, görüşme `K0,3,2,10,0,0,0`. İki küçük DFF aynı TXD'yi kullanır. Ekrana bakma ve kulağa tutma pozları bağımsızdır. Görüşme sırasında yürüme korunur. Gerçek GTA kemikleri ve animasyonlarıyla görsel doğrulama gereklidir.
+- Yaralı karakterde hayalet moduna ek olarak uzak araç çarpışma ayarı yalnızca yaralı istemciye gönderilir; normal sürücülerin ayarı değiştirilmez. İyileşme, bağlantının kesilmesi ve yönetim işlemleri ayarı geri alır. Bu istemci davranışı iki oyuncuyla doğrulanmalıdır; open.mp'nin uzak araç çarpışma işlevi resmi belgede dolu araçlar arası çarpışma için tanımlanır.
+- Kayra ile iki yönden telefon ekranına ve görüşme tutuşuna bakın. Yaralı oyuncunun üstünden araçla geçilirken her iki ekranda da aracın hareketini, 120 saniyelik sayacı ve 20 canla iyileşmeyi kontrol edin. Logda `ghost=1 remoteOff=1` ve ardından `ghost=0 remoteOff=0` beklenir.
+- Şema 19, CEF dizini, Binco ve Radmin kurulumu değişmedi. Sunucuyu kapatarak `local-data` klasörünü yedekleyin ve yeni pakete taşıyın. Radmin ayarlarını koruyun.
 
 ## v0.13.2 • Telefonla yürüyüş ve yaralı oyuncunun çarpışması
 

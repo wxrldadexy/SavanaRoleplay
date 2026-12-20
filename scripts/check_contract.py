@@ -515,9 +515,36 @@ assert "if(gCallAttached[playerid])" in pose and "RemovePlayerAttachedObject" in
 assert not any(word in pose for word in ("ApplyAnimation(", "ClearAnimations(", "TogglePlayerControllable(", "phone_talk"))
 assert "atEar ? 270.0 : 90.0" in phone and "PhonePropAttach(playerid);" in phone
 assert "CallPoseUpdate(playerid);" in game.split("public OnPlayerStateChange(",1)[1].split("public OnPlayerKeyStateChange(",1)[0]
+# Both approved preview angles are baked into distinct pose models sharing a TXD.
+from build_phone import POSE_READ, POSE_CALL, clump, dictionary, mesh, preview_rotation
+from math import isclose
+assert POSE_READ == (-11, 11, 0) and POSE_CALL == (3, 2, 10)
+assert "atEar ? PHONE_CUSTOM_CALL_MODEL : PHONE_CUSTOM_MODEL" in phone
+assert 'AddSimpleModel(-1,PHONE_MODEL,PHONE_CUSTOM_CALL_MODEL,"mobilephone4_call.dff","mobilephone4.txd")' in phone
+assert "custom prop=1 call prop=1" in local_test
+assert "mobilephone4_call.dff" in read("scripts/pack_local.ps1")
+vertices, normals, uv, faces = mesh()
+# The display is +Y; the camera face is -Y.
+assert uv[0] == (0.75, 0.5)
+assert uv[21] == (0.25, 0.5)
+# Check the coordinate permutation on all three axes independently.
+for angles, source, expected in (
+    ((90, 0, 0), (0, 0, 1), (0, 1, 0)),
+    ((0, 90, 0), (0, 1, 0), (1, 0, 0)),
+    ((0, 0, 90), (1, 0, 0), (0, 0, 1)),
+):
+    assert all(isclose(a,b,abs_tol=1e-8) for a,b in zip(preview_rotation(source,angles),expected))
+for preset, name in ((POSE_READ,"mobilephone4"),(POSE_CALL,"mobilephone4_call")):
+    for vector in vertices + normals:
+        assert isclose(sum(n*n for n in vector),sum(n*n for n in preview_rotation(vector,preset)),abs_tol=1e-9)
+    assert (p / "assets/savana-phone" / (name+".dff")).read_bytes() == clump(preset,name)
+assert (p / "assets/savana-phone/mobilephone4.txd").read_bytes() == dictionary()
+print("PASS: selected reading and call angles, front/back UVs and deterministic assets.")
 # Confine ghost mode to the injured player and undo it on every release path.
-assert "DisableRemoteVehicleCollisions(" not in med
-assert "if(!MedicalIsDown(playerid) || GetPlayerGhostMode(playerid))" in med
+assert "if(!MedicalIsDown(playerid))return 1;" in med and "if(!GetPlayerGhostMode(playerid))" in med
+assert med.count("DisableRemoteVehicleCollisions(")==2
+assert "gMedRemoteOff[playerid]=DisableRemoteVehicleCollisions(playerid,true)" in med
+assert "if(gMedRemoteOff[playerid])DisableRemoteVehicleCollisions(playerid,false)" in med
 assert "TogglePlayerGhostMode(playerid,true)" in med and "TogglePlayerGhostMode(playerid,false)" in med
 assert med.count("MedicalGhost(playerid,true);") == 1
 for function, argument in (("MedicalApply", "playerid,true"), ("MedicalFinish", "playerid,false"),

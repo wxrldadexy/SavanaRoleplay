@@ -15,7 +15,7 @@
 new gMedCode[MAX_PLAYERS],gMedUntil[MAX_PLAYERS],gMedHP[MAX_PLAYERS],gMedCause[MAX_PLAYERS],gMedWorld[MAX_PLAYERS],gMedInterior[MAX_PLAYERS];
 new Float:gMedPos[MAX_PLAYERS][4];
 new bool:gMedLoaded[MAX_PLAYERS],bool:gMedPose[MAX_PLAYERS];
-new bool:gMedOwnsGhost[MAX_PLAYERS];
+new bool:gMedOwnsGhost[MAX_PLAYERS],bool:gMedRemoteOff[MAX_PLAYERS];
 new gMedTimer,gMedPickup,gMedTick;
 new gMedRespawnTimer[MAX_PLAYERS];
 #define MED_RESPAWN_RETRY (1800)
@@ -121,23 +121,31 @@ stock MedicalBlocked(playerid)
 {
     return CharacterReady(playerid) && (!gMedLoaded[playerid] || gMedCode[playerid]!=0);
 }
-// Only the downed player's outgoing sync changes. Never disable collisions on
-// nearby drivers, and leave unrelated ghost-mode owners alone.
+// Ghost mode changes how peers see the injured character. The remote vehicle
+// setting is sent separately to the injured client, never to nearby drivers.
 stock MedicalGhost(playerid,bool:enable)
 {
     if(enable)
     {
-        if(!MedicalIsDown(playerid) || GetPlayerGhostMode(playerid))return 1;
-        gMedOwnsGhost[playerid]=TogglePlayerGhostMode(playerid,true);
+        if(!MedicalIsDown(playerid))return 1;
+        if(!GetPlayerGhostMode(playerid))
+            gMedOwnsGhost[playerid]=TogglePlayerGhostMode(playerid,true);
+        if(!gMedRemoteOff[playerid])
+            gMedRemoteOff[playerid]=DisableRemoteVehicleCollisions(playerid,true);
     }
     else
     {
-        if(!gMedOwnsGhost[playerid])return 1;
+        if(!gMedOwnsGhost[playerid] && !gMedRemoteOff[playerid])return 1;
+        if(IsPlayerConnected(playerid))
+        {
+            if(gMedRemoteOff[playerid])DisableRemoteVehicleCollisions(playerid,false);
+            if(gMedOwnsGhost[playerid])TogglePlayerGhostMode(playerid,false);
+        }
         gMedOwnsGhost[playerid]=false;
+        gMedRemoteOff[playerid]=false;
         if(!IsPlayerConnected(playerid))return 1;
-        TogglePlayerGhostMode(playerid,false);
     }
-    printf("[SAVANA][MED] player=%d ghost=%d",playerid,_:GetPlayerGhostMode(playerid));
+    printf("[SAVANA][MED] player=%d ghost=%d remoteOff=%d",playerid,_:GetPlayerGhostMode(playerid),_:gMedRemoteOff[playerid]);
     return 1;
 }
 stock MedicalReset(playerid)

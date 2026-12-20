@@ -1,7 +1,7 @@
 """Build the original Savana handset using only the standard library.
 
 Usage: python scripts/build_phone.py server/models
-The mesh is centred in metres, with Z up and the display facing -Y.
+The mesh is centred in metres, with Z up and the display facing +Y.
 RenderWare 3.6.0.3 PC stream layouts: https://gtamods.com/wiki/RenderWare_binary_stream_file
 """
 from math import cos, sin, pi, sqrt
@@ -98,7 +98,9 @@ def mesh():
     bevel = .0014
     for side in (-1, 1):
         def atlas(x, z):
-            u = .25 if side == -1 else .75
+            # Reverse the two faces locally so both hand poses turn the screen
+            # towards the palm without changing the top edge or mirroring text.
+            u = .25 if side == 1 else .75
             return u - side*x*.246/(HALF_W-bevel), .5-z*.496/(HALF_H-bevel)
         normal = (0, side, 0)
         center = vertex((0, side*HALF_D, 0), normal, atlas(0, 0))
@@ -121,8 +123,27 @@ def mesh():
     return verts, normals, uvs, faces
 
 
-def clump():
+# The live preview used coordinates (DFF X, DFF Z, DFF Y).
+# Its rotation order is Rz * Rx * Ry. Bake the approved offsets into each
+# pose mesh so the existing bone attachment cannot reorder these rotations.
+POSE_READ = (-11, 11, 0)
+POSE_CALL = (3, 2, 10)
+
+
+def preview_rotation(v, angles):
+    x, y, z = v[0], v[2], v[1]
+    a, b, c = (angle*pi/180 for angle in angles)
+    # Convert DFF -> preview, rotate, then convert preview -> DFF.
+    x, z = cos(b)*x + sin(b)*z, -sin(b)*x + cos(b)*z
+    y, z = cos(a)*y - sin(a)*z, sin(a)*y + cos(a)*z
+    x, y = cos(c)*x - sin(c)*y, sin(c)*x + cos(c)*y
+    return x, z, y
+
+
+def clump(angles, name):
     vertices, normals, uvs, faces = mesh()
+    vertices = [preview_rotation(v, angles) for v in vertices]
+    normals = [preview_rotation(v, angles) for v in normals]
     count = len(vertices)
     radius = sqrt(HALF_W**2 + HALF_H**2 + HALF_D**2)
     # One UV set, positions, colour, normals, lighting and material modulation.
@@ -141,7 +162,7 @@ def clump():
                  b"".join(pack("<3I", *f) for f in faces))
     geometries = chunk(0x1A, block("I", 1), chunk(15, geometry, materials, chunk(3, bins)))
     transform = block("I12fiI", 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, -1, 0)
-    frames = chunk(14, transform, chunk(3, chunk(0x0253F2FE, b"mobilephone4")))
+    frames = chunk(14, transform, chunk(3, chunk(0x0253F2FE, name.encode("ascii"))))
     atomic = chunk(20, block("4I", 0, 0, 5, 0), chunk(3))
     return chunk(16, block("3I", 1, 0, 0), frames, geometries, atomic, chunk(3))
 
@@ -166,13 +187,15 @@ def check_stream(data, root):
 
 
 def build(folder):
-    dff, txd = clump(), dictionary()
+    dff, call, txd = clump(POSE_READ, "mobilephone4"), clump(POSE_CALL, "mobilephone4_call"), dictionary()
     check_stream(dff, 16)
+    check_stream(call, 16)
     check_stream(txd, 22)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "mobilephone4.dff").write_bytes(dff)
+    (folder / "mobilephone4_call.dff").write_bytes(call)
     (folder / "mobilephone4.txd").write_bytes(txd)
-    print(f"Savana handset: {len(dff)} bytes DFF, {len(txd)} bytes TXD")
+    print(f"Savana handset: {len(dff)} bytes reading DFF, {len(call)} bytes call DFF, {len(txd)} bytes shared TXD")
 
 
 if __name__ == "__main__":

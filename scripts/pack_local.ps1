@@ -28,13 +28,13 @@ New-Item -ItemType Directory -Force -Path $pack,$server,$plugins,$notices,(Join-
 $models = Join-Path $server 'models'
 python scripts/build_phone.py $models
 if ($LASTEXITCODE -ne 0) { throw 'Phone model generation failed.' }
-foreach ($file in @('mobilephone4.dff','mobilephone4.txd')) {
+foreach ($file in @('mobilephone4.dff','mobilephone4_call.dff','mobilephone4.txd')) {
     $source = Join-Path 'assets/savana-phone' $file
     if ((Get-FileHash $source).Hash -ne (Get-FileHash (Join-Path $models $file)).Hash) {
         throw "Generated handset differs from the checked-in model: $file"
     }
 }
-'Original Savana handset (-20120). Stock fallback 18868.' | Set-Content (Join-Path $models 'README.txt') -Encoding ASCII
+'Original Savana handset (-20120 reading, -20121 call). Stock fallback 18868.' | Set-Content (Join-Path $models 'README.txt') -Encoding ASCII
 'Savana' | Set-Content (Join-Path $models 'phone_prop.ok') -Encoding ASCII
 'enabled' | Set-Content (Join-Path $server 'scriptfiles/phone_prop.enabled') -Encoding ASCII
 Copy-Item $omp.FullName $server

@@ -6,27 +6,34 @@
 #define PHONE_ANIM_SLOT (8)
 #define PHONE_MODEL (18868)
 #define PHONE_CUSTOM_MODEL (-20120)
+#define PHONE_CUSTOM_CALL_MODEL (-20121)
 #define PHONE_NUMBER_TRIES (32)
 #define PHONE_LAST (9999999)
 new gPhoneRevision[MAX_PLAYERS],gPhoneLastAction[MAX_PLAYERS],gPhoneLastRead[MAX_PLAYERS];
 new bool:gPhoneHeld[MAX_PLAYERS],bool:gPhoneAttached[MAX_PLAYERS];
-new bool:gPhoneCustomEnabled,bool:gPhoneCustomReady[MAX_PLAYERS];
+new bool:gPhoneCustomEnabled,bool:gPhoneCallCustomEnabled,bool:gPhoneCustomReady[MAX_PLAYERS];
 
 // The package builds the original handset from scripts/build_phone.py.
 // Do not advertise custom artwork when the files are absent.
 stock PhonePropStart(){
     if(fexist("phone_prop.enabled"))
+    {
         gPhoneCustomEnabled=AddSimpleModel(-1,PHONE_MODEL,PHONE_CUSTOM_MODEL,"mobilephone4.dff","mobilephone4.txd");
-    printf("[SAVANA][PHONE] custom prop=%d fallback=%d",_:gPhoneCustomEnabled,PHONE_MODEL);
+        gPhoneCallCustomEnabled=AddSimpleModel(-1,PHONE_MODEL,PHONE_CUSTOM_CALL_MODEL,"mobilephone4_call.dff","mobilephone4.txd");
+    }
+    printf("[SAVANA][PHONE] custom prop=%d call prop=%d fallback=%d",_:gPhoneCustomEnabled,_:gPhoneCallCustomEnabled,PHONE_MODEL);
     return 1;
 }
-stock PhonePropAvailable(playerid){return (gPhoneCustomEnabled&&gPhoneCustomReady[playerid])?1:0;}
+stock PhonePropAvailable(playerid,bool:atEar=false){
+    return gPhoneCustomReady[playerid]&&(atEar?gPhoneCallCustomEnabled:gPhoneCustomEnabled);
+}
 stock bool:PhonePropAttach(playerid,bool:atEar=false){
     if(IsPlayerAttachedObjectSlotUsed(playerid,PHONE_ANIM_SLOT))return false;
-    if(PhonePropAvailable(playerid)){
-        // Turn the display towards the ear. Preserve the existing reading pose.
+    if(PhonePropAvailable(playerid,atEar)){
+        // B0,-11,11,0 and K0,3,2,10: local pose angles baked into the two meshes.
+        new model=atEar ? PHONE_CUSTOM_CALL_MODEL : PHONE_CUSTOM_MODEL;
         new Float:turn=atEar ? 270.0 : 90.0;
-        if(SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,PHONE_CUSTOM_MODEL,6,0.075,0.025,0.0,0.0,90.0,turn))return true;
+        if(SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,model,6,0.075,0.025,0.0,0.0,90.0,turn))return true;
     }
     return SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,PHONE_MODEL,6,0.075,0.025,0.0,0.0,90.0,90.0);
 }

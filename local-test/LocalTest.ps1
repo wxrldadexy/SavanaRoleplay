@@ -224,7 +224,7 @@ GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birth
     # The original Savana handset ships with the pack. Fall back if either file is missing.
     $phoneModelPath = Join-Path $server 'models'
     $phoneFlag = Join-Path $server 'scriptfiles/phone_prop.enabled'
-    if ((Test-Path (Join-Path $phoneModelPath 'phone_prop.ok')) -and (Test-Path (Join-Path $phoneModelPath 'mobilephone4.dff')) -and (Test-Path (Join-Path $phoneModelPath 'mobilephone4.txd'))) {
+    if ((Test-Path (Join-Path $phoneModelPath 'phone_prop.ok')) -and (Test-Path (Join-Path $phoneModelPath 'mobilephone4.dff')) -and (Test-Path (Join-Path $phoneModelPath 'mobilephone4_call.dff')) -and (Test-Path (Join-Path $phoneModelPath 'mobilephone4.txd'))) {
         'enabled' | Set-Content $phoneFlag -Encoding ASCII
     } else {
         Remove-Item $phoneFlag -Force -ErrorAction SilentlyContinue
@@ -446,7 +446,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.13.2 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana0131' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.13.3 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana0131' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }
@@ -454,8 +454,8 @@ ROLLBACK;
         Get-Content $stderr -ErrorAction SilentlyContinue | Write-Host
         if (!$ready) { throw 'Gercek open.mp + DB baslangic testi basarisiz.' }
         # open.mp starts its artwork HTTP service lazily on the first registered model.
-        if (!$output.Contains('[SAVANA][PHONE] custom prop=1')) { throw 'Savana phone model registration failed.' }
-        foreach ($model in @('mobilephone4.dff','mobilephone4.txd')) {
+        if (!$output.Contains('[SAVANA][PHONE] custom prop=1 call prop=1')) { throw 'Savana phone model registration failed.' }
+        foreach ($model in @('mobilephone4.dff','mobilephone4_call.dff','mobilephone4.txd')) {
             $asset = Get-Item (Join-Path $phoneModelPath $model)
             if ($asset.Length -lt 1024) { throw "Invalid phone asset: $model" }
             Write-Host "PASS: $model $($asset.Length) bytes"
