@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (17)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (18)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -116,7 +116,7 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana1214opt1/index.html" in cef and "http://cef/savana1214opt1/bank.html" in cef
+assert "http://cef/savana013/index.html" in cef and "http://cef/savana013/bank.html" in cef
 assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
 assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
 assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
@@ -152,7 +152,7 @@ assert "gNeedsReady[playerid] && CharacterReady(playerid) && gNeedsCharacter[pla
 assert "gNeedsDirty[i] && --gNeedsSaveTicks[i] <= 0" in needs
 assert "FOR UPDATE" in needs and "NeedsWrite(playerid,hunger,thirst)" in needs
 assert inv.index("NeedsStageConsume") < inv.index('InvSQL("COMMIT")',inv.index("NeedsStageConsume")) < inv.index("NeedsCommitConsume")
-assert '"http://cef/savana1214opt1/hud.html",false,false' in hud
+assert '"http://cef/savana013/hud.html",false,false' in hud
 assert "CEF_FocusBrowser" not in hud
 assert "HUD_COMPONENT_HEALTH" in hud and "HUD_COMPONENT_ARMOUR" in hud
 assert "HUD_COMPONENT_MONEY" not in hud and "HUD_COMPONENT_RADAR" not in hud
@@ -179,7 +179,7 @@ market=read("src/savana_market.inc")
 assert "FOR UPDATE" in market and 'InvSQL("START TRANSACTION")' in market and 'InvSQL("COMMIT")' in market and 'InvSQL("ROLLBACK")' in market
 assert "MarketWriteWallet" in market and "InvAdjust" in market and "INV_CAPACITY" in market and "revision != gMarketRevision[playerid]" in market
 assert "MARKET_SMOKE_OK" in read("local-test/LocalTest.ps1") and "sql/007_market.sql" in read("local-test/LocalTest.ps1")
-assert "http://cef/savana1214opt1/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
+assert "http://cef/savana013/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
 assert "RPChatTurkish(clean)" in read("src/savana_rpchat.inc")
 print("PASS: market transaction, CEF and Turkish chat source contracts.")
 
@@ -198,7 +198,7 @@ veh=read("src/savana_vehicle.inc")
 assert "character_vehicles" in read("sql/009_vehicles.sql") and "vehicle_keys" in read("sql/009_vehicles.sql") and "vehicle_trunk" in read("sql/009_vehicles.sql")
 assert "MarketWriteWallet" in veh and 'InvSQL("START TRANSACTION")' in veh and 'InvSQL("COMMIT")' in veh and 'InvSQL("ROLLBACK")' in veh
 assert "VehicleHasKey" in veh and "RemovePlayerFromVehicle" in veh and "VehicleSave" in veh and "VehicleTestTimeout" in veh
-assert "http://cef/savana1214opt1/gallery.html" in cef and "http://cef/savana1214opt1/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
+assert "http://cef/savana013/gallery.html" in cef and "http://cef/savana013/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
 assert "VehiclePreview" in veh and "SetPlayerCameraPos" in veh and "VehicleTrunkMove" in veh and "InvAdjust" in veh
 print("PASS: vehicle ownership, atomic purchase/trunk, temporary test drive and gallery contracts.")
 
@@ -341,7 +341,7 @@ assert "DocumentAbort(playerid)" in game and "DocumentStart()" in game
 assert "DocumentSeed(charid)" in chars and "DocumentSeed(gCharId[playerid])" in game
 assert "DocumentCommand(playerid,cmdtext)" in game
 assert "savana:docshow" in cef and 'bridge.emit("savana:docshow",target)' in read("cef/savana/inventory.js")
-assert "http://cef/savana1214opt1/document.html" in cef
+assert "http://cef/savana013/document.html" in cef
 assert "ui_guard.js" in read("cef/savana/document.html") and "ui_guard.css" in read("cef/savana/document.html")
 print("PASS: server-owned identity, recipient-only presentation, lifecycle and document protection.")
 
@@ -461,3 +461,31 @@ assert 'if(kind==3)unread=PhoneUnread(id)' in phone
 assert 'BankReset(playerid)' not in game.split('public OnPlayerDeath(',1)[1].split('public OnDialogResponse(',1)[0]
 assert 'if (!data[0]) HudEncodeRoleplay(' in hud
 print("PASS: open trunk candidates, live access checks, phone ownership and unread count, same-character wallet and shared chat encoding.")
+
+# v0.13: the client can only preview and buy models allowed by the server.
+binco = read("src/savana_binco.inc")
+binco_js = read("cef/savana/binco.js")
+assert "#define BINCO_MODE (10)" in read("src/savana_config.inc")
+assert 'CEF_AddResource("savana013")' in cef and "scriptfiles/cef/savana013" in read("scripts/pack_local.ps1")
+assert "http://cef/savana013/binco.html" in cef and "BINCO_MODE" in cef
+for event in ("savana:bincoaction", "savana:bincoorbit"):
+    assert f'CEF_RegisterEvent("{event}"' in cef and f'bridge.emit("{event}"' in binco_js, event
+assert '"savana:binco"' in binco and 'bridge.on("savana:binco"' in binco_js
+assert "SkinAllowed(gGender[playerid],gBincoBase[playerid],model)" in binco
+assert "revision!=gBincoRevision[playerid]" in binco
+assert "UPDATE characters SET skin" not in binco
+wear = binco.split("stock BincoWear(", 1)[1].split("stock BincoAction(", 1)[0]
+assert "BincoItemIndex(" in wear and "BincoOwns(" in wear and "gBincoHome[playerid]" in wear
+assert wear.index("START TRANSACTION") < wear.index("MarketWriteWallet(") < wear.index("INSERT INTO character_clothing") < wear.index("COMMIT")
+assert "ROLLBACK" in wear[wear.index("COMMIT"):]
+clothing = read("sql/018_binco.sql")
+assert "PRIMARY KEY (character_id, category, model)" in clothing
+assert "UNIQUE KEY uq_clothing_worn (character_id, category, equipped)" in clothing
+assert "schema_migrations(version) VALUES (18)" in clothing
+local_test = read("local-test/LocalTest.ps1")
+assert local_test.index("017_calls.sql") < local_test.index("018_binco.sql")
+for host in ("localhost", "127.0.0.1"):
+    assert f"GRANT SELECT, INSERT, UPDATE ON savana.character_clothing TO 'savana_app'@'{host}'" in local_test
+for marker in ("BINCO_BUY_OK", "BINCO_DUP_OK", "BINCO_WEAR_OK", "BINCO_ROLLBACK_OK"):
+    assert local_test.count(marker) >= 2, marker
+print("PASS: Binco CEF bindings, model filters, wardrobe purchases and migration.")

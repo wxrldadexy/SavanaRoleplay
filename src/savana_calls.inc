@@ -17,7 +17,7 @@ stock CallMessage(playerid,const msg[]){
     return 1;
 }
 stock CallCanUse(playerid){
-    return (IsPlayerConnected(playerid)&&CharacterReady(playerid)&&!MedicalBlocked(playerid)&&GetPlayerState(playerid)!=PLAYER_STATE_WASTED)?1:0;
+    return (IsPlayerConnected(playerid)&&CharacterReady(playerid)&&!MedicalBlocked(playerid)&&!AccessoryEditing(playerid)&&gCefMode[playerid]!=BINCO_MODE&&GetPlayerState(playerid)!=PLAYER_STATE_WASTED)?1:0;
 }
 stock CallLinked(playerid){
     new p=gCallPeer[playerid];

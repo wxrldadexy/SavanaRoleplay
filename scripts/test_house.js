@@ -31,3 +31,13 @@ snap(0);
 nodes.get("buy").onclick();nodes.get("yes").onclick();
 assert.deepEqual(sent.filter(a=>a[0]==="savana:houseaction"),[["savana:houseaction",1,0]]);
 console.log("PASS: hidden until valid snapshot; purchase only for unsold houses; stale confirmation cancelled.");
+const wardrobe=buttons.find(b=>b.dataset.action==="15");
+for (const [inside,access] of [[0,1],[1,0],[1,1]]) {
+  events["savana:house"](JSON.stringify({id:1,price:5000,owned:1,owner:0,inside,access}));
+  assert.equal(wardrobe.hidden,!(inside&&access));
+  let before=sent.length;
+  wardrobe.onclick();
+  assert.equal(sent.length-before,inside&&access);
+}
+assert.deepEqual(sent.at(-1),["savana:houseaction",15,0]);
+console.log("PASS: wardrobe only inside a house with access.");

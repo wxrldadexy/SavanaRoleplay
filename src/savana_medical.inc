@@ -149,6 +149,7 @@ stock MedicalMove(playerid)
 }
 stock MedicalClose(playerid)
 {
+    AccessoryCancelEdit(playerid);
     CallFinish(playerid,4);
     DocumentAbort(playerid);
     if(gVehicleMode[playerid])VehicleClose(playerid,false);

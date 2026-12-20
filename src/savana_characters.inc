@@ -447,8 +447,8 @@ stock CharacterStart(playerid)
     if (!SessionReady(playerid) || gAccountId[playerid] <= 0) return 1;
     CharHideUI(playerid);
     CharWait(playerid, CHAR_LOADING);
-    new query[300];
-    mysql_format(gDB, query, sizeof query, "SELECT id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,skin FROM characters WHERE account_id=%d ORDER BY slot", gAccountId[playerid]);
+    new query[384];
+    mysql_format(gDB, query, sizeof query, "SELECT id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,skin,COALESCE((SELECT model FROM character_clothing WHERE character_id=characters.id AND category=0 AND equipped=1),0) AS outfit FROM characters WHERE account_id=%d ORDER BY slot", gAccountId[playerid]);
     mysql_tquery(gDB, query, "CharLoaded", "ii", playerid, gGeneration[playerid]);
     return 1;
 }
@@ -472,6 +472,10 @@ public CharLoaded(playerid, generation)
         cache_get_value_name_int(i, "height_cm", gSlotHeight[playerid][slot]);
         cache_get_value_name_int(i, "weight_kg", gSlotWeight[playerid][slot]);
         cache_get_value_name_int(i, "skin", gSlotSkin[playerid][slot]);
+        new outfit;
+        cache_get_value_name_int(i,"outfit",outfit);
+        if(SkinAllowed(gSlotGender[playerid][slot],gSlotSkin[playerid][slot],outfit))
+            gSlotSkin[playerid][slot]=outfit;
     }
     CharLoadProfile(playerid, gSlotId[playerid][0] || !gSlotId[playerid][1] ? 1 : 2);
     gCharFocused[playerid] = false;
@@ -654,6 +658,7 @@ public CharSelected(playerid, generation)
         SendClientMessage(playerid, COLOR_ERROR, "Bu karakter adi su anda kullaniliyor.");
         return CharacterStart(playerid);
     }
+    if(!BincoLoad(playerid))return AuthClose(playerid,"Gardirobu yukleyemedik. Tekrar baglanin.");
     gCharPhase[playerid] = CHAR_ENTERING;
     SetSpawnInfo(playerid, NO_TEAM, gActiveSkin[playerid], SAVANA_SPAWN_X, SAVANA_SPAWN_Y, SAVANA_SPAWN_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
     SceneEnsureNPC(playerid, gCharSlot[playerid]-1, gActiveSkin[playerid]);

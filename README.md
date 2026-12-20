@@ -1,8 +1,18 @@
-# Savana Roleplay • v0.6.0-dev
+# Savana Roleplay • v0.13-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 
-## İçerik
+## v0.13-dev • Binco ve kişisel gardırop
+
+- Haritadaki Binco mağazasının kapısında **Y** ile gir. İçeride kıyafet simgesinde tekrar **Y** tuşuna bas. Modeli fareyle sürükleyip döndür. **ESC** ile çıktığında yalnızca onayladığın görünüm kalır.
+- Katalog, karakterin kayıtlı cinsiyetine ve ilk GTA modelinin grubuna göre süzülür. Tam model değiştiği için yüz de değişebilir. Başlangıç modeli ücretsizdir. Kıyafetler $250, aksesuarlar $50–275 aralığındadır.
+- Yetkili olduğun evin içinde **Y → Gardırop** ile kişisel koleksiyonunu aç. Anahtar sahibi ve kiracı kendi eşyalarını görür. Mağazada da aldığın ürünleri tekrar ücretsiz takabilirsin.
+- Şapka, gözlük, maske, saat ve çanta için birer yuva vardır. Takılı aksesuarı **Konum ve boyut** ile düzenleyip kaydet. Vazgeçmek için ESC veya `/aksesuariptal` kullan.
+- Yerel paketi güncellerken sunucuyu kapat ve `local-data` dizinini yedekleyip koru. Yeni `LocalTest.ps1` şema 18 ve izinleri otomatik uygular. Özel veritabanlarında şema 17 üzerine `sql/018_binco.sql` çalıştırıp uygulama hesabına `character_clothing` için SELECT, INSERT, UPDATE izinleri ver. Yeni CEF kaynak klasörü `savana013` olur.
+- İki oyuncu testi için farklı başlangıç modelleriyle aynı anda mağazaya girin. İzin verilen modelleri, deneme sırasında çıkışı, tekrar satın almada bakiye değişmemesini ve yeniden girişte görünümü kontrol edin.
+
+## Önceki sürümler ve kurulum notları
+
 - open.mp Pawn modüler kaynak: config, database, sessions, auth, characters.
 - MySQL R41-4 sürüm numaralı schema migration.
 - bcrypt maliyet 12, 12–64 karakter; bekleyen whitelist ile yeni hesap kaydı.

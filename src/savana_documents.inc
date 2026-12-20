@@ -97,7 +97,7 @@ stock DocumentShow(playerid,target)
 {
     if(!DocumentNear(playerid,target))return InvNotice(playerid,"Belgeler sadece 3 metre icindeki oyuncuya gosterilebilir.");
     if(gDocFrom[playerid] || gDocTo[playerid] || gDocFrom[target] || gDocTo[target])return InvNotice(playerid,"Belge incelemesi devam ediyor.");
-    if((gCefOpen[playerid] && gCefMode[playerid]!=1) || gCefOpen[target] || gBankPhase[playerid]!=BANK_CLOSED || gBankPhase[target]!=BANK_CLOSED ||
+    if((gCefOpen[playerid] && gCefMode[playerid]!=1) || gCefOpen[target] || AccessoryEditing(target) || gBankPhase[playerid]!=BANK_CLOSED || gBankPhase[target]!=BANK_CLOSED ||
         gVehicleMode[playerid] || gVehicleMode[target] || gVehTest[playerid] || gVehTest[target] || gMarketBiz[playerid] || gMarketBiz[target] ||
         gItemAnimTimer[playerid] || gItemAnimTimer[target] || (gInvState[playerid]!=INV_CLOSED && gInvState[playerid]!=INV_OPEN) || gInvState[target]!=INV_CLOSED)
         return InvNotice(playerid,"Oyuncu veya sen baska bir islemle mesgulsun.");

@@ -273,6 +273,7 @@ stock HouseAction(playerid,action,value)
 {
     new s=HouseModalSlot(playerid),query[256];
     if(s<0)return SavanaCefClose(playerid);
+    if(action==15)return BincoHouse(playerid,s);
     if(action==1)
     {
         if(gHouse[s][H_OWNER])

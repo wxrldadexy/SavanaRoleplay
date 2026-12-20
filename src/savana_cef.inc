@@ -27,6 +27,8 @@ forward SavanaCefVehicleTestEvent(playerid,browserid,revision);
 forward SavanaCefVehicleControlEvent(playerid,browserid,action,item,amount,revision);
 forward SavanaCefAdminEvent(playerid,browserid,operation,target,generation,amount,item);
 forward SavanaCefAdminHouseEvent(playerid,browserid,operation,id,value);
+forward SavanaCefBincoAction(playerid,browserid,action,category,model,revision);
+forward SavanaCefBincoOrbit(playerid,browserid,heading,revision);
 forward SavanaCefHouseEvent(playerid,browserid,action,value);
 stock SavanaCefMenuBusy(playerid,mode=0)
 {
@@ -38,8 +40,10 @@ stock SavanaCefIsMode(playerid,mode)
 }
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana1214opt1");
+    CEF_AddResource("savana013");
     CEF_RegisterEvent("savana:adminhouse","SavanaCefAdminHouseEvent",Argument_Integer,Argument_Integer,Argument_Integer);
+    CEF_RegisterEvent("savana:bincoaction","SavanaCefBincoAction",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
+    CEF_RegisterEvent("savana:bincoorbit","SavanaCefBincoOrbit",Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:houseaction","SavanaCefHouseEvent",Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:adminaction","SavanaCefAdminEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:hudready","SavanaHudReadyEvent",Argument_Integer);
@@ -74,6 +78,7 @@ stock SavanaCefClose(playerid)
     gCefCreated[playerid] = false;
     if(gCefMode[playerid]==8)DocumentRelease(playerid);
     if(gCefMode[playerid]==9)PhoneRelease(playerid);
+    if(gCefMode[playerid]==BINCO_MODE)BincoRelease(playerid);
     gCefMode[playerid] = 0;
     if (wasRequested && IsPlayerConnected(playerid) && CEF_PlayerHasPlugin(playerid))
     {
@@ -164,6 +169,7 @@ stock SavanaCefSendCurrent(playerid)
         case 7: return HouseSnapshot(playerid);
         case 8: return DocumentSnapshot(playerid);
         case 9: return PhoneSnapshot(playerid);
+        case BINCO_MODE: return BincoSnapshot(playerid);
     }
     return 1;
 }
@@ -192,6 +198,7 @@ stock bool:SavanaCefValid(playerid,browserid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !gCefOpen[playerid] || browserid != gCefBrowser[playerid] || !CharacterReady(playerid)) return false;
     if(MedicalBlocked(playerid)&&gCefMode[playerid]!=6)return false;
+    if (gCefMode[playerid] == BINCO_MODE) return BincoValid(playerid);
     if (gCefMode[playerid] == 9) return PhoneValid(playerid)!=0;
     if (gCefMode[playerid] == 8) return DocumentValid(playerid)!=0;
     if (gCefMode[playerid] == 7) return HouseModalValid(playerid)!=0;
@@ -209,13 +216,14 @@ stock SavanaCefTryCreate(playerid)
     if (!SavanaCefValid(playerid,gCefBrowser[playerid])) return SavanaCefEnd(playerid);
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
-    if (gCefMode[playerid] == 9) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214opt1/phone.html",true,true);
-    else if (gCefMode[playerid] == 8) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214opt1/document.html",true,true);
-    else if (gCefMode[playerid] == 7) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214opt1/house.html",true,true);
-    else if (gCefMode[playerid] == 6) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214opt1/admin.html",true,true);
-    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid]==4 ? "http://cef/savana1214opt1/gallery.html" : "http://cef/savana1214opt1/vehicle.html",true,true);
-    else if (gCefMode[playerid] == 3) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214opt1/market.html",true,true);
-    else CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana1214opt1/index.html" : "http://cef/savana1214opt1/bank.html",true,true);
+    if (gCefMode[playerid] == BINCO_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana013/binco.html",true,true);
+    else if (gCefMode[playerid] == 9) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana013/phone.html",true,true);
+    else if (gCefMode[playerid] == 8) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana013/document.html",true,true);
+    else if (gCefMode[playerid] == 7) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana013/house.html",true,true);
+    else if (gCefMode[playerid] == 6) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana013/admin.html",true,true);
+    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid]==4 ? "http://cef/savana013/gallery.html" : "http://cef/savana013/vehicle.html",true,true);
+    else if (gCefMode[playerid] == 3) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana013/market.html",true,true);
+    else CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana013/index.html" : "http://cef/savana013/bank.html",true,true);
     return 1;
 }
 stock SavanaCefRecover(playerid)
@@ -243,6 +251,7 @@ stock SavanaCefShow(playerid) { return SavanaCefOpenMode(playerid,1); }
 stock SavanaCefBankShow(playerid) { return SavanaCefOpenMode(playerid,2); }
 stock SavanaCefEnd(playerid)
 {
+    if(gCefMode[playerid]==BINCO_MODE)return SavanaCefClose(playerid);
     if (gCefMode[playerid] == 6 || gCefMode[playerid] == 7 || gCefMode[playerid] == 8 || gCefMode[playerid] == 9) return SavanaCefClose(playerid);
     if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) return VehicleClose(playerid);
     if (gCefMode[playerid] == 3) return MarketClose(playerid);
@@ -456,4 +465,15 @@ public SavanaCefPhoneShopEvent(playerid,browserid,product,payment,revision)
 {
     if(!SavanaCefValid(playerid,browserid)||!gCefPage[playerid]||gCefMode[playerid]!=3)return 1;
     return PhoneShopBuy(playerid,product,payment,revision);
+}
+
+public SavanaCefBincoAction(playerid,browserid,action,category,model,revision)
+{
+    if(!SavanaCefValid(playerid,browserid) || !gCefPage[playerid] || gCefMode[playerid]!=BINCO_MODE)return 1;
+    return BincoAction(playerid,action,category,model,revision);
+}
+public SavanaCefBincoOrbit(playerid,browserid,heading,revision)
+{
+    if(!SavanaCefValid(playerid,browserid) || !gCefPage[playerid] || gCefMode[playerid]!=BINCO_MODE)return 1;
+    return BincoOrbit(playerid,heading,revision);
 }
