@@ -1,4 +1,4 @@
-// v0.18-v0.20. Job progress is session-local; rewards, businesses and playtime are SQL-authoritative.
+// Job progress is session-local; rewards, businesses and playtime are SQL-authoritative.
 #define ECO_PAYDAY_SECONDS (3600)
 #define ECO_PAYDAY_GROSS (300)
 #define ECO_JOB_COUNT (6)
@@ -23,6 +23,8 @@ new gEcoChar[MAX_PLAYERS],gEcoSeconds[MAX_PLAYERS],gEcoSaved[MAX_PLAYERS],gEcoJo
 new gEcoMenu[MAX_PLAYERS],gEcoRevision[MAX_PLAYERS],gEcoActionTick[MAX_PLAYERS];
 new gEcoJob[MAX_PLAYERS],gEcoVehicle[MAX_PLAYERS],gEcoPoint[MAX_PLAYERS],gEcoDeadline[MAX_PLAYERS],gEcoNextPoint[MAX_PLAYERS],gEcoJobGeneration[MAX_PLAYERS];
 new gEcoTimer,gEcoPhase,gEcoWorkUntil[MAX_PLAYERS],gEcoArrival[MAX_PLAYERS];
+// Runtime vehicle -> player slot + 1 (0 means not a job vehicle).
+new gEcoVehicleOwner[MAX_VEHICLES+1];
 forward EconomyTick();
 #include <savana_business>
 #include <savana_taxi>
@@ -32,13 +34,41 @@ stock EcoNotice(playerid,const message[])
     SavanaCefNotice(playerid,message);return 1;
 }
 stock bool:JobActive(playerid){return gEcoJob[playerid]>0;}
+stock EcoVehicleOwner(vehicleid)
+{
+    if(vehicleid<=0||vehicleid>MAX_VEHICLES)return -1;
+    new owner=gEcoVehicleOwner[vehicleid]-1;
+    if(owner<0||owner>=MAX_PLAYERS||!JobActive(owner)||gEcoVehicle[owner]!=vehicleid||gEcoJobGeneration[owner]!=gGeneration[owner])return -1;
+    return owner;
+}
+// Sample each working vehicle once, then choose the first free bay.
+stock EcoFreeBay()
+{
+    new occupied;
+    for(new i,limit=PlayerSlotLimit();i<limit&&occupied!=255;i++)
+    {
+        new vid=gEcoVehicle[i];
+        if(!vid||!IsValidVehicle(vid))continue;
+        new Float:x,Float:y,Float:z;
+        GetVehiclePos(vid,x,y,z);
+        if(floatabs(x-ECO_HUB_X)>20.0||floatabs(y-ECO_HUB_Y-15.0)>12.0)continue;
+        for(new n;n<8;n++)
+        {
+            if(floatabs(x-(ECO_HUB_X+float(n%4)*5.0))<4.0&&floatabs(y-(ECO_HUB_Y+10.0+float(n/4)*10.0))<7.0)occupied|=(1<<n);
+        }
+    }
+    for(new n;n<8;n++)if(!(occupied&(1<<n)))return n;
+    return -1;
+}
 stock EcoJobCancel(playerid,const message[]="")
 {
     new vid=gEcoVehicle[playerid];new bool:active=JobActive(playerid);
-    if(gEcoJob[playerid]==TAXI_JOB)TaxiFinish(playerid,"Taksi | Vardiya kapandi.");
-    gEcoJob[playerid]=0;gEcoVehicle[playerid]=0;gEcoPoint[playerid]=0;gEcoDeadline[playerid]=0;gEcoNextPoint[playerid]=0;gEcoWorkUntil[playerid]=0;gEcoArrival[playerid]=0;
+    if(gEcoJob[playerid]==TAXI_JOB&&gTaxiCustomer[playerid])TaxiFinish(playerid,"Taksi | Vardiya kapandi.");
+    if(vid>0&&vid<=MAX_VEHICLES&&gEcoVehicleOwner[vid]==playerid+1)gEcoVehicleOwner[vid]=0;
+    gEcoJob[playerid]=0;gEcoVehicle[playerid]=0;gEcoPoint[playerid]=0;gEcoDeadline[playerid]=0;gEcoNextPoint[playerid]=0;gEcoWorkUntil[playerid]=0;gEcoArrival[playerid]=0;gEcoJobGeneration[playerid]=0;
     if(active&&IsPlayerConnected(playerid))DisablePlayerCheckpoint(playerid);
     if(vid&&IsValidVehicle(vid))DestroyVehicle(vid);
+    if(active)TaxiHud(playerid);
     if(active&&message[0]&&IsPlayerConnected(playerid))EcoNotice(playerid,message);
     return 1;
 }
@@ -232,21 +262,16 @@ stock EcoJobStart(playerid,j)
     {
         if(!InvSeedSync(playerid)||!InvReadRows(playerid,false)||!gInvQuantity[playerid][_:INV_DRIVER]){EcoNotice(playerid,"Bu meslek icin ehliyet gerekli.");return EcoSnapshot(playerid);}
         // Reserve an available parking bay instead of spawning on another working player's vehicle.
-        new bay=-1;
-        for(new n;n<8;n++)
-        {
-            new bool:free=true,Float:x=ECO_HUB_X+float(n%4)*5.0,Float:y=ECO_HUB_Y+10.0+float(n/4)*10.0;
-            for(new i,limit=PlayerSlotLimit();i<limit;i++)if(gEcoVehicle[i]&&IsValidVehicle(gEcoVehicle[i])){new Float:a,Float:b,Float:c;GetVehiclePos(gEcoVehicle[i],a,b,c);if(floatabs(a-x)<4.0&&floatabs(b-y)<7.0){free=false;break;}}
-            if(free){bay=n;break;}
-        }
+        new bay=EcoFreeBay();
         if(bay<0){EcoNotice(playerid,"Meslek arac alaninda yer yok.");return EcoSnapshot(playerid);}
         vid=CreateVehicle(gEcoJobModels[j],ECO_HUB_X+float(bay%4)*5.0,ECO_HUB_Y+10.0+float(bay/4)*10.0,ECO_HUB_Z,90.0,1,1,-1);
-        if(!vid||vid==INVALID_VEHICLE_ID){EcoNotice(playerid,"Meslek araci olusturulamadi.");return EcoSnapshot(playerid);}
+        if(vid<=0||vid>MAX_VEHICLES){EcoNotice(playerid,"Meslek araci olusturulamadi.");return EcoSnapshot(playerid);}
         SetVehicleParamsEx(vid,1,0,0,0,0,0,0);
     }
     SavanaCefClose(playerid);WeaponHolster(playerid);
     gEcoJob[playerid]=j+1;gEcoVehicle[playerid]=vid;gEcoPoint[playerid]=0;
     gEcoDeadline[playerid]=gettime()+ECO_JOB_TIMEOUT;gEcoNextPoint[playerid]=gettime()+5;gEcoJobGeneration[playerid]=gGeneration[playerid];
+    if(vid)gEcoVehicleOwner[vid]=playerid+1;
     if(vid&&!PutPlayerInVehicle(playerid,vid,0))return EcoJobCancel(playerid,"Meslek aracina binilemedi.");
     if(j==TAXI_JOB-1){TaxiHud(playerid);return EcoNotice(playerid,"Taksi vardiyasi basladi. /taksiliste, /taksikabul ID, /meslekiptal.");}
     return EcoJobCheckpoint(playerid);
@@ -257,10 +282,10 @@ stock bool:EcoJobNearPoint(playerid)
     if(j<0||j>=TAXI_JOB-1||p<0||p>=ECO_ROUTE_POINTS)return false;
     return IsPlayerInRangeOfPoint(playerid,5.5,gEcoRoutes[j][p][0],gEcoRoutes[j][p][1],gEcoRoutes[j][p][2]);
 }
-stock bool:EcoJobCanWork(playerid)
+stock bool:EcoJobCanWork(playerid,bool:nearChecked=false)
 {
     new j=gEcoJob[playerid]-1,vid=gEcoVehicle[playerid],playerState=_:GetPlayerState(playerid);
-    if(!EcoJobNearPoint(playerid)||MedicalBlocked(playerid)||LawRestricted(playerid)||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
+    if((!nearChecked&&!EcoJobNearPoint(playerid))||MedicalBlocked(playerid)||LawRestricted(playerid)||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
     if(j==1||j==2)
     {
         if(!IsValidVehicle(vid)||playerState!=_:PLAYER_STATE_ONFOOT)return false;
@@ -275,7 +300,7 @@ stock EcoJobProgress(playerid)
     if(!JobActive(playerid))return 0;
     new j=gEcoJob[playerid]-1,now=gettime();
     if(!CharacterReady(playerid)||MedicalBlocked(playerid)||LawRestricted(playerid)||gGeneration[playerid]!=gEcoJobGeneration[playerid]||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0||ExamActive(playerid))return EcoJobCancel(playerid,"Meslek iptal edildi.");
-    if(j==TAXI_JOB-1)return 1; // Taxi has no scripted checkpoints or playerState payout.
+    if(j==TAXI_JOB-1)return 1; // Taxi has no scripted checkpoints or state payout.
     if(now>=gEcoDeadline[playerid])return EcoJobCancel(playerid,"Meslek suresi doldu.");
     if(!EcoJobNearPoint(playerid)){gEcoWorkUntil[playerid]=0;gEcoArrival[playerid]=0;return 1;}
     if(!gEcoArrival[playerid])
@@ -290,7 +315,7 @@ stock EcoJobProgress(playerid)
             case 4:EcoNotice(playerid,"Balikcilik | Y ile balik tutmaya basla.");
         }
     }
-    if(gEcoWorkUntil[playerid]&&!EcoJobCanWork(playerid)){gEcoWorkUntil[playerid]=0;EcoNotice(playerid,"Islem kesildi; durakta Y ile yeniden basla.");}
+    if(gEcoWorkUntil[playerid]&&!EcoJobCanWork(playerid,true)){gEcoWorkUntil[playerid]=0;EcoNotice(playerid,"Islem kesildi; durakta Y ile yeniden basla.");}
     return 1;
 }
 stock EcoJobKey(playerid)
@@ -316,18 +341,20 @@ stock EcoJobState(playerid,PLAYER_STATE:nextState,PLAYER_STATE:oldState)
 {
     if(JobActive(playerid)&&gEcoVehicle[playerid]&&oldState==PLAYER_STATE_DRIVER&&nextState!=PLAYER_STATE_DRIVER)
     {
-        if(!((gEcoJob[playerid]==2||gEcoJob[playerid]==3)&&nextState==PLAYER_STATE_ONFOOT&&EcoJobNearPoint(playerid)))EcoJobCancel(playerid,"Meslek aracindan indin.");
+        if(!((gEcoJob[playerid]==2||gEcoJob[playerid]==3)&&(nextState==PLAYER_STATE_ONFOOT||nextState==PLAYER_STATE_EXIT_VEHICLE)&&EcoJobNearPoint(playerid)))EcoJobCancel(playerid,"Meslek aracindan indin.");
     }
     if(nextState==PLAYER_STATE_DRIVER)
     {
         new vid=GetPlayerVehicleID(playerid);
-        for(new i,limit=PlayerSlotLimit();i<limit;i++)if(i!=playerid&&gEcoVehicle[i]&&gEcoVehicle[i]==vid){RemovePlayerFromVehicle(playerid);EcoNotice(playerid,"Bu arac baska bir calisana ait.");break;}
+        new owner=EcoVehicleOwner(vid);
+        if(owner>=0&&owner!=playerid){RemovePlayerFromVehicle(playerid);EcoNotice(playerid,"Bu arac baska bir calisana ait.");}
     }
     return 1;
 }
 stock EcoVehicleDeath(vehicleid)
 {
-    for(new i,limit=PlayerSlotLimit();i<limit;i++)if(gEcoVehicle[i]&&gEcoVehicle[i]==vehicleid){EcoJobCancel(i,"Meslek araci kullanilamaz durumda.");return 1;}
+    new owner=EcoVehicleOwner(vehicleid);
+    if(owner>=0){EcoJobCancel(owner,"Meslek araci kullanilamaz durumda.");return 1;}
     return 0;
 }
 public SavanaCefEcoEvent(playerid,browserid,action,amount,revision)
@@ -365,10 +392,13 @@ stock EcoCommand(playerid,const cmdtext[])
 }
 stock EcoStart()
 {
-    if(!DatabaseReady()||!EcoBizLoad()){gEcoBizNextId=0;return 0;}
+    if(!DatabaseReady())return 0;
+    // Law, taxi and payday must keep ticking even if the business catalogue fails.
+    gEcoTimer=SetTimer("EconomyTick",1000,true);
+    if(!gEcoTimer||!EcoBizLoad()){gEcoBizNextId=0;return 0;}
     CreatePickup(1239,1,ECO_HUB_X,ECO_HUB_Y,ECO_HUB_Z,0);
     Create3DTextLabel("Savana | Meslek merkezi - Y",0xD2B578FF,ECO_HUB_X,ECO_HUB_Y,ECO_HUB_Z+0.6,18.0,0);
-    gEcoTimer=SetTimer("EconomyTick",1000,true);return gEcoTimer!=0;
+    return 1;
 }
 stock EcoStop()
 {
@@ -379,14 +409,14 @@ stock EcoStop()
 }
 public EconomyTick()
 {
-    new phase=gEcoPhase;gEcoPhase=(gEcoPhase+1)%60;
+    new phase=gEcoPhase,now=gettime();gEcoPhase=(gEcoPhase+1)%60;
     for(new i,limit=PlayerSlotLimit();i<limit;i++)
     {
         if(!gEcoChar[i]&&!JobActive(i)&&!gEcoMenu[i]&&!gLawChar[i])continue;
         if(!CharacterReady(i)||!IsPlayerConnected(i))continue;
-        LawTick(i);
+        if(LawRestricted(i))LawTick(i,now);
         if(JobActive(i))EcoJobProgress(i);
-        if(gTaxiRequest[i]||gTaxiCustomer[i])TaxiTick(i);
+        if(gTaxiRequest[i]||gTaxiCustomer[i])TaxiTick(i,now);
         if(gCefMode[i]==ECO_MODE&&!EcoValid(i))SavanaCefClose(i);
         if(gEcoChar[i]!=gCharId[i]||!gBankReady[i]||MedicalBlocked(i)||LawRestricted(i)||ExamActive(i))continue;
         if(gEcoSeconds[i]<ECO_PAYDAY_SECONDS)gEcoSeconds[i]++;

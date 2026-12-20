@@ -1,6 +1,14 @@
-# Savana Roleplay • v0.23
+# Savana Roleplay • v0.23.1
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.23.1 • Optimizasyon ve hata düzeltme
+
+- Meslek araçları ve kalıcı araçlar: runtime ID eşlemesi, doğrulanan tek adımlı sahip/slot araması. Meslek parkında her araç bir kez örneklenir. Rota ve ödüller değişmedi.
+- Taksi: çağrı tek taramada dağıtılır, telefon yanıtı tekrarlanmaz; sabit alma noktası ve boş taksimetre için gereksiz CEF güncellemesi yapılmaz. Yolcu biniş/iniş durumları anında işlenir, ara biniş animasyonu çağrıyı iptal etmez. Sayaç tarifesi, limit ve atomik ödeme korunur.
+- Polis: kelepçeli hedef için envanterden bağımsız yakınlık kontrolü; sadece tutuklu/kelepçeli oyuncular periyodik kontrol edilir. Başarısız tahliye yazısı için 5 saniye yeniden deneme aralığı.
+- Birlik: taze davet ve oturum kontrolü, panel yenileme hız sınırı, yanıt yoksa yeniden deneme ve ESC ile kapatma; yönetim yetkisi yalnızca gereken komutlarda sorgulanır.
+- Şema 27 korunur; veri silinmez, ilave göç ve CEF istemci güncellemesi gerekmez.
 
 ## v0.23 • Meslekler, birlikler ve polis
 

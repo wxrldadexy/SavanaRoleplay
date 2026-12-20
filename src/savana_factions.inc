@@ -6,10 +6,19 @@ stock FacNotice(playerid,const message[])
 {
     SendClientMessage(playerid,COLOR_INFO,"Savana | Birlik | %s",message);SavanaCefNotice(playerid,message);return 1;
 }
+stock FacInviteClear(playerid)
+{
+    gFacInvite[playerid]=0;gFacInviteGen[playerid]=0;gFacInviteFaction[playerid]=0;gFacInviteUntil[playerid]=0;return 1;
+}
+stock bool:FacInviteCurrent(playerid)
+{
+    new actor=gFacInvite[playerid]-1;
+    return actor>=0&&actor<MAX_PLAYERS&&gFacInviteUntil[playerid]>gettime()&&gFacInviteGen[playerid]==gGeneration[actor]&&AdminTarget(actor)&&gFacRank[actor]>=2&&gFacId[actor]>0&&gFacInviteFaction[playerid]==gFacId[actor]&&!gFacId[playerid]&&!MedicalBlocked(actor)&&!LawRestricted(actor);
+}
 stock FacReset(playerid)
 {
     gFacId[playerid]=0;gFacRank[playerid]=0;gFacKind[playerid]=0;gFacName[playerid][0]=EOS;
-    gFacInvite[playerid]=0;gFacInviteGen[playerid]=0;gFacInviteFaction[playerid]=0;gFacInviteUntil[playerid]=0;gFacRevision[playerid]++;gFacLastAction[playerid]=0;
+    FacInviteClear(playerid);gFacRevision[playerid]++;gFacLastAction[playerid]=0;
     return 1;
 }
 stock bool:FacNameValid(const name[],minlen=3,maxlen=40)
@@ -53,7 +62,7 @@ stock FacSnapshot(playerid)
     if(!FacValid(playerid))return SavanaCefClose(playerid);
     new data[1800],entry[96],name[25],n;
     gFacRevision[playerid]++;
-    format(data,sizeof data,"{\"id\":%d,\"name\":\"%s\",\"kind\":%d,\"rank\":%d,\"admin\":%d,\"duty\":%d,\"invite\":%d,\"rev\":%d,\"members\":[",gFacId[playerid],gFacName[playerid],gFacKind[playerid],gFacRank[playerid],AdminLevel(playerid)==ADMIN_OWNER,LawOnDuty(playerid),gFacInviteUntil[playerid]>gettime(),gFacRevision[playerid]);
+    format(data,sizeof data,"{\"id\":%d,\"name\":\"%s\",\"kind\":%d,\"rank\":%d,\"admin\":%d,\"duty\":%d,\"invite\":%d,\"rev\":%d,\"members\":[",gFacId[playerid],gFacName[playerid],gFacKind[playerid],gFacRank[playerid],AdminLevel(playerid)==ADMIN_OWNER,LawOnDuty(playerid),FacInviteCurrent(playerid),gFacRevision[playerid]);
     if(gFacId[playerid])for(new i,limit=PlayerSlotLimit();i<limit&&n<16;i++)
     {
         if(gFacId[i]!=gFacId[playerid]||!AdminTarget(i))continue;
@@ -76,12 +85,13 @@ stock FacChanged(target)
 stock FacJoin(playerid)
 {
     new actor=gFacInvite[playerid]-1;
-    if(actor<0||actor>=MAX_PLAYERS||gFacInviteUntil[playerid]<gettime()||gFacInviteGen[playerid]!=gGeneration[actor]||!AdminTarget(actor)||!InvNearPlayer(playerid,actor)||gFacRank[actor]<2||gFacInviteFaction[playerid]!=gFacId[actor]||!gFacId[actor]||gFacId[playerid]||!AdminIdle(playerid)||LawRestricted(actor))return FacNotice(playerid,"Gecerli yakin davet yok.");
+    if(!FacInviteCurrent(playerid)){FacInviteClear(playerid);return FacNotice(playerid,"Gecerli yakin davet yok.");}
+    if(!InvNearPlayer(playerid,actor)||!AdminIdle(playerid))return FacNotice(playerid,"Gecerli yakin davet yok.");
     new q[192],f=gFacId[actor];
     if(!InvSQL("START TRANSACTION"))return FacNotice(playerid,"DB mesgul.");
     mysql_format(gDB,q,sizeof q,"INSERT INTO faction_members(character_id,faction_id,rank_no) VALUES(%d,%d,1)",gCharId[playerid],f);
     if(!InvSQL(q,1)||!FacAudit(actor,playerid,f,"join",1)||!InvSQL("COMMIT"))return FacRollback(playerid);
-    gFacInvite[playerid]=0;gFacInviteUntil[playerid]=0;FacChanged(playerid);FacNotice(actor,"Davet kabul edildi.");return FacNotice(playerid,"Birlige katildin.");
+    FacInviteClear(playerid);FacChanged(playerid);FacNotice(actor,"Davet kabul edildi.");return FacNotice(playerid,"Birlige katildin.");
 }
 stock FacChange(actor,target,faction,rank,bool:admin)
 {
@@ -104,7 +114,7 @@ stock FacCommand(playerid,const cmdtext[])
     if(!AdminArg(cmdtext,cursor,cmd,sizeof cmd))return 0;
     if(!strcmp(cmd,"/birlik",true))return FacOpen(playerid);
     else if(!strcmp(cmd,"/birlikkabul",true))return FacJoin(playerid);
-    else if(!strcmp(cmd,"/birlikred",true)){gFacInvite[playerid]=0;gFacInviteUntil[playerid]=0;return FacNotice(playerid,"Davet reddedildi.");}
+    else if(!strcmp(cmd,"/birlikred",true)){FacInviteClear(playerid);return FacNotice(playerid,"Davet reddedildi.");}
     else if(!strcmp(cmd,"/birlikdavet",true))op=1;
     else if(!strcmp(cmd,"/birlikrutbe",true))op=2;
     else if(!strcmp(cmd,"/birlikcikar",true))op=3;
@@ -124,7 +134,7 @@ stock FacCommand(playerid,const cmdtext[])
         for(new i,limit=PlayerSlotLimit();i<limit;i++)if(gFacId[i]==gFacId[playerid]&&AdminTarget(i))SendClientMessage(i,0x80C7FFFF,"[Birlik] %s: %s",gCharName[playerid],cmdtext[cursor]);
         return 1;
     }
-    new bool:admin=AdminLevel(playerid)==ADMIN_OWNER;
+    new bool:admin=(op==3||op==5||op==6||op==9)&&AdminLevel(playerid)==ADMIN_OWNER;
     if(!AdminIdle(playerid))return FacNotice(playerid,"Once mevcut islemi bitir.");
     if((op==5||op==6||op==9)&&!admin)return FacNotice(playerid,"Yonetici yetkisi gerekli.");
     if(op==7||op==9)
@@ -166,15 +176,17 @@ stock FacCommand(playerid,const cmdtext[])
     if(!AdminArg(cmdtext,cursor,b,sizeof b))return FacNotice(playerid,"Rutbe veya birlik ID gerekli.");
     if(op==2){new rank=AdminNumber(b,2);if(rank<1)return FacNotice(playerid,"Rutbe 1-2 olmali.");return FacChange(playerid,target,gFacId[playerid],rank,false);}
     if(!AdminArg(cmdtext,cursor,c,sizeof c)||!AdminEnd(cmdtext,cursor))return FacNotice(playerid,"/birlikata oyuncuID birlikID rutbe(1-3)");
-    return FacChange(playerid,target,AdminNumber(b,1000000),AdminNumber(c,3),true);
+    new rank=AdminNumber(c,3);if(rank<1)return FacNotice(playerid,"Rutbe 1-3 olmali.");
+    return FacChange(playerid,target,AdminNumber(b,1000000),rank,true);
 }
 public SavanaCefFactionEvent(playerid,browserid,op,target,value,extra,revision,const name[])
 {
-    if(!SavanaCefValid(playerid,browserid)||gCefMode[playerid]!=FAC_MODE||!gCefPage[playerid]||revision!=gFacRevision[playerid])return 1;
-    if(op==0)return FacSnapshot(playerid);
-    if(target<0||target>1000000||value<0||value>1000000||extra<0||extra>1000000||strlen(name)>96)return 1;
-    new t=GetTickCount();if(gFacLastAction[playerid]&&t-gFacLastAction[playerid]<400)return 1;
+    if(!SavanaCefValid(playerid,browserid)||gCefMode[playerid]!=FAC_MODE||!gCefPage[playerid])return 1;
+    new t=GetTickCount();
+    if(gFacLastAction[playerid]&&t-gFacLastAction[playerid]<400)return SavanaCefNotice(playerid,"Biraz bekleyip tekrar deneyin.");
     gFacLastAction[playerid]=t;
+    if(revision!=gFacRevision[playerid]||op==0)return FacSnapshot(playerid);
+    if(target<0||target>1000000||value<0||value>1000000||extra<0||extra>1000000||strlen(name)>96)return SavanaCefNotice(playerid,"Gecersiz deger.");
     new cmd[144];
     switch(op)
     {
@@ -196,7 +208,7 @@ public SavanaCefFactionEvent(playerid,browserid,op,target,value,extra,revision,c
         case 16:format(cmd,sizeof cmd,"/birlikuyeler");
         case 17:format(cmd,sizeof cmd,"/hapissal %d",target);
         case 18:format(cmd,sizeof cmd,"/polisgoto");
-        default:return 1;
+        default:return SavanaCefNotice(playerid,"Gecersiz islem.");
     }
     SavanaCefClose(playerid);
     if(op>=10&&op!=16)return LawCommand(playerid,cmd);

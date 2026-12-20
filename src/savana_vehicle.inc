@@ -33,6 +33,7 @@ enum E_VEH_DATA {
     bool:V_DIRTY
 }
 new gVehicles[VEH_LIMIT][E_VEH_DATA];
+new gVehRuntimeSlot[MAX_VEHICLES+1]; // slot + 1, zero means unmanaged
 new gVehTimer,gVehTicks;
 new bool:gVehReady;
 new gVehSelected[MAX_PLAYERS],gVehColor[MAX_PLAYERS],gVehPreview[MAX_PLAYERS],gVehRevision[MAX_PLAYERS],gVehManaged[MAX_PLAYERS];
@@ -55,8 +56,9 @@ stock VehicleCatalogue(model)
 }
 stock VehicleSlot(vehicleid)
 {
-    if (vehicleid==INVALID_VEHICLE_ID || vehicleid<=0) return -1;
-    for (new i; i<VEH_LIMIT; i++) if (gVehicles[i][V_DB] && gVehicles[i][V_ID]==vehicleid) return i;
+    if (vehicleid<=0 || vehicleid>MAX_VEHICLES) return -1;
+    new slot=gVehRuntimeSlot[vehicleid]-1;
+    if(slot>=0&&slot<VEH_LIMIT&&gVehicles[slot][V_DB]&&gVehicles[slot][V_ID]==vehicleid)return slot;
     return -1;
 }
 stock VehicleFreeSlot()
@@ -116,8 +118,8 @@ stock bool:VehicleCreateSlot(slot)
 {
     if (VehicleCatalogue(gVehicles[slot][V_MODEL])<0) return false;
     new vid=CreateVehicle(gVehicles[slot][V_MODEL],gVehicles[slot][V_X],gVehicles[slot][V_Y],gVehicles[slot][V_Z],gVehicles[slot][V_A],gVehicles[slot][V_C1],gVehicles[slot][V_C2],-1);
-    if (vid==INVALID_VEHICLE_ID || vid<=0) return false;
-    gVehicles[slot][V_ID]=vid;
+    if (vid<=0 || vid>MAX_VEHICLES) return false;
+    gVehicles[slot][V_ID]=vid;gVehRuntimeSlot[vid]=slot+1;
     VehicleRestore(slot);
     return true;
 }
@@ -167,7 +169,7 @@ stock VehicleStart()
     if (!DatabaseReady()) return 0;
     ManualVehicleEngineAndLights();
     new Cache:result=mysql_query(gDB,"SELECT * FROM character_vehicles ORDER BY id LIMIT 301");
-    if (result==MYSQL_INVALID_CACHE || mysql_errno(gDB)!=0) return 0;
+    if (result==MYSQL_INVALID_CACHE || mysql_errno(gDB)!=0){if(result!=MYSQL_INVALID_CACHE)cache_delete(result);return 0;}
     new rows=cache_num_rows(),bool:ok=rows<=VEH_LIMIT;
     if (ok) for (new i; i<rows; i++)
     {
@@ -477,8 +479,10 @@ stock VehicleBuy(playerid,payment,revision)
     gVehicles[slot][V_X]=x;gVehicles[slot][V_Y]=y;gVehicles[slot][V_Z]=z;gVehicles[slot][V_A]=0.0;gVehicles[slot][V_FUEL]=100.0;gVehicles[slot][V_KM]=0.0;gVehicles[slot][V_HP]=1000.0;gVehicles[slot][V_LOCK]=1;
     if (!VehicleCreateSlot(slot) || !InvSQL("COMMIT"))
     {
-        if (IsValidVehicle(gVehicles[slot][V_ID])) DestroyVehicle(gVehicles[slot][V_ID]);
+        new vid=gVehicles[slot][V_ID];
+        if(vid>0&&vid<=MAX_VEHICLES&&gVehRuntimeSlot[vid]==slot+1)gVehRuntimeSlot[vid]=0;
         gVehicles[slot][V_DB]=0;gVehicles[slot][V_ID]=0;
+        if(IsValidVehicle(vid))DestroyVehicle(vid);
         return VehicleAbort(playerid,"Arac teslim edilemedi.");
     }
     MarketWalletHUD(playerid,cash,bank);

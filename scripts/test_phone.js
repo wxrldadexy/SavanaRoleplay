@@ -11,7 +11,7 @@ let encodes=0,decodes=0;
 class TestEncoder extends TextEncoder{encode(s){encodes++;return super.encode(s)}}
 class TestDecoder extends TextDecoder{decode(bytes){decodes++;return super.decode(bytes)}}
 function get(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)}
-const apps=["contacts","messages","bank","settings","calls"].map(app=>({...element(),dataset:{app}}));
+const apps=["contacts","messages","bank","settings","calls","taxi"].map(app=>({...element(),dataset:{app}}));
 let queries=0;const document={getElementById:get,createElement:element,querySelectorAll:s=>{queries++;return s==="[data-app]"?apps:[]},addEventListener:(name,fn)=>keys[name]=fn};
 const timers=new Map();let timerId=0;
 const cef={on:(n,f)=>handlers[n]=f,emit:(...a)=>sent.push(a)};
@@ -98,4 +98,17 @@ event("phlist",3,bob,0,2);row(103,alice,"Eski konuşma");row(103,bob,"Şimdi Bur
 event("phlist",3,alice,0,1);row(104);event("phlistend",3,0);
 assert.equal(list.children.length,1);assert.equal(list.children[0].textContent,"Şimdi Burak");
 console.log("PASS: single UTF-8 encoding, duplicate suppression, live drafts, history, pagination and peer isolation.");
+// Taxi dispatch only acts once while awaiting its authoritative state.
+get("home-button").onclick();apps[5].onclick();
+assert.deepEqual(sent.at(-1),["savana:phoneaction",15,0,0,1,""]);
+event("taxi",0,"",0);assert.equal(get("taxi-request").hidden,false);
+get("taxi-request").onclick();const taxiSent=sent.length;
+assert.deepEqual(sent.at(-1),["savana:phoneaction",16,0,0,1,""]);
+get("taxi-request").onclick();assert.equal(sent.length,taxiSent);
+event("taxi",1,"",0);assert.equal(get("taxi-request").hidden,true);
+event("taxi",2,"Kayra Test",0);assert.equal(get("taxi-driver").textContent,"Kayra Test");
+event("taxi",3,"Kayra Test",25);assert.match(get("taxi-fare").textContent,/25/);
+get("taxi-cancel").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",17,0,0,1,""]);
+event("taxi",0,"",0);assert.equal(get("taxi-cancel").hidden,true);
+console.log("PASS: taxi request deduplication, dispatch states, fare and cancellation.");
 state(5000001,0);assert.equal(get("off").hidden,false);get("power-on").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",9,2,1,1,""]);get("close").onclick();assert.deepEqual(sent.at(-1),["savana:close",1]);console.log("PASS: phone bridge, Unicode text, validation and power.");

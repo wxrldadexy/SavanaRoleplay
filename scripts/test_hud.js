@@ -42,3 +42,13 @@ callbacks["savana:hudmodal"](0);assert.equal(node("vehicle-hud").hidden,false);
 callbacks["savana:vehhud"](2,40,80,0);assert.equal(node("exam-hud").hidden,false);assert.equal(node("vehicle-stats").hidden,true);
 callbacks["savana:vehhud"](0,0,0,0);assert.equal(node("vehicle-hud").hidden,true);
 console.log("PASS: identical HUD events avoid DOM writes; vehicle and exam visibility preserved.");
+
+callbacks["savana:taximeter"](1,0);assert.equal(node("taximeter").hidden,false);
+callbacks["savana:taximeter"](2,0);assert.equal(node("taxi-meter-value").textContent,"Müşteri alınıyor");
+callbacks["savana:taximeter"](3,42);assert.equal(node("taxi-meter-value").textContent,"$42");
+t=textWrites;h=hiddenWrites;callbacks["savana:taximeter"](3,42);
+assert.equal(textWrites,t);assert.equal(hiddenWrites,h);
+callbacks["savana:hudmodal"](1);assert.equal(node("taximeter").hidden,true);
+callbacks["savana:hudmodal"](0);assert.equal(node("taximeter").hidden,false);
+callbacks["savana:taximeter"](0,0);assert.equal(node("taximeter").hidden,true);
+console.log("PASS: taxi meter cache, modal transitions and cleanup.");

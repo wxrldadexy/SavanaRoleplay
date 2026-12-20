@@ -2,7 +2,7 @@
 #define LAW_X (1554.95)
 #define LAW_Y (-1674.99)
 #define LAW_Z (16.20)
-new gLawChar[MAX_PLAYERS],gLawWanted[MAX_PLAYERS],gLawJailUntil[MAX_PLAYERS];
+new gLawChar[MAX_PLAYERS],gLawWanted[MAX_PLAYERS],gLawJailUntil[MAX_PLAYERS],gLawReleaseRetry[MAX_PLAYERS];
 new bool:gLawDuty[MAX_PLAYERS],gLawCuffedBy[MAX_PLAYERS],gLawCuffGen[MAX_PLAYERS];
 stock LawNotice(playerid,const message[]){SendClientMessage(playerid,COLOR_INFO,"Savana | Polis | %s",message);return 1;}
 stock bool:LawPosition(world,interior,Float:x,Float:y,Float:z)
@@ -21,9 +21,17 @@ stock LawDutyOff(playerid)
 }
 stock LawReset(playerid)
 {
-    LawDutyOff(playerid);LawUncuff(playerid);gLawChar[playerid]=0;gLawWanted[playerid]=0;gLawJailUntil[playerid]=0;return 1;
+    LawDutyOff(playerid);LawUncuff(playerid);gLawChar[playerid]=0;gLawWanted[playerid]=0;gLawJailUntil[playerid]=0;gLawReleaseRetry[playerid]=0;return 1;
 }
 stock bool:LawStation(playerid){return GetPlayerVirtualWorld(playerid)==0&&GetPlayerInterior(playerid)==0&&IsPlayerInRangeOfPoint(playerid,15.0,LAW_X,LAW_Y,LAW_Z);}
+// Inventory proximity rejects restricted targets; police proximity must not.
+stock bool:LawNear(playerid,target)
+{
+    if(!AdminTarget(target)||target==playerid||GetPlayerState(target)!=PLAYER_STATE_ONFOOT)return false;
+    if(GetPlayerVirtualWorld(playerid)!=GetPlayerVirtualWorld(target)||GetPlayerInterior(playerid)!=GetPlayerInterior(target))return false;
+    new Float:x,Float:y,Float:z;GetPlayerPos(target,x,y,z);
+    return IsPlayerInRangeOfPoint(playerid,3.0,x,y,z);
+}
 stock LawMoveJail(playerid)
 {
     if(MedicalBlocked(playerid))return 1;
@@ -33,7 +41,7 @@ stock LawMoveJail(playerid)
 }
 stock LawMoveFree(playerid)
 {
-    SetPlayerVirtualWorld(playerid,0);SetPlayerInterior(playerid,0);SetPlayerPos(playerid,LAW_X,LAW_Y,LAW_Z);SetCameraBehindPlayer(playerid);
+    SetPlayerVirtualWorld(playerid,0);SetPlayerInterior(playerid,0);SetPlayerPos(playerid,LAW_X,LAW_Y,LAW_Z);SetPlayerFacingAngle(playerid,0.0);SetCameraBehindPlayer(playerid);
     PositionRemember(playerid,LAW_X,LAW_Y,LAW_Z,0.0,0,0);PositionSave(playerid);return 1;
 }
 stock bool:LawLoad(playerid)
@@ -52,17 +60,19 @@ stock bool:LawWrite(actor,target,wanted,until,action,points,seconds,const reason
     if(!InvSQL(q)){InvSQL("ROLLBACK");return false;}
     mysql_format(gDB,q,sizeof q,"INSERT INTO law_records(character_id,officer_id,action,points,jail_seconds,reason) VALUES(%d,%d,%d,%d,%d,'%e')",gCharId[target],gCharId[actor],action,points,seconds,reason);
     if(!InvSQL(q,1)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return false;}
-    gLawWanted[target]=wanted;gLawJailUntil[target]=until;SetPlayerWantedLevel(target,wanted);return true;
+    gLawWanted[target]=wanted;gLawJailUntil[target]=until;gLawReleaseRetry[target]=0;SetPlayerWantedLevel(target,wanted);return true;
 }
-stock LawTick(playerid)
+stock LawTick(playerid,now)
 {
     if(gLawChar[playerid]!=gCharId[playerid])return 1;
     if(gLawJailUntil[playerid]&&!MedicalBlocked(playerid))
     {
-        if(gLawJailUntil[playerid]<=gettime())
+        if(gLawJailUntil[playerid]<=now)
         {
+            if(now<gLawReleaseRetry[playerid])return 1;
+            gLawReleaseRetry[playerid]=now+5;
             new q[192];mysql_format(gDB,q,sizeof q,"UPDATE character_law SET jail_until=0 WHERE character_id=%d AND jail_until=%d",gCharId[playerid],gLawJailUntil[playerid]);
-            if(InvSQL(q,1)){gLawJailUntil[playerid]=0;LawMoveFree(playerid);LawNotice(playerid,"Cezan sona erdi.");}
+            if(InvSQL(q,1)){gLawJailUntil[playerid]=0;gLawReleaseRetry[playerid]=0;LawMoveFree(playerid);LawNotice(playerid,"Cezan sona erdi.");}
         }
         else
         {
@@ -116,17 +126,17 @@ stock LawCommand(playerid,const cmdtext[])
         if(gFacKind[playerid]!=FAC_POLICE||!gFacRank[playerid]||!LawStation(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT)return LawNotice(playerid,"LSPD uyesi olarak karakola git.");
         gLawDuty[playerid]=true;return LawNotice(playerid,"Gorev basladi.");
     }
-    new bool:admin=AdminLevel(playerid)==ADMIN_OWNER;
+    new bool:admin=(op==5||op==7)&&AdminLevel(playerid)==ADMIN_OWNER;
     if(!LawOnDuty(playerid)&&!((op==5||op==7)&&admin))return LawNotice(playerid,"Gorevde polis yetkisi gerekli.");
     if(op==7&&!admin)return LawNotice(playerid,"Yonetim yetkisi gerekli.");
     if(!AdminArg(cmdtext,cursor,a,sizeof a))return LawNotice(playerid,"Hedef oyuncu ID gerekli.");
     new target=AdminNumber(a,MAX_PLAYERS-1);
     if(!AdminTarget(target)||target==playerid||gLawChar[target]!=gCharId[target])return LawNotice(playerid,"Gecersiz hedef.");
-    if(op!=7&&!(op==5&&admin)&&!InvNearPlayer(playerid,target))return LawNotice(playerid,"Hedef yakinda olmali.");
+    if(op!=7&&!(op==5&&admin)&&!LawNear(playerid,target))return LawNotice(playerid,"Hedef yakinda olmali.");
     if(op==2)
     {
         if(MedicalBlocked(target)||LawRestricted(target)||GetPlayerState(target)!=PLAYER_STATE_ONFOOT)return LawNotice(playerid,"Hedef uygun degil.");
-        MedicalClose(target);LawDutyOff(target);gLawCuffedBy[target]=playerid+1;gLawCuffGen[target]=gGeneration[playerid];SetPlayerSpecialAction(target,SPECIAL_ACTION_CUFFED);
+        MedicalClose(target);gLawCuffedBy[target]=playerid+1;gLawCuffGen[target]=gGeneration[playerid];SetPlayerSpecialAction(target,SPECIAL_ACTION_CUFFED);
         LawNotice(target,"Kelepcelendin.");return LawNotice(playerid,"Kelepce takildi.");
     }
     if(op==3){if(gLawCuffedBy[target]!=playerid+1)return LawNotice(playerid,"Bu oyuncuyu sen kelepcelemedin.");LawUncuff(target);return LawNotice(playerid,"Kelepce acildi.");}

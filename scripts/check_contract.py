@@ -710,3 +710,22 @@ assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test
 assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 27' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
+
+# v0.23.1: indexed runtime vehicles, guarded taxi sampling and police/faction state.
+taxi=read("src/savana_taxi.inc")
+law=read("src/savana_law.inc")
+fac=read("src/savana_factions.inc")
+assert "gEcoVehicleOwner[vehicleid]-1" in economy and "gVehRuntimeSlot[vehicleid]-1" in vehicle_opt
+assert economy.index("gEcoVehicleOwner[vid]=0;")<economy.index("DestroyVehicle(vid);")
+assert "gEcoJobGeneration[owner]!=gGeneration[owner]" in economy
+assert "if(LawRestricted(i))LawTick(i,now);" in economy
+near=law.split("stock bool:LawNear(",1)[1].split("stock ",1)[0]
+assert "InvNearPlayer" not in near and "GetPlayerVirtualWorld" in near and "GetPlayerInterior" in near
+assert "gLawReleaseRetry[playerid]=now+5;" in law
+assert "TaxiPairedDriver" in taxi and "gTaxiRequesterGen[playerid]!=gGeneration[playerid]" in taxi
+assert "PLAYER_STATE_ENTER_VEHICLE_PASSENGER" in taxi and "TaxiPassengerState(playerid,newstate);" in game
+assert "if(elapsed<=0)return 1;" in taxi and "floatsqroot(distanceSquared)" in taxi
+assert "10+gTaxiMetres[playerid]*15/1000+gTaxiWait[playerid]/60*2" in taxi
+assert "TaxiDetach(driver,matched?p:-1);" in taxi and taxi.index("TaxiDetach(driver,matched?p:-1);")<taxi.index("if(!TaxiPay(driver,p,")
+assert "FacInviteCurrent" in fac and "revision!=gFacRevision[playerid]||op==0" in fac
+print("PASS: indexed vehicle lookups, bounded law retries, matched taxi sessions and unchanged fare formula, guarded faction revisions.")
