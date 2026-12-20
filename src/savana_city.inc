@@ -76,7 +76,22 @@ stock CityFactionInfo(playerid)
     SendClientMessage(playerid,COLOR_INFO,"Birlik #%d | Tur %d (1 legal, 2 RP illegal, 3 kamu) | Kasa $%d",id,category,bank);
     SendClientMessage(playerid,COLOR_INFO,"Birlik aciklamasi: %s",description);
     mysql_format(gDB,q,sizeof q,"SELECT actor_id,amount,kind FROM city_faction_ledger WHERE faction_id=%d ORDER BY id DESC LIMIT 5",id);
-    r=mysql_query(gDB,q);if(r!=MYSQL_INVALID_CACHE){if(mysql_errno(gDB)==0)for(new i,rows=cache_num_rows();i<rows;i++){new actor,amount,kind;cache_get_value_name_int(i,"actor_id",actor);cache_get_value_name_int(i,"amount",amount);cache_get_value_name_int(i,"kind",kind);SendClientMessage(playerid,COLOR_INFO,"Kasa | Karakter #%d | %d | Islem %d",actor,amount,kind);}cache_delete(r);}
+    r=mysql_query(gDB,q);
+    if(r!=MYSQL_INVALID_CACHE)
+    {
+        if(mysql_errno(gDB)==0)
+        {
+            for(new i,rows=cache_num_rows();i<rows;i++)
+            {
+                new actor,amount,kind;
+                cache_get_value_name_int(i,"actor_id",actor);
+                cache_get_value_name_int(i,"amount",amount);
+                cache_get_value_name_int(i,"kind",kind);
+                SendClientMessage(playerid,COLOR_INFO,"Kasa | Karakter #%d | %d | Islem %d",actor,amount,kind);
+            }
+        }
+        cache_delete(r);
+    }
     return 1;
 }
 stock CityFactionMoney(playerid,amount,bool:withdraw)
