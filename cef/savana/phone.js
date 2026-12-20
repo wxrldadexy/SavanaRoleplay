@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id),pages=["calls","contacts","messages","thread","bank","settings"],titles={calls:"Telefon",contacts:"Rehber",messages:"Mesajlar",thread:"Mesaj",bank:"Savana Bank",settings:"Ayarlar"};
-let bridge=null,loaded=false,busy=true,closed=false,revision=0,number=0,powered=1,silent=0,theme=0,wallpaper=0,unread=0,balance=0,view="home",peer=0,contacts=new Map(),messages=[],threads=[],bankRows=[],listKind=0,listRows=0,nextBefore=0,retry,busyTimeout,callMode=0,callNumber=0,callSeconds=0,callAlias="",callAliasHex="",clockMinute=-1,clockTimer;
+let bridge=null,loaded=false,busy=true,closed=false,revision=0,number=0,powered=1,silent=0,theme=0,wallpaper=0,unread=0,balance=0,view="home",peer=0,contacts=new Map(),messages=[],threads=[],bankRows=[],listKind=0,listRows=0,nextBefore=0,retry,busyTimeout,callMode=0,callNumber=0,callSeconds=0,callAlias="",callAliasHex="",clockMinute=-1,clockTimer,liveTimer=0,livePending=false,keepHistory=false;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const encode=s=>Array.from(new TextEncoder().encode(s),x=>x.toString(16).padStart(2,"0")).join("");
 function decode(hex){try{if(typeof hex!=="string"||!(/^(?:[0-9a-f]{2})+$/).test(hex))return "";return new TextDecoder().decode(Uint8Array.from(hex.match(/../g),x=>parseInt(x,16)))}catch{return ""}}
@@ -39,9 +39,9 @@ function openPage(page){if(busy||!powered)return;if(page!=="settings"&&!number){
 function refresh(){if(view==="calls")send(11);else if(view==="contacts")send(1);else if(view==="messages")send(2);else if(view==="thread")send(3,peer,0);else if(view==="bank")send(7);else send(10)}
 function home(){if(!powered)return;view="home";notice("");render()}
 function back(){if(view==="thread"){view="messages";render();if(!busy)send(2)}else home()}
-function openThread(n){if(!n||n===number){notice("Geçerli bir telefon numarası gir.");return}if(busy)return;peer=n;messages=[];nextBefore=0;view="thread";$("message-list").replaceChildren();render();send(3,n,0)}
+function openThread(n){if(!n||n===number){notice("Geçerli bir telefon numarası gir.");return}if(busy)return;peer=n;keepHistory=false;messages=[];nextBefore=0;view="thread";$("message-list").replaceChildren();render();send(3,n,0)}
 function state(n,s,p,t,w,bank,count,rev){if(!Number.isInteger(rev))return;number=n;silent=s;powered=p;theme=t;wallpaper=w;balance=bank;unread=count;revision=rev;loaded=true;setBusy(false);clearInterval(retry);if(!powered)view="home";render()}
-function startList(kind,a,b,rows){listKind=kind;listRows=rows;if(kind===1){contacts=new Map();$("contact-list").replaceChildren()}else if(kind===2){threads=[];$("thread-list").replaceChildren()}else if(kind===3){if(a!==peer)return;if(!b)messages=[];nextBefore=0;if(!rows&&!b)$("message-list").replaceChildren()}else if(kind===7){bankRows=[];$("bank-list").replaceChildren()}}
+function startList(kind,a,b,rows){listKind=kind;listRows=rows;if(kind===1){contacts=new Map();$("contact-list").replaceChildren()}else if(kind===2){threads=[];$("thread-list").replaceChildren()}else if(kind===3){if(a!==peer)return;if(!b&&!keepHistory)messages=[];if(!b&&keepHistory&&messages.length)nextBefore=messages[0].id;else nextBefore=0;if(!rows&&!b&&!keepHistory)$("message-list").replaceChildren()}else if(kind===7){bankRows=[];$("bank-list").replaceChildren()}}
 function row(title,subtitle){const r=el("div","row"),content=el("div","",title);if(subtitle)content.append(el("small","",subtitle));r.append(content);return r}
 function btn(text,fn){const b=el("button","",text);b.type="button";b.onclick=fn;return b}
 function contact(n,hex){if(listKind===1)contacts.set(n,decode(hex))}
@@ -50,12 +50,13 @@ function bankRow(delta,after,at){if(listKind===7)bankRows.push({delta,after,at})
 function endList(kind,count){if(kind!==listKind)return;unread=count;setBusy(false);
  if(kind===1){const wrap=$("contact-list");wrap.replaceChildren();for(const [n,name] of contacts){const r=row(name,String(n));r.append(btn("Ara",()=>dial(n)),btn("Mesaj",()=>openThread(n)),btn("Düzenle",()=>{$("contact-number").value=n;$("contact-name").value=name}),btn("Sil",()=>send(5,n)));wrap.append(r)}if(!contacts.size)wrap.append(el("p","","Rehberin boş."));updateMessageMatches()}
  if(kind===2){const wrap=$("thread-list");wrap.replaceChildren();for(const m of threads){const r=row(label(m.n),m.body.slice(0,45)+" · "+stamp(m.at));r.append(btn("Aç",()=>openThread(m.n)));wrap.append(r)}if(!threads.length)wrap.append(el("p","","Henüz mesaj yok."))}
- if(kind===3){messages.sort((a,b)=>a.id-b.id);const wrap=$("message-list");wrap.replaceChildren();for(const m of messages){const r=el("div","bubble"+(m.mine?" mine":""),m.body);r.append(el("small","",stamp(m.at)));wrap.append(r)}nextBefore=listRows===50&&messages.length?messages[0].id:0;if(!messages.length)wrap.append(el("p","","Konuşma başlat."))}
+ if(kind===3){messages.sort((a,b)=>a.id-b.id);const wrap=$("message-list"),oldHeight=wrap.scrollHeight,oldTop=wrap.scrollTop,atBottom=oldHeight-oldTop-wrap.clientHeight<48;wrap.replaceChildren();for(const m of messages){const r=el("div","bubble"+(m.mine?" mine":""),m.body);r.append(el("small","",stamp(m.at)));wrap.append(r)}nextBefore=(listRows===50||(keepHistory&&nextBefore))&&messages.length?messages[0].id:0;if(!messages.length)wrap.append(el("p","","Konuşma başlat."));if(atBottom||!oldHeight)wrap.scrollTop=wrap.scrollHeight;else wrap.scrollTop=oldTop;keepHistory=false}
  if(kind===7){const wrap=$("bank-list");wrap.replaceChildren();for(const m of bankRows)wrap.append(row((m.delta>0?"+":"")+money(m.delta),stamp(m.at)+" · Bakiye "+money(m.after)));if(!bankRows.length)wrap.append(el("p","","Henüz hareket yok."))}
  render()
 }
-function alert(count,isMoney,bank,muted){unread=count;balance=bank;if(!muted)notice(isMoney?"Banka transferi geldi.":"Yeni mesaj aldın.");render()}
-function close(){if(bridge&&!closed){closed=true;clearInterval(retry);clearInterval(clockTimer);bridge.emit("savana:close",1)}}
+function scheduleLive(){if(liveTimer||closed||!livePending)return;liveTimer=setTimeout(()=>{liveTimer=0;if(closed||!powered){livePending=false;return}if(busy){scheduleLive();return}if(view!=="thread"&&view!=="messages"){livePending=false;return}livePending=false;if(view==="thread"){keepHistory=true;if(!send(3,peer,0))keepHistory=false}else send(2)},450)}
+function alert(count,isMoney,bank,muted,senderNumber){unread=count;balance=bank;if(!muted)notice(isMoney?"Banka transferi geldi.":"Yeni mesaj aldın.");if(!isMoney&&(view==="messages"||(view==="thread"&&(!senderNumber||senderNumber===peer)))){livePending=true;scheduleLive()}render()}
+function close(){if(bridge&&!closed){closed=true;clearInterval(retry);clearInterval(clockTimer);clearTimeout(liveTimer);bridge.emit("savana:close",1)}}
 $("dial-form").onsubmit=e=>{e.preventDefault();dial(num($("dial-number").value))};
 document.querySelectorAll("[data-digit]").forEach(b=>b.onclick=()=>{const field=$("dial-number");if(field.value.length<7)field.value+=b.dataset.digit});
 $("dial-delete").onclick=()=>{$("dial-number").value=$("dial-number").value.slice(0,-1)};

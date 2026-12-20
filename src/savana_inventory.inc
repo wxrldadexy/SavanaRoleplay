@@ -225,7 +225,16 @@ stock InvAction(playerid, action, item, amount, target)
         new Float:health; GetPlayerHealth(playerid,health);
         if (amount != 1 || health <= 0.0 || health >= 100.0) return InvNotice(playerid,"Bandaj birer adet ve yaraliyken kullanilir.");
     }
-    if (action == 3 && (!InvNearPlayer(playerid,target) || (gInvState[target] != INV_CLOSED && gInvState[target] != INV_OPEN))) return InvNotice(playerid,"Oyuncu yakinda degil veya islemde.");
+    if (action == 3)
+    {
+        if (!InvNearPlayer(playerid,target))
+        {
+            printf("[SAVANA][INV] give player=%d target=%d rejected=near",playerid,target);
+            return InvNotice(playerid,"Oyuncu 3 metre icinde degil veya uygun durumda degil.");
+        }
+        if (gInvState[target] != INV_CLOSED && gInvState[target] != INV_OPEN)
+            return InvNotice(playerid,"Alicinin envanter islemi devam ediyor.");
+    }
     if (!InvSQL("START TRANSACTION")) return InvNotice(playerid,"Veritabani mesgul.");
     // Lock both inventories in deterministic character order for transfers.
     new bool:ok = true;
@@ -262,6 +271,7 @@ stock InvAction(playerid, action, item, amount, target)
         HudSnapshot(playerid);
         return InvNotice(playerid,"Esya kullanildi.");
     }
+    printf("[SAVANA][INV] give player=%d target=%d item=%d amount=%d staged=%d",playerid,target,item,amount,_:ok);
     return InvFinish(playerid,ok,"Esya oyuncuya verildi.",target);
 }
 

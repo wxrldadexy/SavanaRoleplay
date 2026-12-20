@@ -8,12 +8,12 @@ function run(page) {
     return { children:[], style:{}, value:"", hidden:true, offsetWidth:150, offsetHeight:90,
       append(...items){this.children.push(...items);}, replaceChildren(...items){this.children=items;},
       contains(target){return target===this||this.children.includes(target);},
-      classList:{add(){},remove(){},toggle(){}}, focus(){} };
+      classList:{add(){},remove(){},toggle(){}}, focus(){}, setAttribute(){} };
   }
   const get = id => { if(!elements.has(id)) elements.set(id,element()); return elements.get(id); };
   const document = {getElementById:get, createElement:element, addEventListener(type,fn,opts){listeners.push({type,fn,capture:!!opts?.capture});}};
   const window = {innerWidth:1920,innerHeight:1080,savanaIcons:["0","1","2","3","4"],cef:{on(name,fn){handlers.set(name,fn)},emit(...args){sent.push(args)}}};
-  const context = {document,window,Option:function(label,value){return {label,value}},setInterval(){return 1},clearInterval(){},localStorage:{getItem(){return null},setItem(){}}};
+  const context = {document,window,Option:function(label,value){return {label,value}},setInterval(){return 1},clearInterval(){},setTimeout(){return 1},clearTimeout(){},localStorage:{getItem(){return null},setItem(){}}};
   vm.runInNewContext(fs.readFileSync("cef/savana/"+page,"utf8"),context);
   function right(target) {
     let prevented=false, stopped=false;
@@ -40,10 +40,16 @@ assert.equal(inv.get("give").disabled,true);
 inv.right(inv.get("slots").children[4]);
 assert.deepEqual(inv.get("context").children.map(x=>x.textContent),["Göster"]);
 assert.equal(inv.get("use").disabled,true);
-inv.get("target").value="9";inv.get("target").onchange();
+inv.get("target").children[0].onclick();
 assert.equal(inv.get("give").textContent,"Göster");assert.equal(inv.get("give").disabled,false);
 inv.get("give").onclick();assert.deepEqual(inv.sent.at(-1),["savana:docshow",9]);
 assert.equal(inv.get('ground').children.length,0);
+inv.handlers.get("savana:inventory")(JSON.stringify({id:1,q:[2,0,0,1,1],weight:1000,cash:250,near:[{id:0,name:"Kayra"}]}));
+inv.get("slots").children[0].onclick();assert.equal(inv.get("give").disabled,false);
+inv.get("give").onclick();assert.deepEqual(inv.sent.at(-1),["savana:action",3,0,1,0]);
+inv.handlers.get("savana:inventory")(JSON.stringify({id:1,q:[1,0,0,1,1],weight:500,cash:250,near:[{id:0,name:"Kayra"},{id:2,name:"Bugra"}]}));
+inv.get("target").children[1].onclick();inv.get("give").onclick();assert.deepEqual(inv.sent.at(-1),["savana:action",3,0,1,2]);
+inv.handlers.get("savana:nearby")("[]");assert.equal(inv.get("give").disabled,true);
 inv.right(inv.element());
 assert.equal(inv.get("context").hidden,true);
 const atm=run("bank.js");

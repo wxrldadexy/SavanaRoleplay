@@ -225,7 +225,7 @@ stock PhoneList(playerid,kind,a,b)
     CEF_EmitEvent(playerid,browserid,"savana:phlistend",CEF_INT(kind),CEF_INT(PhoneUnread(id)));
     return 1;
 }
-stock PhoneAlert(charid,bool:money=false)
+stock PhoneAlert(charid,bool:money=false,senderNumber=0)
 {
     new playerid=PhoneOnline(charid);if(playerid==INVALID_PLAYER_ID)return 1;
     new number,silent,powered,theme,wallpaper;
@@ -233,7 +233,7 @@ stock PhoneAlert(charid,bool:money=false)
     if(!silent)SendClientMessage(playerid,COLOR_INFO,money?"Savana Mobil | Banka hesabiniza transfer geldi.":"Savana Mobil | Yeni SMS aldiniz.");
     if(gCefMode[playerid]==PHONE_MODE && gCefPage[playerid])
     {
-        CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:phalert",CEF_INT(PhoneUnread(charid)),CEF_INT(_:money),CEF_INT(gBankBalance[playerid]),CEF_INT(silent));
+        CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:phalert",CEF_INT(PhoneUnread(charid)),CEF_INT(_:money),CEF_INT(gBankBalance[playerid]),CEF_INT(silent),CEF_INT(senderNumber));
     }
     return 1;
 }
@@ -322,7 +322,7 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
     {
         if(!PhoneHex(hex,1280)){PhoneSnapshot(playerid);return PhoneNotice(playerid,"Gecersiz mesaj.");}
         if(!PhoneStoreSms(id,peer,hex)){PhoneSnapshot(playerid);return PhoneNotice(playerid,"Mesaj gonderilemedi.");}
-        PhoneAlert(peer);
+        PhoneAlert(peer,false,number);
     }
     else PhoneTransfer(playerid,a,b);
     if((action==4 || action==5) && CallMode(playerid))CallContactLoad(playerid);
