@@ -322,6 +322,7 @@ stock BetaCommand(playerid,const cmdtext[])
 }
 stock BetaTick(playerid,now,phase)
 {
+    CityTick(playerid);
     if(gMedicDuty[playerid]&&!BetaMedicOn(playerid))BetaMedicOff(playerid);
     if(gMedRequest[playerid]&&(!MedicalIsDown(playerid)||now>=gMedRequest[playerid]))BetaPatientClear(playerid);
     if(gMedicVehicle[playerid]&&!IsValidVehicle(gMedicVehicle[playerid]))BetaMedicOff(playerid);

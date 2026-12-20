@@ -1,4 +1,5 @@
-#define SAVANA_SCHEMA_VERSION (28)
+#define SAVANA_SCHEMA_VERSION (29)
+#define CITY_MODE (16)
 #define BETA_MODE (15)
 #define FAC_MODE (14)
 #define JAIL_WORLD (1900000)
@@ -12,6 +13,7 @@
 #define COLOR_ERROR 0xE98989FF
 #define DIALOG_LOGIN (1000)
 #define DIALOG_REGISTER (1001)
+#define DIALOG_WHITELIST (1002)
 
 stock bool:ValidAccountName(const name[])
 {

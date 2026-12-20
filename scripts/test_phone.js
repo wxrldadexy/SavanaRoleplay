@@ -11,7 +11,7 @@ let encodes=0,decodes=0;
 class TestEncoder extends TextEncoder{encode(s){encodes++;return super.encode(s)}}
 class TestDecoder extends TextDecoder{decode(bytes){decodes++;return super.decode(bytes)}}
 function get(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)}
-const apps=["contacts","messages","bank","settings","calls","taxi"].map(app=>({...element(),dataset:{app}}));
+const apps=["contacts","messages","bank","settings","calls","taxi","ads"].map(app=>({...element(),dataset:{app}}));
 let queries=0;const document={getElementById:get,createElement:element,querySelectorAll:s=>{queries++;return s==="[data-app]"?apps:[]},addEventListener:(name,fn)=>keys[name]=fn};
 const timers=new Map();let timerId=0;
 const cef={on:(n,f)=>handlers[n]=f,emit:(...a)=>sent.push(a)};
@@ -111,4 +111,13 @@ event("taxi",3,"Kayra Test",25);assert.match(get("taxi-fare").textContent,/25/);
 get("taxi-cancel").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",17,0,0,1,""]);
 event("taxi",0,"",0);assert.equal(get("taxi-cancel").hidden,true);
 console.log("PASS: taxi request deduplication, dispatch states, fare and cancellation.");
+get("home-button").onclick();apps[6].onclick();
+assert.deepEqual(sent.at(-1),["savana:phoneaction",18,0,0,1,""]);
+event("adsstart",1);event("adrow",5000001,1,"54657374");event("adrow",5000002,0,"c3876167");event("adsend",1);
+assert.equal(get("ad-list").children.length,2);assert.equal(get("ad-delete").hidden,false);
+get("ad-delete").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",20,0,0,1,""]);
+event("adsstart",1);event("adsend",1);assert.equal(get("ad-delete").hidden,true);
+get("ad-body").value="Çay";submit("ad-form");assert.deepEqual(sent.at(-1),["savana:phoneaction",19,0,0,1,"c3876179"]);
+event("adsstart",1);event("adsend",1);
+console.log("PASS: city ads, own listing, removal and UTF-8 publishing.");
 state(5000001,0);assert.equal(get("off").hidden,false);get("power-on").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",9,2,1,1,""]);get("close").onclick();assert.deepEqual(sent.at(-1),["savana:close",1]);console.log("PASS: phone bridge, Unicode text, validation and power.");

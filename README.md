@@ -1,6 +1,27 @@
-# Savana Roleplay • v0.30-dev
+# Savana Roleplay • v0.40-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.31–v0.40 • Şehir sistemleri ve beta hazırlığı
+
+- Birlik kasası: /birlikkasa, /birlikyatir miktar, /birlikcek miktar (lider), /birlikprofil ID kategori aciklama (yönetici; 1 legal, 2 kurgusal illegal, 3 kamu). İşlem geçmişi, sunucu tarafı yetki ve atomik bakiye kontrolü.
+- Araç: servis noktasında /aracboya 0-5 ($350), /jant 0-4 ($450); motor kapalı, kendi aracı. /mekanikgorev, /tamirteklif oyuncuID, /tamirkabul veya /tamirred (30 sn, $250; çalışana $200, belediyeye $50).
+- Telefon İlanlar: tek aktif ilan, 24 saat, $50, numarayla mesaj, kendi ilanını kaldırma. Metin UTF-8.
+- Aksesuar: mevcut kategorilere ek şapka, gözlük, maske ve saat modelleri; önceki satın alımlar korunur.
+- Trafik: görevli polis /trafikceza ID 1/2/3 (1/2/4 puan, $100/200/400), 12 puanda 24 saat ehliyet askısı. /trafik; LSPD yakınında /trafikode. /araccek runtime araç ID (son 5 dk ağır ihlal kaydı ve boş araç); sahibi borcu ödeyip /aracbirak kalıcı araç ID ($500). /ucp panelinde kalıcı araç ID ve çekilme durumu.
+- Belediye: mevcut ekonomik vergiler ve yeni şehir hizmet bedelleri kasaya işlenir; /belediye; yönetim /belediyebutce birlikID miktar (kamu birliği, kayıtlı tahsis).
+- Whitelist: girişte parola doğrulamasından sonra bekleyen hesap RP başvurusu doldurur. Yerel sunucu yöneticisi UCP_Yonet.cmd ile başvuruları görüntüler, onaylar veya reddeder. Oyuncu /ucp veya /sehir ile kendi karakter/hesap, trafik, para, araç durumunu görür. Bu ayrı, herkese açık bir web UCP değildir.
+- Şema 29 eklemeli geçiş; eski local-data yedeği alınmalıdır. CEF istemci v1.4.2 değişmez. Mobilya, kumarhane, eğlence, dövme ve berber kapsam dışıdır. Açık beta yayını değil, test sürümüdür.
+
+### v0.40 iki oyunculu test
+1. Birlik oluşturma, kategori, lider/üye kasa yetkisi; eşzamanlı yatırma/çekmede para toplamı.
+2. Boya, jant, yeniden girişte ve sunucu yeniden başlatmada kalıcılık; mekanik teklif, kabul/ret, uzaklık, yetersiz para, çift ödeme engeli.
+3. İki telefonda ilan listesi, Türkçe metin, mesaj açma, kendi ilanını silme, ikinci ilan ve yetersiz para engeli.
+4. Aksesuar satın alma, takma, konum ayarlama ve eski aksesuarların korunması.
+5. Trafik ceza puanı, borç, askı, aracı çekme, borç ödeme ve teslim; yetkisiz oyuncu engeli, yeniden başlatma.
+6. Belediye vergi geliri, kamu birliği tahsisi; kasa ve banka toplamları.
+7. Yeni hesap başvuru, onay/ret, eski onaylı hesap, /ucp yalnız kendi verileri; ESC ile kapanış.
+8. 30-60 dakika eşzamanlı CEF kullanımında FPS, ping, hata logları, restart sonrası kayıtlar.
 
 ## v0.24–v0.30 • Kapalı beta geliştirme paketi
 

@@ -38,6 +38,13 @@ forward ArmoryGive(playerid,target,item,amount);
 forward ArmoryMove(playerid,kind,id,slot,item,amount,direction);
 forward ArmoryRefresh(kind,id,actor);
 forward bool:BetaValid(playerid);
+forward bool:CityValid(playerid);
+forward CitySnapshot(playerid);
+forward CityRefresh(playerid);
+forward CityVehicleFit(slot);
+forward bool:CityCanDrive(playerid);
+forward CityCommand(playerid,const cmdtext[]);
+forward CityTick(playerid);
 forward BetaSnapshot(playerid);
 forward BetaRelease(playerid);
 forward BetaMedicOff(playerid);
@@ -94,6 +101,7 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_economy>
 #include <savana_armory>
 #include <savana_beta>
+#include <savana_city>
 
 // Reserve bounded headroom for CEF string events and nested SQL/list callbacks.
 #pragma dynamic 32768
@@ -102,7 +110,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.30");
+    SetGameModeText("Savana Roleplay v0.40");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -124,6 +132,7 @@ public OnGameModeInit()
     printf("[SAVANA] ECONOMY ready=%d",EcoStart());
     printf("[SAVANA] LAW ready=%d",LawStart());
     printf("[SAVANA] BETA ready=%d",BetaStart());
+    printf("[SAVANA] CITY ready=%d",CityStart());
     PhonePropStart();
     printf("[SAVANA] PHONEFIT ready=%d",PhoneFitLoad());
     printf("[SAVANA] PHONE ready=%d",DatabaseReady());
@@ -131,7 +140,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.30 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.40 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -168,7 +177,7 @@ public OnGameModeExit()
 public OnPlayerConnect(playerid)
 {
     if (IsPlayerNPC(playerid)) return 1;
-    BetaReset(playerid);EcoReset(playerid);
+    CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
     LawReset(playerid);FacReset(playerid);
     ExamEnd(playerid,false,"");WeaponHolster(playerid);ServiceRelease(playerid);
     DisablePlayerCheckpoint(playerid);
@@ -215,7 +224,7 @@ public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     printf("[SAVANA][SESSION] disconnect player=%d reason=%d gen=%d char=%d med=%d pending=%d",playerid,reason,gGeneration[playerid],gCharId[playerid],gMedCode[playerid],_:gMedRespawnPending[playerid]);
-    BetaReset(playerid);EcoReset(playerid);
+    CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
     LawReset(playerid);FacReset(playerid);
     ExamEnd(playerid,false,"");WeaponHolster(playerid);
     PhoneFitCancel(playerid);
@@ -311,7 +320,7 @@ public OnPlayerSpawn(playerid)
     SetPlayerMapIcon(playerid,37,MED_X,MED_Y,MED_Z,22,0,MAPICON_GLOBAL);
     printf("[SAVANA][CEF] spawn player=%d init=%d ready=%d hud=%d",playerid,gCefInitState[playerid],_:gCefReady[playerid],gHudBrowser[playerid]);
     if(!MedicalLoad(playerid)){printf("[SAVANA][MED] load failed player=%d gen=%d char=%d",playerid,gGeneration[playerid],gCharId[playerid]);SendClientMessage(playerid,COLOR_ERROR,"Savana | Saglik kaydi acilamadi.");Kick(playerid);return 1;}
-    if(initial){AnimLoad(playerid);if(!FacLoad(playerid)||!LawLoad(playerid)){SendClientMessage(playerid,COLOR_ERROR,"Savana | Birlik/sicil kaydi okunamadi.");Kick(playerid);return 1;}}
+    if(initial){AnimLoad(playerid);if(!FacLoad(playerid)||!LawLoad(playerid)||!CityLoad(playerid)){SendClientMessage(playerid,COLOR_ERROR,"Savana | Birlik/sicil kaydi okunamadi.");Kick(playerid);return 1;}}
     if(initial&&!gMedCode[playerid])SendClientMessage(playerid,COLOR_INFO,"Savana | Karakteriniz ile Los Santos'a hos geldiniz.");
     return 1;
 }
@@ -382,6 +391,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if(!strcmp(cmdtext,"/admin",true)&&AdminLevel(playerid)>0)return AdminCommand(playerid,cmdtext);
         SendClientMessage(playerid,COLOR_ERROR,"Savana | Yarali veya tedavideyken bu islemi yapamazsin.");return 1;
     }
+    if (CityCommand(playerid,cmdtext))return 1;
     if (FacCommand(playerid,cmdtext))return 1;
     if (EcoCommand(playerid,cmdtext)) return 1;
     if (ServicePlayerCommand(playerid,cmdtext)) return 1;
@@ -489,13 +499,14 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
     if (IsPlayerNPC(playerid)) return 1;
     if(newstate!=PLAYER_STATE_ONFOOT){WeaponHolster(playerid);AnimInterrupt(playerid,true);}
     if(ExamActive(playerid)&&newstate!=PLAYER_STATE_DRIVER)ExamEnd(playerid,newstate!=PLAYER_STATE_WASTED,"Sinav iptal edildi: aractan indin.");
+    if(CharacterReady(playerid)&&newstate==PLAYER_STATE_DRIVER&&!CityCanDrive(playerid)){RemovePlayerFromVehicle(playerid);CityNotice(playerid,"Ehliyet askida.");return 1;}
     BetaVehicleState(playerid,newstate);
     LawState(playerid,newstate);
     EcoJobState(playerid,newstate,oldstate);
     VehiclePlayerState(playerid,newstate,oldstate);
     CallPoseUpdate(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) AccessoryCancelEdit(playerid);
-    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==ANIM_MODE || gCefMode[playerid]==BINCO_MODE || gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9 || gCefMode[playerid]==SERVICE_MODE || gCefMode[playerid]==ECO_MODE || gCefMode[playerid]==FAC_MODE || gCefMode[playerid]==BETA_MODE)) SavanaCefClose(playerid);
+    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==ANIM_MODE || gCefMode[playerid]==BINCO_MODE || gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9 || gCefMode[playerid]==SERVICE_MODE || gCefMode[playerid]==ECO_MODE || gCefMode[playerid]==FAC_MODE || gCefMode[playerid]==BETA_MODE || gCefMode[playerid]==CITY_MODE)) SavanaCefClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT && gMarketBiz[playerid]) MarketClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) ItemAnimStop(playerid,false);
     if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);

@@ -216,9 +216,17 @@ public SavanaCefFactionEvent(playerid,browserid,op,target,value,extra,revision,c
         case 24:format(cmd,sizeof cmd,"/112kabul %d",target);
         case 25:format(cmd,sizeof cmd,"/ilkyardim %d",target);
         case 26:format(cmd,sizeof cmd,"/112birak");
+        case 27:format(cmd,sizeof cmd,"/birlikkasa");
+        case 28:format(cmd,sizeof cmd,"/birlikyatir %d",value);
+        case 29:format(cmd,sizeof cmd,"/birlikcek %d",value);
+        case 30:format(cmd,sizeof cmd,"/birlikprofil %d %d %s",target,value,name);
+        case 31:format(cmd,sizeof cmd,"/trafikceza %d %d",target,value);
+        case 32:format(cmd,sizeof cmd,"/araccek %d",target);
+        case 33:format(cmd,sizeof cmd,"/belediyebutce %d %d",target,value);
         default:return SavanaCefNotice(playerid,"Gecersiz islem.");
     }
     SavanaCefClose(playerid);
+    if(op>=27)return CityCommand(playerid,cmd);
     if(op>=19)return BetaCommand(playerid,cmd);
     if(op>=10&&op!=16)return LawCommand(playerid,cmd);
     return FacCommand(playerid,cmd);

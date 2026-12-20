@@ -4,6 +4,7 @@ forward AuthPasswordHashed(playerid, generation);
 forward AuthAccountCreated(playerid, generation);
 forward AuthPasswordChecked(playerid, generation);
 forward AuthWhitelistLoaded(playerid, generation);
+forward AuthApplicationSaved(playerid,generation);
 forward AuthTimeout(playerid, generation);
 forward AuthKick(playerid, generation);
 
@@ -66,6 +67,17 @@ public AuthAccountLoaded(playerid, generation)
 }
 stock AuthDialog(playerid, dialogid, response, inputtext[])
 {
+    if(dialogid==DIALOG_WHITELIST&&gAuthState[playerid]==AUTH_APPLICATION)
+    {
+        if(!response)return AuthClose(playerid,"Basvuru iptal edildi.");
+        new len=strlen(inputtext),bool:valid=len>=15&&len<=140;
+        for(new i;i<len;i++)if(inputtext[i]<32||inputtext[i]>126)valid=false;
+        if(!valid){ShowPlayerDialog(playerid,DIALOG_WHITELIST,DIALOG_STYLE_INPUT,"Savana | Whitelist","15-140 ASCII karakter kullan. RP deneyimini ve kurallara yaklasimini yaz; kisisel bilgi girme.","Gonder","Cikis");return 1;}
+        new q[550];mysql_format(gDB,q,sizeof q,"INSERT IGNORE INTO city_whitelist_applications(account_id,body) SELECT id,'%e' FROM accounts WHERE id=%d AND whitelist_status=0",inputtext,gAccountId[playerid]);
+        gAuthState[playerid]=AUTH_APPLICATION_WAIT;
+        if(!mysql_tquery(gDB,q,"AuthApplicationSaved","ii",playerid,gGeneration[playerid]))return AuthClose(playerid,"Basvuru kaydedilemedi.");
+        return 1;
+    }
     if (dialogid == DIALOG_REGISTER && gAuthState[playerid] == AUTH_REGISTER)
     {
         if (!response) return AuthClose(playerid, "Kayit iptal edildi.");
@@ -120,7 +132,7 @@ public AuthAccountCreated(playerid, generation)
     if (cache_affected_rows() != 1)
         return AuthClose(playerid, "Kayit tamamlanamadi. Hesap mevcut olabilir.");
     printf("[SAVANA][AUTH] Registration pending whitelist");
-    return AuthClose(playerid, "Hesap olusturuldu. Whitelist basvurusu onaylaninca tekrar girin.");
+    return AuthClose(playerid, "Hesap olusturuldu. Tekrar girerek whitelist basvurusu gonder.");
 }
 public AuthPasswordChecked(playerid, generation)
 {
@@ -137,9 +149,9 @@ public AuthPasswordChecked(playerid, generation)
     }
     gPasswordHash[playerid][0] = EOS;
     gAuthState[playerid] = AUTH_APPROVAL;
-    new query[384];
+    new query[512];
     mysql_format(gDB, query, sizeof query,
-        "SELECT a.whitelist_status,COALESCE(m.ban_until,0) AS ban_until,COALESCE(m.mute_until,0) AS mute_until FROM accounts a LEFT JOIN account_moderation m ON m.account_id=a.id WHERE a.id=%d LIMIT 1", gAccountId[playerid]);
+        "SELECT a.whitelist_status,COALESCE(m.ban_until,0) AS ban_until,COALESCE(m.mute_until,0) AS mute_until,(w.account_id IS NOT NULL) AS applied FROM accounts a LEFT JOIN account_moderation m ON m.account_id=a.id LEFT JOIN city_whitelist_applications w ON w.account_id=a.id WHERE a.id=%d LIMIT 1", gAccountId[playerid]);
     printf("[SAVANA][AUTH] Password verified; approval check account=%d",gAccountId[playerid]);
     if (!mysql_tquery(gDB, query, "AuthWhitelistLoaded", "ii", playerid, generation))
         return AuthClose(playerid,"Hesap onay sorgusu baslatilamadi.");
@@ -156,7 +168,17 @@ public AuthWhitelistLoaded(playerid, generation)
     }
     if (!cache_get_value_name_int(0, "whitelist_status", approval)) return AuthClose(playerid,"Whitelist bilgisi okunamadi.");
     if (approval != 1)
-        return AuthClose(playerid, "Whitelist onayi bulunamadi. Basvurunuzu kontrol edin.");
+    {
+        new applied,blocked;
+        if(!cache_get_value_name_int(0,"applied",applied)||!cache_get_value_name_int(0,"ban_until",blocked))return AuthClose(playerid,"Basvuru bilgisi okunamadi.");
+        if(blocked<0||blocked>gettime())return AuthClose(playerid,"Hesabiniz yasakli.");
+        if(approval!=0||applied)return AuthClose(playerid,approval==2?"Whitelist basvurusu reddedildi.":"Whitelist basvurusu incelemede.");
+        if(gAuthTimer[playerid])KillTimer(gAuthTimer[playerid]);
+        gAuthTimer[playerid]=SetTimerEx("AuthTimeout",180000,false,"ii",playerid,generation);
+        gAuthState[playerid]=AUTH_APPLICATION;
+        ShowPlayerDialog(playerid,DIALOG_WHITELIST,DIALOG_STYLE_INPUT,"Savana | Whitelist","RP deneyimini ve kurallara yaklasimini yaz. 15-140 ASCII karakter; kisisel bilgi girme.","Gonder","Cikis");
+        return 1;
+    }
     new banUntil;
     if (!cache_get_value_name_int(0,"ban_until",banUntil) || !cache_get_value_name_int(0,"mute_until",gMuteUntil[playerid]))
         return AuthClose(playerid,"Hesap ceza bilgisi okunamadi.");
@@ -166,4 +188,10 @@ public AuthWhitelistLoaded(playerid, generation)
     gAuthState[playerid] = AUTH_READY;
     printf("[SAVANA][AUTH] Login approved account=%d", gAccountId[playerid]);
     return CharacterStart(playerid);
+}
+
+public AuthApplicationSaved(playerid,generation)
+{
+    if(!SessionMatches(playerid,generation,AUTH_APPLICATION_WAIT))return 1;
+    return AuthClose(playerid,cache_affected_rows()==1?"Whitelist basvurun gonderildi.":"Basvuru zaten kayitli veya kaydedilemedi.");
 }

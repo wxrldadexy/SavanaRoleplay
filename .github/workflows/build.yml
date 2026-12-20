@@ -1,4 +1,4 @@
-name: Savana v0.30 Pawn build
+name: Savana v0.40 Pawn build
 on:
   push:
     branches: [main, v0.9-dev]
@@ -37,6 +37,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Animation catalog test failed" }
           node --check cef/savana/faction.js
           if ($LASTEXITCODE -ne 0) { throw "Faction UI parse failed" }
+          node scripts/test_city.js
+          if ($LASTEXITCODE -ne 0) { throw "City UI test failed" }
           node scripts/test_beta.js
           if ($LASTEXITCODE -ne 0) { throw "Beta UI test failed" }
           node scripts/test_faction.js
@@ -143,7 +145,7 @@ jobs:
           ./build/smoke/LocalTest.ps1 -Mode Smoke
       - uses: actions/upload-artifact@v4
         with:
-          name: SavanaRoleplay-v0.30-LocalTest-Windows
+          name: SavanaRoleplay-v0.40-LocalTest-Windows
           path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7

@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs");
+const nodes={},events={},keys={},sent=[];
+const node=()=>({hidden:true,disabled:true,textContent:"",children:[],replaceChildren(){this.children=[]},append(x){this.children.push(x)}});
+const get=id=>nodes[id]??(nodes[id]=node());
+const document={getElementById:get,createElement:node,addEventListener:(n,f)=>keys[n]=f};
+const cef={on:(n,f)=>events[n]=f,emit:(...a)=>sent.push(a)};
+vm.runInNewContext(fs.readFileSync("cef/savana/city.js","utf8"),{document,window:{cef},setInterval:()=>1,clearInterval(){}});
+assert.deepEqual(sent.pop(),["savana:ready",1]);assert.equal(get("panel").hidden,true);
+events["savana:city"]("bad");assert.equal(get("panel").hidden,true);
+events["savana:city"](JSON.stringify({name:"Bugra Akbas",account:"adexy",slot:1,cash:1250,bank:1000,points:12,debt:400,suspended:120,faction:"LSPD",vehicles:[{id:45,name:"Sultan",impound:1}]}));
+assert.equal(get("panel").hidden,false);assert.equal(get("points").textContent,"12/12");assert.match(get("license").textContent,/2 dk/);assert.match(get("vehicles").children[0].textContent,/Çekilmiş/);
+get("refresh").onclick();assert.deepEqual(sent.pop(),["savana:refresh",1]);keys.keydown({key:"Escape"});get("close").onclick();get("refresh").onclick();assert.deepEqual(sent,[["savana:close",1]]);
+console.log("PASS: city dashboard state, invalid payload, refresh and close.");

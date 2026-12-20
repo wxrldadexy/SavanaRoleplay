@@ -30,7 +30,7 @@ enum E_VEH_DATA {
     V_DB, V_OWNER, V_ID, V_MODEL, V_C1, V_C2,
     Float:V_X,Float:V_Y,Float:V_Z,Float:V_A,Float:V_FUEL,Float:V_KM,Float:V_HP,
     V_LOCK,V_ENGINE,V_LIGHT,V_BOOT,V_HOOD,V_OPEN_DOORS,V_OPEN_WINDOWS,V_PANELS,V_DOORS,V_LIGHTD,V_TIRES,
-    bool:V_DIRTY
+    V_CITY_WHEEL,V_CITY_IMPOUND, bool:V_DIRTY
 }
 new gVehicles[VEH_LIMIT][E_VEH_DATA];
 new gVehRuntimeSlot[MAX_VEHICLES+1]; // slot + 1, zero means unmanaged
@@ -112,7 +112,7 @@ stock VehicleRestore(slot)
     SetVehicleNumberPlate(vid,plate);
     gVehicles[slot][V_ENGINE]=0;gVehicles[slot][V_LIGHT]=0;VehicleSetTrunk(slot,false);gVehicles[slot][V_HOOD]=0;gVehicles[slot][V_OPEN_DOORS]=0;gVehicles[slot][V_OPEN_WINDOWS]=0;
     SetVehicleParamsCarDoors(vid,0,0,0,0);SetVehicleParamsCarWindows(vid,1,1,1,1);
-    return VehicleApply(slot);
+    CityVehicleFit(slot);return VehicleApply(slot);
 }
 stock bool:VehicleCreateSlot(slot)
 {
@@ -139,7 +139,7 @@ stock VehicleSave(slot)
 stock VehicleCapture(slot,bool:moving)
 {
     new vid=gVehicles[slot][V_ID],Float:x,Float:y,Float:z,Float:a,Float:hp;
-    if (!IsValidVehicle(vid)) return 1;
+    if (gVehicles[slot][V_CITY_IMPOUND] || !IsValidVehicle(vid)) return 1;
     GetVehiclePos(vid,x,y,z);GetVehicleZAngle(vid,a);GetVehicleHealth(vid,hp);
     if (!VehiclePositionValid(x,y,z,a) || hp<250.0) return 1;
     new Float:dx=x-gVehicles[slot][V_X],Float:dy=y-gVehicles[slot][V_Y],Float:dz=z-gVehicles[slot][V_Z];
@@ -177,6 +177,7 @@ stock VehicleStart()
         cache_get_value_name_int(i,"model",gVehicles[i][V_MODEL]);cache_get_value_name_int(i,"color1",gVehicles[i][V_C1]);cache_get_value_name_int(i,"color2",gVehicles[i][V_C2]);
         cache_get_value_name_float(i,"x",gVehicles[i][V_X]);cache_get_value_name_float(i,"y",gVehicles[i][V_Y]);cache_get_value_name_float(i,"z",gVehicles[i][V_Z]);cache_get_value_name_float(i,"angle",gVehicles[i][V_A]);
         cache_get_value_name_float(i,"fuel",gVehicles[i][V_FUEL]);cache_get_value_name_float(i,"mileage",gVehicles[i][V_KM]);cache_get_value_name_float(i,"health",gVehicles[i][V_HP]);cache_get_value_name_int(i,"locked",gVehicles[i][V_LOCK]);
+        cache_get_value_name_int(i,"city_wheel",gVehicles[i][V_CITY_WHEEL]);cache_get_value_name_int(i,"city_impound",gVehicles[i][V_CITY_IMPOUND]);
         cache_get_value_name_int(i,"panels",gVehicles[i][V_PANELS]);cache_get_value_name_int(i,"doors",gVehicles[i][V_DOORS]);cache_get_value_name_int(i,"lights",gVehicles[i][V_LIGHTD]);cache_get_value_name_int(i,"tires",gVehicles[i][V_TIRES]);
         if (!VehiclePositionValid(gVehicles[i][V_X],gVehicles[i][V_Y],gVehicles[i][V_Z],gVehicles[i][V_A]) || !VehicleCreateSlot(i)) {ok=false;break;}
     }
@@ -212,7 +213,7 @@ stock bool:VehicleHasKey(playerid,slot)
 }
 stock bool:VehicleNearSlot(playerid,slot)
 {
-    if (slot<0 || slot>=VEH_LIMIT || !gVehicles[slot][V_DB] || GetPlayerVirtualWorld(playerid)!=0 || GetPlayerInterior(playerid)!=0 || !IsValidVehicle(gVehicles[slot][V_ID])) return false;
+    if (slot<0 || slot>=VEH_LIMIT || !gVehicles[slot][V_DB] || gVehicles[slot][V_CITY_IMPOUND] || GetPlayerVirtualWorld(playerid)!=0 || GetPlayerInterior(playerid)!=0 || !IsValidVehicle(gVehicles[slot][V_ID])) return false;
     if (GetPlayerState(playerid)==PLAYER_STATE_DRIVER && GetPlayerVehicleID(playerid)==gVehicles[slot][V_ID]) return true;
     if (GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT) return false;
     new Float:x,Float:y,Float:z;GetVehiclePos(gVehicles[slot][V_ID],x,y,z);
@@ -444,7 +445,7 @@ stock bool:VehicleDelivery(&Float:x,&Float:y,&Float:z)
         new bool:free=true;
         for (new i; i<VEH_LIMIT; i++)
         {
-            if (!gVehicles[i][V_DB] || !IsValidVehicle(gVehicles[i][V_ID])) continue;
+            if (!gVehicles[i][V_DB] || gVehicles[i][V_CITY_IMPOUND] || !IsValidVehicle(gVehicles[i][V_ID])) continue;
             new Float:vx,Float:vy,Float:vz;GetVehiclePos(gVehicles[i][V_ID],vx,vy,vz);
             if ((vx-x)*(vx-x)+(vy-y)*(vy-y)+(vz-z)*(vz-z)<16.0) {free=false;break;}
         }
@@ -475,7 +476,7 @@ stock VehicleBuy(playerid,payment,revision)
     mysql_format(gDB,query,sizeof query,"INSERT INTO vehicle_trunk(vehicle_id,item_id,quantity) VALUES(%d,1,0),(%d,2,0),(%d,3,0)",id,id,id);
     if (!InvSQL(query,3)) return VehicleAbort(playerid,"Bagaj kaydi basarisiz.");
     // Reserve a runtime vehicle before commit; roll back if the world is full.
-    gVehicles[slot][V_DB]=id;gVehicles[slot][V_OWNER]=gCharId[playerid];gVehicles[slot][V_MODEL]=gVehModels[cat];gVehicles[slot][V_C1]=color;gVehicles[slot][V_C2]=color;
+    gVehicles[slot][V_DB]=id;gVehicles[slot][V_OWNER]=gCharId[playerid];gVehicles[slot][V_MODEL]=gVehModels[cat];gVehicles[slot][V_C1]=color;gVehicles[slot][V_C2]=color;gVehicles[slot][V_CITY_WHEEL]=0;gVehicles[slot][V_CITY_IMPOUND]=0;
     gVehicles[slot][V_X]=x;gVehicles[slot][V_Y]=y;gVehicles[slot][V_Z]=z;gVehicles[slot][V_A]=0.0;gVehicles[slot][V_FUEL]=100.0;gVehicles[slot][V_KM]=0.0;gVehicles[slot][V_HP]=1000.0;gVehicles[slot][V_LOCK]=1;
     if (!VehicleCreateSlot(slot) || !InvSQL("COMMIT"))
     {
@@ -705,7 +706,7 @@ stock VehiclePlayerState(playerid,PLAYER_STATE:nextState,PLAYER_STATE:oldState)
         new slot=VehicleSlot(GetPlayerVehicleID(playerid));
         if (slot>=0)
         {
-            if (!VehicleHasKey(playerid,slot)) {RemovePlayerFromVehicle(playerid);return VehicleNotice(playerid,"Bu aracin anahtarina sahip degilsiniz.");}
+            if (gVehicles[slot][V_CITY_IMPOUND] || !VehicleHasKey(playerid,slot)) {RemovePlayerFromVehicle(playerid);return VehicleNotice(playerid,"Bu aracin anahtarina sahip degilsiniz.");}
             gVehDriverSlot[playerid]=slot;
         }
     }

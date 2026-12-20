@@ -261,6 +261,7 @@ stock EcoJobStart(playerid,j)
     new vid=0;
     if(gEcoJobModels[j])
     {
+        if(!CityCanDrive(playerid))return EcoNotice(playerid,"Ehliyet askida.");
         if(!InvSeedSync(playerid)||!InvReadRows(playerid,false)||!gInvQuantity[playerid][_:INV_DRIVER]){EcoNotice(playerid,"Bu meslek icin ehliyet gerekli.");return EcoSnapshot(playerid);}
         // Reserve an available parking bay instead of spawning on another working player's vehicle.
         new bay=EcoFreeBay();

@@ -41,3 +41,5 @@ footer{background:#151226c9}#home-button{background:#f3eefc}
 .screen{contain:layout paint}
 
 #thread:not([hidden]){display:flex;flex-direction:column;overflow:hidden}#thread .conversation,#thread .compose{flex:none}#message-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4e4b68 transparent}
+
+.tile.ads{background:linear-gradient(145deg,#e9a45a,#a6592b)}

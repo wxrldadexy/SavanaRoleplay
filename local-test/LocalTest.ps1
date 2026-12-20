@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Start','Approve','Smoke','Admin')][string]$Mode = 'Start'
+    [ValidateSet('Start','Approve','Smoke','Admin','UCP')][string]$Mode = 'Start'
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -77,6 +77,22 @@ function Wait-Db($process) {
     }
     throw "MariaDB baslamadi: $log"
 }
+if ($Mode -eq 'UCP') {
+    if (!(Test-Path $secretFile) -or !(Test-Path $rootCnf) -or !(Port-Open $dbPort)) { throw 'Once Baslat.cmd ile sunucuyu acin.' }
+    Write-Host 'Savana UCP - yerel whitelist yonetimi'
+    Invoke-Sql "SELECT a.id,a.account_name,COALESCE(w.body,'Basvuru metni yok') FROM savana.accounts a LEFT JOIN savana.city_whitelist_applications w ON w.account_id=a.id WHERE a.whitelist_status=0 ORDER BY a.id LIMIT 100;"
+    $account = Read-Host 'Hesap adi (bos = cikis)'
+    if (!$account) { exit 0 }
+    if ($account -cnotmatch '^[A-Za-z0-9_]{3,24}$') { throw 'Gecersiz hesap adi.' }
+    Invoke-Sql "SELECT c.id,c.character_name,c.slot FROM savana.characters c JOIN savana.accounts a ON a.id=c.account_id WHERE a.account_name='$account' ORDER BY c.slot;"
+    $decision=Read-Host '1 Onayla / 2 Reddet'
+    if ($decision -cnotmatch '^[12]$') { throw 'Gecersiz karar.' }
+    if ((Read-Host "$account icin karar $decision kaydedilsin mi? E/H") -ne 'E') { exit 0 }
+    $r=Invoke-Sql "START TRANSACTION; UPDATE savana.accounts SET whitelist_status=$decision WHERE account_name='$account' AND whitelist_status=0; SET @changed=ROW_COUNT(); INSERT INTO savana.city_whitelist_review(account_id,decision) SELECT id,$decision FROM savana.accounts WHERE account_name='$account' AND @changed=1; SELECT @changed; COMMIT;"
+    if ([string]$r -ne '1') { throw 'Bekleyen hesap bulunamadi.' }
+    Write-Host 'Karar kaydedildi.'
+    exit 0
+}
 if ($Mode -eq 'Approve') {
     if (!(Test-Path $secretFile) -or !(Test-Path $rootCnf) -or !(Port-Open $dbPort)) {
         throw 'Once Baslat.cmd ile Savana yerel sunucusunu acin.'
@@ -137,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 28) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 29) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -155,6 +171,7 @@ try {
     if ($installedSchema -lt 26) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/026_factions.sql') -Raw) }
     if ($installedSchema -lt 27) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/027_law.sql') -Raw) }
     if ($installedSchema -lt 28) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/028_beta.sql') -Raw) }
+    if ($installedSchema -lt 29) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/029_city.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -200,6 +217,15 @@ GRANT SELECT, INSERT ON savana.rp_workshop_ledger TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.medical_assistance TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.law_fines TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.support_tickets TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.city_factions TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.city_faction_ledger TO 'savana_app'@'localhost';
+GRANT SELECT, UPDATE ON savana.city_budget TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.city_service_history TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.city_traffic TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.city_citations TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.city_impounds TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON savana.city_ads TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.city_whitelist_applications TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.account_admins TO 'savana_app'@'localhost';
 GRANT INSERT ON savana.admin_actions TO 'savana_app'@'localhost';
@@ -258,6 +284,15 @@ GRANT SELECT, INSERT ON savana.rp_workshop_ledger TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.medical_assistance TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.law_fines TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.support_tickets TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.city_factions TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.city_faction_ledger TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, UPDATE ON savana.city_budget TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.city_service_history TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.city_traffic TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.city_citations TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.city_impounds TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, DELETE ON savana.city_ads TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.city_whitelist_applications TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.accounts TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.account_admins TO 'savana_app'@'127.0.0.1';
 GRANT INSERT ON savana.admin_actions TO 'savana_app'@'127.0.0.1';
@@ -559,6 +594,29 @@ ROLLBACK TO SAVEPOINT beta_test;
 SELECT IF((SELECT COUNT(*) FROM character_weapons WHERE id=@serial)=0 AND (SELECT COUNT(*) FROM weapon_history WHERE serial_id=@serial)=0 AND (SELECT COUNT(*) FROM support_tickets WHERE id=@ticket)=0 AND (SELECT COUNT(*) FROM medical_assistance WHERE patient_id=@r)=0 AND (SELECT COUNT(*) FROM law_fines WHERE character_id=@r)=0,'BETA_ROLLBACK_OK','BETA_ROLLBACK_FAIL');
 ROLLBACK TO SAVEPOINT v23_test;
 SELECT IF((SELECT COUNT(*) FROM taxi_trips WHERE driver_id=@c)=0 AND (SELECT COUNT(*) FROM faction_members WHERE character_id=@c)=0 AND (SELECT COUNT(*) FROM character_law WHERE character_id=@r)=0,'V23_ROLLBACK_OK','V23_ROLLBACK_FAIL');
+SAVEPOINT city_test;
+SET @citybase=(SELECT balance FROM city_budget WHERE id=1);
+SET @citytreasury=(SELECT treasury FROM city_factions WHERE faction_id=1);
+INSERT INTO economy_ledger(character_id,kind,reference_id,gross,tax) VALUES(@c,1,0,100,10);
+UPDATE city_factions SET treasury=treasury+20 WHERE faction_id=1;
+INSERT INTO city_faction_ledger(faction_id,actor_id,amount,kind) VALUES(1,@c,20,1);
+INSERT INTO city_traffic(character_id,points,debt) VALUES(@r,4,400);
+INSERT INTO city_citations(character_id,officer_id,violation,points,amount,issued_at) VALUES(@r,@c,3,4,400,UNIX_TIMESTAMP());
+SET @citycitation=LAST_INSERT_ID();
+INSERT INTO character_vehicles(owner_character_id,model,color1,color2,x,y,z,angle) VALUES(@r,401,0,0,548,-1282,17.2,0);
+SET @cityv=LAST_INSERT_ID();
+UPDATE character_vehicles SET city_wheel=1073,city_impound=1 WHERE id=@cityv;
+INSERT INTO city_impounds(vehicle_id,citation_id,officer_id) VALUES(@cityv,@citycitation,@c);
+INSERT INTO city_service_history(vehicle_id,payer_id,mechanic_id,kind,amount) VALUES(@cityv,@r,@c,3,250);
+INSERT INTO city_ads(character_id,number,body,expires_at) VALUES(@r,5000001,'54657374',UNIX_TIMESTAMP()+86400);
+INSERT INTO city_whitelist_applications(account_id,body) VALUES(@a,'Smoke application only');
+INSERT INTO city_whitelist_review(account_id,decision) VALUES(@a,1);
+SELECT IF((SELECT balance FROM city_budget WHERE id=1)=@citybase+10 AND (SELECT treasury FROM city_factions WHERE faction_id=1)=@citytreasury+20 AND (SELECT debt FROM city_traffic WHERE character_id=@r)=400 AND (SELECT city_wheel FROM character_vehicles WHERE id=@cityv)=1073 AND (SELECT COUNT(*) FROM city_impounds WHERE vehicle_id=@cityv AND active=1)=1 AND (SELECT COUNT(*) FROM city_service_history WHERE vehicle_id=@cityv)=1 AND (SELECT COUNT(*) FROM city_ads WHERE character_id=@r)=1 AND (SELECT COUNT(*) FROM city_whitelist_applications WHERE account_id=@a)=1,'CITY_SQL_OK','CITY_SQL_FAIL');
+UPDATE city_impounds SET active=NULL,release_at=UNIX_TIMESTAMP() WHERE vehicle_id=@cityv AND active=1;
+UPDATE character_vehicles SET city_impound=0 WHERE id=@cityv;
+SELECT IF((SELECT COUNT(*) FROM city_impounds WHERE vehicle_id=@cityv AND active=1)=0 AND (SELECT city_impound FROM character_vehicles WHERE id=@cityv)=0,'CITY_RELEASE_OK','CITY_RELEASE_FAIL');
+ROLLBACK TO SAVEPOINT city_test;
+SELECT IF((SELECT balance FROM city_budget WHERE id=1)=@citybase AND (SELECT treasury FROM city_factions WHERE faction_id=1)=@citytreasury AND (SELECT COUNT(*) FROM character_vehicles WHERE id=@cityv)=0 AND (SELECT COUNT(*) FROM city_ads WHERE character_id=@r)=0 AND (SELECT COUNT(*) FROM city_whitelist_review WHERE account_id=@a)=0,'CITY_ROLLBACK_OK','CITY_ROLLBACK_FAIL');
 ROLLBACK;
 '@
         $smokeResults = Invoke-Sql $invSmoke
@@ -566,7 +624,7 @@ ROLLBACK;
             if ($smokeResults -notcontains $marker) { throw "Binco SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: Binco wallet audit, duplicate rejection, wardrobe isolation, accessory edits and rollback.'
-        foreach ($marker in @('PHONEFIT_SQL_OK','PHONEFIT_ROLLBACK_OK','SERVICE_SQL_OK','SERVICE_ROLLBACK_OK','ECONOMY_SQL_OK','ECONOMY_ROLLBACK_OK','DYNAMIC_BIZ_OK','DYNAMIC_BIZ_ARCHIVE_OK','PHONE_THREAD_INDEX_OK','V23_SQL_OK','V23_ROLLBACK_OK','BETA_SQL_OK','BETA_ROLLBACK_OK')) {
+        foreach ($marker in @('PHONEFIT_SQL_OK','PHONEFIT_ROLLBACK_OK','SERVICE_SQL_OK','SERVICE_ROLLBACK_OK','ECONOMY_SQL_OK','ECONOMY_ROLLBACK_OK','DYNAMIC_BIZ_OK','DYNAMIC_BIZ_ARCHIVE_OK','PHONE_THREAD_INDEX_OK','V23_SQL_OK','V23_ROLLBACK_OK','BETA_SQL_OK','BETA_ROLLBACK_OK','CITY_SQL_OK','CITY_RELEASE_OK','CITY_ROLLBACK_OK')) {
             if ($smokeResults -notcontains $marker) { throw "Phone prop SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: phone pose, economy, dynamic business creation/edit/archive and rollback.'
@@ -605,7 +663,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.30 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] ANIM ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] SERVICES ready=1') -and $output.Contains('[SAVANA] ECONOMY ready=1') -and $output.Contains('[SAVANA] LAW ready=1') -and $output.Contains('[SAVANA] BETA ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] PHONEFIT ready=1') -and $output.Contains('[SAVANA][PHONEFIT] loaded=2/2') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana014' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.40 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] ANIM ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] SERVICES ready=1') -and $output.Contains('[SAVANA] ECONOMY ready=1') -and $output.Contains('[SAVANA] LAW ready=1') -and $output.Contains('[SAVANA] BETA ready=1') -and $output.Contains('[SAVANA] CITY ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] PHONEFIT ready=1') -and $output.Contains('[SAVANA][PHONEFIT] loaded=2/2') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana014' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

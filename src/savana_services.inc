@@ -191,6 +191,7 @@ stock ExamStartError(playerid,const message[])
 }
 stock ExamStart(playerid)
 {
+    if(!CityCanDrive(playerid))return ExamStartError(playerid,"Ehliyet askida.");
     if(BetaMedicalDuty(playerid))return ExamStartError(playerid,"Once saglik gorevini bitir.");
     if(!ServiceValid(playerid)||gServiceKind[playerid]!=2||!InvSeedSync(playerid)||!InvReadRows(playerid,false))return ExamStartError(playerid,"Sinav su anda baslatilamadi.");
     if(gInvQuantity[playerid][_:INV_DRIVER])return ExamStartError(playerid,"Zaten ehliyetin var.");
