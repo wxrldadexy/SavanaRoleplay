@@ -193,7 +193,7 @@ stock EcoJobCheckpoint(playerid)
 {
     new j=gEcoJob[playerid]-1,p=gEcoPoint[playerid];
     SetPlayerCheckpoint(playerid,gEcoRoutes[j][p][0],gEcoRoutes[j][p][1],gEcoRoutes[j][p][2],gEcoVehicle[playerid]?5.0:2.5);
-    new line[96];format(line,sizeof line,"Meslek | Durak %d/%d. Isaretli noktaya git.",p+1,ECO_ROUTE_POINTS);return EcoNotice(playerid,line);
+    new line[96];format(line,sizeof line,"%s | Durak %d/%d. Isaretli noktaya git.",gEcoJobNames[j],p+1,ECO_ROUTE_POINTS);return EcoNotice(playerid,line);
 }
 stock EcoJobStart(playerid,j)
 {
