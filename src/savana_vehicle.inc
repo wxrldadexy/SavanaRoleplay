@@ -35,7 +35,8 @@ new bool:gVehReady;
 new gVehSelected[MAX_PLAYERS],gVehColor[MAX_PLAYERS],gVehPreview[MAX_PLAYERS],gVehRevision[MAX_PLAYERS],gVehManaged[MAX_PLAYERS];
 new gVehOrbit[MAX_PLAYERS],gVehOrbitTick[MAX_PLAYERS],gVehOldHour[MAX_PLAYERS],gVehOldMinute[MAX_PLAYERS],gVehOldWeather[MAX_PLAYERS];
 new bool:gVehSceneTime[MAX_PLAYERS];
-new gVehTest[MAX_PLAYERS],gVehTestTimer[MAX_PLAYERS],gVehTestToken[MAX_PLAYERS],gVehDriverSlot[MAX_PLAYERS];
+new gVehTest[MAX_PLAYERS],gVehTestTimer[MAX_PLAYERS],gVehTestToken[MAX_PLAYERS];
+new gVehDriverSlot[MAX_PLAYERS]={-1,...};
 forward VehicleTick();
 forward VehicleTestTimeout(playerid,generation,token);
 stock VehicleNotice(playerid,const message[])
@@ -71,6 +72,27 @@ stock VehicleApply(slot)
     SetVehicleParamsEx(vid,gVehicles[slot][V_ENGINE],gVehicles[slot][V_LIGHT],0,gVehicles[slot][V_LOCK],gVehicles[slot][V_HOOD],gVehicles[slot][V_BOOT],0);
     return 1;
 }
+// Keep only open trunks, sorted so overlapping vehicles use the same priority as before.
+// This is a candidate list, never an access grant. Each read and transfer rechecks the slot.
+new gOpenTrunks[VEH_LIMIT],gOpenTrunkCount;
+stock VehicleSetTrunk(slot,bool:opened)
+{
+    if(gVehicles[slot][V_BOOT]==_:opened)return;
+    new at;
+    while(at<gOpenTrunkCount && gOpenTrunks[at]<slot)at++;
+    if(opened)
+    {
+        for(new j=gOpenTrunkCount;j>at;j--)gOpenTrunks[j]=gOpenTrunks[j-1];
+        gOpenTrunks[at]=slot;
+        gOpenTrunkCount++;
+    }
+    else
+    {
+        gOpenTrunkCount--;
+        for(new j=at;j<gOpenTrunkCount;j++)gOpenTrunks[j]=gOpenTrunks[j+1];
+    }
+    gVehicles[slot][V_BOOT]=_:opened;
+}
 stock VehicleRestore(slot)
 {
     new vid=gVehicles[slot][V_ID],plate[16];
@@ -83,7 +105,7 @@ stock VehicleRestore(slot)
     UpdateVehicleDamageStatus(vid,VEHICLE_PANEL_STATUS:gVehicles[slot][V_PANELS],VEHICLE_DOOR_STATUS:gVehicles[slot][V_DOORS],VEHICLE_LIGHT_STATUS:gVehicles[slot][V_LIGHTD],VEHICLE_TIRE_STATUS:gVehicles[slot][V_TIRES]);
     format(plate,sizeof plate,"SV%06d",gVehicles[slot][V_DB]);
     SetVehicleNumberPlate(vid,plate);
-    gVehicles[slot][V_ENGINE]=0;gVehicles[slot][V_LIGHT]=0;gVehicles[slot][V_BOOT]=0;gVehicles[slot][V_HOOD]=0;gVehicles[slot][V_OPEN_DOORS]=0;gVehicles[slot][V_OPEN_WINDOWS]=0;
+    gVehicles[slot][V_ENGINE]=0;gVehicles[slot][V_LIGHT]=0;VehicleSetTrunk(slot,false);gVehicles[slot][V_HOOD]=0;gVehicles[slot][V_OPEN_DOORS]=0;gVehicles[slot][V_OPEN_WINDOWS]=0;
     SetVehicleParamsCarDoors(vid,0,0,0,0);SetVehicleParamsCarWindows(vid,1,1,1,1);
     return VehicleApply(slot);
 }
@@ -203,15 +225,17 @@ stock bool:VehicleTrunkNear(playerid,slot)
 }
 stock VehicleNearest(playerid)
 {
-    if (GetPlayerState(playerid)==PLAYER_STATE_DRIVER) return VehicleSlot(GetPlayerVehicleID(playerid));
-    new best=-1,Float:dist=5.0,Float:px,Float:py,Float:pz;
+    new PLAYER_STATE:playerState=GetPlayerState(playerid);
+    if (playerState==PLAYER_STATE_DRIVER) return VehicleSlot(GetPlayerVehicleID(playerid));
+    if (playerState!=PLAYER_STATE_ONFOOT || GetPlayerVirtualWorld(playerid)!=0 || GetPlayerInterior(playerid)!=0) return -1;
+    new best=-1,Float:bestSquared=5.0*5.0,Float:px,Float:py,Float:pz;
     GetPlayerPos(playerid,px,py,pz);
     for (new i; i<VEH_LIMIT; i++)
     {
-        if (!VehicleNearSlot(playerid,i)) continue;
+        if (!gVehicles[i][V_DB] || !IsValidVehicle(gVehicles[i][V_ID])) continue;
         new Float:x,Float:y,Float:z;GetVehiclePos(gVehicles[i][V_ID],x,y,z);
-        new Float:d=floatsqroot((x-px)*(x-px)+(y-py)*(y-py)+(z-pz)*(z-pz));
-        if (d<dist) {best=i;dist=d;}
+        new Float:dSquared=(x-px)*(x-px)+(y-py)*(y-py)+(z-pz)*(z-pz);
+        if (dSquared<bestSquared) {best=i;bestSquared=dSquared;}
     }
     return best;
 }
@@ -359,22 +383,24 @@ stock VehicleSnapshot(playerid)
     }
     return SavanaCefVehicleSend(playerid,data);
 }
-stock VehicleManage(playerid)
+stock VehicleManage(playerid,bool:contextKey=false)
 {
-    if (!VehicleModalFree(playerid)) return 1;
+    if (!VehicleModalFree(playerid)) return contextKey ? 0 : 1;
+    if (contextKey && VehicleDealerNear(playerid)) {VehicleGallery(playerid);return 1;}
     new slot=VehicleNearest(playerid);
-    if (slot<0 || !VehicleHasKey(playerid,slot)) return VehicleNotice(playerid,"Anahtarina sahip oldugunuz araca yaklasin.");
+    if (slot<0 || !VehicleHasKey(playerid,slot))
+    {
+        // Y may still be handled by a nearby market; /arac reports the error.
+        if (contextKey) return 0;
+        return VehicleNotice(playerid,"Anahtarina sahip oldugunuz araca yaklasin.");
+    }
     if(!VehicleStationary(slot))return VehicleNotice(playerid,"Arac tamamen durdugunda menu acilir.");
     gVehManaged[playerid]=slot;gVehicleMode[playerid]=5;
     return SavanaCefVehicleShow(playerid,5);
 }
 stock VehicleInteract(playerid)
 {
-    if (!VehicleModalFree(playerid)) return 0;
-    if (VehicleDealerNear(playerid)) {VehicleGallery(playerid);return 1;}
-    new slot=VehicleNearest(playerid);
-    if (slot>=0 && VehicleHasKey(playerid,slot)) {VehicleManage(playerid);return 1;}
-    return 0;
+    return VehicleManage(playerid,true);
 }
 stock VehicleAbort(playerid,const message[])
 {
@@ -542,13 +568,13 @@ stock VehicleControl(playerid,action,item,amount,revision)
     else if (action==4)
     {
         if (GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT || gVehicles[slot][V_ENGINE]) {VehicleSnapshot(playerid);return VehicleNotice(playerid,"Bagaj icin motoru kapatin ve aractan inin.");}
-        gVehicles[slot][V_BOOT]=!gVehicles[slot][V_BOOT];
+        VehicleSetTrunk(slot,!gVehicles[slot][V_BOOT]);
     }
     else if (action==5)
     {
         new Float:vx,Float:vy,Float:vz;GetVehicleVelocity(vid,vx,vy,vz);
         if (floatabs(vx)+floatabs(vy)+floatabs(vz)>0.03) {VehicleSnapshot(playerid);return VehicleNotice(playerid,"Once araci durdurun.");}
-        gVehicles[slot][V_ENGINE]=0;gVehicles[slot][V_LIGHT]=0;gVehicles[slot][V_BOOT]=0;gVehicles[slot][V_LOCK]=1;
+        gVehicles[slot][V_ENGINE]=0;gVehicles[slot][V_LIGHT]=0;VehicleSetTrunk(slot,false);gVehicles[slot][V_LOCK]=1;
         VehicleCapture(slot,false);gVehicles[slot][V_DIRTY]=true;VehicleSave(slot);
     }
     else if (action==6) return VehicleRefuel(playerid,slot);
@@ -667,16 +693,26 @@ stock VehicleSpawn(vehicleid)
 public VehicleTick()
 {
     if (!gVehReady) return 1;
-    new bool:moving[VEH_LIMIT];
-    for (new i; i<MAX_PLAYERS; i++)
+    new bool:moving[VEH_LIMIT],bool:hasDriver=false;
+    for (new i,limit=PlayerSlotLimit(); i<limit; i++)
     {
+        if (gVehDriverSlot[i]<0 && gVehicleMode[i]!=5 && gInvState[i]!=INV_OPEN) continue;
         if (!IsPlayerConnected(i) || IsPlayerNPC(i)) continue;
         if(gVehicleMode[i]==5 && !VehicleStationary(gVehManaged[i]))VehicleClose(i);
-        InvStorageTick(i);
+        if (gInvState[i]==INV_OPEN) InvStorageTick(i);
         new slot=gVehDriverSlot[i];
-        if (slot>=0 && GetPlayerState(i)==PLAYER_STATE_DRIVER && GetPlayerVehicleID(i)==gVehicles[slot][V_ID]) moving[slot]=true;
+        if (slot>=0 && GetPlayerState(i)==PLAYER_STATE_DRIVER && GetPlayerVehicleID(i)==gVehicles[slot][V_ID])
+        {
+            moving[slot]=true;
+            hasDriver=true;
+        }
     }
-    for (new i; i<VEH_LIMIT; i++) if (gVehicles[i][V_DB] && (moving[i] || gVehTicks%5==0)) VehicleCapture(i,moving[i]);
+    new bool:pollParked=(gVehTicks%5==0);
+    if (pollParked || hasDriver)
+    {
+        for (new i; i<VEH_LIMIT; i++)
+            if ((pollParked || moving[i]) && gVehicles[i][V_DB]) VehicleCapture(i,moving[i]);
+    }
     if (++gVehTicks>=60)
     {
         gVehTicks=0;

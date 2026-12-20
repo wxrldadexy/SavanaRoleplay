@@ -116,7 +116,7 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana1214/index.html" in cef and "http://cef/savana1214/bank.html" in cef
+assert "http://cef/savana1214opt1/index.html" in cef and "http://cef/savana1214opt1/bank.html" in cef
 assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
 assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
 assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
@@ -147,10 +147,12 @@ hud = (p / "src/savana_hud.inc").read_text()
 itemanim = (p / "src/savana_itemanim.inc").read_text()
 hudhtml = (p / "cef/savana/hud.html").read_text()
 assert "NEED_HUNGER_STEP (180)" in needs and "NEED_THIRST_STEP (120)" in needs
-assert "if (!IsPlayerConnected(i) || IsPlayerNPC(i) || !CharacterReady(i)) continue;" in needs
+assert "if (!NeedsActive(i) || !IsPlayerConnected(i) || IsPlayerNPC(i)) continue;" in needs
+assert "gNeedsReady[playerid] && CharacterReady(playerid) && gNeedsCharacter[playerid] == gCharId[playerid]" in needs
+assert "gNeedsDirty[i] && --gNeedsSaveTicks[i] <= 0" in needs
 assert "FOR UPDATE" in needs and "NeedsWrite(playerid,hunger,thirst)" in needs
 assert inv.index("NeedsStageConsume") < inv.index('InvSQL("COMMIT")',inv.index("NeedsStageConsume")) < inv.index("NeedsCommitConsume")
-assert '"http://cef/savana1214/hud.html",false,false' in hud
+assert '"http://cef/savana1214opt1/hud.html",false,false' in hud
 assert "CEF_FocusBrowser" not in hud
 assert "HUD_COMPONENT_HEALTH" in hud and "HUD_COMPONENT_ARMOUR" in hud
 assert "HUD_COMPONENT_MONEY" not in hud and "HUD_COMPONENT_RADAR" not in hud
@@ -177,7 +179,7 @@ market=read("src/savana_market.inc")
 assert "FOR UPDATE" in market and 'InvSQL("START TRANSACTION")' in market and 'InvSQL("COMMIT")' in market and 'InvSQL("ROLLBACK")' in market
 assert "MarketWriteWallet" in market and "InvAdjust" in market and "INV_CAPACITY" in market and "revision != gMarketRevision[playerid]" in market
 assert "MARKET_SMOKE_OK" in read("local-test/LocalTest.ps1") and "sql/007_market.sql" in read("local-test/LocalTest.ps1")
-assert "http://cef/savana1214/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
+assert "http://cef/savana1214opt1/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
 assert "RPChatTurkish(clean)" in read("src/savana_rpchat.inc")
 print("PASS: market transaction, CEF and Turkish chat source contracts.")
 
@@ -196,7 +198,7 @@ veh=read("src/savana_vehicle.inc")
 assert "character_vehicles" in read("sql/009_vehicles.sql") and "vehicle_keys" in read("sql/009_vehicles.sql") and "vehicle_trunk" in read("sql/009_vehicles.sql")
 assert "MarketWriteWallet" in veh and 'InvSQL("START TRANSACTION")' in veh and 'InvSQL("COMMIT")' in veh and 'InvSQL("ROLLBACK")' in veh
 assert "VehicleHasKey" in veh and "RemovePlayerFromVehicle" in veh and "VehicleSave" in veh and "VehicleTestTimeout" in veh
-assert "http://cef/savana1214/gallery.html" in cef and "http://cef/savana1214/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
+assert "http://cef/savana1214opt1/gallery.html" in cef and "http://cef/savana1214opt1/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
 assert "VehiclePreview" in veh and "SetPlayerCameraPos" in veh and "VehicleTrunkMove" in veh and "InvAdjust" in veh
 print("PASS: vehicle ownership, atomic purchase/trunk, temporary test drive and gallery contracts.")
 
@@ -339,7 +341,7 @@ assert "DocumentAbort(playerid)" in game and "DocumentStart()" in game
 assert "DocumentSeed(charid)" in chars and "DocumentSeed(gCharId[playerid])" in game
 assert "DocumentCommand(playerid,cmdtext)" in game
 assert "savana:docshow" in cef and 'bridge.emit("savana:docshow",target)' in read("cef/savana/inventory.js")
-assert "http://cef/savana1214/document.html" in cef
+assert "http://cef/savana1214opt1/document.html" in cef
 assert "ui_guard.js" in read("cef/savana/document.html") and "ui_guard.css" in read("cef/savana/document.html")
 print("PASS: server-owned identity, recipient-only presentation, lifecycle and document protection.")
 
@@ -375,7 +377,7 @@ assert '/tkapat' not in calls and '/telefonkapat' not in calls
 
 assert 'PHONE_MODEL (18868)' in phone and 'AddSimpleModel(-1,PHONE_MODEL,PHONE_CUSTOM_MODEL' in phone
 assert 'phone_prop.ok' in read('local-test/LocalTest.ps1') and 'PhonePropAttach(playerid,true)' in calls
-assert 'if(action==2)PhoneList(playerid,1,0,0)' in phone and 'messageMatches(value)' in read('cef/savana/phone.js')
+assert 'if(action==2)PhoneList(playerid,1,0,0,profile[PH_UNREAD])' in phone and 'messageMatches(value)' in read('cef/savana/phone.js')
 
 # SMS serialization headroom: avoid holding a large query across nested CEF responses.
 assert '#pragma dynamic 32768' in game
@@ -410,7 +412,7 @@ assert 'TogglePlayerSpectating(' not in med and 'MED_RESPAWN_RETRY' in med and '
 assert 'CEF_ToggleSpawnScreen(playerid,false)' in med and 'if(CharacterReady(playerid))MedicalHideSpawn(playerid);' in game
 assert 'gMedCode[i]==MED_CK||gMedRespawnPending[i]' in med
 assert 'if(!initial&&gMedCode[playerid]&&gMedCode[playerid]!=MED_CK)' in game and 'if(initial&&!gMedCode[playerid])' in game
-assert 'MedicalDown(playerid,_:reason,true)' in game and '[SAVANA][SESSION] disconnect' in game
+assert 'MedicalDown(playerid,_:reason)' in game and '[SAVANA][SESSION] disconnect' in game
 assert 'bankPending=true;scheduleLive()' in read('cef/savana/phone.js') and 'if(!send(7))' in read('cef/savana/phone.js')
 assert '<div id="actions" hidden>' in read('cef/savana/house.html') and '$("actions").hidden=false' in read('cef/savana/house.js')
 assert 'savana:banktransfer' not in cef and 'savana:banktransfer' not in read('cef/savana/bank.js')
@@ -436,7 +438,23 @@ assert 'if(data.owned){if(buy)buy.remove()' in read("cef/savana/house.js")
 assert '(action===1&&data.owned)' in read("cef/savana/house.js")
 assert '$("house-panel").hidden=false' in read("cef/savana/house.js")
 assert 'if(action==1)\n    {\n        if(gHouse[s][H_OWNER])' in read("src/savana_house.inc")
-assert 'if(dead)MedicalPrepareSpawn(playerid);' in med and 'MedicalReleaseSpawnInput(playerid)' in game
+down = med.split('stock MedicalDown(',1)[1].split('stock MedicalNear(',1)[0]
+assert down.index('MedicalPrepareSpawn(playerid);') < down.index('MedicalClose(playerid);')
+assert 'MedicalReleaseSpawnInput(playerid)' in game
 assert 'return SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE;' in game
 assert 'Savana | CEF yukleniyor...' not in cef
 assert 'Banka bakiyesi icin ATM kullanin.' not in read("src/savana_bank.inc")
+
+# Optimization guards: approve transfers using live game state even when the UI is already open.
+storage_context = house.split('stock InvStorageContext(',1)[1].split('stock InvStorageRead(',1)[0]
+assert 'gOpenTrunkCount' in storage_context and 'gOpenTrunks[n]' in storage_context and 'VEH_LIMIT' not in storage_context
+assert 'VehicleTrunkNear(playerid,i)&&VehicleHasKey(playerid,i)' in storage_context
+assert 'InvStorageContext(playerid,currentKind,currentId)' in house
+assert 'VehicleSetTrunk(slot,false)' in vehicle.split('stock VehicleRestore(',1)[1].split('stock bool:VehicleCreateSlot',1)[0]
+assert 'VehicleSetTrunk(slot,!gVehicles[slot][V_BOOT])' in vehicle
+assert 'if(owner && !inside)garage=HouseGarageExists(s)' in house
+assert 'JOIN character_inventory i ON i.character_id=p.character_id AND i.item_id=4 AND i.quantity>0' in phone
+assert 'if(kind==3)unread=PhoneUnread(id)' in phone
+assert 'BankReset(playerid)' not in game.split('public OnPlayerDeath(',1)[1].split('public OnDialogResponse(',1)[0]
+assert 'if (!data[0]) HudEncodeRoleplay(' in hud
+print("PASS: open trunk candidates, live access checks, phone ownership and unread count, same-character wallet and shared chat encoding.")

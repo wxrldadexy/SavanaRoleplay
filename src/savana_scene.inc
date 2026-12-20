@@ -10,14 +10,11 @@
 #define SCENE_GROUP_RADIUS (6.2)
 #define SCENE_ANCHOR_RADIUS (9.0)
 #define SCENE_CAM_RADIUS (4.35)
-#define SCENE_CAM_Z (SCENE_Z+1.25)
-#define SCENE_LOOK_Z (SCENE_Z+0.70)
 #define SAVANA_SPAWN_X (1481.0)
 #define SAVANA_SPAWN_Y (-1771.0)
 #define SAVANA_SPAWN_Z (18.8)
 
 new gSceneObjects[MAX_PLAYERS][SCENE_OBJECT_COUNT];
-new gSceneCheckTimer[MAX_PLAYERS];
 new gSceneNPCSerial;
 new bool:gSceneControl[MAX_PLAYERS];
 new gSceneNPC[MAX_PLAYERS][SCENE_SLOT_COUNT]; // stored ID + 1, zero = none
@@ -31,7 +28,6 @@ new Float:gSceneLookFrom[MAX_PLAYERS][3], Float:gSceneLookTo[MAX_PLAYERS][3];
 new gSceneStartTick[MAX_PLAYERS], gSceneDuration[MAX_PLAYERS];
 
 forward SceneIdle(playerid, generation);
-forward SceneCheck(playerid, generation, attempt);
 
 stock Float:SceneX(playerid) { return gSceneControl[playerid] ? 1482.62 : SCENE_X; }
 stock Float:SceneY(playerid) { return gSceneControl[playerid] ? -1201.95 : SCENE_Y; }
@@ -58,8 +54,6 @@ stock SceneRemoveNPC(playerid, index)
 }
 stock SceneReset(playerid)
 {
-    if (gSceneCheckTimer[playerid]) KillTimer(gSceneCheckTimer[playerid]);
-    gSceneCheckTimer[playerid] = 0;
     for (new i = 0; i < SCENE_OBJECT_COUNT; i++)
     {
         if (gSceneObjects[playerid][i]) DestroyPlayerObject(playerid, gSceneObjects[playerid][i]-1);
@@ -143,7 +137,6 @@ stock ScenePrepare(playerid)
     gSceneDuration[playerid] = 0;
     gSceneSlot[playerid] = 0;
     gSceneStarted[playerid] = true;
-    gSceneCheckTimer[playerid] = SetTimerEx("SceneCheck", 1800, false, "iii", playerid, gGeneration[playerid], 0);
     return 1;
 }
 stock SceneReport(playerid)
@@ -168,17 +161,6 @@ stock SceneReport(playerid)
     printf("[SAVANA][SCENE] player=%d world=%d interior=%d state=%d control=%d npcs=%d streamed=%d camera=%.1f,%.1f,%.1f playerpos=%.1f,%.1f,%.1f",
         playerid, GetPlayerVirtualWorld(playerid), GetPlayerInterior(playerid), _:GetPlayerState(playerid), gSceneControl[playerid], created, streamed, x, y, z, px, py, pz);
     return created-streamed;
-}
-public SceneCheck(playerid, generation, attempt)
-{
-    if (!SessionMatches(playerid, generation, AUTH_READY) || !gSceneStarted[playerid]) return 1;
-    gSceneCheckTimer[playerid] = 0;
-    if (SceneReport(playerid) > 0 && attempt < 2)
-    {
-        // Diagnostics only: never reposition the player or snap the active camera.
-        gSceneCheckTimer[playerid] = SetTimerEx("SceneCheck", 1800, false, "iii", playerid, generation, attempt+1);
-    }
-    return 1;
 }
 stock SceneApplyPose(playerid, index)
 {

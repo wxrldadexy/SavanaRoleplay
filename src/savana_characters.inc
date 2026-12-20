@@ -133,11 +133,6 @@ public CharTimeout(playerid, generation)
         AuthClose(playerid, "Karakter veritabani yanit vermedi. Tekrar baglanin.");
     return 1;
 }
-stock CharacterCamera(playerid)
-{
-    SceneLoginCamera(playerid);
-    return 1;
-}
 stock CharRect(playerid, n, Float:x, Float:y, Float:w, Float:h, colour, bool:clickable = false)
 {
     new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, "LD_SPAC:white");
@@ -161,11 +156,6 @@ stock CharText(playerid, n, Float:x, Float:y, const label[], Float:sx = 0.23, Fl
     PlayerTextDrawSetShadow(playerid, td, 0);
     PlayerTextDrawSetProportional(playerid, td, true);
     PlayerTextDrawShow(playerid, td);
-}
-stock CharButton(playerid, n, Float:x, Float:y, Float:w, Float:h, const label[], bool:primary = false)
-{
-    CharRect(playerid, n, x, y, w, h, primary ? UI_GOLD : UI_ROW, true);
-    CharText(playerid, n+1, x+6.0, y+6.0, label, 0.23, 1.15, primary ? 0x1B1814FF : UI_LIGHT);
 }
 stock CharBeginUI(playerid)
 {

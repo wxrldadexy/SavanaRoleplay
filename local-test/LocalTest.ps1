@@ -340,6 +340,12 @@ UPDATE phone_calls SET status=1,answered_at=12350,ended_at=12360 WHERE caller_id
 SELECT IF((SELECT COUNT(*) FROM phone_calls WHERE caller_id=@c AND receiver_id=@r AND status=1 AND ended_at-answered_at=10)=1,'CALL_SQL_OK','CALL_SQL_FAIL');
 INSERT INTO phone_contacts(owner_id,number,name_hex) VALUES(@c,@num2,'4672616e6b');
 INSERT INTO phone_messages(sender_id,receiver_id,body_hex,created_at) VALUES(@c,@r,'4d657268616261',12345);
+SELECT IF((SELECT COUNT(*) FROM phone_messages WHERE receiver_id=p.character_id AND read_at=0)=1 AND p.number=@num2,'PHONE_PROFILE_OK','PHONE_PROFILE_FAIL')
+FROM phone_profiles p JOIN character_inventory i ON i.character_id=p.character_id AND i.item_id=4 AND i.quantity>0 WHERE p.character_id=@r;
+UPDATE character_inventory SET quantity=0 WHERE item_id=4 AND character_id=@r;
+SELECT IF(COUNT(*)=0,'PHONE_REMOVED_OK','PHONE_REMOVED_FAIL')
+FROM phone_profiles p JOIN character_inventory i ON i.character_id=p.character_id AND i.item_id=4 AND i.quantity>0 WHERE p.character_id=@r;
+UPDATE character_inventory SET quantity=1 WHERE item_id=4 AND character_id=@r;
 UPDATE phone_messages SET read_at=12346 WHERE sender_id=@c AND receiver_id=@r;
 INSERT IGNORE INTO character_wallets(character_id) VALUES(@r);
 SET @before=(SELECT bank FROM character_wallets WHERE character_id=@c)+(SELECT bank FROM character_wallets WHERE character_id=@r);
@@ -368,6 +374,7 @@ ROLLBACK;
             if ($smokeResults -notcontains $marker) { throw "Admin SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: admin default denial, role grant/revoke, wallet and inventory audit.'
+        if ($smokeResults -notcontains 'PHONE_PROFILE_OK' -or $smokeResults -notcontains 'PHONE_REMOVED_OK') { throw 'Phone handset / unread SQL smoke failed.' }
         if ($smokeResults -notcontains 'PHONE_SMOKE_OK' -or $smokeResults -notcontains 'PHONE_NUMBER_OK' -or $smokeResults -notcontains 'CALL_SQL_OK') { throw 'Phone persistence / unique number SQL smoke failed.' }
         Write-Host 'PASS: phone number collision rejection and distinct permanent lines.'
         foreach ($marker in @('MEDICAL_DOWN_OK','MEDICAL_TREAT_OK','MEDICAL_CK_OK')) { if ($smokeResults -notcontains $marker) { throw "Medical smoke failed: $marker" } }
@@ -394,7 +401,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.12.14-dev | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana1214' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.12.14-opt.1 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana1214opt1' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

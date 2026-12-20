@@ -57,10 +57,15 @@ stock HudModalState(playerid,bool:hidden)
 }
 stock HudSnapshot(playerid)
 {
-    if (!gHudPage[playerid] || !NeedsActive(playerid) || !CEF_PlayerHasPlugin(playerid) || gCefOpen[playerid]) return 1;
-    new name[25], hour, minute, second, Float:hp,Float:armour;
-    gettime(hour,minute,second);
+    if (!gHudPage[playerid] || gCefOpen[playerid] || !NeedsActive(playerid) || !CEF_PlayerHasPlugin(playerid)) return 1;
+    new Float:hp;
     GetPlayerHealth(playerid,hp);
+    return HudPublish(playerid,hp);
+}
+stock HudPublish(playerid,Float:hp)
+{
+    new name[25], hour, minute, second, Float:armour;
+    gettime(hour,minute,second);
     GetPlayerArmour(playerid,armour);
     new health = floatround(hp), shield = floatround(armour);
     if (health < 0) health = 0;
@@ -69,7 +74,7 @@ stock HudSnapshot(playerid)
     if (shield > 100) shield = 100;
     new vals[7];vals[0]=gCharId[playerid];vals[1]=hour;vals[2]=minute;vals[3]=health;vals[4]=shield;vals[5]=NeedsPercent(gNeedsHunger[playerid],NEED_HUNGER_STEP);vals[6]=NeedsPercent(gNeedsThirst[playerid],NEED_THIRST_STEP);
     new bool:changed=!gHudSnapshotKnown[playerid];
-    for(new i;i<sizeof vals;i++)if(vals[i]!=gHudLastSnapshot[playerid][i])changed=true;
+    for(new i;!changed && i<sizeof vals;i++)changed=vals[i]!=gHudLastSnapshot[playerid][i];
     if(!changed)return 1;
     CharDisplayName(gCharName[playerid],name,sizeof name);
     for(new i;i<sizeof vals;i++)gHudLastSnapshot[playerid][i]=vals[i];
@@ -86,10 +91,15 @@ stock HudFail(playerid)
     if (gHudFailures[playerid] >= 3) SendClientMessage(playerid,COLOR_INFO,"Savana | HUD yuklenemedi. GTA HUD aktif; /hud ile tekrar deneyin.");
     return 1;
 }
-stock HudTick(playerid)
+stock HudTick(playerid,Float:health=-1.0)
 {
     if (!NeedsActive(playerid) || !gCefReady[playerid] || !CEF_PlayerHasPlugin(playerid) || gHudDisabled[playerid]) return 1;
-    if (gHudPage[playerid]) return HudSnapshot(playerid);
+    if (gHudPage[playerid])
+    {
+        if (gCefOpen[playerid]) return 1;
+        if (health < 0.0) GetPlayerHealth(playerid,health);
+        return HudPublish(playerid,health);
+    }
     if (gHudRequested[playerid])
     {
         if (--gHudPending[playerid] <= 0) return HudFail(playerid);
@@ -103,7 +113,7 @@ stock HudTick(playerid)
     gHudRequested[playerid] = true;
     gHudPending[playerid] = HUD_PENDING_TICKS;
     // First boolean is input focus, not visibility. HUD must never capture game input.
-    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana1214/hud.html",false,false);
+    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana1214opt1/hud.html",false,false);
     CEF_SetBrowserLayer(playerid,gHudBrowser[playerid],-10);
     return 1;
 }
@@ -145,10 +155,9 @@ stock HudToggle(playerid)
 
 // ASCII numeric wire format avoids legacy code-page conversion inside CEF bridge.
 // RPChatTurkish normalizes UTF-8 Turkish sequences into CP1254 before this step.
-stock HudRoleplay(playerid,const line[],bool:isDo)
+stock HudEncodeRoleplay(const line[],data[],size)
 {
-    if (!gHudPage[playerid] || !CEF_PlayerHasPlugin(playerid)) return 0;
-    new data[768], part[8], cp;
+    new part[8], cp;
     for (new i; line[i]; i++)
     {
         cp=line[i] & 0xFF;
@@ -165,8 +174,13 @@ stock HudRoleplay(playerid,const line[],bool:isDo)
             case 0x93,0x94: cp=34;
         }
         format(part,sizeof part,"%s%d",i ? "," : "",cp);
-        strcat(data,part,sizeof data);
+        strcat(data,part,size);
     }
+}
+stock HudRoleplay(playerid,const line[],bool:isDo,data[],size)
+{
+    if (!gHudPage[playerid] || !CEF_PlayerHasPlugin(playerid)) return 0;
+    if (!data[0]) HudEncodeRoleplay(line,data,size);
     CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:rpchat",CEF_STR(data),CEF_INT(_:isDo));
     return 1;
 }

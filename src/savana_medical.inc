@@ -74,6 +74,7 @@ public MedicalRespawn(playerid,generation,charid)
         MedicalCancelRespawn(playerid);
         MedicalApply(playerid);SetCameraBehindPlayer(playerid);
         if(!gBankReady[playerid])BankLoad(playerid,false);
+        else BankHUD(playerid);
         HudTick(playerid);
         return 1;
     }
@@ -132,14 +133,12 @@ stock MedicalHospitalPos(playerid)
 }
 stock MedicalMove(playerid)
 {
-    if(!PositionValid(gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3],gMedWorld[playerid],gMedInterior[playerid]))
+    if(!PositionValid(gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3],gMedWorld[playerid],gMedInterior[playerid])
+        || (HouseWorldSlot(gMedWorld[playerid])>=0 && !HouseRestore(playerid,gMedWorld[playerid])))
     {
         PositionDefault(playerid);
-        gMedPos[playerid][0]=gPositionXYZ[playerid][0];gMedPos[playerid][1]=gPositionXYZ[playerid][1];gMedPos[playerid][2]=gPositionXYZ[playerid][2];gMedPos[playerid][3]=0.0;gMedWorld[playerid]=0;gMedInterior[playerid]=0;
-    }
-    if(HouseWorldSlot(gMedWorld[playerid])>=0 && !HouseRestore(playerid,gMedWorld[playerid]))
-    {
-        PositionDefault(playerid);gMedPos[playerid][0]=gPositionXYZ[playerid][0];gMedPos[playerid][1]=gPositionXYZ[playerid][1];gMedPos[playerid][2]=gPositionXYZ[playerid][2];gMedPos[playerid][3]=0.0;gMedWorld[playerid]=0;gMedInterior[playerid]=0;
+        gMedPos[playerid][0]=gPositionXYZ[playerid][0];gMedPos[playerid][1]=gPositionXYZ[playerid][1];gMedPos[playerid][2]=gPositionXYZ[playerid][2];
+        gMedPos[playerid][3]=0.0;gMedWorld[playerid]=0;gMedInterior[playerid]=0;
     }
     gMarketInside[playerid]=gMedWorld[playerid]>MARKET_WORLD && gMedWorld[playerid]<=MARKET_WORLD+MARKET_COUNT ? gMedWorld[playerid]-MARKET_WORLD : 0;
     SetPlayerVirtualWorld(playerid,gMedWorld[playerid]);SetPlayerInterior(playerid,gMedInterior[playerid]);
@@ -218,18 +217,18 @@ stock MedicalSave(playerid)
     if(!InvSQL(query))return 0;
     gMedHP[playerid]=value;return 1;
 }
-stock MedicalDown(playerid,cause,bool:dead=false)
+stock MedicalDown(playerid,cause)
 {
     if(!CharacterReady(playerid))return 0;
-    if(gMedCode[playerid]){gMedPose[playerid]=false;if(!dead&&GetPlayerState(playerid)!=PLAYER_STATE_WASTED)MedicalApply(playerid);return 1;}
+    if(gMedCode[playerid]){gMedPose[playerid]=false;return 1;}
     MedicalCapture(playerid);
     new expiry=gettime()+MED_WAIT;
     if(!MedicalWrite(playerid,MED_DOWN,expiry,20,cause))return 0;
     gMedLoaded[playerid]=true;gMedCode[playerid]=MED_DOWN;gMedUntil[playerid]=expiry;gMedHP[playerid]=20;gMedCause[playerid]=cause;
-    if(dead)MedicalPrepareSpawn(playerid);
+    MedicalPrepareSpawn(playerid);
     MedicalClose(playerid);
-    if(!dead&&GetPlayerState(playerid)!=PLAYER_STATE_WASTED)MedicalApply(playerid);
-    else {PositionRemember(playerid,gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3],gMedWorld[playerid],gMedInterior[playerid]);PositionSave(playerid);}
+    PositionRemember(playerid,gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3],gMedWorld[playerid],gMedInterior[playerid]);
+    PositionSave(playerid);
     SendClientMessage(playerid,COLOR_ERROR,"Savana | Yaralandin. 2 dakika sonra 20 canla ayaga kalkacaksin.");
     return 1;
 }
@@ -268,19 +267,29 @@ stock MedicalStop()
 {
     if(gMedTimer)KillTimer(gMedTimer);
     DestroyPickup(gMedPickup);Delete3DTextLabel(gMedLabel);
-    for(new i;i<MAX_PLAYERS;i++)if(IsPlayerConnected(i)&&!IsPlayerNPC(i))MedicalSave(i);
+    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit;i++)if(IsPlayerConnected(i)&&!IsPlayerNPC(i))MedicalSave(i);
     return 1;
 }
 public MedicalTick()
 {
-    gMedTick++;
-    for(new i;i<MAX_PLAYERS;i++)
+    new bool:saveHealth=(++gMedTick%30==0);
+    new now=gettime();
+    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
     {
-        if(!IsPlayerConnected(i)||IsPlayerNPC(i)||!CharacterReady(i)||!gMedLoaded[i])continue;
-        if(!gMedCode[i]){if(gMedTick%30==0)MedicalSave(i);continue;}
+        if(!gMedLoaded[i] || (!gMedCode[i] && !saveHealth))continue;
+        if(!CharacterReady(i)||!IsPlayerConnected(i)||IsPlayerNPC(i))continue;
+        if(!gMedCode[i]){MedicalSave(i);continue;}
         if(gMedCode[i]==MED_CK||gMedRespawnPending[i])continue;
-        if(!gMedPose[i]&&(GetPlayerState(i)==PLAYER_STATE_WASTED||GetPlayerState(i)==PLAYER_STATE_NONE||GetPlayerState(i)==PLAYER_STATE_SPECTATING)){MedicalQueueRespawn(i);continue;}
-        if(gettime()>=gMedUntil[i])
+        if(!gMedPose[i])
+        {
+            new PLAYER_STATE:playerState=GetPlayerState(i);
+            if(playerState==PLAYER_STATE_WASTED||playerState==PLAYER_STATE_NONE||playerState==PLAYER_STATE_SPECTATING)
+            {
+                MedicalQueueRespawn(i);
+                continue;
+            }
+        }
+        if(now>=gMedUntil[i])
         {
             new hp=gMedCode[i]==MED_DOWN?20:100;
             if(MedicalFinish(i,hp))SendClientMessage(i,COLOR_INFO,hp==20?"Savana | Ayaga kalktin. Canin 20.":"Savana | Tedavi tamamlandi. Canin 100.");
@@ -291,7 +300,7 @@ public MedicalTick()
             if(gMedCode[i]==MED_DOWN)
             {
                 new remaining[64];
-                format(remaining,sizeof remaining,"~r~YARALANDIN~n~~w~KALAN: %d SANIYE",gMedUntil[i]-gettime());
+                format(remaining,sizeof remaining,"~r~YARALANDIN~n~~w~KALAN: %d SANIYE",gMedUntil[i]-now);
                 GameTextForPlayer(i,remaining,1100,3);
             }
         }

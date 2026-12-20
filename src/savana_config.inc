@@ -27,5 +27,13 @@ stock bool:ValidPassword(const password[])
 }
 
 
+// GetMaxPlayers reflects the configured server capacity. Keep array bounds even
+// when a deployment configures more slots than this gamemode was built for.
+stock PlayerSlotLimit()
+{
+    new slots = GetMaxPlayers();
+    return (slots > 0 && slots < MAX_PLAYERS) ? slots : MAX_PLAYERS;
+}
+
 new gMarketBiz[MAX_PLAYERS];
 new gVehicleMode[MAX_PLAYERS];

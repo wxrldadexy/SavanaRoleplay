@@ -248,7 +248,7 @@ stock AdminPanelSnapshot(playerid)
     if (!level) return SavanaCefClose(playerid);
     new data[4096], entry[96], count;
     format(data,sizeof data,"{\"level\":%d,\"players\":[",level);
-    for (new i; i<MAX_PLAYERS && count<40; i++)
+    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit && count<40; i++)
     {
         if (!AdminTarget(i)) continue;
         // Character names are validated ASCII, but never embed free-form input.
@@ -424,7 +424,7 @@ stock AdminModeration(playerid,const cmdtext[],const command[],cursor)
             if(!AdminAudit(playerid,playerid,"ann",0,0,msg))return AdminNotice(playerid,"Islem loglanamadi.");
             SendClientMessageToAll(COLOR_INFO,"Savana | Duyuru: %s",msg);
         }
-        else for(new i;i<MAX_PLAYERS;i++)if(IsPlayerConnected(i)&&!IsPlayerNPC(i)&&AdminLevel(i))SendClientMessage(i,COLOR_INFO,"[Admin] %s: %s",gCharName[playerid],msg);
+        else for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit;i++)if(IsPlayerConnected(i)&&!IsPlayerNPC(i)&&AdminLevel(i))SendClientMessage(i,COLOR_INFO,"[Admin] %s: %s",gCharName[playerid],msg);
         return 1;
     }
     if(!AdminArg(cmdtext,cursor,arg,sizeof arg))return AdminNotice(playerid,"ID girin.");

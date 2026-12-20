@@ -103,12 +103,13 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false
     new Float:x, Float:y, Float:z;
     GetPlayerPos(playerid, x, y, z);
     new world = GetPlayerVirtualWorld(playerid), interior = GetPlayerInterior(playerid);
-    for (new i = 0; i < MAX_PLAYERS; i++)
+    new encoded[768];
+    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
     {
-        if (!IsPlayerConnected(i) || IsPlayerNPC(i) || !CharacterReady(i)) continue;
+        if (!CharacterReady(i) || !IsPlayerConnected(i) || IsPlayerNPC(i)) continue;
         if (GetPlayerVirtualWorld(i) != world || GetPlayerInterior(i) != interior) continue;
         if (!IsPlayerInRangeOfPoint(i, radius, x, y, z)) continue;
-        if ((kind == RP_ME || kind == RP_DO) && HudRoleplay(i,line,kind == RP_DO)) continue;
+        if ((kind == RP_ME || kind == RP_DO) && HudRoleplay(i,line,kind == RP_DO,encoded,sizeof encoded)) continue;
         SendClientMessage(i, colour, "%s", line);
     }
     return 1;

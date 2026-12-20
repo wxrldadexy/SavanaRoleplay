@@ -125,7 +125,7 @@ stock DocumentCommand(playerid,const cmdtext[])
 }
 public DocumentTick()
 {
-    for(new i;i<MAX_PLAYERS;i++)
+    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit;i++)
     {
         if(!gDocFrom[i])continue;
         if(!DocumentValid(i) || gCefMode[i]!=DOC_MODE)

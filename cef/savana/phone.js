@@ -2,18 +2,23 @@
 const $=id=>document.getElementById(id),pages=["calls","contacts","messages","thread","bank","settings"],titles={calls:"Telefon",contacts:"Rehber",messages:"Mesajlar",thread:"Mesaj",bank:"Savana Bank",settings:"Ayarlar"};
 let bridge=null,loaded=false,busy=true,closed=false,revision=0,number=0,powered=1,silent=0,theme=0,wallpaper=0,unread=0,balance=0,view="home",peer=0,contacts=new Map(),messages=[],threads=[],bankRows=[],listKind=0,listRows=0,nextBefore=0,retry,busyTimeout,callMode=0,callNumber=0,callSeconds=0,callAlias="",callAliasHex="",clockMinute=-1,clockTimer,liveTimer=0,livePending=false,bankPending=false,keepHistory=false;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
-const encode=s=>Array.from(new TextEncoder().encode(s),x=>x.toString(16).padStart(2,"0")).join("");
-function decode(hex){try{if(typeof hex!=="string"||!(/^(?:[0-9a-f]{2})+$/).test(hex))return "";return new TextDecoder().decode(Uint8Array.from(hex.match(/../g),x=>parseInt(x,16)))}catch{return ""}}
+const encoder=new TextEncoder(),decoder=new TextDecoder();
+const currencyFormat=new Intl.NumberFormat("tr-TR");
+const stampFormat=new Intl.DateTimeFormat("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const timeFormat=new Intl.DateTimeFormat("tr-TR",{hour:"2-digit",minute:"2-digit"});
+const dateFormat=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",weekday:"long"});
+const encode=s=>Array.from(encoder.encode(s),x=>x.toString(16).padStart(2,"0")).join("");
+function decode(hex){try{if(typeof hex!=="string"||!(/^(?:[0-9a-f]{2})+$/).test(hex))return "";return decoder.decode(Uint8Array.from(hex.match(/../g),x=>parseInt(x,16)))}catch{return ""}}
 function num(value){return /^[1-9]\d{6}$/.test(String(value).trim())?Number(String(value).trim()):0}
-const money=n=>"$"+Number(n).toLocaleString("tr-TR");
+const money=n=>"$"+currencyFormat.format(n);
 const label=n=>contacts.get(n)||String(n);
-const stamp=n=>new Date(n*1000).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const stamp=n=>stampFormat.format(n*1000);
 function notice(text){$("notice").textContent=text||""}
 function setBusy(value){busy=value;clearTimeout(busyTimeout);if(value)busyTimeout=setTimeout(()=>{busy=false;notice("Yanıt alınamadı. Yenileyip tekrar deneyin.");render()},10000)}
-function send(action,a=0,b=0,hex=""){if(!bridge||!loaded||busy||closed)return false;setBusy(true);notice("");bridge.emit("savana:phoneaction",action,a,b,revision,hex);render();return true}
+function send(action,a=0,b=0,hex="",live=false){if(!bridge||!loaded||busy||closed)return false;keepHistory=live||action===6;setBusy(true);notice("");bridge.emit("savana:phoneaction",action,a,b,revision,hex);render();return true}
 function setText(id,value){const node=$(id),text=String(value);if(node.textContent!==text)node.textContent=text}
 function setHidden(id,value){const node=$(id);if(node.hidden!==value)node.hidden=value}
-function clock(){if(closed||!powered||view!=="home")return;const d=new Date(),minute=Math.floor(d.getTime()/60000);if(minute===clockMinute)return;clockMinute=minute;setText("clock",d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}));setText("date",d.toLocaleDateString("tr-TR",{day:"numeric",month:"long",weekday:"long"}))}
+function clock(){if(closed||!powered||view!=="home")return;const d=new Date(),minute=Math.floor(d.getTime()/60000);if(minute===clockMinute)return;clockMinute=minute;setText("clock",timeFormat.format(d));setText("date",dateFormat.format(d))}
 const duration=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
 function renderCall(){setHidden("call-status",!callMode||!powered);if(!callMode||!powered)return;setText("call-peer",callAlias||String(callNumber));setText("call-state",callMode===3?duration(callSeconds)+" · N Kapat":callMode===2?"Y Yanıtla · N Reddet":"Aranıyor · N İptal")}
 function callUpdate(mode,n,seconds,hex){callMode=mode;callNumber=n;callSeconds=seconds;if(hex!==callAliasHex){callAliasHex=hex;callAlias=decode(hex)}renderCall()}
@@ -39,31 +44,103 @@ function openPage(page){if(busy||!powered)return;if(page!=="settings"&&!number){
 function refresh(){if(view==="calls")send(11);else if(view==="contacts")send(1);else if(view==="messages")send(2);else if(view==="thread")send(3,peer,0);else if(view==="bank")send(7);else send(10)}
 function home(){if(!powered)return;view="home";notice("");render()}
 function back(){if(view==="thread"){view="messages";render();if(!busy)send(2)}else home()}
-function openThread(n){if(!n||n===number){notice("Geçerli bir telefon numarası gir.");return}if(busy)return;peer=n;keepHistory=false;messages=[];nextBefore=0;view="thread";$("message-list").replaceChildren();render();send(3,n,0)}
+// The ID index belongs to a single conversation. Manual reload replaces its contents.
+const messageIds=new Set(),pendingMessages=[];
+function resetMessages(){messages=[];messageIds.clear();pendingMessages.length=0;nextBefore=0}
+function openThread(n){
+ if(!n||n===number){notice("Geçerli bir telefon numarası gir.");return}
+ if(busy)return;
+ peer=n;resetMessages();view="thread";$("message-list").replaceChildren();render();send(3,n,0)
+}
 function state(n,s,p,t,w,bank,count,rev){if(!Number.isInteger(rev))return;number=n;silent=s;powered=p;theme=t;wallpaper=w;balance=bank;unread=count;revision=rev;loaded=true;setBusy(false);clearInterval(retry);if(!powered)view="home";render()}
-function startList(kind,a,b,rows){listKind=kind;listRows=rows;if(kind===1){contacts=new Map();$("contact-list").replaceChildren()}else if(kind===2){threads=[];$("thread-list").replaceChildren()}else if(kind===3){if(a!==peer)return;if(!b&&!keepHistory)messages=[];if(!b&&keepHistory&&messages.length)nextBefore=messages[0].id;else nextBefore=0;if(!rows&&!b&&!keepHistory)$("message-list").replaceChildren()}else if(kind===7){bankRows=[];$("bank-list").replaceChildren()}}
+function startList(kind,a,b,rows){
+ if(kind===3&&a!==peer){listKind=0;return}
+ listKind=kind;listRows=rows;
+ if(kind===1)contacts=new Map();
+ else if(kind===2)threads=[];
+ else if(kind===3){
+  if(!b&&!keepHistory)resetMessages();
+  else if(pendingMessages.length){
+   // An interrupted batch never reached the DOM. Its IDs can be retried.
+   for(const m of pendingMessages)messageIds.delete(m.id);
+   pendingMessages.length=0
+  }
+ }else if(kind===7)bankRows=[]
+}
 function row(title,subtitle){const r=el("div","row"),content=el("div","",title);if(subtitle)content.append(el("small","",subtitle));r.append(content);return r}
 function btn(text,fn){const b=el("button","",text);b.type="button";b.onclick=fn;return b}
 function contact(n,hex){if(listKind===1)contacts.set(n,decode(hex))}
-function message(kind,id,n,mine,at,read,hex){if(kind!==listKind)return;const m={id,n,mine,at,read,body:decode(hex)};if(kind===2)threads.push(m);else if(kind===3&&n===peer&&!messages.some(x=>x.id===id))messages.push(m)}
+function message(kind,id,n,mine,at,read,hex){
+ if(kind!==listKind)return;
+ if(kind===2){threads.push({n,at,body:decode(hex)});return}
+ if(kind!==3||n!==peer||messageIds.has(id))return;
+ messageIds.add(id);
+ const bubble=el("div","bubble"+(mine?" mine":""),decode(hex));
+ bubble.append(el("small","",stamp(at)));
+ pendingMessages.push({id,bubble})
+}
+function finishMessages(){
+ const hadMessages=messages.length>0;
+ if(!hadMessages||pendingMessages.length){
+  const wrap=$("message-list"),oldHeight=wrap.scrollHeight,oldTop=wrap.scrollTop;
+  const atBottom=oldHeight-oldTop-wrap.clientHeight<48;
+  pendingMessages.sort((a,b)=>a.id-b.id);
+  const bubbles=pendingMessages.map(m=>m.bubble);
+  const older=hadMessages&&pendingMessages[pendingMessages.length-1].id<messages[0].id;
+  if(!hadMessages){
+   messages=pendingMessages.slice();
+   wrap.replaceChildren(...bubbles);
+   if(!messages.length)wrap.append(el("p","","Konuşma başlat."))
+  }else if(older){
+   messages.unshift(...pendingMessages);
+   wrap.prepend(...bubbles)
+  }else if(pendingMessages[0].id>messages[messages.length-1].id){
+   messages.push(...pendingMessages);
+   wrap.append(...bubbles)
+  }else{
+   // A late ID can fill a gap. Preserve the existing bubbles even when reordering.
+   messages.push(...pendingMessages);
+   messages.sort((a,b)=>a.id-b.id);
+   wrap.replaceChildren();
+   for(const m of messages)wrap.append(m.bubble)
+  }
+  if(older)wrap.scrollTop=oldTop+wrap.scrollHeight-oldHeight;
+  else if(atBottom||!oldHeight)wrap.scrollTop=wrap.scrollHeight;
+  else wrap.scrollTop=oldTop
+ }
+ if(!keepHistory||!hadMessages)nextBefore=listRows===50&&messages.length?messages[0].id:0;
+ pendingMessages.length=0;keepHistory=false
+}
 function bankRow(delta,after,at){if(listKind===7)bankRows.push({delta,after,at})}
 function endList(kind,count){if(kind!==listKind)return;unread=count;setBusy(false);
  if(kind===1){const wrap=$("contact-list");wrap.replaceChildren();for(const [n,name] of contacts){const r=row(name,String(n));r.append(btn("Ara",()=>dial(n)),btn("Mesaj",()=>openThread(n)),btn("Düzenle",()=>{$("contact-number").value=n;$("contact-name").value=name}),btn("Sil",()=>send(5,n)));wrap.append(r)}if(!contacts.size)wrap.append(el("p","","Rehberin boş."));updateMessageMatches()}
  if(kind===2){const wrap=$("thread-list");wrap.replaceChildren();for(const m of threads){const r=row(label(m.n),m.body.slice(0,45)+" · "+stamp(m.at));r.append(btn("Aç",()=>openThread(m.n)));wrap.append(r)}if(!threads.length)wrap.append(el("p","","Henüz mesaj yok."))}
- if(kind===3){messages.sort((a,b)=>a.id-b.id);const wrap=$("message-list"),oldHeight=wrap.scrollHeight,oldTop=wrap.scrollTop,atBottom=oldHeight-oldTop-wrap.clientHeight<48;wrap.replaceChildren();for(const m of messages){const r=el("div","bubble"+(m.mine?" mine":""),m.body);r.append(el("small","",stamp(m.at)));wrap.append(r)}nextBefore=(listRows===50||(keepHistory&&nextBefore))&&messages.length?messages[0].id:0;if(!messages.length)wrap.append(el("p","","Konuşma başlat."));if(atBottom||!oldHeight)wrap.scrollTop=wrap.scrollHeight;else wrap.scrollTop=oldTop;keepHistory=false}
+ if(kind===3)finishMessages();
  if(kind===7){const wrap=$("bank-list");wrap.replaceChildren();for(const m of bankRows)wrap.append(row((m.delta>0?"+":"")+money(m.delta),stamp(m.at)+" · Bakiye "+money(m.after)));if(!bankRows.length)wrap.append(el("p","","Henüz hareket yok."))}
  render()
 }
-function scheduleLive(){if(liveTimer||closed||(!livePending&&!bankPending))return;liveTimer=setTimeout(()=>{liveTimer=0;if(closed||!powered){livePending=false;bankPending=false;return}if(busy){scheduleLive();return}if(view==="bank"&&bankPending){bankPending=false;livePending=false;if(!send(7)){bankPending=true;scheduleLive()}return}bankPending=false;if(view!=="thread"&&view!=="messages"){livePending=false;return}if(!livePending)return;livePending=false;if(view==="thread"){keepHistory=true;if(!send(3,peer,0))keepHistory=false}else send(2)},450)}
+function scheduleLive(){if(liveTimer||closed||(!livePending&&!bankPending))return;liveTimer=setTimeout(()=>{liveTimer=0;if(closed||!powered){livePending=false;bankPending=false;return}if(busy){scheduleLive();return}if(view==="bank"&&bankPending){bankPending=false;livePending=false;if(!send(7)){bankPending=true;scheduleLive()}return}bankPending=false;if(view!=="thread"&&view!=="messages"){livePending=false;return}if(!livePending)return;livePending=false;if(view==="thread")send(3,peer,0,"",true);else send(2)},450)}
 function alert(count,isMoney,bank,muted,senderNumber){unread=count;balance=bank;if(!muted)notice(isMoney?"Banka transferi geldi.":"Yeni mesaj aldın.");if(isMoney&&view==="bank"){bankPending=true;scheduleLive()}if(!isMoney&&(view==="messages"||(view==="thread"&&(!senderNumber||senderNumber===peer)))){livePending=true;scheduleLive()}render()}
 function close(){if(bridge&&!closed){closed=true;clearInterval(retry);clearInterval(clockTimer);clearTimeout(liveTimer);bridge.emit("savana:close",1)}}
 $("dial-form").onsubmit=e=>{e.preventDefault();dial(num($("dial-number").value))};
 document.querySelectorAll("[data-digit]").forEach(b=>b.onclick=()=>{const field=$("dial-number");if(field.value.length<7)field.value+=b.dataset.digit});
 $("dial-delete").onclick=()=>{$("dial-number").value=$("dial-number").value.slice(0,-1)};
-$("contact-form").onsubmit=e=>{e.preventDefault();const n=num($("contact-number").value),name=$("contact-name").value.trim();if(!n||!name||n===number)return notice("Numara ve isim gerekli.");if(encode(name).length>256)return notice("İsim çok uzun.");send(4,n,0,encode(name))};
+$("contact-form").onsubmit=e=>{
+ e.preventDefault();
+ const n=num($("contact-number").value),name=$("contact-name").value.trim();
+ if(!n||!name||n===number)return notice("Numara ve isim gerekli.");
+ const hex=encode(name);
+ if(hex.length>256)return notice("İsim çok uzun.");
+ send(4,n,0,hex)
+};
 $("message-number").oninput=updateMessageMatches;
 $("new-thread").onsubmit=e=>{e.preventDefault();const value=$("message-number").value.trim(),n=num(value);if(n)return openThread(n);const exact=messageMatches(value).filter(([unused,name])=>normalizeName(name)===normalizeName(value));if(exact.length===1)return openThread(exact[0][0]);notice(exact.length>1?"Aynı isimli kişilerden birini seç.":"Numara gir veya rehberden bir kişi seç.");updateMessageMatches()};
-$("message-form").onsubmit=e=>{e.preventDefault();const s=$("message-body").value.trim();if(!s||encode(s).length>1280)return notice("Mesaj boş veya çok uzun.");if(send(6,peer,0,encode(s)))$("message-body").value=""};
+$("message-form").onsubmit=e=>{
+ e.preventDefault();
+ const hex=encode($("message-body").value.trim());
+ if(!hex||hex.length>1280)return notice("Mesaj boş veya çok uzun.");
+ if(send(6,peer,0,hex))$("message-body").value=""
+};
 $("transfer-form").onsubmit=e=>{e.preventDefault();const n=num($("transfer-number").value),amount=Number($("amount").value);if(!n||n===number||!Number.isInteger(amount)||amount<1||amount>balance)return notice("Numara veya tutar geçersiz.");if(send(8,n,amount))$("amount").value=""};
 $("older").onclick=()=>{if(nextBefore)send(3,peer,nextBefore)};$("back").onclick=back;$("refresh").onclick=refresh;$("home-button").onclick=home;$("close").onclick=close;
 $("silent").onclick=()=>send(9,1,silent?0:1);$("theme").onclick=()=>send(9,3,theme?0:1);$("wall").onclick=()=>send(9,4,(wallpaper+1)%3);$("power-off").onclick=()=>send(9,2,0);$("power-on").onclick=()=>send(9,2,1);

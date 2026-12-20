@@ -22,7 +22,15 @@ new const Float:gHouseInterior[3][3]={{224.2880,1289.1907,1082.1406},{239.2819,1
 new const gHouseInteriorId[3]={1,5,15};
 stock HouseFind(id)
 {
-    for(new i;i<gHouseCount;i++) if(gHouse[i][H_ID]==id) return i;
+    // HouseStart reloads active properties in ascending ID order, with possible gaps.
+    new low=0,high=gHouseCount-1;
+    while(low<=high)
+    {
+        new mid=(low+high)/2;
+        if(gHouse[mid][H_ID]==id)return mid;
+        if(gHouse[mid][H_ID]<id)low=mid+1;
+        else high=mid-1;
+    }
     return -1;
 }
 stock HouseWorldSlot(world) { return world>HOUSE_WORLD ? HouseFind(world-HOUSE_WORLD) : -1; }
@@ -156,11 +164,13 @@ stock HouseLocation(playerid)
     if(s>=0 && GetPlayerInterior(playerid)==gHouseInteriorId[gHouse[s][H_PRESET]-1]) return s;
     return HouseNear(playerid);
 }
-stock HouseModalValid(playerid)
+stock HouseModalSlot(playerid)
 {
+    if(!CharacterReady(playerid) || GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT || gMarketBiz[playerid] || gVehicleMode[playerid] || gVehTest[playerid])return -1;
     new s=HouseLocation(playerid);
-    return (CharacterReady(playerid) && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT && s>=0 && gHouse[s][H_ID]==gHouseOpen[playerid] && !gMarketBiz[playerid] && !gVehicleMode[playerid] && !gVehTest[playerid]) ? 1 : 0;
+    return (s>=0 && gHouse[s][H_ID]==gHouseOpen[playerid]) ? s : -1;
 }
+stock HouseModalValid(playerid) { return HouseModalSlot(playerid)>=0 ? 1 : 0; }
 stock HouseOpen(playerid)
 {
     if(!CharacterReady(playerid) || GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT || gCefOpen[playerid] || gItemAnimTimer[playerid] || gMarketBiz[playerid] || gVehicleMode[playerid] || gVehTest[playerid] || gInvState[playerid]!=INV_CLOSED || gBankPhase[playerid]!=BANK_CLOSED) return 0;
@@ -171,12 +181,15 @@ stock HouseOpen(playerid)
 }
 stock HouseSnapshot(playerid)
 {
-    if(!HouseModalValid(playerid)) return SavanaCefClose(playerid);
-    new s=HouseLocation(playerid),data[1360],near[768];
-    new garage=HouseGarageExists(s);
-    format(data,sizeof data,"{\"id\":%d,\"price\":%d,\"rent\":%d,\"owned\":%d,\"owner\":%d,\"tenant\":%d,\"access\":%d,\"locked\":%d,\"inside\":%d,\"rented\":%d,\"garage\":%d}",gHouse[s][H_ID],gHouse[s][H_PRICE],gHouse[s][H_RENT],gHouse[s][H_OWNER]!=0,HouseOwner(playerid,s),HouseTenant(playerid,s),HouseAccess(playerid,s),gHouse[s][H_LOCK],GetPlayerVirtualWorld(playerid)==HOUSE_WORLD+gHouse[s][H_ID],gHouse[s][H_UNTIL]>gettime(),garage);
-    if(HouseOwner(playerid,s))
+    new s=HouseModalSlot(playerid);
+    if(s<0)return SavanaCefClose(playerid);
+    new data[1360],garage;
+    new bool:owner=HouseOwner(playerid,s),bool:inside=(GetPlayerVirtualWorld(playerid)==HOUSE_WORLD+gHouse[s][H_ID]),bool:rented=(gHouse[s][H_UNTIL]>gettime());
+    if(owner && !inside)garage=HouseGarageExists(s);
+    format(data,sizeof data,"{\"id\":%d,\"price\":%d,\"rent\":%d,\"owned\":%d,\"owner\":%d,\"tenant\":%d,\"access\":%d,\"locked\":%d,\"inside\":%d,\"rented\":%d,\"garage\":%d}",gHouse[s][H_ID],gHouse[s][H_PRICE],gHouse[s][H_RENT],gHouse[s][H_OWNER]!=0,owner,HouseTenant(playerid,s),HouseAccess(playerid,s),gHouse[s][H_LOCK],inside,rented,garage);
+    if(owner && gHouse[s][H_RENT]>0 && !rented)
     {
+        new near[768];
         SavanaCefNearList(playerid,near,sizeof near);
         data[strlen(data)-1]=EOS;
         strcat(data,",\"near\":",sizeof data);strcat(data,near,sizeof data);strcat(data,"}",sizeof data);
@@ -258,8 +271,8 @@ stock HouseRentalCommand(playerid,const cmdtext[])
 }
 stock HouseAction(playerid,action,value)
 {
-    if(!HouseModalValid(playerid))return SavanaCefClose(playerid);
-    new s=HouseLocation(playerid),query[256];
+    new s=HouseModalSlot(playerid),query[256];
+    if(s<0)return SavanaCefClose(playerid);
     if(action==1)
     {
         if(gHouse[s][H_OWNER])
@@ -379,8 +392,8 @@ stock HouseStorage(playerid,s,bool:put,item,amount)
     mysql_format(gDB,query,sizeof query,"INSERT INTO house_storage(house_id,item_id,quantity) VALUES(%d,%d,%d) ON DUPLICATE KEY UPDATE quantity=VALUES(quantity)",gHouse[s][H_ID],item+1,qty[item]+delta);
     if(!InvSQL(query)||!InvAdjust(playerid,item,-delta)||!InvSQL("COMMIT"))return InvStorageResult(playerid,false,"Depo islemi basarisiz.");
     // Refresh every open view of this shared storage only after commit.
-    for(new i;i<MAX_PLAYERS;i++)
-        if(i!=playerid&&IsPlayerConnected(i)&&gInvState[i]==INV_OPEN&&gInvStorageKind[i]==1&&gInvStorageId[i]==gHouse[s][H_ID])SavanaCefSnapshot(i);
+    for(new i,limit=PlayerSlotLimit();i<limit;i++)
+        if(i!=playerid&&gInvState[i]==INV_OPEN&&gInvStorageKind[i]==1&&gInvStorageId[i]==gHouse[s][H_ID]&&IsPlayerConnected(i))SavanaCefSnapshot(i);
     return InvStorageResult(playerid,true,"Depo islemi tamamlandi.");
 }
 stock HouseSell(playerid,s)
@@ -447,7 +460,7 @@ stock HousePark(playerid,s)
     if(slot<0)return HouseNotice(playerid,"10 metre yakininda size ait arac gerekli.");
     new vid=gVehicles[slot][V_ID];
     if(GetVehicleVirtualWorld(vid)!=0)return HouseNotice(playerid,"Arac dis dunyada olmali.");
-    for(new i;i<MAX_PLAYERS;i++)if(IsPlayerConnected(i)&&IsPlayerInVehicle(i,vid))return HouseNotice(playerid,"Arac bos olmali.");
+    for(new i,limit=PlayerSlotLimit();i<limit;i++)if(IsPlayerConnected(i)&&IsPlayerInVehicle(i,vid))return HouseNotice(playerid,"Arac bos olmali.");
     for(new i;i<VEH_LIMIT;i++)if(i!=slot&&gVehicles[i][V_DB]&&IsValidVehicle(gVehicles[i][V_ID]))
     {
         new Float:vx,Float:vy,Float:vz;GetVehiclePos(gVehicles[i][V_ID],vx,vy,vz);
@@ -461,14 +474,17 @@ stock InvStorageContext(playerid,&kind,&id)
 {
     kind=0;id=0;
     if(!InvCanOpen(playerid))return -1;
-    new s=HouseWorldSlot(GetPlayerVirtualWorld(playerid));
+    new world=GetPlayerVirtualWorld(playerid),s=HouseWorldSlot(world);
     if(s>=0)
     {
         if(HouseLocation(playerid)==s && HouseAccess(playerid,s)){kind=1;id=gHouse[s][H_ID];return s;}
         return -1;
     }
-    for(new i;i<VEH_LIMIT;i++)
+    if(world!=0 || GetPlayerInterior(playerid)!=0)return -1;
+    for(new n;n<gOpenTrunkCount;n++)
     {
+        new i=gOpenTrunks[n];
+        if(gVehicles[i][V_ENGINE])continue;
         if(VehicleTrunkNear(playerid,i)&&VehicleHasKey(playerid,i)){kind=2;id=gVehicles[i][V_DB];return i;}
     }
     return -1;

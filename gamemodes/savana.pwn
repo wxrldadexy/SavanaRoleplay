@@ -33,7 +33,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.12.14-dev");
+    SetGameModeText("Savana Roleplay v0.12.14-opt.1");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -55,7 +55,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.12.14-dev | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.12.14-opt.1 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -68,7 +68,7 @@ public OnGameModeExit()
     PositionStop();
     MarketStop();
     NeedsStop();
-    for (new i; i < MAX_PLAYERS; i++)
+    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
     {
         if (!IsPlayerConnected(i) || IsPlayerNPC(i)) continue;
         DocumentAbort(i);
@@ -112,7 +112,7 @@ public OnPlayerConnect(playerid)
     SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z);
     SetSpawnInfo(playerid, NO_TEAM, 0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
     TogglePlayerSpectating(playerid, true);
-    CharacterCamera(playerid);
+    SceneLoginCamera(playerid);
     AuthStart(playerid);
     return 1;
 }
@@ -219,7 +219,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     #pragma unused killerid
     if(CharacterReady(playerid))MedicalHideSpawn(playerid);
     CallFinish(playerid,4);
-    if(CharacterReady(playerid) && !MedicalDown(playerid,_:reason,true)){SendClientMessage(playerid,COLOR_ERROR,"Savana | Yaralanma kaydedilemedi.");Kick(playerid);return 1;}
+    if(CharacterReady(playerid) && !MedicalDown(playerid,_:reason)){SendClientMessage(playerid,COLOR_ERROR,"Savana | Yaralanma kaydedilemedi.");Kick(playerid);return 1;}
     DocumentAbort(playerid);
     // Keep the existing passive HUD browser; avoid a destroy/create race on respawn.
     if(gCefOpen[playerid])SavanaCefClose(playerid);
@@ -230,7 +230,8 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     if(CharacterReady(playerid))PositionSave(playerid);
     MarketReset(playerid);
     InvClose(playerid);
-    BankReset(playerid);
+    // Keep the wallet for the same character. BankClose invalidates in-flight operations.
+    if (gBankPhase[playerid] != BANK_CLOSED) BankClose(playerid);
     if(CharacterReady(playerid)&&gMedCode[playerid]){gMedPose[playerid]=false;MedicalReleaseSpawnInput(playerid);MedicalQueueRespawn(playerid);}
     if (SessionReady(playerid) && !CharacterReady(playerid))
         return AuthClose(playerid, "Sahne oturumu sonlandi. Tekrar baglanin.");
@@ -327,11 +328,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.12.14-dev | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.12.14-opt.1 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.12.14-dev'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.12.14-opt.1'da kullanilamiyor.");
     return 1;
 }
 
@@ -370,8 +371,8 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
-    if (!IsPlayerNPC(playerid) && CallKeys(playerid,newkeys,oldkeys))return 1;
-    if (!IsPlayerNPC(playerid) && (newkeys & KEY_YES) && !(oldkeys & KEY_YES))
+    if (IsPlayerNPC(playerid) || CallKeys(playerid,newkeys,oldkeys)) return 1;
+    if ((newkeys & KEY_YES) && !(oldkeys & KEY_YES))
     {
         if(gCefOpen[playerid] || MedicalBlocked(playerid)||MedicalInteract(playerid))return 1;
         if (!HouseOpen(playerid) && !VehicleInteract(playerid)) MarketInteract(playerid);
@@ -380,7 +381,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 }
 public OnPlayerUpdate(playerid)
 {
-    if (!IsPlayerNPC(playerid)) { PositionCapture(playerid); }
+    if (gPositionArmed[playerid]) PositionCapture(playerid);
     return 1;
 }
 
@@ -391,7 +392,7 @@ public OnVehicleSpawn(vehicleid)
 public OnVehicleDeath(vehicleid,killerid)
 {
     #pragma unused killerid
-    for (new i; i<MAX_PLAYERS; i++)
+    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
     {
         if (gVehTest[i]==vehicleid) return VehicleTestEnd(i,IsPlayerConnected(i) && GetPlayerState(i)!=PLAYER_STATE_WASTED);
         if (gVehPreview[i]==vehicleid && gVehicleMode[i]==4) return VehicleClose(i);

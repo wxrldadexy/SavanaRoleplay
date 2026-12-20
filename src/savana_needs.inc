@@ -7,7 +7,7 @@
 #define NEED_FOOD_GAIN (25)
 #define NEED_WATER_GAIN (30)
 #define NEED_SAVE_TICKS (30)
-new bool:gNeedsReady[MAX_PLAYERS];
+new bool:gNeedsReady[MAX_PLAYERS], bool:gNeedsDirty[MAX_PLAYERS];
 new gNeedsCharacter[MAX_PLAYERS], gNeedsHunger[MAX_PLAYERS], gNeedsThirst[MAX_PLAYERS];
 new gNeedsSaveTicks[MAX_PLAYERS], gNeedsTimer;
 forward NeedsTick();
@@ -32,13 +32,14 @@ stock bool:NeedsWrite(playerid, hunger, thirst)
 }
 stock NeedsSave(playerid)
 {
-    if (!gNeedsReady[playerid]) return 1;
+    if (!gNeedsReady[playerid] || !gNeedsDirty[playerid]) return 1;
     if (!NeedsWrite(playerid,gNeedsHunger[playerid],gNeedsThirst[playerid]))
     {
         printf("[SAVANA][NEEDS] save failed character=%d",gNeedsCharacter[playerid]);
         gNeedsSaveTicks[playerid] = 5;
         return 0;
     }
+    gNeedsDirty[playerid] = false;
     gNeedsSaveTicks[playerid] = NEED_SAVE_TICKS;
     return 1;
 }
@@ -46,6 +47,7 @@ stock NeedsReset(playerid)
 {
     if (gNeedsReady[playerid]) NeedsSave(playerid);
     gNeedsReady[playerid] = false;
+    gNeedsDirty[playerid] = false;
     gNeedsCharacter[playerid] = 0;
     gNeedsHunger[playerid] = 0;
     gNeedsThirst[playerid] = 0;
@@ -75,6 +77,7 @@ stock NeedsLoad(playerid)
     if (!ok) return 0;
     gNeedsCharacter[playerid] = gCharId[playerid];
     gNeedsReady[playerid] = true;
+    gNeedsDirty[playerid] = false;
     gNeedsSaveTicks[playerid] = NEED_SAVE_TICKS;
     return 1;
 }
@@ -112,6 +115,7 @@ stock NeedsCommitConsume(playerid,hunger,thirst)
     // Only after successful SQL COMMIT.
     gNeedsHunger[playerid] = hunger;
     gNeedsThirst[playerid] = thirst;
+    gNeedsDirty[playerid] = false;
     gNeedsSaveTicks[playerid] = NEED_SAVE_TICKS;
     HudSnapshot(playerid);
 }
@@ -125,23 +129,26 @@ stock NeedsStop()
 {
     if (gNeedsTimer) KillTimer(gNeedsTimer);
     gNeedsTimer = 0;
-    for (new i; i < MAX_PLAYERS; i++) if (gNeedsReady[i]) NeedsReset(i);
+    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++) if (gNeedsReady[i]) NeedsReset(i);
 }
 public NeedsTick()
 {
     if (!DatabaseReady()) return 1;
-    for (new i; i < MAX_PLAYERS; i++)
+    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
     {
-        if (!IsPlayerConnected(i) || IsPlayerNPC(i) || !CharacterReady(i)) continue;
-        if (!NeedsActive(i)) { HudTick(i); continue; }
+        if (!NeedsActive(i) || !IsPlayerConnected(i) || IsPlayerNPC(i)) continue;
         new Float:hp;
         GetPlayerHealth(i,hp);
         if (hp <= 0.0 || GetPlayerState(i) == PLAYER_STATE_WASTED) continue;
-        if (gNeedsHunger[i] > 0) gNeedsHunger[i]--;
-        if (gNeedsThirst[i] > 0) gNeedsThirst[i]--;
-        // Zero needs are informational only; never modify health here.
-        if (--gNeedsSaveTicks[i] <= 0) NeedsSave(i);
-        HudTick(i);
+        if (gNeedsHunger[i] > 0 || gNeedsThirst[i] > 0)
+        {
+            if (gNeedsHunger[i] > 0) gNeedsHunger[i]--;
+            if (gNeedsThirst[i] > 0) gNeedsThirst[i]--;
+            gNeedsDirty[i] = true;
+        }
+        // Keep retrying a failed write even when the last counter reaches zero.
+        if (gNeedsDirty[i] && --gNeedsSaveTicks[i] <= 0) NeedsSave(i);
+        HudTick(i,hp);
     }
     return 1;
 }

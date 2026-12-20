@@ -9,8 +9,9 @@ new gCallTimer;
 stock CallSilentSet(playerid,value){gCallSilent[playerid]=value;return 1;}
 stock CallMode(playerid){return gCallMode[playerid];}
 stock CallMessage(playerid,const msg[]){
-    if(IsPlayerConnected(playerid))SendClientMessage(playerid,CALL_COLOR,"Savana Mobil | %s",msg);
-    if(IsPlayerConnected(playerid)&&gCefMode[playerid]==PHONE_MODE&&gCefPage[playerid])PhoneNotice(playerid,msg);
+    if(!IsPlayerConnected(playerid))return 1;
+    SendClientMessage(playerid,CALL_COLOR,"Savana Mobil | %s",msg);
+    if(gCefMode[playerid]==PHONE_MODE&&gCefPage[playerid])PhoneNotice(playerid,msg);
     return 1;
 }
 stock CallCanUse(playerid){
@@ -109,14 +110,15 @@ stock CallRing(playerid){
     }
     return 1;
 }
-stock CallDial(playerid,target){
+// The caller profile belongs to the same synchronous, authenticated PhoneAction.
+stock CallDial(playerid,target,number,silent){
     if(!CallCanUse(playerid)||gCallMode[playerid])return CallMessage(playerid,"Telefon mesgul.");
     new tick=GetTickCount();if(gCallLast[playerid]&&tick-gCallLast[playerid]<3000)return CallMessage(playerid,"Tekrar aramadan once biraz bekleyin.");
     gCallLast[playerid]=tick;
-    new number,silent,powered,theme,wall,other=PhoneFind(target);
-    if(!PhoneProfile(gCharId[playerid],number,silent,powered,theme,wall)||!number||!powered||PhoneFind(number)!=gCharId[playerid]||!other||other==gCharId[playerid])return CallMessage(playerid,"Gecersiz numara veya aktif hat yok.");
-    new p=PhoneOnline(other),n,s,power,t,w,status;
-    if(p==INVALID_PLAYER_ID||!CallCanUse(p)||!PhoneProfile(other,n,s,power,t,w)||!power)status=5;
+    new other=PhoneFind(target);
+    if(number<PHONE_FIRST||number>PHONE_LAST||!other||other==gCharId[playerid])return CallMessage(playerid,"Gecersiz numara veya aktif hat yok.");
+    new p=PhoneOnline(other),receiver[E_PHONE_PROFILE],status;
+    if(p==INVALID_PLAYER_ID||!CallCanUse(p)||!PhoneProfile(other,receiver,false)||receiver[PH_NUMBER]!=target||!receiver[PH_POWERED])status=5;
     else if(gCallMode[p])status=6;
     new id=CallInsert(gCharId[playerid],other,number,target,status);
     if(!id)return CallMessage(playerid,"Arama baslatilamadi.");
@@ -126,11 +128,12 @@ stock CallDial(playerid,target){
     gCallGen[playerid]=gGeneration[p];gCallGen[p]=gGeneration[playerid];
     gCallId[playerid]=id;gCallId[p]=id;gCallNumber[playerid]=target;gCallNumber[p]=number;
     gCallUntil[playerid]=gettime()+CALL_RING_SECONDS;gCallUntil[p]=gCallUntil[playerid];
-    gCallSilent[p]=s;gCallSilent[playerid]=silent;
+    gCallSilent[p]=receiver[PH_SILENT];gCallSilent[playerid]=silent;
     CallContactLoad(playerid);CallContactLoad(p);
     CallEmit(playerid);CallEmit(p);CallRing(p);
-    SendClientMessage(p,CALL_COLOR,"Savana Mobil | %d ariyor. Y: cevapla / N: reddet.",number);
-    CallMessage(p,"Gelen arama: Y cevapla, N reddet.");
+    new msg[64];
+    format(msg,sizeof msg,"%d ariyor. Y: cevapla / N: reddet.",number);
+    CallMessage(p,msg);
     return CallMessage(playerid,"Araniyor...");
 }
 stock CallAccept(playerid){
@@ -153,17 +156,17 @@ stock CallList(playerid){
     new Cache:r=mysql_query(gDB,query);
     if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return PhoneNotice(playerid,"Arama gecmisi okunamadi.");}
     CEF_EmitEvent(playerid,browserid,"savana:callhistory",CEF_INT(0));
-    for(new i;i<cache_num_rows();i++){
+    for(new i,rows=cache_num_rows();i<rows;i++){
         new n,outgoing,status,stamp,duration;
         cache_get_value_name_int(i,"num",n);cache_get_value_name_int(i,"outgoing",outgoing);cache_get_value_name_int(i,"status",status);cache_get_value_name_int(i,"created_at",stamp);cache_get_value_name_int(i,"duration",duration);
         CEF_EmitEvent(playerid,browserid,"savana:callrow",CEF_INT(n),CEF_INT(outgoing),CEF_INT(status),CEF_INT(stamp),CEF_INT(duration));
     }
     cache_delete(r);CEF_EmitEvent(playerid,browserid,"savana:callhistory",CEF_INT(1));return 1;
 }
-stock CallAction(playerid,action,number){
+stock CallAction(playerid,action,target,number,silent){
     switch(action){
         case 11:return CallList(playerid);
-        case 12:return CallDial(playerid,number);
+        case 12:return CallDial(playerid,target,number,silent);
         case 13:return CallAccept(playerid);
         case 14:if(gCallMode[playerid])return CallFinish(playerid,gCallMode[playerid]==2?3:4);
     }
@@ -183,12 +186,17 @@ stock CallTalk(playerid,const name[],const msg[]){
     SendClientMessage(playerid,CALL_COLOR,"%s",line);SendClientMessage(p,CALL_COLOR,"%s",line);
     new Float:x,Float:y,Float:z;GetPlayerPos(playerid,x,y,z);
     format(line,sizeof line,"[Telefonla] %s: %s",name,msg);
-    for(new i;i<MAX_PLAYERS;i++)if(i!=playerid&&i!=p&&IsPlayerConnected(i)&&!IsPlayerNPC(i)&&CharacterReady(i)&&GetPlayerVirtualWorld(i)==GetPlayerVirtualWorld(playerid)&&GetPlayerInterior(i)==GetPlayerInterior(playerid)&&IsPlayerInRangeOfPoint(i,20.0,x,y,z))SendClientMessage(i,0xFFFFFFFF,"%s",line);
+    new world=GetPlayerVirtualWorld(playerid),interior=GetPlayerInterior(playerid);
+    for(new i,limit=PlayerSlotLimit();i<limit;i++){
+        if(i==playerid||i==p||!CharacterReady(i)||!IsPlayerConnected(i)||IsPlayerNPC(i))continue;
+        if(GetPlayerVirtualWorld(i)!=world||GetPlayerInterior(i)!=interior)continue;
+        if(IsPlayerInRangeOfPoint(i,20.0,x,y,z))SendClientMessage(i,0xFFFFFFFF,"%s",line);
+    }
     return 1;
 }
 forward CallTick();
 public CallTick(){
-    for(new i;i<MAX_PLAYERS;i++){
+    for(new i,limit=PlayerSlotLimit();i<limit;i++){
         if(!gCallMode[i])continue;
         if(!CallCanUse(i)||!CallLinked(i)||!CallCanUse(gCallPeer[i])){CallFinish(i,4);continue;}
         if(gCallMode[i]!=3&&gettime()>=gCallUntil[i]){CallFinish(i,2);continue;}
@@ -203,6 +211,6 @@ stock CallStart(){
 }
 stock CallStop(){
     if(gCallTimer)KillTimer(gCallTimer);
-    for(new i;i<MAX_PLAYERS;i++)if(gCallMode[i])CallFinish(i,4);
+    for(new i,limit=PlayerSlotLimit();i<limit;i++)if(gCallMode[i])CallFinish(i,4);
     return 1;
 }

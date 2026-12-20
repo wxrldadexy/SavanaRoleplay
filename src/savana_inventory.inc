@@ -1,7 +1,7 @@
 // v0.3 inventory: DB-authoritative, fixed catalogue and persistent per-character stacks.
 #define INV_ITEMS (5)
 #define INV_CAPACITY (10000)
-enum E_INV_STATE { INV_CLOSED, INV_LOADING, INV_OPEN, INV_WRITING }
+enum E_INV_STATE { INV_CLOSED, INV_LOADING, INV_OPEN }
 enum E_INV_ITEM { INV_WATER, INV_FOOD, INV_BANDAGE, INV_PHONE, INV_ID }
 new const gInvGrams[] = {500, 250, 100, 180, 20};
 new E_INV_STATE:gInvState[MAX_PLAYERS];
@@ -155,7 +155,7 @@ stock bool:InvSeedSync(playerid)
 }
 stock bool:InvNearPlayer(playerid, target)
 {
-    if (target < 0 || target >= MAX_PLAYERS || target == playerid || !IsPlayerConnected(target) || IsPlayerNPC(target) || !InvCanOpen(target)) return false;
+    if (target < 0 || target >= MAX_PLAYERS || target == playerid || !SessionReady(target) || !IsPlayerConnected(target) || IsPlayerNPC(target) || !InvCanOpen(target)) return false;
     if (GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(target) || GetPlayerInterior(playerid) != GetPlayerInterior(target)) return false;
     new Float:x,Float:y,Float:z;
     GetPlayerPos(target,x,y,z);
@@ -186,12 +186,12 @@ stock InvEmote(playerid,item)
 }
 stock InvFinish(playerid, bool:ok, const message[], target = INVALID_PLAYER_ID)
 {
-    if (!InvSQL(ok ? "COMMIT" : "ROLLBACK")) ok = false;
+    if (ok) ok = InvSQL("COMMIT");
     if (!ok) InvSQL("ROLLBACK");
     if (!InvReadRows(playerid,false)) { InvClose(playerid); return 1; }
     if (target != INVALID_PLAYER_ID && IsPlayerConnected(target) && CharacterReady(target))
     {
-        if (InvReadRows(target,false) && gInvState[target] == INV_OPEN) SavanaCefSnapshot(target);
+        if (gInvState[target] == INV_OPEN && InvReadRows(target,false)) SavanaCefSnapshot(target);
         if (ok) SendClientMessage(target,COLOR_INFO,"Savana | Yakindaki oyuncudan esya aldiniz.");
     }
     InvShow(playerid);
@@ -265,9 +265,10 @@ stock InvAction(playerid, action, item, amount, target)
             new Float:health; GetPlayerHealth(playerid,health);
             SetPlayerHealth(playerid,health+20.0 > 100.0 ? 100.0 : health+20.0);
         }
-        if (!InvReadRows(playerid,false)) return InvClose(playerid);
+        // The locked rows were read before the debit. Reopening always reloads from SQL.
+        gInvQuantity[playerid][item] -= amount;
         InvClose(playerid);
-        ItemAnimPlay(playerid,1,item);
+        ItemAnimPlay(playerid,item);
         HudSnapshot(playerid);
         return InvNotice(playerid,"Esya kullanildi.");
     }

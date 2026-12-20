@@ -34,15 +34,14 @@ stock PositionRemember(playerid,Float:x,Float:y,Float:z,Float:a,world,interior)
 }
 stock PositionCapture(playerid,bool:force=false)
 {
-    if (!gPositionArmed[playerid] || !CharacterReady(playerid)) return 1;
+    if (!gPositionArmed[playerid] || gVehicleMode[playerid]==4) return 1;
+    if (!force && gPositionCached[playerid] && GetTickCount()-gPositionLast[playerid] < 1000) return 1;
+    if (!CharacterReady(playerid)) return 1;
     new PLAYER_STATE:playerState = GetPlayerState(playerid);
     if (playerState != PLAYER_STATE_ONFOOT && playerState != PLAYER_STATE_DRIVER && playerState != PLAYER_STATE_PASSENGER) return 1;
-    new now = GetTickCount();
-    if (!force && gPositionCached[playerid] && now-gPositionLast[playerid] < 1000) return 1;
     new Float:x,Float:y,Float:z,Float:a,world=GetPlayerVirtualWorld(playerid),interior=GetPlayerInterior(playerid);
     GetPlayerPos(playerid,x,y,z);
     GetPlayerFacingAngle(playerid,a);
-    if (gVehicleMode[playerid]==4) return 1;
     PositionRemember(playerid,x,y,z,a,world,interior);
     return 1;
 }
@@ -106,12 +105,6 @@ stock PositionSpawn(playerid)
     gPositionLast[playerid]=GetTickCount();
     return 1;
 }
-stock PositionDeath(playerid)
-{
-    if (!gPositionArmed[playerid]) return 1;
-    PositionDefault(playerid);
-    return PositionSave(playerid);
-}
 stock PositionStart()
 {
     gPositionTimer=SetTimer("PositionAutosave",60000,true);
@@ -119,8 +112,8 @@ stock PositionStart()
 }
 public PositionAutosave()
 {
-    for (new i; i < MAX_PLAYERS; i++)
-        if (IsPlayerConnected(i) && !IsPlayerNPC(i) && gPositionArmed[i]) { PositionCapture(i);PositionSave(i); }
+    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
+        if (gPositionArmed[i] && IsPlayerConnected(i) && !IsPlayerNPC(i)) { PositionCapture(i);PositionSave(i); }
     return 1;
 }
 stock PositionStop()

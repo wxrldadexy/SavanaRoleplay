@@ -38,7 +38,7 @@ stock SavanaCefIsMode(playerid,mode)
 }
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana1214");
+    CEF_AddResource("savana1214opt1");
     CEF_RegisterEvent("savana:adminhouse","SavanaCefAdminHouseEvent",Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:houseaction","SavanaCefHouseEvent",Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:adminaction","SavanaCefAdminEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
@@ -117,7 +117,7 @@ stock SavanaCefNearList(playerid,data[],size)
 {
     format(data,size,"[");
     new count,entry[96],name[25];
-    for(new i;i<MAX_PLAYERS && count<12;i++)
+    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit && count<12;i++)
     {
         if(!InvNearPlayer(playerid,i))continue;
         CharDisplayName(gCharName[i],name,sizeof name);
@@ -151,21 +151,27 @@ stock SavanaCefBankSnapshot(playerid)
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:wallet",CEF_INT(gBankCash[playerid]),CEF_INT(gBankBalance[playerid]));
     return 1;
 }
+stock SavanaCefSendCurrent(playerid)
+{
+    if (!gCefOpen[playerid] || !gCefPage[playerid]) return 1;
+    switch (gCefMode[playerid])
+    {
+        case 1: return SavanaCefSnapshot(playerid);
+        case 2: return SavanaCefBankSnapshot(playerid);
+        case 3: return MarketSnapshot(playerid);
+        case 4,5: return VehicleSnapshot(playerid);
+        case 6: return AdminPanelSnapshot(playerid);
+        case 7: return HouseSnapshot(playerid);
+        case 8: return DocumentSnapshot(playerid);
+        case 9: return PhoneSnapshot(playerid);
+    }
+    return 1;
+}
 stock SavanaCefOpenMode(playerid,mode)
 {
     if (gCefOpen[playerid] && gCefMode[playerid] == mode)
     {
-        if (gCefPage[playerid])
-        {
-            if (mode == 1) SavanaCefSnapshot(playerid);
-            else if (mode == 2) SavanaCefBankSnapshot(playerid);
-            else if (mode==3) MarketSnapshot(playerid);
-            else if (mode==6) AdminPanelSnapshot(playerid);
-            else if (mode==7) HouseSnapshot(playerid);
-            else if (mode==8) DocumentSnapshot(playerid);
-            else if (mode==9) PhoneSnapshot(playerid);
-            else VehicleSnapshot(playerid);
-        }
+        SavanaCefSendCurrent(playerid);
         return 1;
     }
     SavanaCefClose(playerid);
@@ -203,13 +209,13 @@ stock SavanaCefTryCreate(playerid)
     if (!SavanaCefValid(playerid,gCefBrowser[playerid])) return SavanaCefEnd(playerid);
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
-    if (gCefMode[playerid] == 9) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214/phone.html",true,true);
-    else if (gCefMode[playerid] == 8) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214/document.html",true,true);
-    else if (gCefMode[playerid] == 7) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214/house.html",true,true);
-    else if (gCefMode[playerid] == 6) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214/admin.html",true,true);
-    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid]==4 ? "http://cef/savana1214/gallery.html" : "http://cef/savana1214/vehicle.html",true,true);
-    else if (gCefMode[playerid] == 3) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214/market.html",true,true);
-    else CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana1214/index.html" : "http://cef/savana1214/bank.html",true,true);
+    if (gCefMode[playerid] == 9) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214opt1/phone.html",true,true);
+    else if (gCefMode[playerid] == 8) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214opt1/document.html",true,true);
+    else if (gCefMode[playerid] == 7) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214opt1/house.html",true,true);
+    else if (gCefMode[playerid] == 6) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214opt1/admin.html",true,true);
+    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid]==4 ? "http://cef/savana1214opt1/gallery.html" : "http://cef/savana1214opt1/vehicle.html",true,true);
+    else if (gCefMode[playerid] == 3) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana1214opt1/market.html",true,true);
+    else CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana1214opt1/index.html" : "http://cef/savana1214opt1/bank.html",true,true);
     return 1;
 }
 stock SavanaCefRecover(playerid)
@@ -223,7 +229,7 @@ stock SavanaCefRecover(playerid)
             return SendClientMessage(playerid,COLOR_ERROR,"Savana | CEF baglantisi yok. GTA'yi tamamen kapatip tekrar baglanin.");
         return SendClientMessage(playerid,COLOR_INFO,"Savana | CEF kaynaklari bekleniyor. Hazir olunca tekrar deneyin.");
     }
-    if(gBankPhase[playerid]==BANK_WRITING||gInvState[playerid]==INV_WRITING)return SendClientMessage(playerid,COLOR_INFO,"Savana | Once islemin tamamlanmasini bekleyin.");
+    if(gBankPhase[playerid]==BANK_WRITING)return SendClientMessage(playerid,COLOR_INFO,"Savana | Once islemin tamamlanmasini bekleyin.");
     if(gCefOpen[playerid])SavanaCefEnd(playerid);
     HudReset(playerid);
     gCefFailure[playerid]=0;
@@ -322,14 +328,7 @@ public SavanaCefReadyEvent(playerid,browserid,version)
     gCefCreated[playerid] = true;
     if (gCefTimer[playerid]) KillTimer(gCefTimer[playerid]);
     gCefTimer[playerid] = 0;
-    if (gCefMode[playerid] == 9) return PhoneSnapshot(playerid);
-    if (gCefMode[playerid] == 8) return DocumentSnapshot(playerid);
-    if (gCefMode[playerid] == 7) return HouseSnapshot(playerid);
-    if (gCefMode[playerid] == 6) return AdminPanelSnapshot(playerid);
-    if (gCefMode[playerid] == 1) return SavanaCefSnapshot(playerid);
-    if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) return VehicleSnapshot(playerid);
-    if (gCefMode[playerid] == 3) return MarketSnapshot(playerid);
-    return SavanaCefBankSnapshot(playerid);
+    return SavanaCefSendCurrent(playerid);
 }
 public SavanaCefCloseEvent(playerid,browserid,version)
 {

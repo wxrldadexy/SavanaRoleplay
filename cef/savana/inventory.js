@@ -8,7 +8,24 @@ function save(){try{localStorage.setItem("savana.inv."+character,JSON.stringify(
 function restore(){layout=Array.from({length:20},(_,i)=>i<5?i:-1);try{const a=JSON.parse(localStorage.getItem("savana.inv."+character));if(Array.isArray(a)&&a.length===20&&a.every(x=>Number.isInteger(x)&&x>=-1&&x<5)&&names.every((_,i)=>a.filter(x=>x===i).length===1))layout=a}catch{}}
 const el=(tag,cls,text)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(text!==undefined)a.textContent=text;return a};
 function icon(item){const img=el("img","item-icon");img.src=window.savanaIcons[item];img.alt=names[item];img.draggable=false;return img}
-function select(s){selected=s;$("amount").value=1;render()}
+// Select in place so keyboard focus and the active right-click target survive.
+function selectedNode(){
+  if(!selected)return null;
+  if(selected.type==="inv")return $("slots").children[layout.indexOf(selected.id)];
+  if(selected.type==="storage")return $("storage-slots").children[selected.id];
+  return $("key-list").children[keys.findIndex(k=>k.id===selected.id)];
+}
+function select(s){
+  const previous=selectedNode();
+  selected=s;
+  const current=selectedNode();
+  if(previous!==current){
+    previous?.classList.remove("selected");
+    current?.classList.add("selected");
+  }
+  $("amount").value=1;
+  renderDetails();
+}
 function selectedData(){if(!selected)return null;if(selected.type==="inv"&&quantities[selected.id]>0)return {item:selected.id,qty:quantities[selected.id]};if(selected.type==="storage"&&storage.kind&&storage.q[selected.id]>0)return {item:selected.id,qty:storage.q[selected.id]};return null}
 function currentAmount(){return Number($("amount").value)}
 function waitAction(){busy=true;clearTimeout(actionTimer);actionTimer=setTimeout(()=>{if(!closed&&busy){busy=false;$("notice").textContent="Yanıt alınamadı. Yenile ile kontrol et.";renderDetails()}},8000)}
@@ -18,21 +35,87 @@ function hideContext(){$("context").hidden=true}
 function menu(e,s){e.preventDefault();e.stopPropagation();hideContext();if(busy)return;select(s);const box=$("context");box.replaceChildren();const d=selectedData();if(!d)return;const add=(label,action)=>{const b=el("button","",label);b.onclick=()=>{hideContext();if(action===3){$("target").children[0]?.focus();return}operation(action)};box.append(b)};if(s.type==="inv"){if(d.item===4)add("Göster",3);else{add("Kullan",1);if(canTransfer(d.item))add("Oyuncuya ver…",3)}}if(storage.kind&&canTransfer(d.item)){const b=el("button","",s.type==="inv"?"Depoya koy…":"Envantere al…");b.onclick=()=>{hideContext();$("amount").focus()};box.append(b)}box.hidden=false;box.style.left=Math.max(5,Math.min(e.clientX,window.innerWidth-box.offsetWidth-5))+"px";box.style.top=Math.max(5,Math.min(e.clientY,window.innerHeight-box.offsetHeight-5))+"px"}
 function renderDetails(){$("give").textContent="Ver";if(selected?.type==="key"){const k=keys.find(k=>k.id===selected.id);if(k){$("title").textContent="Konut #"+k.house+" anahtarı";$("description").textContent="Bu anahtarı yakınındaki bir oyuncuya verebilirsin.";$("amount").value=1;$("amount").disabled=true;$("use").disabled=true;$("give").disabled=busy||targetId===null;$("storage-transfer").hidden=true;$("refresh").disabled=busy;return}selected=null}const d=selectedData();if(!d)selected=null;$("title").textContent=d?names[d.item]:"Eşya seç";$("description").textContent=d?desc[d.item]:"Bir eşyaya sağ tıklayarak işlem menüsünü aç.";$("amount").max=d?d.qty:1;if(!d||currentAmount()>d.qty)$("amount").value=1;const disabled=busy||!d;const isDocument=d?.item===4;$("amount").disabled=disabled||isDocument;const fromStorage=selected?.type==="storage";$("use").disabled=disabled||fromStorage||isDocument;$("give").textContent=isDocument?"Göster":"Ver";$("give").disabled=disabled||fromStorage||(!isDocument&&!canTransfer(d?.item))||targetId===null;$("storage-transfer").hidden=!storage.kind;$("storage-transfer").disabled=disabled||!canTransfer(d?.item);$("storage-transfer").textContent=fromStorage?"Envantere al":(storage.kind===2?"Bagaja koy":"Depoya koy");$("refresh").disabled=busy}
 
-function renderTargets(){if(!near.includes(targetId))targetId=near.length===1?near[0]:null;const box=$("target");box.replaceChildren();if(!near.length){box.append(el("p","","3 metre içinde uygun oyuncu yok."));return}for(const id of near){const b=el("button","", (nearNames.get(id)||"Oyuncu")+" (#"+id+")");b.type="button";b.setAttribute("aria-pressed",String(id===targetId));b.onclick=()=>{if(busy)return;targetId=id;renderTargets();renderDetails()};box.append(b)}}
-function readNearby(rows){const next=new Map();if(Array.isArray(rows))for(const row of rows){const id=typeof row==="number"?row:row?.id;if(Number.isInteger(id)&&id>=0)next.set(id,typeof row?.name==="string"?row.name:"Oyuncu")}const changed=JSON.stringify([...nearNames])!==JSON.stringify([...next]);nearNames=next;near=[...next.keys()];return changed}
+function renderTargets(){
+  if(!near.includes(targetId))targetId=near.length===1?near[0]:null;
+  const box=$("target");
+  box.replaceChildren();
+  if(!near.length){box.append(el("p","","3 metre içinde uygun oyuncu yok."));return}
+  for(const id of near){
+    const b=el("button","", (nearNames.get(id)||"Oyuncu")+" (#"+id+")");
+    b.type="button";
+    b.setAttribute("aria-pressed",String(id===targetId));
+    b.onclick=()=>{
+      if(busy||id===targetId)return;
+      const previous=box.children[near.indexOf(targetId)];
+      previous?.setAttribute("aria-pressed","false");
+      targetId=id;
+      b.setAttribute("aria-pressed","true");
+      renderDetails();
+    };
+    box.append(b);
+  }
+}
+function readNearby(rows){
+  const next=new Map();
+  if(Array.isArray(rows))for(const row of rows){
+    const id=typeof row==="number"?row:row?.id;
+    if(Number.isInteger(id)&&id>=0)next.set(id,typeof row?.name==="string"?row.name:"Oyuncu");
+  }
+  // Preserve order as well as names, including the valid player ID zero.
+  const ids=[...next.keys()];
+  if(ids.length===near.length&&ids.every((id,i)=>near[i]===id&&nearNames.get(id)===next.get(id)))return false;
+  nearNames=next;
+  near=ids;
+  return true;
+}
 function nearbyUpdate(raw){try{if(readNearby(JSON.parse(raw))){renderTargets();renderDetails()}}catch{}}
-function render(){renderTargets();
-$("slots").replaceChildren();layout.forEach((item,i)=>{const present=item>=0&&quantities[item]>0,s=el("div","slot"+(present&&selected?.type==="inv"&&selected.id===item?" selected":""));s.tabIndex=0;s.draggable=present&&!busy;s.append(el("span","num",i+1));if(present)s.append(icon(item),el("span","name",names[item]),el("span","qty","×"+quantities[item]));s.onclick=()=>select(present?{type:"inv",id:item}:null);s.onkeydown=e=>{if(e.key==="Enter")s.onclick()};s.oncontextmenu=e=>{if(present)menu(e,{type:"inv",id:item});else hideContext()};s.ondragstart=e=>{drag={type:"inv",id:item,index:i};e.dataTransfer.setData("text/plain","item")};s.ondragover=e=>{e.preventDefault();s.classList.add("over")};s.ondragleave=()=>s.classList.remove("over");s.ondragend=()=>{drag=null;render()};s.ondrop=e=>{e.preventDefault();e.stopPropagation();if(drag?.type==="inv"){[layout[i],layout[drag.index]]=[layout[drag.index],layout[i]];save()}drag=null;render()};$("slots").append(s)});
+function renderSlots(){
+  const slots=$("slots");
+  slots.replaceChildren();
+  layout.forEach((item,i)=>{
+    const present=item>=0&&quantities[item]>0;
+    const s=el("div","slot"+(present&&selected?.type==="inv"&&selected.id===item?" selected":""));
+    s.tabIndex=0;
+    s.draggable=present&&!busy;
+    s.append(el("span","num",i+1));
+    if(present)s.append(icon(item),el("span","name",names[item]),el("span","qty","×"+quantities[item]));
+    s.onclick=()=>select(present?{type:"inv",id:item}:null);
+    s.onkeydown=e=>{if(e.key==="Enter")s.onclick()};
+    s.oncontextmenu=e=>{if(present)menu(e,{type:"inv",id:item});else hideContext()};
+    s.ondragstart=e=>{drag={type:"inv",id:item,index:i};e.dataTransfer.setData("text/plain","item")};
+    s.ondragover=e=>{e.preventDefault();s.classList.add("over")};
+    s.ondragleave=()=>s.classList.remove("over");
+    s.ondragend=()=>{
+      if(!drag)return;
+      drag=null;
+      for(const slot of slots.children)slot.classList.remove("over");
+    };
+    s.ondrop=e=>{
+      e.preventDefault();
+      e.stopPropagation();
+      s.classList.remove("over");
+      if(drag?.type==="inv"&&drag.index!==i){
+        [layout[i],layout[drag.index]]=[layout[drag.index],layout[i]];
+        save();
+        renderSlots();
+      }
+      drag=null;
+    };
+    slots.append(s);
+  });
+}
+function render(){
+renderSlots();
 $("key-panel").hidden=keys.length===0;$("key-count").textContent=keys.length+" / 20";$("key-list").replaceChildren();keys.forEach(k=>{const button=el("button","key-item"+(selected?.type==="key"&&selected.id===k.id?" selected":""));button.append(el("span","key-symbol","⚿"),el("span","key-info","Konut #"+k.house+" anahtarı"));button.disabled=busy;button.onclick=()=>select({type:"key",id:k.id});$("key-list").append(button)});
 const panel=$("storage-panel");panel.hidden=!storage.kind;$("inventory").classList.toggle("has-storage",!!storage.kind);
 $("storage-title").textContent=storage.kind===2?"Araç bagajı":"Ev deposu";
 $("storage-weight").textContent=(storage.q.reduce((sum,q,i)=>sum+q*[500,250,100][i],0)/1000).toFixed(2)+" kg"+(storage.kind===2?" / 50 kg":"");
 $("storage-slots").replaceChildren();if(storage.kind)storage.q.forEach((qty,item)=>{const s=el("div","slot"+(qty>0&&selected?.type==="storage"&&selected.id===item?" selected":""));s.tabIndex=0;s.append(el("span","num",item+1));if(qty>0)s.append(icon(item),el("span","name",names[item]),el("span","qty","×"+qty));s.onclick=()=>select(qty>0?{type:"storage",id:item}:null);s.onkeydown=e=>{if(e.key==="Enter")s.onclick()};s.oncontextmenu=e=>{if(qty>0)menu(e,{type:"storage",id:item});else hideContext()};$("storage-slots").append(s)});
 renderDetails()}
-function update(raw){try{const d=JSON.parse(raw);if(!Array.isArray(d.q)||d.q.length!==5)return;if(character!==d.id){character=d.id;restore()}quantities=d.q;readNearby(d.near);keys=Array.isArray(d.keys)?d.keys.filter(k=>Number.isInteger(k.id)&&k.id>0&&Number.isInteger(k.house)&&k.house>0):[];const next=d.storage&&[1,2].includes(d.storage.kind)&&Array.isArray(d.storage.q)&&d.storage.q.length===3?d.storage:{kind:0,id:0,q:[0,0,0]};if(next.kind!==storage.kind||next.id!==storage.id){if(selected?.type==="storage")selected=null;hideContext()}storage=next;busy=false;clearTimeout(actionTimer);received=true;clearInterval(retry);$("weight").textContent=(d.weight/1000).toFixed(2)+" / 10.00 kg";$("fill").style.width=Math.min(100,d.weight/100)+"%";$("cash").textContent="Nakit: $"+d.cash;render()}catch{$("notice").textContent="Envanter verisi okunamadı."}}
+function update(raw){try{const d=JSON.parse(raw);if(!Array.isArray(d.q)||d.q.length!==5)return;if(character!==d.id){character=d.id;restore()}quantities=d.q;if(readNearby(d.near))renderTargets();keys=Array.isArray(d.keys)?d.keys.filter(k=>Number.isInteger(k.id)&&k.id>0&&Number.isInteger(k.house)&&k.house>0):[];const next=d.storage&&[1,2].includes(d.storage.kind)&&Array.isArray(d.storage.q)&&d.storage.q.length===3?d.storage:{kind:0,id:0,q:[0,0,0]};if(next.kind!==storage.kind||next.id!==storage.id){if(selected?.type==="storage")selected=null;hideContext()}storage=next;busy=false;clearTimeout(actionTimer);received=true;clearInterval(retry);$("weight").textContent=(d.weight/1000).toFixed(2)+" / 10.00 kg";$("fill").style.width=Math.min(100,d.weight/100)+"%";$("cash").textContent="Nakit: $"+d.cash;render()}catch{$("notice").textContent="Envanter verisi okunamadı."}}
 function close(){if(bridge&&!closed){closed=true;clearInterval(nearTimer);clearInterval(retry);clearTimeout(actionTimer);bridge.emit("savana:close",1)}}
 $("close").onclick=close;document.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close()}});document.addEventListener("click",e=>{if(!$("context").contains(e.target))hideContext()});document.addEventListener("contextmenu",e=>{if(!$("context").contains(e.target))hideContext()});
 $("storage-transfer").onclick=transferStorage;$("use").onclick=()=>operation(1);$("give").onclick=()=>operation(3);$("refresh").onclick=()=>{if(bridge&&!busy){waitAction();renderDetails();bridge.emit("savana:refresh",1)}};
 function handshake(){if(received)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;bridge=b;try{if(!bound){b.on("savana:inventory",update);b.on("savana:nearby",nearbyUpdate);b.on("savana:notice",msg=>{$("notice").textContent=msg;busy=false;clearTimeout(actionTimer);renderDetails()});b.on("cef:escape_menu",visible=>{if(visible)close()});bound=true}b.emit("savana:ready",1)}catch{$("notice").textContent="CEF bağlantısı bekleniyor."}}
-render();retry=setInterval(handshake,1000);nearTimer=setInterval(()=>{if(bridge&&received&&!closed&&!busy)bridge.emit("savana:nearby",1)},2000);handshake();
+renderTargets();render();retry=setInterval(handshake,1000);nearTimer=setInterval(()=>{if(bridge&&received&&!closed&&!busy)bridge.emit("savana:nearby",1)},2000);handshake();
 

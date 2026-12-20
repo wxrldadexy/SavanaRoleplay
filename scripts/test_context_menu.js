@@ -5,10 +5,17 @@ const vm = require("node:vm");
 function run(page) {
   const elements = new Map(), listeners = [], handlers = new Map(), sent=[];
   function element() {
-    return { children:[], style:{}, value:"", hidden:true, offsetWidth:150, offsetHeight:90,
+    const node={ children:[], style:{}, value:"", hidden:true, offsetWidth:150, offsetHeight:90, className:"", attributes:{},
       append(...items){this.children.push(...items);}, replaceChildren(...items){this.children=items;},
       contains(target){return target===this||this.children.includes(target);},
-      classList:{add(){},remove(){},toggle(){}}, focus(){}, setAttribute(){} };
+      focus(){}, setAttribute(name,value){this.attributes[name]=value} };
+    node.classList={
+      contains(name){return node.className.split(" ").includes(name)},
+      add(name){if(!this.contains(name))node.className=(node.className+" "+name).trim()},
+      remove(name){node.className=node.className.split(" ").filter(c=>c!==name).join(" ")},
+      toggle(name,on){if(on)this.add(name);else this.remove(name)}
+    };
+    return node;
   }
   const get = id => { if(!elements.has(id)) elements.set(id,element()); return elements.get(id); };
   const document = {getElementById:get, createElement:element, addEventListener(type,fn,opts){listeners.push({type,fn,capture:!!opts?.capture});}};
@@ -52,6 +59,72 @@ inv.get("target").children[1].onclick();inv.get("give").onclick();assert.deepEqu
 inv.handlers.get("savana:nearby")("[]");assert.equal(inv.get("give").disabled,true);
 inv.right(inv.element());
 assert.equal(inv.get("context").hidden,true);
+
+// Local selection must not replace unrelated nodes, erase focus or reset a chosen recipient.
+const bag=run("inventory.js");
+const near=[{id:0,name:"Kayra"},{id:2,name:"Bugra"}];
+const snapshot={id:1,q:[3,0,0,1,1],weight:1500,cash:250,near,keys:[{id:8,house:2}],storage:{kind:1,id:2,q:[0,2,0]}};
+const update=data=>bag.handlers.get("savana:inventory")(JSON.stringify(data));
+update(snapshot);
+const water=bag.get("slots").children[0], food=bag.get("storage-slots").children[1];
+const key=bag.get("key-list").children[0], recipient=bag.get("target").children[0];
+function assertStable(){
+  assert.strictEqual(bag.get("slots").children[0],water);
+  assert.strictEqual(bag.get("storage-slots").children[1],food);
+  assert.strictEqual(bag.get("key-list").children[0],key);
+  assert.strictEqual(bag.get("target").children[0],recipient);
+}
+water.onclick();assertStable();
+assert.equal(water.classList.contains("selected"),true);
+recipient.onclick();assertStable();
+assert.equal(recipient.attributes["aria-pressed"],"true");
+bag.get("target").children[1].onclick();assertStable();
+assert.equal(recipient.attributes["aria-pressed"],"false");
+assert.equal(bag.get("target").children[1].attributes["aria-pressed"],"true");
+bag.right(food);assertStable();
+assert.equal(water.classList.contains("selected"),false);
+assert.equal(food.classList.contains("selected"),true);
+assert.deepEqual(bag.get("context").children.map(x=>x.textContent),["Envantere al…"]);
+key.onclick();assertStable();
+assert.equal(food.classList.contains("selected"),false);
+assert.equal(key.classList.contains("selected"),true);
+bag.right(water);assertStable();
+assert.equal(key.classList.contains("selected"),false);
+assert.equal(water.classList.contains("selected"),true);
+bag.get("slots").children[1].onclick();assertStable();
+assert.equal(water.classList.contains("selected"),false);
+assert.equal(bag.get("give").disabled,true);
+water.onkeydown({key:"Enter"});assertStable();
+assert.equal(water.classList.contains("selected"),true);
+bag.handlers.get("savana:nearby")(JSON.stringify(near));assertStable();
+water.ondragstart({dataTransfer:{setData(){}}});
+bag.get("slots").children[6].ondrop({preventDefault(){},stopPropagation(){}});
+water.ondragend();
+assert.equal(bag.get("slots").children[6].classList.contains("selected"),true);
+assert.strictEqual(bag.get("storage-slots").children[1],food);
+assert.strictEqual(bag.get("key-list").children[0],key);
+assert.strictEqual(bag.get("target").children[0],recipient);
+food.onclick();
+assert.equal(bag.get("slots").children[6].classList.contains("selected"),false);
+bag.get("amount").value="2";bag.get("storage-transfer").onclick();
+assert.deepEqual(bag.sent.at(-1),["savana:storage",1,2,1,2,2]);
+update({...snapshot,storage:{kind:1,id:2,q:[0,0,0]},q:[3,2,0,1,1]});
+assert.equal(bag.get("storage-slots").children[1].children.length,1);
+assert.equal(bag.get("storage-transfer").disabled,true);
+assert.strictEqual(bag.get("target").children[0],recipient);
+bag.get("key-list").children[0].onclick();bag.get("give").onclick();
+assert.deepEqual(bag.sent.at(-1),["savana:keygive",8,2]);
+update({...snapshot,keys:[],near:[{id:2,name:"Ali"},near[0]]});
+assert.equal(bag.get("key-panel").hidden,true);
+assert.equal(bag.get("target").children[0].textContent,"Ali (#2)");
+assert.equal(bag.get("target").children[0].attributes["aria-pressed"],"true");
+bag.handlers.get("savana:nearby")(JSON.stringify([{id:2,name:"Aylin"},near[0]]));
+assert.equal(bag.get("target").children[0].textContent,"Aylin (#2)");
+bag.handlers.get("savana:nearby")(JSON.stringify([near[0],{id:2,name:"Aylin"}]));
+assert.equal(bag.get("target").children[0].textContent,"Kayra (#0)");
+assert.equal(bag.get("target").children[1].attributes["aria-pressed"],"true");
+console.log("PASS: in-place inventory and recipient selection, drag layout, key and storage actions, updated snapshots.");
+
 const atm=run("bank.js");
 atm.right(atm.get("amount")); atm.right(atm.element());
 atm.handlers.get("savana:wallet")(50,500);
