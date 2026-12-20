@@ -25,7 +25,7 @@ stock bool:AdminTarget(target)
 }
 stock bool:AdminIdle(target)
 {
-    if (!AdminTarget(target) || MedicalBlocked(target) || ExamActive(target) || JobActive(target)) return false;
+    if (!AdminTarget(target) || MedicalBlocked(target) || LawRestricted(target) || ExamActive(target) || JobActive(target)) return false;
     if (AccessoryEditing(target) || gCefOpen[target] || gMarketBiz[target] || gVehicleMode[target] || gVehTest[target] || gInvState[target]!=INV_CLOSED || gBankPhase[target]!=BANK_CLOSED || gItemAnimTimer[target]) return false;
     new PLAYER_STATE:playerState=GetPlayerState(target);
     return playerState==PLAYER_STATE_ONFOOT || playerState==PLAYER_STATE_DRIVER || playerState==PLAYER_STATE_PASSENGER;

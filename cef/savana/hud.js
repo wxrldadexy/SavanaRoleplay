@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-let bound=false,received=false,retry=0,modal=false,lastAliasHex="",lastAlias="",vehicleMode=0;
+let bound=false,received=false,retry=0,modal=false,lastAliasHex="",lastAlias="",vehicleMode=0,taxiMode=0;
 const setText=(id,value)=>{const n=$(id),text=String(value);if(n.textContent!==text)n.textContent=text};
 const setHidden=(id,value)=>{const n=$(id);if(n.hidden!==value)n.hidden=value};
 const number=value=>Math.max(0,Math.min(100,Number.isFinite(Number(value))?Math.round(Number(value)):0));
@@ -40,9 +40,10 @@ function call(mode,n,seconds,hex){
  setText("call-detail",mode===2?"Y Yanıtla · N Reddet":active?"N Kapat":"N İptal");
 }
 function vehicle(mode,speed,fuel,health){vehicleMode=Number(mode)||0;setHidden("vehicle-hud",modal||!vehicleMode);setText("speed",String(Math.max(0,Number(speed)||0)));setHidden("vehicle-stats",vehicleMode!==1);setHidden("exam-hud",vehicleMode!==2);setText("vehicle-fuel",number(fuel)+"%");setText("vehicle-health",number(health)+"%")}
-function modalState(hidden){modal=!!hidden;setHidden("hud",modal||!received);setHidden("rpchat",modal);setHidden("vehicle-hud",modal||!vehicleMode)}
+function taxiMeter(mode,fare){taxiMode=Number(mode)||0;setHidden("taximeter",modal||!taxiMode);setText("taxi-meter-value",mode===3?"$"+Math.max(0,Number(fare)||0):mode===2?"Müşteri alınıyor":"Çağrı bekleniyor")}
+function modalState(hidden){setHidden("taximeter",!!hidden||!taxiMode);modal=!!hidden;setHidden("hud",modal||!received);setHidden("rpchat",modal);setHidden("vehicle-hud",modal||!vehicleMode)}
 function handshake(){
   if(received)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;
-  try{if(!bound){b.on("savana:hud",update);b.on("savana:call",call);b.on("savana:vehhud",vehicle);b.on("savana:hudmodal",modalState);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}
+  try{if(!bound){b.on("savana:hud",update);b.on("savana:taximeter",taxiMeter);b.on("savana:call",call);b.on("savana:vehhud",vehicle);b.on("savana:hudmodal",modalState);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}
 }
 retry=setInterval(handshake,1000);handshake();

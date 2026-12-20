@@ -357,11 +357,12 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
         else if(a==4 && b>=0 && b<=2)mysql_format(gDB,query,sizeof query,"UPDATE phone_profiles SET wallpaper=%d WHERE character_id=%d",b,id);
         else return PhoneNotice(playerid,"Gecersiz ayar.");
         if(!InvSQL(query))return PhoneNotice(playerid,"Ayar kaydedilemedi.");
-        if(a==2&&b==0)CallFinish(playerid,4);
+        if(a==2&&b==0){CallFinish(playerid,4);TaxiResetPlayer(playerid);}
         if(a==1)CallSilentSet(playerid,b);
         return PhoneSnapshot(playerid);
     }
     if(!profile[PH_POWERED] || !number)return PhoneNotice(playerid,"Telefon acik ve hat aktif olmali.");
+    if(action>=15&&action<=17)return TaxiPhoneAction(playerid,action);
     if(action>=11&&action<=14)return CallAction(playerid,action,a,number,profile[PH_SILENT]);
     if(action==2)PhoneList(playerid,1,0,0,profile[PH_UNREAD]); // Contacts first for thread aliases.
     if(action==1 || action==2 || action==3 || action==7)return PhoneList(playerid,action,a,b,profile[PH_UNREAD]);

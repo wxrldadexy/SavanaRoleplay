@@ -1,6 +1,14 @@
-# Savana Roleplay • v0.20.1
+# Savana Roleplay • v0.23
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.23 • Meslekler, birlikler ve polis
+
+- Taksi: telefon uygulamasından çağrı; gerçek şoför /taksiliste ve /taksikabul ID ile alır. Gerçek yolcu bindiğinde taksimetre çalışır. Açılış $10, km $15, bekleme $2/dk, üst sınır $500. Ücret banka hesapları arasında aktarılır. /taksibitir veya /taksiiptal.
+- Diğer meslekler: görev noktasında Y ile çalışma başlatılır ve süre dolunca Y ile tamamlanır. İş aracı, sürücü ve konum doğrulanır.
+- Birlik: /birlik, /birlikolustur 1/2 isim, /birlikata oyuncuID birlikID rutbe, /birlikliste, /birlikdavet, /birlikkabul, /birlikred, /birlikrutbe, /birlikcikar, /birlikayril, /birlikchat. LSPD varsayılan birlik ID 1. Yönetim panelinden Birlik ve polis açılabilir.
+- Polis: /polisgoto (yönetici), /gorev (karakolda), /kelepce ID, /kelepceac ID, /sucekle ID puan neden, /sicil ID, /tutukla ID dakika, /cezam, /hapissal ID (yönetici). Geçici izole LSPD iç mekânı kullanılır. Ceza en fazla suç puanı x 5 dakika ve 30 dakika.
+- Veri şeması 27. 025–027 eklemeli geçişleri; eski local-data klasörünü koruyun ve önceden yedekleyin.
 
 ## v0.20.1 • Dinamik iş yeri ve bakım
 

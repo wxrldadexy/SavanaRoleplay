@@ -10,6 +10,17 @@
 #include <savana_auth>
 #include <savana_skin_catalog>
 // Character, position and CEF hooks reference the wardrobe before its implementation.
+forward bool:LawRestricted(playerid);
+forward bool:LawOnDuty(playerid);
+forward LawDutyOff(playerid);
+forward LawUncuff(playerid);
+forward bool:LawPosition(world,interior,Float:x,Float:y,Float:z);
+forward TaxiResetPlayer(playerid);
+forward TaxiPhoneAction(playerid,action);
+forward TaxiHud(playerid);
+forward bool:FacValid(playerid);
+forward SavanaCefFactionEvent(playerid,browserid,op,target,value,extra,revision,const name[]);
+forward SavanaCefFactionAdminOpen(playerid,browserid,version);
 forward bool:BincoLoad(playerid);
 forward bool:BincoPosition(world,interior,Float:x,Float:y,Float:z);
 forward bool:BincoValid(playerid);
@@ -59,6 +70,8 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_anim>
 #include <savana_phone_fit>
 #include <savana_services>
+#include <savana_factions>
+#include <savana_law>
 #include <savana_economy>
 
 // Reserve bounded headroom for CEF string events and nested SQL/list callbacks.
@@ -68,7 +81,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.20.1");
+    SetGameModeText("Savana Roleplay v0.23");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -88,6 +101,7 @@ public OnGameModeInit()
     printf("[SAVANA] DOCUMENTS ready=%d",DocumentStart());
     printf("[SAVANA] SERVICES ready=%d",ServiceStart());
     printf("[SAVANA] ECONOMY ready=%d",EcoStart());
+    printf("[SAVANA] LAW ready=%d",LawStart());
     PhonePropStart();
     printf("[SAVANA] PHONEFIT ready=%d",PhoneFitLoad());
     printf("[SAVANA] PHONE ready=%d",DatabaseReady());
@@ -95,7 +109,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.20.1 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.23 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -133,6 +147,7 @@ public OnPlayerConnect(playerid)
 {
     if (IsPlayerNPC(playerid)) return 1;
     EcoReset(playerid);
+    LawReset(playerid);FacReset(playerid);
     ExamEnd(playerid,false,"");WeaponHolster(playerid);ServiceRelease(playerid);
     DisablePlayerCheckpoint(playerid);
     DisablePlayerRaceCheckpoint(playerid);
@@ -179,6 +194,7 @@ public OnPlayerDisconnect(playerid, reason)
     if (IsPlayerNPC(playerid)) return 1;
     printf("[SAVANA][SESSION] disconnect player=%d reason=%d gen=%d char=%d med=%d pending=%d",playerid,reason,gGeneration[playerid],gCharId[playerid],gMedCode[playerid],_:gMedRespawnPending[playerid]);
     EcoReset(playerid);
+    LawReset(playerid);FacReset(playerid);
     ExamEnd(playerid,false,"");WeaponHolster(playerid);
     PhoneFitCancel(playerid);
     AnimReset(playerid);
@@ -273,7 +289,7 @@ public OnPlayerSpawn(playerid)
     SetPlayerMapIcon(playerid,37,MED_X,MED_Y,MED_Z,22,0,MAPICON_GLOBAL);
     printf("[SAVANA][CEF] spawn player=%d init=%d ready=%d hud=%d",playerid,gCefInitState[playerid],_:gCefReady[playerid],gHudBrowser[playerid]);
     if(!MedicalLoad(playerid)){printf("[SAVANA][MED] load failed player=%d gen=%d char=%d",playerid,gGeneration[playerid],gCharId[playerid]);SendClientMessage(playerid,COLOR_ERROR,"Savana | Saglik kaydi acilamadi.");Kick(playerid);return 1;}
-    if(initial)AnimLoad(playerid);
+    if(initial){AnimLoad(playerid);if(!FacLoad(playerid)||!LawLoad(playerid)){SendClientMessage(playerid,COLOR_ERROR,"Savana | Birlik/sicil kaydi okunamadi.");Kick(playerid);return 1;}}
     if(initial&&!gMedCode[playerid])SendClientMessage(playerid,COLOR_INFO,"Savana | Karakteriniz ile Los Santos'a hos geldiniz.");
     return 1;
 }
@@ -335,12 +351,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
         return 1;
     }
     if(MedicalAdminCommand(playerid,cmdtext))return 1;
+    if(LawCommand(playerid,cmdtext))return 1;
+    if(LawRestricted(playerid)){if(RPChatCommand(playerid,cmdtext))return 1;return LawNotice(playerid,"Kelepceli veya hapisteyken bu islem yapilamaz.");}
     if(MedicalBlocked(playerid))
     {
         if(RPChatCommand(playerid,cmdtext))return 1;
         if(!strcmp(cmdtext,"/admin",true)&&AdminLevel(playerid)>0)return AdminCommand(playerid,cmdtext);
         SendClientMessage(playerid,COLOR_ERROR,"Savana | Yarali veya tedavideyken bu islemi yapamazsin.");return 1;
     }
+    if (FacCommand(playerid,cmdtext))return 1;
     if (EcoCommand(playerid,cmdtext)) return 1;
     if (ServicePlayerCommand(playerid,cmdtext)) return 1;
     if (PhoneFitCommand(playerid,cmdtext)) return 1;
@@ -415,11 +434,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.20.1 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.23 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.20.1'de kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.23'de kullanilamiyor.");
     return 1;
 }
 
@@ -447,11 +466,12 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
     if (IsPlayerNPC(playerid)) return 1;
     if(newstate!=PLAYER_STATE_ONFOOT){WeaponHolster(playerid);AnimInterrupt(playerid,true);}
     if(ExamActive(playerid)&&newstate!=PLAYER_STATE_DRIVER)ExamEnd(playerid,newstate!=PLAYER_STATE_WASTED,"Sinav iptal edildi: aractan indin.");
+    LawState(playerid,newstate);
     EcoJobState(playerid,newstate,oldstate);
     VehiclePlayerState(playerid,newstate,oldstate);
     CallPoseUpdate(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) AccessoryCancelEdit(playerid);
-    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==ANIM_MODE || gCefMode[playerid]==BINCO_MODE || gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9 || gCefMode[playerid]==SERVICE_MODE || gCefMode[playerid]==ECO_MODE)) SavanaCefClose(playerid);
+    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==ANIM_MODE || gCefMode[playerid]==BINCO_MODE || gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9 || gCefMode[playerid]==SERVICE_MODE || gCefMode[playerid]==ECO_MODE || gCefMode[playerid]==FAC_MODE)) SavanaCefClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT && gMarketBiz[playerid]) MarketClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) ItemAnimStop(playerid,false);
     if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);
@@ -462,12 +482,12 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
-    if (IsPlayerNPC(playerid) || ExamActive(playerid) || AccessoryEditing(playerid) || CallKeys(playerid,newkeys,oldkeys)) return 1;
+    if (IsPlayerNPC(playerid) || LawRestricted(playerid) || ExamActive(playerid) || AccessoryEditing(playerid) || CallKeys(playerid,newkeys,oldkeys)) return 1;
     if(AnimKeys(playerid,newkeys,oldkeys))return 1;
     if ((newkeys & KEY_YES) && !(oldkeys & KEY_YES))
     {
         if(gCefOpen[playerid] || MedicalBlocked(playerid)||MedicalInteract(playerid))return 1;
-        if(JobActive(playerid))return 1;
+        if(JobActive(playerid))return EcoJobKey(playerid);
         if (EcoInteract(playerid)) return 1;
         if (ServiceInteract(playerid)) return 1;
         if (BincoInteract(playerid)) return 1;

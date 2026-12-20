@@ -85,7 +85,7 @@ stock HudVehicle(playerid)
 }
 stock HudPublish(playerid,Float:hp)
 {
-    HudVehicle(playerid);
+    HudVehicle(playerid);TaxiHud(playerid);
     new name[25], hour, minute, second, Float:armour;
     gettime(hour,minute,second);
     GetPlayerArmour(playerid,armour);

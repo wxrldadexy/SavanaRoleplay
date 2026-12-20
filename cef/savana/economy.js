@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id),money=n=>"$"+Number(n).toLocaleString("tr-TR");
-const jobs=[["Kamyon şoförlüğü",306,"Yük taşıma"],["Çöp toplayıcılığı",252,"Toplama rotası"],["Kargo dağıtımı",216,"Teslimat rotası"],["Otobüs şoförlüğü",270,"Hat durakları"],["Balıkçılık",162,"İskele noktaları"],["Taksicilik",234,"Yolcu güzergâhı"]];
+const jobs=[["Kamyon şoförlüğü",306,"Yük taşıma"],["Çöp toplayıcılığı",252,"Toplama rotası"],["Kargo dağıtımı",216,"Teslimat rotası"],["Otobüs şoförlüğü",270,"Hat durakları"],["Balıkçılık",162,"İskele noktaları"],["Taksicilik",0,"Gerçek oyuncu çağrıları"]];
 const items=["Su","Hamburger","Bandaj"];let bridge=null,data=null,bound=false,busy=true,closed=false,retry=0,timeout=0;
 function text(id,v){$(id).textContent=String(v)}
 function wait(value){busy=value;clearTimeout(timeout);if(value)timeout=setTimeout(()=>{busy=false;text("notice","Yanıt alınamadı. Menüyü yeniden aç.");render()},8000);}
@@ -11,7 +11,7 @@ function render(){if(!data)return;
  $("refresh").disabled=busy;text("title",mode===1?"Meslek merkezi":mode===2?"Ekonomi":data.name);
  if(mode===1){
   $("job-grid").replaceChildren();
-  jobs.forEach(([name,net,desc],i)=>{const b=document.createElement("button");b.className="job";b.disabled=busy;const title=document.createElement("strong"),detail=document.createElement("span"),pay=document.createElement("span");title.textContent=name;detail.textContent=desc;pay.textContent=money(net)+" net / rota";b.append(title,detail,pay);b.onclick=()=>send(1,i);$("job-grid").append(b)});
+  jobs.forEach(([name,net,desc],i)=>{const b=document.createElement("button");b.className="job";b.disabled=busy;const title=document.createElement("strong"),detail=document.createElement("span"),pay=document.createElement("span");title.textContent=name;detail.textContent=desc;pay.textContent=i===5?"Müşteri ücreti":money(net)+" net / rota";b.append(title,detail,pay);b.onclick=()=>send(1,i);$("job-grid").append(b)});
  }
  if(mode===2){const left=Math.max(0,3600-data.seconds);text("payday",Math.ceil(left/60)+" dk");text("completed",data.jobs);text("count",data.paydays);text("balance",money(data.bank))}
  if(mode===3){

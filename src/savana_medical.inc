@@ -106,7 +106,7 @@ stock MedicalIsDown(playerid)
 }
 public OnPlayerWeaponShot(playerid,WEAPON:weaponid,BULLET_HIT_TYPE:hittype,hitid,Float:fX,Float:fY,Float:fZ)
 {
-    if(!WeaponSpendShot(playerid,weaponid))return 0;
+    if(LawRestricted(playerid)||!WeaponSpendShot(playerid,weaponid))return 0;
     if(hittype==BULLET_HIT_TYPE_PLAYER && hitid>=0 && hitid<MAX_PLAYERS && MedicalIsDown(hitid))return 0;
     return 1;
 }
@@ -200,6 +200,7 @@ stock MedicalMove(playerid)
 stock MedicalClose(playerid)
 {
     WeaponHolster(playerid);
+    TaxiResetPlayer(playerid);LawUncuff(playerid);LawDutyOff(playerid);
     EcoJobCancel(playerid,"Meslek yaralanma nedeniyle iptal edildi.");
     ExamEnd(playerid,false,"");
     AnimInterrupt(playerid,true);

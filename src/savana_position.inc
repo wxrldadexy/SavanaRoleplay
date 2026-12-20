@@ -15,6 +15,7 @@ stock bool:PositionValid(Float:x,Float:y,Float:z,Float:a,world,interior)
 {
     if (!(x >= -3000.0 && x <= 3000.0 && y >= -3000.0 && y <= 3000.0 && z >= -100.0 && z <= 2000.0 && a >= 0.0 && a <= 360.0)) return false;
     if (world == 0 && interior == 0) return true;
+    if (LawPosition(world,interior,x,y,z)) return true;
     if (BincoPosition(world,interior,x,y,z)) return true;
     if (EcoBusinessPosition(world,interior,x,y,z)) return true;
     if (HousePositionValid(world,interior)) return HousePositionCoordinates(world,x,y,z)!=0;
@@ -23,7 +24,7 @@ stock bool:PositionValid(Float:x,Float:y,Float:z,Float:a,world,interior)
 // Server-approved transitions update the cache immediately, even before the next client update.
 stock PositionRemember(playerid,Float:x,Float:y,Float:z,Float:a,world,interior)
 {
-    if (!gPositionArmed[playerid] || !CharacterReady(playerid) || !PositionValid(x,y,z,a,world,interior)) return 0;
+    if (world==JAIL_WORLD || !gPositionArmed[playerid] || !CharacterReady(playerid) || !PositionValid(x,y,z,a,world,interior)) return 0;
     if(!gPositionCached[playerid]||gPositionXYZ[playerid][0]!=x||gPositionXYZ[playerid][1]!=y||gPositionXYZ[playerid][2]!=z||gPositionXYZ[playerid][3]!=a||gPositionWorld[playerid]!=world||gPositionInterior[playerid]!=interior)gPositionDirty[playerid]=true;
     gPositionXYZ[playerid][0]=x;
     gPositionXYZ[playerid][1]=y;
@@ -90,7 +91,7 @@ stock PositionSpawn(playerid)
             cache_get_value_name_float(0,"angle",a);
             cache_get_value_name_int(0,"world_id",world);
             cache_get_value_name_int(0,"interior_id",interior);
-            if (PositionValid(x,y,z,a,world,interior) && (HouseWorldSlot(world)<0 || HouseRestore(playerid,world)))
+            if (world!=JAIL_WORLD && PositionValid(x,y,z,a,world,interior) && (HouseWorldSlot(world)<0 || HouseRestore(playerid,world)))
             {
                 gPositionXYZ[playerid][0]=x;
                 gPositionXYZ[playerid][1]=y;
