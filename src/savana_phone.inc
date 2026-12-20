@@ -21,12 +21,13 @@ stock PhonePropStart(){
     return 1;
 }
 stock PhonePropAvailable(playerid){return (gPhoneCustomEnabled&&gPhoneCustomReady[playerid])?1:0;}
-stock bool:PhonePropAttach(playerid,bool:customOnly=false){
+stock bool:PhonePropAttach(playerid,bool:atEar=false){
     if(IsPlayerAttachedObjectSlotUsed(playerid,PHONE_ANIM_SLOT))return false;
     if(PhonePropAvailable(playerid)){
-        if(SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,PHONE_CUSTOM_MODEL,6,0.075,0.025,0.0,0.0,90.0,90.0))return true;
+        // Turn the display towards the ear. Preserve the existing reading pose.
+        new Float:turn=atEar ? 270.0 : 90.0;
+        if(SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,PHONE_CUSTOM_MODEL,6,0.075,0.025,0.0,0.0,90.0,turn))return true;
     }
-    if(customOnly)return false;
     return SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,PHONE_MODEL,6,0.075,0.025,0.0,0.0,90.0,90.0);
 }
 

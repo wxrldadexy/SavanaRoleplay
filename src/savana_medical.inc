@@ -15,6 +15,7 @@
 new gMedCode[MAX_PLAYERS],gMedUntil[MAX_PLAYERS],gMedHP[MAX_PLAYERS],gMedCause[MAX_PLAYERS],gMedWorld[MAX_PLAYERS],gMedInterior[MAX_PLAYERS];
 new Float:gMedPos[MAX_PLAYERS][4];
 new bool:gMedLoaded[MAX_PLAYERS],bool:gMedPose[MAX_PLAYERS];
+new bool:gMedOwnsGhost[MAX_PLAYERS];
 new gMedTimer,gMedPickup,gMedTick;
 new gMedRespawnTimer[MAX_PLAYERS];
 #define MED_RESPAWN_RETRY (1800)
@@ -120,8 +121,28 @@ stock MedicalBlocked(playerid)
 {
     return CharacterReady(playerid) && (!gMedLoaded[playerid] || gMedCode[playerid]!=0);
 }
+// Only the downed player's outgoing sync changes. Never disable collisions on
+// nearby drivers, and leave unrelated ghost-mode owners alone.
+stock MedicalGhost(playerid,bool:enable)
+{
+    if(enable)
+    {
+        if(!MedicalIsDown(playerid) || GetPlayerGhostMode(playerid))return 1;
+        gMedOwnsGhost[playerid]=TogglePlayerGhostMode(playerid,true);
+    }
+    else
+    {
+        if(!gMedOwnsGhost[playerid])return 1;
+        gMedOwnsGhost[playerid]=false;
+        if(!IsPlayerConnected(playerid))return 1;
+        TogglePlayerGhostMode(playerid,false);
+    }
+    printf("[SAVANA][MED] player=%d ghost=%d",playerid,_:GetPlayerGhostMode(playerid));
+    return 1;
+}
 stock MedicalReset(playerid)
 {
+    MedicalGhost(playerid,false);
     MedicalCancelRespawn(playerid);
     gMedCode[playerid]=0;gMedUntil[playerid]=0;gMedHP[playerid]=100;gMedCause[playerid]=0;
     gMedLoaded[playerid]=false;gMedPose[playerid]=false;gMedCKTarget[playerid]=INVALID_PLAYER_ID;gMedCKExpiry[playerid]=0;
@@ -185,13 +206,18 @@ stock MedicalApply(playerid)
     SetPlayerHealth(playerid,MedicalIsDown(playerid)?MED_GUARD_HP:float(gMedHP[playerid]));
     SetPlayerArmour(playerid,0.0);
     TogglePlayerControllable(playerid,false);
-    if(gMedCode[playerid]==MED_DOWN)ApplyAnimation(playerid,"PED","KO_skid_front",4.1,false,false,false,true,0,SYNC_ALL);
+    if(MedicalIsDown(playerid))
+    {
+        MedicalGhost(playerid,true);
+        ApplyAnimation(playerid,"PED","KO_skid_front",4.1,false,false,false,true,0,SYNC_ALL);
+    }
     gMedPose[playerid]=true;
     return 1;
 }
 stock MedicalFinish(playerid,hp)
 {
     if(!MedicalWrite(playerid,0,0,hp,gMedCause[playerid]))return 0;
+    MedicalGhost(playerid,false);
     gMedCode[playerid]=0;gMedUntil[playerid]=0;gMedHP[playerid]=hp;
     if(GetPlayerState(playerid)!=PLAYER_STATE_WASTED)
     {
@@ -288,7 +314,12 @@ stock MedicalStop()
 {
     if(gMedTimer)KillTimer(gMedTimer);
     DestroyPickup(gMedPickup);Delete3DTextLabel(gMedLabel);
-    for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit;i++)if(IsPlayerConnected(i)&&!IsPlayerNPC(i))MedicalSave(i);
+    for(new i,slotLimit=PlayerSlotLimit();i<slotLimit;i++)
+    {
+        if(!IsPlayerConnected(i)||IsPlayerNPC(i))continue;
+        MedicalGhost(i,false);
+        MedicalSave(i);
+    }
     return 1;
 }
 public MedicalTick()
@@ -377,6 +408,7 @@ stock MedicalAdminCommand(playerid,const cmdtext[])
         if(!gMedCode[target])MedicalCapture(target);
         new hp=op==3?20:100;
         if(!MedicalWrite(target,0,0,hp,gMedCause[target])||!InvSQL("COMMIT"))return AdminRollback(playerid,"Saglik kaydedilemedi.");
+        MedicalGhost(target,false);
         gMedCode[target]=0;gMedUntil[target]=0;gMedHP[target]=hp;
         if(gMedPose[target])ClearAnimations(target,SYNC_ALL);
         gMedPose[target]=false;TogglePlayerControllable(target,true);SetPlayerHealth(target,float(hp));HudSnapshot(target);
@@ -394,6 +426,7 @@ stock MedicalDialog(playerid,dialogid,response)
     if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"DB mesgul.");
     MedicalCapture(target);
     if(!MedicalWrite(target,MED_CK,0,1,0)||!AdminAudit(playerid,target,"ck",0,0,"confirmed")||!InvSQL("COMMIT"))return AdminRollback(playerid,"CK kaydedilemedi.");
+    MedicalGhost(target,false);
     gMedCode[target]=MED_CK;MedicalClose(target);
     SendClientMessage(target,COLOR_ERROR,"Savana | Karakterin yonetim onayi ile kalici olarak kapatildi.");Kick(target);
     return AdminNotice(playerid,"CK kaydedildi. Karakter ve varliklar arsivde kalir.");

@@ -2,7 +2,7 @@
 #define CALL_RING_SECONDS (30)
 #define CALL_COLOR (0x8AD5E6FF)
 new gCallMode[MAX_PLAYERS],gCallPeer[MAX_PLAYERS],gCallGen[MAX_PLAYERS],gCallId[MAX_PLAYERS],gCallNumber[MAX_PLAYERS],gCallUntil[MAX_PLAYERS],gCallSince[MAX_PLAYERS],gCallSilent[MAX_PLAYERS],gCallRing[MAX_PLAYERS],gCallLast[MAX_PLAYERS];
-new bool:gCallPose[MAX_PLAYERS],bool:gCallCustomPose[MAX_PLAYERS];
+new bool:gCallPose[MAX_PLAYERS],bool:gCallAttached[MAX_PLAYERS];
 // Per-participant contact alias; only that character's own address book is used.
 // Only the validated ASCII hex is packed. MySQL and CEF still use unpacked strings.
 #define CALL_ALIAS_HEX (256)
@@ -56,27 +56,40 @@ stock CallEmit(playerid){
         CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:call",CEF_INT(mode),CEF_INT(gCallNumber[playerid]),CEF_INT(seconds),CEF_STR(aliasHex));
     return 1;
 }
-stock CallPoseUpdate(playerid){
-    if(!IsPlayerConnected(playerid)){gCallPose[playerid]=false;gCallCustomPose[playerid]=false;return 1;}
-    if(gCallMode[playerid]==3&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT){
-        if(!gCallPose[playerid]&& (GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_NONE||GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_USECELLPHONE)){
-            if(gPhoneHeld[playerid])PhoneRelease(playerid);
-            // The native action adds a second phone. Use only the talk animation with our prop.
-            if(PhonePropAvailable(playerid)&&PhonePropAttach(playerid,true)){
-                if(ApplyAnimation(playerid,"PED","phone_talk",4.1,true,false,false,false,0,SYNC_ALL)){
-                    gCallCustomPose[playerid]=true;gCallPose[playerid]=true;
-                    return 1;
-                }
-                RemovePlayerAttachedObject(playerid,PHONE_ANIM_SLOT);
-            }
-            SetPlayerSpecialAction(playerid,SPECIAL_ACTION_USECELLPHONE);gCallPose[playerid]=true;
+// The phone screen and a connected call share a slot, never its ownership.
+// Use the native upper-body action so walking and turning remain available.
+stock CallPoseUpdate(playerid)
+{
+    if(!IsPlayerConnected(playerid))
+    {
+        gCallPose[playerid]=false;
+        gCallAttached[playerid]=false;
+        return 1;
+    }
+    if(gCallMode[playerid]==3 && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)
+    {
+        if(gCallPose[playerid] || gItemAnimTimer[playerid])return 1;
+        if(gPhoneHeld[playerid] || gPhoneAttached[playerid])PhoneRelease(playerid);
+        new SPECIAL_ACTION:action=GetPlayerSpecialAction(playerid);
+        if(action!=SPECIAL_ACTION_NONE && action!=SPECIAL_ACTION_USECELLPHONE)return 1;
+        if(SetPlayerSpecialAction(playerid,SPECIAL_ACTION_USECELLPHONE))
+        {
+            gCallPose[playerid]=true;
+            gCallAttached[playerid]=PhonePropAttach(playerid,true);
         }
-    }else if(gCallPose[playerid]){
-        if(gCallCustomPose[playerid]){
-            RemovePlayerAttachedObject(playerid,PHONE_ANIM_SLOT);
-            if(GetPlayerState(playerid)==PLAYER_STATE_ONFOOT&&GetPlayerAnimationIndex(playerid)==1215)ClearAnimations(playerid,SYNC_ALL);
-            gCallCustomPose[playerid]=false;
-        }else if(GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_USECELLPHONE)SetPlayerSpecialAction(playerid,SPECIAL_ACTION_STOPUSECELLPHONE);
+        return 1;
+    }
+    if(gCallAttached[playerid])
+    {
+        RemovePlayerAttachedObject(playerid,PHONE_ANIM_SLOT);
+        gCallAttached[playerid]=false;
+    }
+    if(gCallPose[playerid])
+    {
+        // A fast hang-up may precede the first client sync of the action.
+        new SPECIAL_ACTION:action=GetPlayerSpecialAction(playerid);
+        if(action==SPECIAL_ACTION_USECELLPHONE || action==SPECIAL_ACTION_NONE)
+            SetPlayerSpecialAction(playerid,SPECIAL_ACTION_STOPUSECELLPHONE);
         gCallPose[playerid]=false;
     }
     return 1;
@@ -151,9 +164,10 @@ stock CallAccept(playerid){
     mysql_format(gDB,query,sizeof query,"UPDATE phone_calls SET status=1,answered_at=%d WHERE id=%d AND status=0 AND ended_at=0",now,gCallId[playerid]);
     if(!InvSQL(query,1))return CallFinish(playerid,4);
     gCallMode[playerid]=3;gCallMode[p]=3;gCallSince[playerid]=now;gCallSince[p]=now;
-    CallPoseUpdate(playerid);CallPoseUpdate(p);
+    // Finish the full-body menu pose before starting either side of the call.
     if(gCefMode[playerid]==PHONE_MODE)SavanaCefClose(playerid);
     if(gCefMode[p]==PHONE_MODE)SavanaCefClose(p);
+    CallPoseUpdate(playerid);CallPoseUpdate(p);
     CallEmit(playerid);CallEmit(p);
     CallMessage(playerid,"Gorusme basladi. Normal sohbet ile konus, N ile kapat.");
     return CallMessage(p,"Gorusme basladi. Normal sohbet ile konus, N ile kapat.");

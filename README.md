@@ -1,6 +1,13 @@
-# Savana Roleplay • v0.13.1
+# Savana Roleplay • v0.13.2
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.13.2 • Telefonla yürüyüş ve yaralı oyuncunun çarpışması
+
+- Görüşme başlayınca iki tarafta da açık telefon ekranı kapanır. Karakter telefonunu kulağına götürürken yürüyebilir. Ekranı kulağa çevirmek için yalnızca konuşma açısı 180 derece değişti. Araca binerken telefon kaldırılır, inince devam eden görüşmede yeniden görünür.
+- Yaralı karakter için open.mp hayalet modu etkinleşir. Bu sırada diğer oyuncular da bedenin içinden geçebilir. Sürücülerin veya araçların genel çarpışma ayarları değişmez. Hasar koruması, 120 saniyelik süre ve 20 canla kalkma korunur. Otomatik veya yöneticiyle iyileşmede normal çarpışma geri gelir.
+- İki oyuncuyla görüşme sırasında yürüyüp dönün, telefonu her iki taraftan kapatmayı ve araçtan inmeyi deneyin. Sonra boş bir yolda yaralı oyuncunun yanından ve üzerinden düşük hızda geçin. Sürücü yaralıyı yerde görmeli, araç takılmamalı, süre baştan başlamamalı. İyileşme sonrasında logda `ghost=1` satırını `ghost=0` izlemeli. Araç fiziği ve eldeki açı 0.3.DL istemcisinde doğrulanmalı.
+- Şema 19 korunur. Binco ve CEF kaynakları v0.13.1 ile aynıdır.
 
 ## v0.13.1 • Yaralanma koruması, Savana telefon ve Binco
 

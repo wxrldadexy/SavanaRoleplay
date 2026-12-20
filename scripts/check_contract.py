@@ -503,3 +503,26 @@ assert "019_binco_skin_zero.sql" in local_test and "BINCO_ZERO_OK" in local_test
 assert "schema_migrations(version) VALUES (19)" in read("sql/019_binco_skin_zero.sql")
 assert "custom prop=1" in local_test and "models ready" in game
 print("PASS: downed damage guard, skin 0 persistence and custom handset integration.")
+
+# A call must leave locomotion to the client and own only its handset.
+pose = calls.split("stock CallPoseUpdate(", 1)[1].split("stock CallReset(", 1)[0]
+accept = calls.split("stock CallAccept(", 1)[1].split("stock CallList(", 1)[0]
+for side in ("playerid", "p"):
+    assert accept.index(f"SavanaCefClose({side})") < accept.index(f"CallPoseUpdate({side})")
+assert "SPECIAL_ACTION_USECELLPHONE" in pose and "SPECIAL_ACTION_STOPUSECELLPHONE" in pose
+assert "gCallAttached[playerid]=PhonePropAttach(playerid,true)" in pose
+assert "if(gCallAttached[playerid])" in pose and "RemovePlayerAttachedObject" in pose
+assert not any(word in pose for word in ("ApplyAnimation(", "ClearAnimations(", "TogglePlayerControllable(", "phone_talk"))
+assert "atEar ? 270.0 : 90.0" in phone and "PhonePropAttach(playerid);" in phone
+assert "CallPoseUpdate(playerid);" in game.split("public OnPlayerStateChange(",1)[1].split("public OnPlayerKeyStateChange(",1)[0]
+# Confine ghost mode to the injured player and undo it on every release path.
+assert "DisableRemoteVehicleCollisions(" not in med
+assert "if(!MedicalIsDown(playerid) || GetPlayerGhostMode(playerid))" in med
+assert "TogglePlayerGhostMode(playerid,true)" in med and "TogglePlayerGhostMode(playerid,false)" in med
+assert med.count("MedicalGhost(playerid,true);") == 1
+for function, argument in (("MedicalApply", "playerid,true"), ("MedicalFinish", "playerid,false"),
+                           ("MedicalReset", "playerid,false"), ("MedicalAdminCommand", "target,false"),
+                           ("MedicalDialog", "target,false"), ("MedicalStop", "i,false")):
+    body = med.split("stock "+function+"(",1)[1].split("\n}",1)[0]
+    assert "MedicalGhost("+argument+");" in body, function
+print("PASS: native mobile calls, separate prop orientation and injury collision lifecycle.")
