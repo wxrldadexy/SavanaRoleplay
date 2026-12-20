@@ -689,6 +689,8 @@ public CharEnterFinish(playerid, generation)
     SetPlayerInterior(playerid, 0);
     // The private stage used a real frozen spawn; explicitly spawn the selected character.
     gCharStageAnchored[playerid] = false;
+    SetSpawnInfo(playerid, NO_TEAM, gActiveSkin[playerid], SAVANA_SPAWN_X, SAVANA_SPAWN_Y, SAVANA_SPAWN_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
+    MedicalHideSpawn(playerid);
     SpawnPlayer(playerid);
     return 1;
 }

@@ -103,7 +103,7 @@ stock HudTick(playerid)
     gHudRequested[playerid] = true;
     gHudPending[playerid] = HUD_PENDING_TICKS;
     // First boolean is input focus, not visibility. HUD must never capture game input.
-    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana1213/hud.html",false,false);
+    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana1214/hud.html",false,false);
     CEF_SetBrowserLayer(playerid,gHudBrowser[playerid],-10);
     return 1;
 }

@@ -27,6 +27,22 @@ stock MedicalHideSpawn(playerid)
     if(gCefReady[playerid]&&CEF_PlayerHasPlugin(playerid))CEF_ToggleSpawnScreen(playerid,false);
     return 1;
 }
+stock MedicalPrepareSpawn(playerid)
+{
+    if(!CharacterReady(playerid)||!gMedCode[playerid]||gMedCode[playerid]==MED_CK)return 0;
+    SetSpawnInfo(playerid,NO_TEAM,gActiveSkin[playerid],gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3],WEAPON_FIST,0,WEAPON_FIST,0,WEAPON_FIST,0);
+    return 1;
+}
+stock MedicalReleaseSpawnInput(playerid)
+{
+    MedicalHideSpawn(playerid);
+    if(gCefReady[playerid]&&CEF_PlayerHasPlugin(playerid)&&!gCefOpen[playerid])
+    {
+        CEF_SetEscapeMenuMode(playerid,CEF_ESCAPE_MENU_GTA);
+        if(gHudRequested[playerid]&&gHudPage[playerid])CEF_FocusBrowser(playerid,gHudBrowser[playerid],false);
+    }
+    return 1;
+}
 stock MedicalCancelRespawn(playerid)
 {
     if(gMedRespawnTimer[playerid])KillTimer(gMedRespawnTimer[playerid]);
@@ -39,6 +55,7 @@ stock MedicalQueueRespawn(playerid)
 {
     if(!CharacterReady(playerid)||!gMedLoaded[playerid]||!gMedCode[playerid]||gMedCode[playerid]==MED_CK||gMedPose[playerid])return 0;
     MedicalHideSpawn(playerid);
+    MedicalPrepareSpawn(playerid);
     if(gMedRespawnPending[playerid])return 1;
     gMedRespawnPending[playerid]=true;
     gMedRespawnAttempts[playerid]=0;
@@ -69,7 +86,7 @@ public MedicalRespawn(playerid,generation,charid)
         return 1;
     }
     gMedRespawnAttempts[playerid]++;
-    SetSpawnInfo(playerid,NO_TEAM,gActiveSkin[playerid],gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3],WEAPON_FIST,0,WEAPON_FIST,0,WEAPON_FIST,0);
+    MedicalPrepareSpawn(playerid);
     SetPlayerVirtualWorld(playerid,gMedWorld[playerid]);SetPlayerInterior(playerid,gMedInterior[playerid]);
     printf("[SAVANA][MED] direct respawn player=%d gen=%d char=%d attempt=%d",playerid,generation,charid,gMedRespawnAttempts[playerid]);
     // Arm acknowledgement watchdog before the spawn; OnPlayerSpawn cancels it.
@@ -209,6 +226,7 @@ stock MedicalDown(playerid,cause,bool:dead=false)
     new expiry=gettime()+MED_WAIT;
     if(!MedicalWrite(playerid,MED_DOWN,expiry,20,cause))return 0;
     gMedLoaded[playerid]=true;gMedCode[playerid]=MED_DOWN;gMedUntil[playerid]=expiry;gMedHP[playerid]=20;gMedCause[playerid]=cause;
+    if(dead)MedicalPrepareSpawn(playerid);
     MedicalClose(playerid);
     if(!dead&&GetPlayerState(playerid)!=PLAYER_STATE_WASTED)MedicalApply(playerid);
     else {PositionRemember(playerid,gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3],gMedWorld[playerid],gMedInterior[playerid]);PositionSave(playerid);}

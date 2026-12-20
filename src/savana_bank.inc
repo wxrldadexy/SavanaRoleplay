@@ -118,7 +118,7 @@ public BankLoaded(playerid, generation, charid, token)
     BankHUD(playerid);
     if (gBankShow[playerid] && BankNear(playerid) && gInvState[playerid] == INV_CLOSED) return BankMenu(playerid);
     gBankPhase[playerid] = BANK_CLOSED;
-    SendClientMessage(playerid, COLOR_INFO, "Savana | Nakit: $%d. Banka bakiyesi icin ATM kullanin.", cash);
+    // Wallet synchronization is silent; GTA money HUD and /para show cash.
     return 1;
 }
 stock BankCommand(playerid, const cmdtext[])

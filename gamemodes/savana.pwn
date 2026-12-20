@@ -33,7 +33,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.12.13-dev");
+    SetGameModeText("Savana Roleplay v0.12.14-dev");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -55,7 +55,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.12.13-dev | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.12.14-dev | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -149,14 +149,21 @@ public OnPlayerRequestClass(playerid, classid)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused classid
-    if(CharacterReady(playerid)&&gMedCode[playerid]){MedicalHideSpawn(playerid);MedicalQueueRespawn(playerid);return 0;}
-    return CharacterReady(playerid);
+    MedicalHideSpawn(playerid);
+    if(CharacterReady(playerid)&&gMedCode[playerid])
+    {
+        MedicalPrepareSpawn(playerid);
+        if(GetPlayerSkin(playerid)!=gActiveSkin[playerid])SetPlayerSkin(playerid,gActiveSkin[playerid]);
+        MedicalReleaseSpawnInput(playerid);MedicalQueueRespawn(playerid);
+    }
+    return 0; // Human character selection is controlled by Savana, never the native class menu.
 }
 public OnPlayerRequestSpawn(playerid)
 {
     if (IsPlayerNPC(playerid)) return 1;
-    if(CharacterReady(playerid)&&gMedCode[playerid]){MedicalHideSpawn(playerid);MedicalQueueRespawn(playerid);return 0;}
-    return CharacterReady(playerid) || (SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE);
+    MedicalHideSpawn(playerid);
+    if(CharacterReady(playerid)&&gMedCode[playerid]){MedicalPrepareSpawn(playerid);MedicalReleaseSpawnInput(playerid);MedicalQueueRespawn(playerid);}
+    return SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE;
 }
 public OnPlayerSpawn(playerid)
 {
@@ -172,7 +179,7 @@ public OnPlayerSpawn(playerid)
     if(!initial&&gMedCode[playerid]&&gMedCode[playerid]!=MED_CK)
     {
         printf("[SAVANA][MED] resume player=%d gen=%d char=%d code=%d",playerid,gGeneration[playerid],gCharId[playerid],gMedCode[playerid]);
-        MedicalHideSpawn(playerid);
+        MedicalReleaseSpawnInput(playerid);
         SetPlayerSpecialAction(playerid,SPECIAL_ACTION_NONE);
         SetPlayerSkin(playerid,gActiveSkin[playerid]);
         ResetPlayerWeapons(playerid);
@@ -224,7 +231,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     MarketReset(playerid);
     InvClose(playerid);
     BankReset(playerid);
-    if(CharacterReady(playerid)&&gMedCode[playerid]){gMedPose[playerid]=false;MedicalQueueRespawn(playerid);}
+    if(CharacterReady(playerid)&&gMedCode[playerid]){gMedPose[playerid]=false;MedicalReleaseSpawnInput(playerid);MedicalQueueRespawn(playerid);}
     if (SessionReady(playerid) && !CharacterReady(playerid))
         return AuthClose(playerid, "Sahne oturumu sonlandi. Tekrar baglanin.");
     return 1;
@@ -320,11 +327,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.12.13-dev | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.12.14-dev | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.12.13-dev'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.12.14-dev'da kullanilamiyor.");
     return 1;
 }
 
