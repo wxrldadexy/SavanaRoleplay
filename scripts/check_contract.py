@@ -405,6 +405,10 @@ assert '<select id="target"' not in read('cef/savana/index.html')
 print("PASS: incoming SMS refresh and CEF-native recipient buttons.")
 
 assert 'MedicalQueueRespawn(playerid)' in game and 'forward MedicalRespawn' in med and 'SpawnPlayer(playerid)' in med
+assert 'MED_RESPAWN_DELAY (500)' in med and 'gMedRespawnSpectating[MAX_PLAYERS]' in med
+assert 'TogglePlayerSpectating(playerid,true)' in med and 'if(bridge&&TogglePlayerSpectating(playerid,false))return 1;' in med
+assert 'CEF_ToggleSpawnScreen(playerid,false)' in med and 'if(CharacterReady(playerid))MedicalHideSpawn(playerid);' in game
+assert 'gMedCode[i]==MED_CK||gMedRespawnTimer[i]' in med
 assert 'savana:banktransfer' in cef and 'savana:banktransfer' in read('cef/savana/bank.js')
 assert 'SAVANA_CEF_BROWSER_STRIDE' in cef and 'HUD_BROWSER_STRIDE' in hud
 print("PASS: automatic injury spawn, shared authorized storage, ATM transfers and per-player browser ranges.")

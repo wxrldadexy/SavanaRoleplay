@@ -33,7 +33,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.12.10-dev");
+    SetGameModeText("Savana Roleplay v0.12.11-dev");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -55,7 +55,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.12.10-dev | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.12.11-dev | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -146,13 +146,13 @@ public OnPlayerRequestClass(playerid, classid)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused classid
-    if(CharacterReady(playerid)&&gMedCode[playerid]){MedicalQueueRespawn(playerid);return 0;}
+    if(CharacterReady(playerid)&&gMedCode[playerid]){MedicalHideSpawn(playerid);MedicalQueueRespawn(playerid);return 0;}
     return CharacterReady(playerid);
 }
 public OnPlayerRequestSpawn(playerid)
 {
     if (IsPlayerNPC(playerid)) return 1;
-    if(CharacterReady(playerid)&&gMedCode[playerid]){MedicalQueueRespawn(playerid);return 0;}
+    if(CharacterReady(playerid)&&gMedCode[playerid]){MedicalHideSpawn(playerid);MedicalQueueRespawn(playerid);return 0;}
     return CharacterReady(playerid) || (SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE);
 }
 public OnPlayerSpawn(playerid)
@@ -165,6 +165,7 @@ public OnPlayerSpawn(playerid)
         return 1;
     }
     MedicalCancelRespawn(playerid);
+    if(gMedCode[playerid])MedicalHideSpawn(playerid);
     ItemAnimStop(playerid,true);
     SetPlayerSpecialAction(playerid,SPECIAL_ACTION_NONE);
     PositionSpawn(playerid);
@@ -192,6 +193,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid
+    if(CharacterReady(playerid))MedicalHideSpawn(playerid);
     CallFinish(playerid,4);
     if(CharacterReady(playerid) && !MedicalDown(playerid,_:reason)){SendClientMessage(playerid,COLOR_ERROR,"Savana | Yaralanma kaydedilemedi.");Kick(playerid);return 1;}
     DocumentAbort(playerid);
@@ -300,11 +302,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.12.10-dev | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.12.11-dev | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.12.10-dev'da kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.12.11-dev'da kullanilamiyor.");
     return 1;
 }
 
