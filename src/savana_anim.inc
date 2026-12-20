@@ -173,8 +173,16 @@ stock AnimRespond(playerid,bool:accept)
     AnimClearOffer(playerid,false);
     new Float:x,Float:y,Float:z,Float:px,Float:py,Float:pz;
     GetPlayerPos(playerid,x,y,z);GetPlayerPos(p,px,py,pz);
-    SetPlayerFacingAngle(playerid,floatatan2(-(px-x),py-y,degrees));
-    SetPlayerFacingAngle(p,floatatan2(-(x-px),y-py,degrees));
+    // Face one another without repositioning either player. Native trig is
+    // evaluated only on accepted offers, not in the player update loop.
+    new Float:best=-100000.0,Float:heading;
+    for(new i=0;i<360;i+=5)
+    {
+        new Float:dot=-(px-x)*floatsin(float(i),degrees)+(py-y)*floatcos(float(i),degrees);
+        if(dot>best){best=dot;heading=float(i);}
+    }
+    SetPlayerFacingAngle(playerid,heading);
+    SetPlayerFacingAngle(p,heading<180.0?heading+180.0:heading-180.0);
     if(!AnimPlay(playerid,gAnimPairLib[kind],gAnimPairB[kind],false,3200)||!AnimPlay(p,gAnimPairLib[kind],gAnimPairA[kind],false,3200))
     {AnimStopPose(playerid,true);AnimStopPose(p,true);return AnimNotice(playerid,"Etkilesim baslatilamadi.");}
     gAnimStartPeer[playerid]=p;gAnimStartPeer[p]=playerid;
@@ -196,8 +204,8 @@ stock AnimUpdate(playerid)
     new now=GetTickCount();if(now-gAnimTick[playerid]<150)return 1;gAnimTick[playerid]=now;
     if(gAnimOfferUntil[playerid]&&(gettime()>=gAnimOfferUntil[playerid]||!AnimCanAct(playerid)||!AnimNear(playerid,gAnimPeer[playerid])))AnimClearOffer(playerid,true);
     if(!AnimCanAct(playerid,true)){if(gAnimOwned[playerid]||gAnimTimer[playerid])AnimStopPose(playerid,true);if(gCefMode[playerid]==ANIM_MODE)SavanaCefClose(playerid);return 1;}
-    new KEY:keys, KEY:updown, KEY:leftright;GetPlayerKeys(playerid,keys,updown,leftright);
-    new bool:walk=gAnimWalk[playerid]>0&&!gCefOpen[playerid]&&updown==KEY_UP&&(keys&KEY_WALK)!=0&&!(keys&(KEY_SPRINT|KEY_JUMP|KEY_FIRE|KEY_HANDBRAKE));
+    new KEY:keys;new updown,leftright;GetPlayerKeys(playerid,keys,updown,leftright);
+    new bool:walk=gAnimWalk[playerid]>0&&!gCefOpen[playerid]&&updown==-128&&(keys&KEY_WALK)!=0&&!(keys&(KEY_SPRINT|KEY_JUMP|KEY_FIRE|KEY_HANDBRAKE));
     if(gAnimWalking[playerid])
     {
         if(!walk)AnimStopPose(playerid,true);
