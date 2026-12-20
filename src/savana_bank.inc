@@ -72,7 +72,7 @@ stock BankHUD(playerid)
 }
 stock BankMenu(playerid)
 {
-    if (!BankNear(playerid) || gInvState[playerid] != INV_CLOSED || (gCefOpen[playerid] && gCefMode[playerid]!=2)) return BankClose(playerid);
+    if (!BankNear(playerid) || gInvState[playerid] != INV_CLOSED || (SavanaCefMenuBusy(playerid,2))) return BankClose(playerid);
     gBankPhase[playerid] = BANK_MENU;
     return SavanaCefBankShow(playerid);
 }
@@ -133,7 +133,7 @@ stock BankCommand(playerid, const cmdtext[])
         return 1;
     }
     if (strcmp(cmdtext, "/atm", true) && strcmp(cmdtext, "/banka", true)) return 0;
-    if (gCefOpen[playerid] && gCefMode[playerid]!=2) return InvNotice(playerid,"Once acik menuyu kapatin.");
+    if (SavanaCefMenuBusy(playerid,2)) return InvNotice(playerid,"Once acik menuyu kapatin.");
     if (gVehicleMode[playerid]) return VehicleNotice(playerid,"Once arac menusunu kapatin.");
     if (gMarketBiz[playerid]) return MarketNotice(playerid,"Once marketi kapatin.");
     if (!BankNear(playerid))

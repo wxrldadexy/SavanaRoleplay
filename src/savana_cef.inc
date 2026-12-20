@@ -26,6 +26,14 @@ forward SavanaCefVehicleControlEvent(playerid,browserid,action,item,amount,revis
 forward SavanaCefAdminEvent(playerid,browserid,operation,target,generation,amount,item);
 forward SavanaCefAdminHouseEvent(playerid,browserid,operation,id,value);
 forward SavanaCefHouseEvent(playerid,browserid,action,value);
+stock bool:SavanaCefMenuBusy(playerid,mode=0)
+{
+    return gCefOpen[playerid] && (!mode || gCefMode[playerid]!=mode);
+}
+stock bool:SavanaCefIsMode(playerid,mode)
+{
+    return gCefMode[playerid]==mode;
+}
 stock SavanaCefInit()
 {
     CEF_AddResource("savana072");

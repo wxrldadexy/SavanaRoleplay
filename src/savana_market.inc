@@ -214,7 +214,7 @@ stock MarketBuy(playerid,payment,water,food,bandage,revision)
 // Entrance and exit only through the Y interaction. No player-owned market commands.
 stock MarketInteract(playerid)
 {
-    if (!CharacterReady(playerid) || gCefOpen[playerid] || gVehicleMode[playerid] || gMarketBiz[playerid] || gInvState[playerid] != INV_CLOSED || gBankPhase[playerid] != BANK_CLOSED || gItemAnimTimer[playerid]) return 1;
+    if (!CharacterReady(playerid) || SavanaCefMenuBusy(playerid) || gVehicleMode[playerid] || gMarketBiz[playerid] || gInvState[playerid] != INV_CLOSED || gBankPhase[playerid] != BANK_CLOSED || gItemAnimTimer[playerid]) return 1;
     new biz = MarketNear(playerid);
     if (!biz) return 1;
     if (gMarketInside[playerid] && IsPlayerInRangeOfPoint(playerid,2.5,-25.7220,-187.8216,1003.5469))

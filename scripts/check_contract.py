@@ -386,10 +386,10 @@ print("PASS: bounded Pawn stack headroom and isolated SMS query buffer.")
 
 # Each player owns a single focused menu; entry guards also cover pending DB callbacks.
 assert 'gCefLastReady[MAX_PLAYERS]' in cef and 'now-gCefLastReady[playerid]<750' in cef
-assert 'gCefOpen[playerid] && gCefMode[playerid]!=2' in read('src/savana_bank.inc')
-assert 'gCefOpen[playerid] && gCefMode[playerid]!=1' in read('src/savana_inventory.inc')
-assert 'if (gCefMode[playerid]==1) SavanaCefClose(playerid);' in read('src/savana_inventory.inc')
-assert '!gCefOpen[playerid] && !gVehicleMode[playerid]' in read('src/savana_vehicle.inc')
-assert '|| gCefOpen[playerid] || gVehicleMode[playerid]' in read('src/savana_market.inc')
+assert 'SavanaCefMenuBusy(playerid,2)' in read('src/savana_bank.inc')
+assert 'SavanaCefMenuBusy(playerid,1)' in read('src/savana_inventory.inc')
+assert 'if (SavanaCefIsMode(playerid,1)) SavanaCefClose(playerid);' in read('src/savana_inventory.inc')
+assert '!SavanaCefMenuBusy(playerid) && !gVehicleMode[playerid]' in read('src/savana_vehicle.inc')
+assert '|| SavanaCefMenuBusy(playerid) || gVehicleMode[playerid]' in read('src/savana_market.inc')
 assert 'if(gCefOpen[playerid] || MedicalBlocked(playerid)' in game
 print("PASS: per-player focused menu guards, async inventory isolation, and coalesced ready events.")

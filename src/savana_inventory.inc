@@ -29,7 +29,7 @@ stock InvClose(playerid)
     gInvStorageKind[playerid]=0;gInvStorageId[playerid]=0;
     gInvToken[playerid]++;
     InvStopTimer(playerid);
-    if (gCefMode[playerid]==1) SavanaCefClose(playerid);
+    if (SavanaCefIsMode(playerid,1)) SavanaCefClose(playerid);
     return 1;
 }
 stock bool:InvCanOpen(playerid)
@@ -49,7 +49,7 @@ stock InvWeight(playerid)
 }
 stock InvShow(playerid)
 {
-    if (!InvCanOpen(playerid) || (gCefOpen[playerid] && gCefMode[playerid]!=1)) return InvClose(playerid);
+    if (!InvCanOpen(playerid) || (SavanaCefMenuBusy(playerid,1))) return InvClose(playerid);
     gInvState[playerid] = INV_OPEN;
     return SavanaCefShow(playerid);
 }
@@ -69,7 +69,7 @@ public InvTimeout(playerid, generation, token)
 }
 stock InvOpen(playerid)
 {
-    if (gCefOpen[playerid] && gCefMode[playerid]!=1) return InvNotice(playerid,"Once acik menuyu kapatin.");
+    if (SavanaCefMenuBusy(playerid,1)) return InvNotice(playerid,"Once acik menuyu kapatin.");
     if (gItemAnimTimer[playerid]) return InvNotice(playerid,"Esya hareketi tamamlanana kadar bekleyin.");
     if (!InvCanOpen(playerid))
     {
