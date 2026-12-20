@@ -217,7 +217,7 @@ stock VehicleNearest(playerid)
 }
 stock bool:VehicleModalFree(playerid)
 {
-    return gVehReady && CharacterReady(playerid) && !gVehicleMode[playerid] && !gMarketBiz[playerid] && gInvState[playerid]==INV_CLOSED && gBankPhase[playerid]==BANK_CLOSED && !gItemAnimTimer[playerid] && !gVehTest[playerid];
+    return gVehReady && CharacterReady(playerid) && !gCefOpen[playerid] && !gVehicleMode[playerid] && !gMarketBiz[playerid] && gInvState[playerid]==INV_CLOSED && gBankPhase[playerid]==BANK_CLOSED && !gItemAnimTimer[playerid] && !gVehTest[playerid];
 }
 stock bool:VehicleDealerNear(playerid)
 {

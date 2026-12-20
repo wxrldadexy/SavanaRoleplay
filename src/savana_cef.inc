@@ -2,6 +2,7 @@
 #define SAVANA_CEF_FIRST_BROWSER (410)
 #define SAVANA_CEF_TIMEOUT_MS (30000)
 new bool:gCefReady[MAX_PLAYERS], bool:gCefOpen[MAX_PLAYERS], bool:gCefPage[MAX_PLAYERS], bool:gCefCreated[MAX_PLAYERS], bool:gCefRequested[MAX_PLAYERS];
+new gCefLastReady[MAX_PLAYERS];
 new gCefTimer[MAX_PLAYERS], gCefBrowser[MAX_PLAYERS], gCefFailure[MAX_PLAYERS], gCefMode[MAX_PLAYERS], gCefInitState[MAX_PLAYERS], gCefInitReason[MAX_PLAYERS];
 forward SavanaCefTimeout(playerid, generation, browserid);
 forward SavanaCefReadyEvent(playerid, browserid, version);
@@ -53,6 +54,7 @@ stock SavanaCefClose(playerid)
 {
     if (gCefTimer[playerid]) KillTimer(gCefTimer[playerid]);
     gCefTimer[playerid] = 0;
+    gCefLastReady[playerid] = 0;
     new bool:wasRequested = gCefRequested[playerid], bool:wasOpen = gCefOpen[playerid];
     gCefRequested[playerid] = false;
     gCefOpen[playerid] = false;
@@ -237,6 +239,11 @@ public OnCefBrowserCreated(playerid,browserid,bool:success,E_CEF_CREATE_STATUS:c
 public SavanaCefReadyEvent(playerid,browserid,version)
 {
     if (!SavanaCefValid(playerid,browserid) || !gCefRequested[playerid] || version != 1) return 1;
+    // A page may retry readiness if the initial snapshot is delayed. Coalesce
+    // bursts per player without blocking the next legitimate retry.
+    new now=GetTickCount();
+    if (gCefPage[playerid] && now-gCefLastReady[playerid]<750) return 1;
+    gCefLastReady[playerid]=now;
     if (!gCefPage[playerid])
     {
         CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_CUSTOM);
@@ -316,7 +323,7 @@ stock SavanaCefMarketSend(playerid,const data[])
 }
 public SavanaCefMarketEvent(playerid,browserid,payment,water,food,bandage,revision)
 {
-    if (playerid < 0 || playerid >= MAX_PLAYERS || gCefBrowser[playerid] != browserid || gCefMode[playerid] != 3 || !gCefPage[playerid]) return 1;
+    if (!SavanaCefValid(playerid,browserid) || gCefMode[playerid] != 3 || !gCefPage[playerid]) return 1;
     return MarketBuy(playerid,payment,water,food,bandage,revision);
 }
 
