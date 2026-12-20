@@ -8,6 +8,13 @@
 #include <savana_sessions>
 #include <savana_scene>
 #include <savana_auth>
+#include <savana_skin_catalog>
+// Character, position and CEF hooks reference the wardrobe before its implementation.
+forward bool:BincoLoad(playerid);
+forward bool:BincoPosition(world,interior,Float:x,Float:y,Float:z);
+forward bool:BincoValid(playerid);
+forward bool:AccessoryEditing(playerid);
+forward bool:BincoSaveTransform(playerid,category,model,const Float:values[],bool:defaults=false);
 #include <savana_characters>
 #include <savana_rpchat>
 #include <savana_needs>

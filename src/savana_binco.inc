@@ -1,5 +1,4 @@
 // Binco uses stock models. characters.skin is immutable, gActiveSkin is what is worn.
-#include <savana_skin_catalog>
 new gBincoEquipped[MAX_PLAYERS][6];
 #include <savana_accessories>
 
