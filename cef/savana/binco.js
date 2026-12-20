@@ -126,11 +126,15 @@
     if (closed) return;
     let next;
     try { next = JSON.parse(raw); } catch { return; }
+    if (next?.category === 0 && Array.isArray(next.items) && Number.isInteger(next.price) && Number.isInteger(next.worn)) {
+      next.items = next.items.map(row => Array.isArray(row) && row.length === 2
+        ? [row[0], next.price, row[1], Number(row[0] === next.worn)] : null);
+    }
     if (!next || !Number.isInteger(next.rev) || (data && next.rev < data.rev) ||
         !flag(next.home) || !Number.isInteger(next.category) || !groups[next.category] ||
         !Number.isInteger(next.selected) || !Number.isInteger(next.cash) || !Number.isInteger(next.bank) ||
         !Array.isArray(next.items) || !next.items.every(item =>
-          Array.isArray(item) && Number.isInteger(item[0]) && item[0] > 0 &&
+          Array.isArray(item) && Number.isInteger(item[0]) && (next.category ? item[0] > 0 : item[0] >= 0 && item[0] <= 311 && item[0] !== 74) &&
           Number.isInteger(item[1]) && item[1] >= 0 && flag(item[2]) && flag(item[3]))) return;
     if (next.home) next.items = next.items.filter(item => item[2]);
     const previous = data;

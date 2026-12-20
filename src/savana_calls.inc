@@ -61,8 +61,7 @@ stock CallPoseUpdate(playerid){
     if(gCallMode[playerid]==3&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT){
         if(!gCallPose[playerid]&& (GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_NONE||GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_USECELLPHONE)){
             if(gPhoneHeld[playerid])PhoneRelease(playerid);
-            // Native phone pose spawns the original handset. For licensed custom
-            // artwork use a separate attached object and the equivalent talk animation.
+            // The native action adds a second phone. Use only the talk animation with our prop.
             if(PhonePropAvailable(playerid)&&PhonePropAttach(playerid,true)){
                 if(ApplyAnimation(playerid,"PED","phone_talk",4.1,true,false,false,false,0,SYNC_ALL)){
                     gCallCustomPose[playerid]=true;gCallPose[playerid]=true;

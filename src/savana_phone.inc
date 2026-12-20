@@ -12,7 +12,7 @@ new gPhoneRevision[MAX_PLAYERS],gPhoneLastAction[MAX_PLAYERS],gPhoneLastRead[MAX
 new bool:gPhoneHeld[MAX_PLAYERS],bool:gPhoneAttached[MAX_PLAYERS];
 new bool:gPhoneCustomEnabled,bool:gPhoneCustomReady[MAX_PLAYERS];
 
-// Files are supplied by the server operator only with redistribution permission.
+// The package builds the original handset from scripts/build_phone.py.
 // Do not advertise custom artwork when the files are absent.
 stock PhonePropStart(){
     if(fexist("phone_prop.enabled"))

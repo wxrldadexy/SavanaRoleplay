@@ -67,7 +67,7 @@ stock HudPublish(playerid,Float:hp)
     new name[25], hour, minute, second, Float:armour;
     gettime(hour,minute,second);
     GetPlayerArmour(playerid,armour);
-    new health = floatround(hp), shield = floatround(armour);
+    new health = MedicalIsDown(playerid) ? 1 : floatround(hp), shield = floatround(armour);
     if (health < 0) health = 0;
     if (health > 100) health = 100;
     if (shield < 0) shield = 0;
@@ -113,7 +113,7 @@ stock HudTick(playerid,Float:health=-1.0)
     gHudRequested[playerid] = true;
     gHudPending[playerid] = HUD_PENDING_TICKS;
     // First boolean is input focus, not visibility. HUD must never capture game input.
-    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana013/hud.html",false,false);
+    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana0131/hud.html",false,false);
     CEF_SetBrowserLayer(playerid,gHudBrowser[playerid],-10);
     return 1;
 }

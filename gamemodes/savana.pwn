@@ -41,7 +41,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.13-dev");
+    SetGameModeText("Savana Roleplay v0.13.1");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -64,7 +64,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.13-dev | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.13.1 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -128,8 +128,11 @@ public OnPlayerConnect(playerid)
 }
 public OnPlayerFinishedDownloading(playerid, virtualworld)
 {
-    #pragma unused virtualworld
-    if(!IsPlayerNPC(playerid))gPhoneCustomReady[playerid]=gPhoneCustomEnabled;
+    if(!IsPlayerNPC(playerid) && gPhoneCustomEnabled && !gPhoneCustomReady[playerid])
+    {
+        gPhoneCustomReady[playerid]=true;
+        printf("[SAVANA][PHONE] player=%d models ready world=%d",playerid,virtualworld);
+    }
     return 1;
 }
 public OnPlayerDisconnect(playerid, reason)
@@ -349,11 +352,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.13-dev | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.13.1 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.13-dev'de kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.13.1'de kullanilamiyor.");
     return 1;
 }
 

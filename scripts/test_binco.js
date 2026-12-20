@@ -50,6 +50,20 @@ function ui() {
   }));
   return {sent, get, events, hooks, flush, snapshot};
 }
+{
+  const session = ui();
+  const catalog = Array.from({length:110}, (_, i) => [i+100, 0]);
+  session.snapshot({items:catalog, price:250, worn:100, selected:100});
+  assert.equal(session.get("list").children.length, 110);
+  session.get("list").children[109].click();
+  assert.deepEqual(session.sent.at(-1), ["savana:bincoaction",2,0,209,1]);
+  session.snapshot({rev:2, items:[[0,0],[21,1]], price:250, worn:21, selected:0});
+  session.get("primary").click();
+  assert.deepEqual(session.sent.at(-1), ["savana:bincoaction",3,0,0,2]);
+  session.snapshot({rev:3, home:1, items:[[0,1],[21,1],[25,0]], price:250, worn:0, selected:0});
+  assert.equal(session.get("list").children.length, 2);
+  assert(session.get("primary").disabled);
+}
 const {sent, get, events, hooks, flush, snapshot} = ui();
 const row = i => get("list").children[i];
 const last = (...args) => assert.deepEqual(sent.at(-1), args);

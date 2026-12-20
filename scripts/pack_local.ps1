@@ -24,7 +24,19 @@ $server = Join-Path $pack 'server'
 $plugins = Join-Path $server 'plugins'
 $notices = Join-Path $pack 'third-party-notices'
 New-Item -ItemType Directory -Force -Path $pack,$server,$plugins,$notices,(Join-Path $server 'gamemodes'),(Join-Path $server 'scriptfiles'),(Join-Path $server 'filterscripts'),(Join-Path $server 'models'),(Join-Path $pack 'sql') | Out-Null
-'Optional Savana handset: place redistribution-authorized mobilephone4.dff and mobilephone4.txd here, then create phone_prop.ok to opt in before LocalTest starts. Source: emexD iPhone X https://libertycity.net/files/gta-san-andreas/137107-iphone-x.html. No third-party handset files are bundled. Stock fallback: 18868.' | Set-Content (Join-Path $server 'models/README.txt') -Encoding ASCII
+# Package the original mesh and texture. End users do not need Python.
+$models = Join-Path $server 'models'
+python scripts/build_phone.py $models
+if ($LASTEXITCODE -ne 0) { throw 'Phone model generation failed.' }
+foreach ($file in @('mobilephone4.dff','mobilephone4.txd')) {
+    $source = Join-Path 'assets/savana-phone' $file
+    if ((Get-FileHash $source).Hash -ne (Get-FileHash (Join-Path $models $file)).Hash) {
+        throw "Generated handset differs from the checked-in model: $file"
+    }
+}
+'Original Savana handset (-20120). Stock fallback 18868.' | Set-Content (Join-Path $models 'README.txt') -Encoding ASCII
+'Savana' | Set-Content (Join-Path $models 'phone_prop.ok') -Encoding ASCII
+'enabled' | Set-Content (Join-Path $server 'scriptfiles/phone_prop.enabled') -Encoding ASCII
 Copy-Item $omp.FullName $server
 Get-ChildItem $ompRoot -Filter '*.dll' -File | Copy-Item -Destination $server
 Copy-Item (Join-Path $ompRoot 'components') $server -Recurse
@@ -32,7 +44,7 @@ $cefComponent = Find-Required 'deps/cef' 'Cef.dll'
 Assert-X86 $cefComponent
 Copy-Item $cefComponent.FullName (Join-Path $server 'components')
 New-Item -ItemType Directory -Force -Path (Join-Path $server 'scriptfiles/cef') | Out-Null
-Copy-Item 'cef/savana' (Join-Path $server 'scriptfiles/cef/savana013') -Recurse
+Copy-Item 'cef/savana' (Join-Path $server 'scriptfiles/cef/savana0131') -Recurse
 Copy-Item $mysql.FullName $plugins
 foreach ($name in @('libmariadb.dll','log-core.dll')) {
     $dll = Find-Required 'deps/mysql' $name

@@ -1,6 +1,14 @@
-# Savana Roleplay • v0.13-dev
+# Savana Roleplay • v0.13.1
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.13.1 • Yaralanma koruması, Savana telefon ve Binco
+
+- Yaralıyken doğrudan mermi isabeti engellenir. Yakın dövüş ve çevre hasarına karşı geçici can koruması kullanılır. HUD 1 can gösterir. İlk 120 saniyenin sonunda oyuncu 20 canla kalkar. Yönetim canlandırdığında da koruma biter.
+- Özgün telefon modeli ve dokusu Windows paketinde hazırdır. Sunucuda kayıt için logda `custom prop=1`, istemci indirmeyi tamamladığında `[PHONE] player=… models ready` satırını ara. Telefon ekranını açıp bir arama yap ve kapat. Elde veya kulakta çift telefon kalmamalı.
+- Yerel test varsayılanı 127.0.0.1. Radmin ile testte `config.example.json` dosyasındaki `network.bind` sunucunun 26.x.x.x adresiyse varsayılan model sunucusu aynı adrese bağlanır. Oyun UDP 7777, CEF UDP 7779 ve model indirme TCP 7777 kullanır. MariaDB yerel kalır.
+- Binco karakterin başlangıç modeli ve cinsiyetini korur. Siyahi grupta 62 erkek ve 21 kadın, beyaz grupta 110 erkek ve 41 kadın modeli var. Üniformalar ve hikâye modelleri de dahildir. Skin 0 giyilebilir. 74 kullanılmaz. Gruplar oyun için elle eşleştirildi.
+- Geçişten önce sunucuyu kapatıp `local-data` klasörünü yedekle. Yeni pakete aynı klasörü kopyala ve `Baslat.cmd` çalıştır. Şema 19 otomatik uygulanır. Elle güncellemede şema 18'den sonra `sql/019_binco_skin_zero.sql` çalıştır. Yeni CEF dizini `savana0131`.
 
 ## v0.13-dev • Binco ve kişisel gardırop
 
@@ -8,7 +16,7 @@ Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
 - Katalog, karakterin kayıtlı cinsiyetine ve ilk GTA modelinin grubuna göre süzülür. Tam model değiştiği için yüz de değişebilir. Başlangıç modeli ücretsizdir. Kıyafetler $250, aksesuarlar $50–275 aralığındadır.
 - Yetkili olduğun evin içinde **Y → Gardırop** ile kişisel koleksiyonunu aç. Anahtar sahibi ve kiracı kendi eşyalarını görür. Mağazada da aldığın ürünleri tekrar ücretsiz takabilirsin.
 - Şapka, gözlük, maske, saat ve çanta için birer yuva vardır. Takılı aksesuarı **Konum ve boyut** ile düzenleyip kaydet. Vazgeçmek için ESC veya `/aksesuariptal` kullan.
-- Yerel paketi güncellerken sunucuyu kapat ve `local-data` dizinini yedekleyip koru. Yeni `LocalTest.ps1` şema 18 ve izinleri otomatik uygular. Özel veritabanlarında şema 17 üzerine `sql/018_binco.sql` çalıştırıp uygulama hesabına `character_clothing` için SELECT, INSERT, UPDATE izinleri ver. Yeni CEF kaynak klasörü `savana013` olur.
+- Yerel paketi güncellerken sunucuyu kapat ve `local-data` dizinini yedekleyip koru. Bu sürümde Binco için şema 18 eklendi. Özel veritabanlarında şema 17 üzerine `sql/018_binco.sql` çalıştırıp uygulama hesabına `character_clothing` için SELECT, INSERT, UPDATE izinleri ver.
 - İki oyuncu testi için farklı başlangıç modelleriyle aynı anda mağazaya girin. İzin verilen modelleri, deneme sırasında çıkışı, tekrar satın almada bakiye değişmemesini ve yeniden girişte görünümü kontrol edin.
 
 ## Önceki sürümler ve kurulum notları
@@ -68,7 +76,7 @@ Her oyuncu için ayrı sanal dünyada Actor, PED duruş/konuşma animasyonları,
 Tam ekran sprite kaldırıldı. Kapalı interior yerine açık kamera tarafı bulunan oyuncuya özel stüdyo nesneleri kullanılır. Alt panel 448 birimlik güvenli yükseklik içinde. /sahnetest yerel konsola Actor stream, konum ve dünya tanısı yazar.
 
 ## v0.2.5 artwork ve karakter etkileşimi
-0.3.DL istemcisi gerekir (network.allow_037_clients=false). artwork.enable=true, models_path=models, ilk model kaydedildiğinde model HTTP sunucusu loopback TCP 7777 üzerinden başlar. Henüz yeni DFF/TXD dosyası kayıtlı değildir; özgün ve izinli modeller ileride eklenebilir. Eski hesaplar ve standart skinler korunur. Genel planda liste yoktur: karakter üstündeki tıklama bölgeleri veya isimler seçilir, kimlik alanları sonra görünür.
+0.3.DL istemcisi gerekir (network.allow_037_clients=false). artwork.enable=true, models_path=models, ilk model kaydedildiğinde model HTTP sunucusu loopback TCP 7777 üzerinden başlar. v0.13.1 ile ilk özel telefon modeli otomatik kaydedilir. Eski hesaplar ve standart skinler korunur. Genel planda liste yoktur: karakter üstündeki tıklama bölgeleri veya isimler seçilir, kimlik alanları sonra görünür.
 
 ## v0.2.6 gece terası ve kompakt UI
 Downtown Los Santos üzerinde özel açık teras, 21:00, alçak parapet, ışık ve bitkiler. Karakter adı genel planda baş hizasında kutusuz; boş yerde yalnızca tıklanabilir yeni karakter metni. Profil paneli ve kontroller küçültülüp kontroller ortalandı. DB şeması değişmedi. Gerçek istemcide ışık, şehir görünümü ve tıklama hizaları doğrulanmalıdır.
@@ -218,4 +226,4 @@ Yeni CEF kaynağı savana072 otomatik dağıtılır; eski local-data korunmalıd
 ## v0.12.3 — Kompakt telefon ve mesaj alıcısı
 Telefon ekranı kısaltıldı, mesaj alıcısı numara ya da rehber adıyla seçilebilir. Aynı isim birden çok numaraya aitse kişi seçimi gerekir. Sunucu önceden kayıtlı numarayı doğrular.
 
-İsteğe bağlı özel telefon: emexD iPhone X (https://libertycity.net/files/gta-san-andreas/137107-iphone-x.html). Yeniden dağıtım izni doğrulanmadığından üçüncü taraf dosyaları pakete dahil değildir. İzinli `mobilephone4.dff` ve `mobilephone4.txd` dosyalarını `server/models` altına koyun ve aynı dizine `phone_prop.ok` adlı boş dosya ekleyin. LocalTest başlangıcında özel model -20120 ve temel model 18868 üzerinden kaydedilir. Dosyalar yoksa normal 18868 tarama propu ve native telefon görüşme animasyonu çalışır. Özel modelin istemcide eklenmesi ve animasyon ofsetleri canlı oyunda doğrulanmalıdır.
+v0.13.1 ile telefon pakete dahil edildi. Model eksikse 18868 ve standart görüşme animasyonu devreye girer.

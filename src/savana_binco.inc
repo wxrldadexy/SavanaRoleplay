@@ -16,7 +16,7 @@ new const Float:gBincoDoors[][3] = {
     {1657.01,1733.33,11.02}, {2102.69,2257.49,11.06}
 };
 new gBincoBase[MAX_PLAYERS],gBincoCharacter[MAX_PLAYERS];
-// Bits 1..311 for skins, 312..331 for up to four items per accessory category.
+// Bits 0..311 for skins, 312..331 for up to four items per accessory category.
 new gBincoOwned[MAX_PLAYERS][11];
 new bool:gBincoFitting[MAX_PLAYERS],bool:gBincoHome[MAX_PLAYERS];
 new Float:gBincoReturn[MAX_PLAYERS][4],gBincoWorld[MAX_PLAYERS],gBincoInterior[MAX_PLAYERS];
@@ -66,7 +66,7 @@ stock BincoItemIndex(playerid,category,model)
 {
     if(category==0)
     {
-        if(model<1 || model>311 || !SkinAllowed(gGender[playerid],gBincoBase[playerid],model))return -1;
+        if(model<0 || model>311 || !SkinAllowed(gGender[playerid],gBincoBase[playerid],model))return -1;
         return model;
     }
     if(category<1 || category>5 || model<=0 || AccessoryCategory(model)!=category)return -1;
@@ -152,23 +152,31 @@ stock bool:BincoValid(playerid)
 stock BincoSnapshot(playerid)
 {
     if(!BincoValid(playerid))return SavanaCefClose(playerid);
-    new data[768],entry[48],category=gBincoTab[playerid],count;
+    new data[1280],entry[48],category=gBincoTab[playerid],count;
     format(data,sizeof data,"{\"rev\":%d,\"home\":%d,\"cash\":%d,\"bank\":%d,\"category\":%d,\"selected\":%d,\"items\":[",
         ++gBincoRevision[playerid],_:gBincoHome[playerid],gBankCash[playerid],gBankBalance[playerid],category,gBincoSelection[playerid]);
     new limit=category ? 4 : sizeof gBincoSkins;
     for(new i;i<limit;i++)
     {
         new model=category ? AccessoryModelAt(category,i) : gBincoSkins[i];
-        if(!model)break;
+        if(category && !model)break;
         new idx=BincoItemIndex(playerid,category,model);
         if(idx<0)continue;
         new bool:owned=BincoOwns(playerid,idx);
         if(gBincoHome[playerid] && !owned)continue;
-        format(entry,sizeof entry,"%s[%d,%d,%d,%d]",count ? "," : "",model,category ? AccessoryPrice(model) : BINCO_PRICE,_:owned,gBincoEquipped[playerid][category]==model);
+        // Keep large catalogues in a single small event. For clothing send
+        // [model,owned] and send the common price and worn ID only once.
+        if(!category)format(entry,sizeof entry,"%s[%d,%d]",count ? "," : "",model,_:owned);
+        else format(entry,sizeof entry,"%s[%d,%d,%d,%d]",count ? "," : "",model,AccessoryPrice(model),_:owned,gBincoEquipped[playerid][category]==model);
         strcat(data,entry,sizeof data);
         count++;
     }
-    strcat(data,"]}",sizeof data);
+    if(!category)
+    {
+        format(entry,sizeof entry,"],\"price\":%d,\"worn\":%d}",BINCO_PRICE,gBincoEquipped[playerid][0]);
+        strcat(data,entry,sizeof data);
+    }
+    else strcat(data,"]}",sizeof data);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:binco",CEF_STR(data));
     return 1;
 }

@@ -3,6 +3,9 @@
 #define MED_TREAT (2)
 #define MED_CK (3)
 #define MED_WAIT (120)
+// Client health is a guard against non-cancellable melee/environment hits.
+// Never persist the reserve. Downed HP shown on Savana's HUD remains 1.
+#define MED_GUARD_HP (10004.0)
 #define MED_TREAT_TIME (300)
 #define MED_PRICE (3000)
 #define MED_X (1172.3)
@@ -96,6 +99,23 @@ public MedicalRespawn(playerid,generation,charid)
     if(gMedRespawnPending[playerid]&&!gMedRespawnTimer[playerid])MedicalCancelRespawn(playerid);
     return 1;
 }
+stock MedicalIsDown(playerid)
+{
+    return gMedLoaded[playerid] && gMedCode[playerid]==MED_DOWN;
+}
+public OnPlayerWeaponShot(playerid,WEAPON:weaponid,BULLET_HIT_TYPE:hittype,hitid,Float:fX,Float:fY,Float:fZ)
+{
+    if(hittype==BULLET_HIT_TYPE_PLAYER && hitid>=0 && hitid<MAX_PLAYERS && MedicalIsDown(hitid))return 0;
+    return 1;
+}
+public OnPlayerTakeDamage(playerid,issuerid,Float:amount,WEAPON:weaponid,bodypart)
+{
+    // This event arrives after the hit. Only reset the guard, never the timer,
+    // position, session, inventory or database row. Also covers environmental hits.
+    if(MedicalIsDown(playerid) && gMedPose[playerid] && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)
+        SetPlayerHealth(playerid,MED_GUARD_HP);
+    return 1;
+}
 stock MedicalBlocked(playerid)
 {
     return CharacterReady(playerid) && (!gMedLoaded[playerid] || gMedCode[playerid]!=0);
@@ -162,7 +182,7 @@ stock MedicalApply(playerid)
     if(GetPlayerState(playerid)==PLAYER_STATE_WASTED)return 1;
     if(IsPlayerInAnyVehicle(playerid))RemovePlayerFromVehicle(playerid);
     MedicalMove(playerid);
-    SetPlayerHealth(playerid,gMedCode[playerid]==MED_DOWN?1.0:float(gMedHP[playerid]));
+    SetPlayerHealth(playerid,MedicalIsDown(playerid)?MED_GUARD_HP:float(gMedHP[playerid]));
     SetPlayerArmour(playerid,0.0);
     TogglePlayerControllable(playerid,false);
     if(gMedCode[playerid]==MED_DOWN)ApplyAnimation(playerid,"PED","KO_skid_front",4.1,false,false,false,true,0,SYNC_ALL);

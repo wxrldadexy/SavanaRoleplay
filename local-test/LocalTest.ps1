@@ -136,6 +136,7 @@ try {
     Wait-Db $dbProcess
     $schema = (Get-Content (Join-Path $PSScriptRoot 'sql/001_core.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/002_characters.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/003_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/004_banking.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/005_ground_inventory.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/006_needs.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/007_market.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/008_state_markets_positions.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/009_vehicles.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/010_admin.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/011_houses.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/012_house_extras.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/013_moderation.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/014_house_key_items.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/015_phones.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/016_medical.sql') -Raw) + "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/017_calls.sql') -Raw)
     $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/018_binco.sql') -Raw)
+    $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/019_binco_skin_zero.sql') -Raw)
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -220,8 +221,7 @@ GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birth
 "@
     Invoke-Sql $init | Out-Null
     @('hostname = 127.0.0.1','username = savana_app',"password = $app",'database = savana',"server_port = $dbPort") | Set-Content (Join-Path $server 'mysql.ini') -Encoding ASCII
-    # Place a redistribution-authorized DFF/TXD pair under server/models.
-    # The explicit marker opts into distribution; missing files leave stock fallback.
+    # The original Savana handset ships with the pack. Fall back if either file is missing.
     $phoneModelPath = Join-Path $server 'models'
     $phoneFlag = Join-Path $server 'scriptfiles/phone_prop.enabled'
     if ((Test-Path (Join-Path $phoneModelPath 'phone_prop.ok')) -and (Test-Path (Join-Path $phoneModelPath 'mobilephone4.dff')) -and (Test-Path (Join-Path $phoneModelPath 'mobilephone4.txd'))) {
@@ -230,6 +230,11 @@ GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birth
         Remove-Item $phoneFlag -Force -ErrorAction SilentlyContinue
     }
     $cfg = Get-Content (Join-Path $PSScriptRoot 'config.example.json') -Raw | ConvertFrom-Json
+    # Follow an explicitly configured Radmin host for model downloads.
+    # Keep localhost as the default. Never auto-bind the artwork service to all interfaces.
+    if ($cfg.artwork.web_server_bind -eq '127.0.0.1' -and $cfg.network.bind -match '^26[.]\d{1,3}[.]\d{1,3}[.]\d{1,3}$') {
+        $cfg.artwork.web_server_bind = $cfg.network.bind
+    }
     $cfg.rcon.password = New-Secret
     $cfg | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $server 'config.json') -Encoding ASCII
     if ($Mode -eq 'Smoke') {
@@ -313,6 +318,9 @@ SELECT IF(@conflict_rows=0 AND (SELECT skin FROM characters WHERE id=@c)=21
     AND (SELECT COUNT(*) FROM character_clothing WHERE character_id=@c AND category=0 AND equipped IS NULL)=2
     AND (SELECT model FROM character_clothing WHERE character_id=@r AND category=0 AND equipped=1)=20
     AND (SELECT off_x=0.125 AND rot_y=45 AND scale_x=1.25 FROM character_clothing WHERE character_id=@c AND category=1 AND equipped=1),'BINCO_WEAR_OK','BINCO_WEAR_FAIL');
+INSERT INTO character_clothing(character_id,category,model,equipped) VALUES(@c,0,0,1);
+SELECT IF(COALESCE((SELECT model FROM character_clothing WHERE character_id=@c AND category=0 AND equipped=1),-1)=0
+    AND (SELECT skin FROM characters WHERE id=@c)=21,'BINCO_ZERO_OK','BINCO_ZERO_FAIL');
 ROLLBACK TO SAVEPOINT binco_start;
 SELECT IF((SELECT cash=200 AND bank=1050 FROM character_wallets WHERE character_id=@c)
     AND (SELECT COUNT(*) FROM character_clothing WHERE character_id IN (@c,@r))=0
@@ -399,7 +407,7 @@ SELECT IF((SELECT condition_code FROM character_medical WHERE character_id=@c)=3
 ROLLBACK;
 '@
         $smokeResults = Invoke-Sql $invSmoke
-        foreach ($marker in @('BINCO_BUY_OK','BINCO_DUP_OK','BINCO_WEAR_OK','BINCO_ROLLBACK_OK')) {
+        foreach ($marker in @('BINCO_BUY_OK','BINCO_DUP_OK','BINCO_WEAR_OK','BINCO_ZERO_OK','BINCO_ROLLBACK_OK')) {
             if ($smokeResults -notcontains $marker) { throw "Binco SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: Binco wallet audit, duplicate rejection, wardrobe isolation, accessory edits and rollback.'
@@ -438,7 +446,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.13-dev | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana013' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.13.1 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana0131' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }
@@ -446,11 +454,16 @@ ROLLBACK;
         Get-Content $stderr -ErrorAction SilentlyContinue | Write-Host
         if (!$ready) { throw 'Gercek open.mp + DB baslangic testi basarisiz.' }
         # open.mp starts its artwork HTTP service lazily on the first registered model.
-        $registeredAssets = @(Get-ChildItem (Join-Path $server 'models') -File -Recurse | Where-Object { $_.Extension -in @('.dff','.txd') })
+        if (!$output.Contains('[SAVANA][PHONE] custom prop=1')) { throw 'Savana phone model registration failed.' }
+        foreach ($model in @('mobilephone4.dff','mobilephone4.txd')) {
+            $asset = Get-Item (Join-Path $phoneModelPath $model)
+            if ($asset.Length -lt 1024) { throw "Invalid phone asset: $model" }
+            Write-Host "PASS: $model $($asset.Length) bytes"
+        }
         $listeners = @(Get-NetTCPConnection -LocalPort $gamePort -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -eq $serverProcess.Id })
         if (@($listeners | Where-Object { $_.LocalAddress -ne '127.0.0.1' }).Count -gt 0) { throw 'Model sunucusu loopback disinda dinliyor.' }
-        if ($registeredAssets.Count -gt 0 -and $listeners.Count -eq 0) { throw 'Model dosyalari var ama model HTTP sunucusu dinlemiyor.' }
-        if ($registeredAssets.Count -eq 0) { Write-Host 'INFO: 0.3.DL artwork etkin; ozel model kaydi yok, HTTP sunucusu ilk modelle baslar.' }
+        if ($listeners.Count -eq 0) { throw 'Model dosyalari var ama model HTTP sunucusu dinlemiyor.' }
+        Write-Host 'PASS: Savana phone model registered, model download service listening.'
         Write-Host 'PASS: open.mp gamemode ve MySQL semasi hazir; DL yapilandirmasi etkin.' 
     } else {
         Write-Host 'Savana 0.3.DL aciliyor: 127.0.0.1:7777 (sadece bu bilgisayar).'

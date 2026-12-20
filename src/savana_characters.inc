@@ -448,7 +448,7 @@ stock CharacterStart(playerid)
     CharHideUI(playerid);
     CharWait(playerid, CHAR_LOADING);
     new query[384];
-    mysql_format(gDB, query, sizeof query, "SELECT id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,skin,COALESCE((SELECT model FROM character_clothing WHERE character_id=characters.id AND category=0 AND equipped=1),0) AS outfit FROM characters WHERE account_id=%d ORDER BY slot", gAccountId[playerid]);
+    mysql_format(gDB, query, sizeof query, "SELECT id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,skin,COALESCE((SELECT model FROM character_clothing WHERE character_id=characters.id AND category=0 AND equipped=1),-1) AS outfit FROM characters WHERE account_id=%d ORDER BY slot", gAccountId[playerid]);
     mysql_tquery(gDB, query, "CharLoaded", "ii", playerid, gGeneration[playerid]);
     return 1;
 }
