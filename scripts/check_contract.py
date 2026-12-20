@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (20)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (21)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -513,7 +513,7 @@ assert "SPECIAL_ACTION_USECELLPHONE" in pose and "SPECIAL_ACTION_STOPUSECELLPHON
 assert "gCallAttached[playerid]=PhonePropAttach(playerid,true)" in pose
 assert "if(gCallAttached[playerid])" in pose and "RemovePlayerAttachedObject" in pose
 assert not any(word in pose for word in ("ApplyAnimation(", "ClearAnimations(", "TogglePlayerControllable(", "phone_talk"))
-assert "atEar ? 270.0 : 90.0" in phone and "PhonePropAttach(playerid);" in phone
+assert "if(!custom&&atEar)turn-=180.0" in phone and "PhonePropAttach(playerid);" in phone
 assert "CallPoseUpdate(playerid);" in game.split("public OnPlayerStateChange(",1)[1].split("public OnPlayerKeyStateChange(",1)[0]
 # Both approved preview angles are baked into distinct pose models sharing a TXD.
 from build_phone import POSE_READ, POSE_CALL, clump, dictionary, mesh, preview_rotation
@@ -553,3 +553,28 @@ for function, argument in (("MedicalApply", "playerid,true"), ("MedicalFinish", 
     body = med.split("stock "+function+"(",1)[1].split("\n}",1)[0]
     assert "MedicalGhost("+argument+");" in body, function
 print("PASS: native mobile calls, separate prop orientation and injury collision lifecycle.")
+
+# v0.14.1: native upper-admin-only global phone calibration.
+fit=read("src/savana_phone_fit.inc")
+fit_sql=read("sql/021_phone_prop_settings.sql")
+assert "PhoneFitLoad()" in game and "PHONEFIT ready=1" in local_test
+assert "phone_prop_settings" in fit_sql and "INSERT IGNORE INTO phone_prop_settings" in fit_sql
+assert "schema_migrations(version) VALUES (21)" in fit_sql and "021_phone_prop_settings.sql" in local_test
+assert all(f"GRANT SELECT, INSERT, UPDATE ON savana.phone_prop_settings TO 'savana_app'@'{host}'" in local_test for host in ("localhost","127.0.0.1"))
+assert "PHONEFIT_SQL_OK" in local_test and "PHONEFIT_ROLLBACK_OK" in local_test
+assert '"/telefonayar"' in fit and '"/telefonayariptal"' in fit and "EditAttachedObject(playerid,PHONE_ANIM_SLOT)" in fit
+assert "ShowPlayerDialog" in fit and "CEF_" not in fit
+assert "PhoneFitEditing(playerid)" in read("src/savana_accessories.inc")
+assert "PhoneFitCancel(playerid)" in read("src/savana_accessories.inc")
+assert "PhoneFitEdited(playerid,response,index,modelid,boneid" in game
+assert "PhoneFitTick(playerid)" in game and "PhoneFitDialog(playerid,dialogid,response,listitem)" in game
+save=fit.split("stock bool:PhoneFitSave(",1)[1].split("stock PhoneFitResetDefaults(",1)[0]
+assert "AdminLevel(playerid)!=ADMIN_OWNER" in save and "PhoneFitStillValid(playerid)" in save and "AccessoryValuesValid(v)" in save
+assert save.index('AdminAudit(')<save.index('InvSQL("COMMIT")')<save.index("gPhonePropValues[pose][j]=v[j]")
+assert 'InvSQL("ROLLBACK")' in save
+assert "gPhoneFitOwner==playerid" in fit and "gGeneration[playerid]" in fit and "modelid==gPhoneFit[playerid][PF_MODEL]" in fit
+for body in (phone.split("stock bool:PhonePropSet(",1)[1].split("stock PhoneShopState(",1)[0],
+             fit.split("stock PhoneFitRefresh(",1)[1].split("stock bool:PhoneFitWrite(",1)[0],
+             fit.split("stock PhoneFitTick(",1)[1].split("stock PhoneFitRefresh(",1)[0]):
+    assert "mysql_" not in body and "InvSQL(" not in body and "AdminLevel(" not in body
+print("PASS: native global phone prop editor, owner/session checks, pose cache, atomic audit, migration and cleanup contracts.")

@@ -100,10 +100,11 @@ stock AccessoriesRefresh(playerid)
 }
 stock bool:AccessoryEditing(playerid)
 {
-    return gAccessoryEdit[playerid][AE_CATEGORY]!=0;
+    return gAccessoryEdit[playerid][AE_CATEGORY]!=0 || PhoneFitEditing(playerid);
 }
 stock AccessoryCancelEdit(playerid)
 {
+    PhoneFitCancel(playerid);
     new category=gAccessoryEdit[playerid][AE_CATEGORY];
     if(!category)return 1;
     gAccessoryEdit[playerid][AE_CATEGORY]=0;

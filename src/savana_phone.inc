@@ -13,6 +13,14 @@ new gPhoneRevision[MAX_PLAYERS],gPhoneLastAction[MAX_PLAYERS],gPhoneLastRead[MAX
 new bool:gPhoneHeld[MAX_PLAYERS],bool:gPhoneAttached[MAX_PLAYERS];
 new bool:gPhoneCustomEnabled,bool:gPhoneCallCustomEnabled,bool:gPhoneCustomReady[MAX_PLAYERS];
 
+// Server-wide pose transforms, loaded once at startup. The two custom meshes
+// retain their approved baked angles; these are hand-bone attachment values.
+new const Float:gPhonePropDefaults[2][9] = {
+    {0.075,0.025,0.0,0.0,90.0,90.0,1.0,1.0,1.0},
+    {0.075,0.025,0.0,0.0,90.0,270.0,1.0,1.0,1.0}
+};
+new Float:gPhonePropValues[2][9];
+
 // The package builds the original handset from scripts/build_phone.py.
 // Do not advertise custom artwork when the files are absent.
 stock PhonePropStart(){
@@ -27,15 +35,27 @@ stock PhonePropStart(){
 stock PhonePropAvailable(playerid,bool:atEar=false){
     return gPhoneCustomReady[playerid]&&(atEar?gPhoneCallCustomEnabled:gPhoneCustomEnabled);
 }
-stock bool:PhonePropAttach(playerid,bool:atEar=false){
+stock bool:PhonePropSet(playerid,bool:atEar=false,bool:forceStock=false)
+{
+    new pose=atEar?1:0;
+    new bool:custom=!forceStock&&PhonePropAvailable(playerid,atEar)!=0;
+    new model=custom?(atEar ? PHONE_CUSTOM_CALL_MODEL : PHONE_CUSTOM_MODEL):PHONE_MODEL;
+    // Stock fallback has its original 90-degree Z baseline in both poses.
+    // Apply the same saved delta without swapping its local model orientation.
+    new Float:turn=gPhonePropValues[pose][5];
+    if(!custom&&atEar)turn-=180.0;
+    if(turn<-360.0)turn+=360.0;
+    return SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,model,6,
+        gPhonePropValues[pose][0],gPhonePropValues[pose][1],gPhonePropValues[pose][2],
+        gPhonePropValues[pose][3],gPhonePropValues[pose][4],turn,
+        gPhonePropValues[pose][6],gPhonePropValues[pose][7],gPhonePropValues[pose][8]);
+}
+stock bool:PhonePropAttach(playerid,bool:atEar=false)
+{
     if(IsPlayerAttachedObjectSlotUsed(playerid,PHONE_ANIM_SLOT))return false;
-    if(PhonePropAvailable(playerid,atEar)){
-        // B0,-11,11,0 and K0,3,2,10: local pose angles baked into the two meshes.
-        new model=atEar ? PHONE_CUSTOM_CALL_MODEL : PHONE_CUSTOM_MODEL;
-        new Float:turn=atEar ? 270.0 : 90.0;
-        if(SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,model,6,0.075,0.025,0.0,0.0,90.0,turn))return true;
-    }
-    return SetPlayerAttachedObject(playerid,PHONE_ANIM_SLOT,PHONE_MODEL,6,0.075,0.025,0.0,0.0,90.0,90.0);
+    if(PhonePropSet(playerid,atEar))return true;
+    // Preserve the original fallback orientation and saved global deltas.
+    return PhonePropSet(playerid,atEar,true);
 }
 
 stock PhoneShopState(playerid,&owned,&number)

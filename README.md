@@ -1,6 +1,15 @@
-# Savana Roleplay • v0.14
+# Savana Roleplay • v0.14.1
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.14.1 • Global telefon prop ayari
+
+- Ust duzey yonetici (seviye 2): `/telefonayar`, yerel GTA dialogu ve attached-object editoru. CEF gerekmez.
+- Bakma ve konusma pozlarini ayri ayri sec; disket ile pozisyon, rotasyon ve olcegi tum oyuncular icin kaydet. ESC veya `/telefonayariptal` degisikligi iptal eder.
+- Reset secenekleri onay ister; bir poz veya ikisi de varsayilana donebilir. Kayit ve reset admin loguna ayni SQL transaction icinde yazilir.
+- Iki global poz kaydi sunucu baslangicinda RAM'e alinir. Normal telefon kullaniminda ekstra sorgu yoktur. Mevcut telefonlar kayittan sonra yenilenir; sonraki acilislarda yeni degerler kullanilir.
+- Duzenleyici yalnizca ozel model indirilmisken acilir; yedek stok model kendi donus baslangicini korur. Hareket/yaralanma/baglanti kesilmesinde duzenleme iptal edilir.
+- `021_phone_prop_settings.sql` otomatik uygulanir. CEF kaynaklari ve telefon modelleri degismedi. Kayra ile iki pozun eldeki gorunumu, disket, ESC, reset, es zamanli duzenleme ve yeniden baslatma testi yapilmali.
 
 ## v0.14 • Animasyon ve etkileşim
 

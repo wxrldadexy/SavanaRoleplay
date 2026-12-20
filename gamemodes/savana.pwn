@@ -14,6 +14,8 @@ forward bool:BincoLoad(playerid);
 forward bool:BincoPosition(world,interior,Float:x,Float:y,Float:z);
 forward bool:BincoValid(playerid);
 forward bool:AccessoryEditing(playerid);
+forward bool:PhoneFitEditing(playerid);
+forward PhoneFitCancel(playerid,bool:cancelNative=true);
 forward bool:BincoSaveTransform(playerid,category,model,const Float:values[],bool:defaults=false);
 #include <savana_characters>
 #include <savana_rpchat>
@@ -40,6 +42,7 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_binco>
 #include <savana_anim_catalog>
 #include <savana_anim>
+#include <savana_phone_fit>
 
 // Reserve bounded headroom for CEF string events and nested SQL/list callbacks.
 #pragma dynamic 32768
@@ -48,7 +51,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.14");
+    SetGameModeText("Savana Roleplay v0.14.1");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -67,12 +70,13 @@ public OnGameModeInit()
     printf("[SAVANA] HOUSES ready=%d",HouseStart());
     printf("[SAVANA] DOCUMENTS ready=%d",DocumentStart());
     PhonePropStart();
+    printf("[SAVANA] PHONEFIT ready=%d",PhoneFitLoad());
     printf("[SAVANA] PHONE ready=%d",DatabaseReady());
     printf("[SAVANA] MEDICAL ready=%d",MedicalStart());
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.14 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.14.1 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -88,6 +92,7 @@ public OnGameModeExit()
     for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
     {
         if (!IsPlayerConnected(i) || IsPlayerNPC(i)) continue;
+        PhoneFitCancel(i);
         DocumentAbort(i);
         VehicleReset(i);
         MarketReset(i);
@@ -114,6 +119,7 @@ public OnPlayerConnect(playerid)
     PositionReset(playerid);
     VehicleReset(playerid);
     SessionStart(playerid);
+    PhoneFitCancel(playerid);
     AnimReset(playerid);
     printf("[SAVANA][SESSION] connect player=%d gen=%d",playerid,gGeneration[playerid]);
     MedicalReset(playerid);
@@ -149,6 +155,7 @@ public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     printf("[SAVANA][SESSION] disconnect player=%d reason=%d gen=%d char=%d med=%d pending=%d",playerid,reason,gGeneration[playerid],gCharId[playerid],gMedCode[playerid],_:gMedRespawnPending[playerid]);
+    PhoneFitCancel(playerid);
     AnimReset(playerid);
     CallFinish(playerid,4);
     MedicalSave(playerid);
@@ -270,6 +277,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 }
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(PhoneFitDialog(playerid,dialogid,response,listitem))return 1;
     if(MedicalDialog(playerid,dialogid,response))return 1;
     if (AuthDialog(playerid, dialogid, response, inputtext)) return 1;
     return CharDialog(playerid, dialogid, response, listitem, inputtext);
@@ -282,6 +290,11 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!SessionReady(playerid)) return 1;
+    if(PhoneFitEditing(playerid))
+    {
+        if(!strcmp(cmdtext,"/telefonayariptal",true))return PhoneFitCommand(playerid,cmdtext);
+        return PhoneFitNotice(playerid,"Once telefon ayarini bitir veya /telefonayariptal yaz.");
+    }
     if(AccessoryEditing(playerid))
     {
         if(!strcmp(cmdtext,"/aksesuariptal",true))return AccessoryCancelEdit(playerid);
@@ -295,6 +308,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if(!strcmp(cmdtext,"/admin",true)&&AdminLevel(playerid)>0)return AdminCommand(playerid,cmdtext);
         SendClientMessage(playerid,COLOR_ERROR,"Savana | Yarali veya tedavideyken bu islemi yapamazsin.");return 1;
     }
+    if (PhoneFitCommand(playerid,cmdtext)) return 1;
     if (AnimCommand(playerid,cmdtext)) return 1;
     if (PhoneCommand(playerid,cmdtext)) return 1;
     if (DocumentCommand(playerid,cmdtext)) return 1;
@@ -366,11 +380,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.14 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.14.1 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.14'de kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.14.1'de kullanilamiyor.");
     return 1;
 }
 
@@ -423,7 +437,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 }
 public OnPlayerUpdate(playerid)
 {
-    if(!IsPlayerNPC(playerid))AnimUpdate(playerid);
+    if(!IsPlayerNPC(playerid)){PhoneFitTick(playerid);AnimUpdate(playerid);}
     if (gPositionArmed[playerid]) PositionCapture(playerid);
     return 1;
 }
@@ -447,6 +461,7 @@ public OnPlayerEditAttachedObject(playerid, EDIT_RESPONSE:response, index, model
     Float:fOffsetX, Float:fOffsetY, Float:fOffsetZ, Float:fRotX, Float:fRotY, Float:fRotZ,
     Float:fScaleX, Float:fScaleY, Float:fScaleZ)
 {
+    if(index==PHONE_ANIM_SLOT||PhoneFitEditing(playerid))return PhoneFitEdited(playerid,response,index,modelid,boneid,fOffsetX,fOffsetY,fOffsetZ,fRotX,fRotY,fRotZ,fScaleX,fScaleY,fScaleZ);
     return AccessoryEdited(playerid,response,index,modelid,boneid,fOffsetX,fOffsetY,fOffsetZ,
         fRotX,fRotY,fRotZ,fScaleX,fScaleY,fScaleZ);
 }
