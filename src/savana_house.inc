@@ -260,7 +260,15 @@ stock HouseAction(playerid,action,value)
 {
     if(!HouseModalValid(playerid))return SavanaCefClose(playerid);
     new s=HouseLocation(playerid),query[256];
-    if(action==1){if(gHouse[s][H_OWNER]){HouseSnapshot(playerid);return HouseNotice(playerid,"Ev satilik degil.");}return HouseBuy(playerid,s);}
+    if(action==1)
+    {
+        if(gHouse[s][H_OWNER])
+        {
+            HouseSnapshot(playerid);
+            return HouseNotice(playerid,"Ev satilik degil.");
+        }
+        return HouseBuy(playerid,s);
+    }
     if(action==2)return HouseOffer(playerid,s,value);
     if(action==3)
     {

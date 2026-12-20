@@ -18,7 +18,7 @@ assert "gGeneration[playerid] == generation" in session
 for name in ("AuthAccountLoaded","AuthPasswordHashed","AuthAccountCreated","AuthPasswordChecked","AuthWhitelistLoaded"):
     body=auth.split("public "+name,1)[1].split("public ",1)[0]
     assert "SessionMatches(playerid, generation," in body, name
-assert "return CharacterReady(playerid);" in game
+assert "return 0; // Human character selection is controlled by Savana" in game
 chars=read("src/savana_characters.inc")
 migration=read("sql/002_characters.sql")
 assert "CHAR_ACTIVE" in chars and "SessionReady(playerid)" in chars
@@ -435,7 +435,7 @@ assert 'data-action="1"' not in read("cef/savana/house.html")
 assert 'if(data.owned){if(buy)buy.remove()' in read("cef/savana/house.js")
 assert '(action===1&&data.owned)' in read("cef/savana/house.js")
 assert '$("house-panel").hidden=false' in read("cef/savana/house.js")
-assert 'if(action==1){if(gHouse[s][H_OWNER])' in read("src/savana_house.inc")
+assert 'if(action==1)\n    {\n        if(gHouse[s][H_OWNER])' in read("src/savana_house.inc")
 assert 'if(dead)MedicalPrepareSpawn(playerid);' in med and 'MedicalReleaseSpawnInput(playerid)' in game
 assert 'return SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE;' in game
 assert 'Savana | CEF yukleniyor...' not in cef

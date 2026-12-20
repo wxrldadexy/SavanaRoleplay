@@ -29,22 +29,39 @@ jobs:
         shell: pwsh
         run: |
           python scripts/check_contract.py
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/phone.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/market.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node scripts/test_phone.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/inventory.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/bank.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/icons.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node scripts/test_context_menu.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/document.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node scripts/test_document.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/hud.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node scripts/test_hud.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/admin.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/house.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node scripts/test_house.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/vehicle.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node scripts/test_gallery_orbit.js
+          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
       - name: Fetch official pinned toolchain and includes
         shell: pwsh
         run: |
