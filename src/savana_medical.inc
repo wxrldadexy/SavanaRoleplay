@@ -41,7 +41,7 @@ stock MedicalQueueRespawn(playerid)
     gMedRespawnTimer[playerid]=SetTimerEx("MedicalRespawn",MED_RESPAWN_DELAY,false,"iii",playerid,gGeneration[playerid],gCharId[playerid]);
     if(!gMedRespawnTimer[playerid])return 0;
     if(GetPlayerState(playerid)==PLAYER_STATE_SPECTATING)gMedRespawnSpectating[playerid]=true;
-    else gMedRespawnSpectating[playerid]=TogglePlayerSpectating(playerid,true)!=0;
+    else gMedRespawnSpectating[playerid]=TogglePlayerSpectating(playerid,true);
     return 1;
 }
 public MedicalRespawn(playerid,generation,charid)
