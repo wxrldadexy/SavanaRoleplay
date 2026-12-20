@@ -2,7 +2,6 @@
 #define ECO_PAYDAY_SECONDS (3600)
 #define ECO_PAYDAY_GROSS (300)
 #define ECO_JOB_COUNT (6)
-#define ECO_BIZ_COUNT (3)
 #define ECO_HUB_X (2123.0)
 #define ECO_HUB_Y (-2117.0)
 #define ECO_HUB_Z (13.55)
@@ -20,14 +19,12 @@ new const Float:gEcoRoutes[ECO_JOB_COUNT][ECO_ROUTE_POINTS][3]={
  {{835.0,-2088.0,12.8},{847.0,-2098.0,12.8},{859.0,-2108.0,12.8},{835.0,-2088.0,12.8}},
  {{1945.0,-1760.0,13.5},{1834.0,-1841.0,13.5},{1700.0,-1950.0,13.5},{2123.0,-2117.0,13.5}}
 };
-new const Float:gEcoBizPos[ECO_BIZ_COUNT][3]={{1826.0,-1871.0,13.55},{2420.0,-1508.0,23.95},{1197.0,-1325.0,13.55}};
-new const gEcoBizNames[ECO_BIZ_COUNT][]={"Idlewood Icecek","Ganton Atistirmalik","All Saints Malzeme"};
-new const gEcoBizCost[ECO_BIZ_COUNT]={6,10,18};
 new gEcoChar[MAX_PLAYERS],gEcoSeconds[MAX_PLAYERS],gEcoSaved[MAX_PLAYERS],gEcoJobs[MAX_PLAYERS],gEcoPaydays[MAX_PLAYERS];
 new gEcoMenu[MAX_PLAYERS],gEcoRevision[MAX_PLAYERS],gEcoActionTick[MAX_PLAYERS];
 new gEcoJob[MAX_PLAYERS],gEcoVehicle[MAX_PLAYERS],gEcoPoint[MAX_PLAYERS],gEcoDeadline[MAX_PLAYERS],gEcoNextPoint[MAX_PLAYERS],gEcoJobGeneration[MAX_PLAYERS];
 new gEcoTimer,gEcoPhase;
 forward EconomyTick();
+#include <savana_business>
 stock EcoNotice(playerid,const message[])
 {
     SendClientMessage(playerid,COLOR_INFO,"Savana | %s",message);
@@ -52,12 +49,20 @@ stock bool:EcoLoad(playerid)
 {
     if(!CharacterReady(playerid)||!DatabaseReady())return false;
     if(gEcoChar[playerid]==gCharId[playerid])return true;
-    new q[192];mysql_format(gDB,q,sizeof q,"INSERT IGNORE INTO character_economy(character_id) VALUES(%d)",gCharId[playerid]);
-    if(!InvSQL(q))return false;
-    mysql_format(gDB,q,sizeof q,"SELECT active_seconds,jobs_done,paydays FROM character_economy WHERE character_id=%d",gCharId[playerid]);
-    new Cache:r=mysql_query(gDB,q);new bool:ok=r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_num_rows()==1;
-    if(ok){cache_get_value_name_int(0,"active_seconds",gEcoSeconds[playerid]);cache_get_value_name_int(0,"jobs_done",gEcoJobs[playerid]);cache_get_value_name_int(0,"paydays",gEcoPaydays[playerid]);gEcoSaved[playerid]=gEcoSeconds[playerid];gEcoChar[playerid]=gCharId[playerid];}
-    if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return ok;
+    new q[192];mysql_format(gDB,q,sizeof q,"SELECT active_seconds,jobs_done,paydays FROM character_economy WHERE character_id=%d",gCharId[playerid]);
+    new Cache:r=mysql_query(gDB,q);
+    if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return false;}
+    if(cache_num_rows()==1)
+    {
+        cache_get_value_name_int(0,"active_seconds",gEcoSeconds[playerid]);cache_get_value_name_int(0,"jobs_done",gEcoJobs[playerid]);cache_get_value_name_int(0,"paydays",gEcoPaydays[playerid]);cache_delete(r);
+    }
+    else
+    {
+        cache_delete(r);mysql_format(gDB,q,sizeof q,"INSERT INTO character_economy(character_id) VALUES(%d)",gCharId[playerid]);
+        if(!InvSQL(q,1))return false;
+        gEcoSeconds[playerid]=0;gEcoJobs[playerid]=0;gEcoPaydays[playerid]=0;
+    }
+    gEcoSaved[playerid]=gEcoSeconds[playerid];gEcoChar[playerid]=gCharId[playerid];return true;
 }
 stock bool:EcoSave(playerid)
 {
@@ -90,19 +95,21 @@ stock bool:EcoPay(playerid,kind,reference,gross)
 }
 stock bool:EcoNear(playerid,context)
 {
-    if(!InvCanOpen(playerid)||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
-    if(context==1)return IsPlayerInRangeOfPoint(playerid,3.0,ECO_HUB_X,ECO_HUB_Y,ECO_HUB_Z);
-    if(context==2)return true;
+    if(!InvCanOpen(playerid))return false;
+    if(context==1)return GetPlayerVirtualWorld(playerid)==0&&GetPlayerInterior(playerid)==0&&IsPlayerInRangeOfPoint(playerid,3.0,ECO_HUB_X,ECO_HUB_Y,ECO_HUB_Z);
+    if(context==2)return GetPlayerVirtualWorld(playerid)==0&&GetPlayerInterior(playerid)==0;
     new b=context-3;
-    return b>=0&&b<ECO_BIZ_COUNT&&IsPlayerInRangeOfPoint(playerid,3.0,gEcoBizPos[b][0],gEcoBizPos[b][1],gEcoBizPos[b][2]);
+    if(!EcoBizSlot(b))return false;
+    if(EcoBizInside(playerid,b))return true;
+    return GetPlayerVirtualWorld(playerid)==0&&GetPlayerInterior(playerid)==0&&IsPlayerInRangeOfPoint(playerid,ECO_BIZ_NEAR,gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],gEcoBiz[b][EB_Z]);
 }
 stock bool:EcoValid(playerid)
 {
     return gEcoMenu[playerid]>0&&EcoNear(playerid,gEcoMenu[playerid])&&!JobActive(playerid)&&gBankReady[playerid]&&gBankPhase[playerid]==BANK_CLOSED&&gInvState[playerid]==INV_CLOSED&&!gItemAnimTimer[playerid]&&!AccessoryEditing(playerid)&&!CallMode(playerid);
 }
-stock bool:EcoBusiness(b,&owner,&cash,&stockQty,&price,&salePrice,bool:lock)
+stock bool:EcoBusiness(b,&owner,&cash,&stockQty,&price,&salePrice)
 {
-    new q[224];mysql_format(gDB,q,sizeof q,"SELECT COALESCE(owner_character_id,0) AS owner,cash,stock,price,sale_price FROM private_businesses WHERE id=%d%s",b+1,lock?" FOR UPDATE":"");
+    new q[224];mysql_format(gDB,q,sizeof q,"SELECT COALESCE(owner_character_id,0) AS owner,cash,stock,price,sale_price FROM private_businesses WHERE id=%d FOR UPDATE",gEcoBiz[b][EB_ID]);
     new Cache:r=mysql_query(gDB,q);new bool:ok=r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_num_rows()==1;
     if(ok){cache_get_value_name_int(0,"owner",owner);cache_get_value_name_int(0,"cash",cash);cache_get_value_name_int(0,"stock",stockQty);cache_get_value_name_int(0,"price",price);cache_get_value_name_int(0,"sale_price",salePrice);}
     if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return ok;
@@ -110,12 +117,12 @@ stock bool:EcoBusiness(b,&owner,&cash,&stockQty,&price,&salePrice,bool:lock)
 stock EcoSnapshot(playerid)
 {
     if(!EcoValid(playerid)||!EcoLoad(playerid))return SavanaCefClose(playerid);
-    new data[640],context=gEcoMenu[playerid],b=context-3,owner,cash,stockQty,price,salePrice;
+    new data[768],context=gEcoMenu[playerid],b=context-3;
     gEcoRevision[playerid]++;
-    if(b>=0&&b<ECO_BIZ_COUNT)
+    if(EcoBizSlot(b))
     {
-        if(!EcoBusiness(b,owner,cash,stockQty,price,salePrice,false))return SavanaCefClose(playerid);
-        format(data,sizeof data,"{\"mode\":3,\"name\":\"%s\",\"item\":%d,\"owner\":%d,\"mine\":%d,\"cash\":%d,\"stock\":%d,\"price\":%d,\"sale\":%d,\"cost\":%d,\"bank\":%d,\"rev\":%d}",gEcoBizNames[b],b,owner,owner==gCharId[playerid],cash,stockQty,price,salePrice,gEcoBizCost[b],gBankBalance[playerid],gEcoRevision[playerid]);
+        new ownerName[25],item=gEcoBiz[b][EB_ITEM];CharDisplayName(gEcoBizOwner[b],ownerName,sizeof ownerName);
+        format(data,sizeof data,"{\"mode\":3,\"id\":%d,\"name\":\"%s\",\"item\":%d,\"owner\":%d,\"ownerName\":\"%s\",\"mine\":%d,\"cash\":%d,\"stock\":%d,\"price\":%d,\"sale\":%d,\"cost\":%d,\"bank\":%d,\"preset\":%d,\"inside\":%d,\"rev\":%d}",gEcoBiz[b][EB_ID],gEcoBizName[b],item,gEcoBiz[b][EB_OWNER],ownerName,gEcoBiz[b][EB_OWNER]==gCharId[playerid],gEcoBiz[b][EB_CASH],gEcoBiz[b][EB_STOCK],gEcoBiz[b][EB_PRICE],gEcoBiz[b][EB_SALE],gEcoBizCost[item],gBankBalance[playerid],gEcoBiz[b][EB_PRESET],EcoBizInside(playerid,b),gEcoRevision[playerid]);
     }
     else format(data,sizeof data,"{\"mode\":%d,\"seconds\":%d,\"jobs\":%d,\"paydays\":%d,\"bank\":%d,\"rev\":%d}",context,gEcoSeconds[playerid],gEcoJobs[playerid],gEcoPaydays[playerid],gBankBalance[playerid],gEcoRevision[playerid]);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:economy",CEF_STR(data));return 1;
@@ -129,7 +136,13 @@ stock EcoInteract(playerid)
 {
     if(!InvCanOpen(playerid)||JobActive(playerid))return 0;
     if(EcoNear(playerid,1)){EcoOpen(playerid,1);return 1;}
-    for(new b;b<ECO_BIZ_COUNT;b++)if(EcoNear(playerid,b+3)){EcoOpen(playerid,b+3);return 1;}
+    new b=EcoBizNear(playerid);
+    if(b>=0)
+    {
+        new p=gEcoBiz[b][EB_PRESET];
+        if(EcoBizInside(playerid,b)&&IsPlayerInRangeOfPoint(playerid,2.0,gEcoBizDoor[p][0],gEcoBizDoor[p][1],gEcoBizDoor[p][2]))return EcoBizMove(playerid,b,false);
+        EcoOpen(playerid,b+3);return 1;
+    }
     return 0;
 }
 stock EcoAbort(playerid,const message[])
@@ -139,55 +152,68 @@ stock EcoAbort(playerid,const message[])
 stock EcoBizAction(playerid,action,amount)
 {
     new b=gEcoMenu[playerid]-3;
-    if(b<0||b>=ECO_BIZ_COUNT||amount<0||amount>1000000)return EcoSnapshot(playerid);
+    if(!EcoBizSlot(b)||amount<0||amount>1000000)return EcoSnapshot(playerid);
+    if(action==9||action==10)
+    {
+        if(!EcoBizMove(playerid,b,action==9))return EcoSnapshot(playerid);
+        return 1;
+    }
+    new id=gEcoBiz[b][EB_ID],item=gEcoBiz[b][EB_ITEM];
     if(!InvSQL("START TRANSACTION")){EcoNotice(playerid,"Veritabani mesgul.");return EcoSnapshot(playerid);}
     new owner,cash,stockQty,price,salePrice,pc,pb,q[320],total,tax;
-    if(!EcoBusiness(b,owner,cash,stockQty,price,salePrice,true)||!MarketWallet(playerid,pc,pb))return EcoAbort(playerid,"Veri okunamadi.");
+    if(!EcoBusiness(b,owner,cash,stockQty,price,salePrice))return EcoAbort(playerid,"Veri okunamadi.");
+    if(action!=4&&!MarketWallet(playerid,pc,pb))return EcoAbort(playerid,"Banka okunamadi.");
     switch(action)
     {
-        case 2: // Purchase an unowned independent shop using bank balance.
+        case 2:
         {
-            if(owner||pb<salePrice)return EcoAbort(playerid,"Is yeri satilik degil veya bakiye yetersiz.");
-            pb-=salePrice;
-            mysql_format(gDB,q,sizeof q,"UPDATE private_businesses SET owner_character_id=%d WHERE id=%d AND owner_character_id IS NULL",gCharId[playerid],b+1);
+            if(owner||pb<salePrice||EcoBizInside(playerid,b))return EcoAbort(playerid,"Is yeri satilik degil veya bakiye yetersiz.");
+            pb-=salePrice;owner=gCharId[playerid];
+            mysql_format(gDB,q,sizeof q,"UPDATE private_businesses SET owner_character_id=%d WHERE id=%d AND owner_character_id IS NULL",owner,id);
         }
-        case 3: // Restock from supplier.
+        case 3:
         {
-            if(owner!=gCharId[playerid]||amount<1||amount>100||stockQty+amount>1000||pb<amount*gEcoBizCost[b])return EcoAbort(playerid,"Yetki, stok veya bakiye yetersiz.");
-            pb-=amount*gEcoBizCost[b];
-            mysql_format(gDB,q,sizeof q,"UPDATE private_businesses SET stock=stock+%d WHERE id=%d",amount,b+1);
+            if(owner!=gCharId[playerid]||amount<1||amount>100||stockQty+amount>1000||pb<amount*gEcoBizCost[item])return EcoAbort(playerid,"Yetki, stok veya bakiye yetersiz.");
+            pb-=amount*gEcoBizCost[item];stockQty+=amount;
+            mysql_format(gDB,q,sizeof q,"UPDATE private_businesses SET stock=stock+%d WHERE id=%d",amount,id);
         }
-        case 4: // Set price, bounded relative to wholesale without SQL injection.
+        case 4:
         {
-            if(owner!=gCharId[playerid]||amount<gEcoBizCost[b]||amount>gEcoBizCost[b]*5||amount==price)return EcoAbort(playerid,"Gecersiz fiyat.");
-            mysql_format(gDB,q,sizeof q,"UPDATE private_businesses SET price=%d WHERE id=%d",amount,b+1);
+            if(owner!=gCharId[playerid]||amount<gEcoBizCost[item]||amount>gEcoBizCost[item]*5||amount==price)return EcoAbort(playerid,"Gecersiz fiyat.");
+            price=amount;
+            mysql_format(gDB,q,sizeof q,"UPDATE private_businesses SET price=%d WHERE id=%d",amount,id);
         }
-        case 5: // Withdraw sales proceeds to owner's bank.
+        case 5:
         {
             if(owner!=gCharId[playerid]||amount<1||amount>cash||pb>BANK_MAX-amount)return EcoAbort(playerid,"Kasa veya bakiye siniri.");
-            pb+=amount;
-            mysql_format(gDB,q,sizeof q,"UPDATE private_businesses SET cash=cash-%d WHERE id=%d AND cash>=%d",amount,b+1,amount);
+            pb+=amount;cash-=amount;
+            mysql_format(gDB,q,sizeof q,"UPDATE private_businesses SET cash=cash-%d WHERE id=%d AND cash>=%d",amount,id,amount);
         }
-        case 6: // Sale to state, with no outstanding cash.
+        case 6:
         {
             total=salePrice*60/100;
-            if(owner!=gCharId[playerid]||cash!=0||pb>BANK_MAX-total)return EcoAbort(playerid,"Once kasayi bosalt veya banka kapasitesini kontrol et.");
-            pb+=total;
-            mysql_format(gDB,q,sizeof q,"UPDATE private_businesses SET owner_character_id=NULL,stock=0,price=%d WHERE id=%d AND owner_character_id=%d AND cash=0",gEcoBizCost[b]*2,b+1,gCharId[playerid]);
+            if(owner!=gCharId[playerid]||cash!=0||pb>BANK_MAX-total||EcoBizInside(playerid,b)||EcoBizOccupied(b))return EcoAbort(playerid,"Kasa ve interior bos olmali; disarida olun.");
+            pb+=total;owner=0;stockQty=0;price=gEcoBizCost[item]*2;
+            mysql_format(gDB,q,sizeof q,"UPDATE private_businesses SET owner_character_id=NULL,stock=0,price=%d WHERE id=%d AND owner_character_id=%d AND cash=0",price,id,gCharId[playerid]);
         }
-        case 7: // Customers buy items, 5% tax included in listed price, rounded down.
+        case 7:
         {
             if(!owner||owner==gCharId[playerid]||amount<1||amount>100||amount>stockQty)return EcoAbort(playerid,"Stok veya is yeri uygun degil.");
             total=price*amount;tax=total*5/100;
-            if(pb<total||cash>BANK_MAX-(total-tax)||!InvSeedSync(playerid)||!InvReadRows(playerid,true)||gInvQuantity[playerid][b]+amount>100||InvWeight(playerid)+gInvGrams[b]*amount>INV_CAPACITY)return EcoAbort(playerid,"Bakiye, kasa veya envanter yetersiz.");
-            pb-=total;
-            if(!InvAdjust(playerid,b,amount)||!EcoLedger(playerid,3,b+1,total,tax))return EcoAbort(playerid,"Alisveris kaydedilemedi.");
-            mysql_format(gDB,q,sizeof q,"UPDATE private_businesses SET stock=stock-%d,cash=cash+%d WHERE id=%d AND stock>=%d",amount,total-tax,b+1,amount);
+            if(pb<total||cash>BANK_MAX-(total-tax)||!InvSeedSync(playerid)||!InvReadRows(playerid,true)||gInvQuantity[playerid][item]+amount>100||InvWeight(playerid)+gInvGrams[item]*amount>INV_CAPACITY)return EcoAbort(playerid,"Bakiye, kasa veya envanter yetersiz.");
+            pb-=total;cash+=total-tax;stockQty-=amount;
+            if(!InvAdjust(playerid,item,amount)||!EcoLedger(playerid,3,id,total,tax))return EcoAbort(playerid,"Alisveris kaydedilemedi.");
+            mysql_format(gDB,q,sizeof q,"UPDATE private_businesses SET stock=stock-%d,cash=cash+%d WHERE id=%d AND stock>=%d",amount,total-tax,id,amount);
         }
         default:return EcoAbort(playerid,"Gecersiz islem.");
     }
     if(!InvSQL(q,1)||(action!=4&&!MarketWriteWallet(playerid,pc,pb))||!InvSQL("COMMIT"))return EcoAbort(playerid,"Islem tamamlanamadi.");
-    MarketWalletHUD(playerid,pc,pb);EcoNotice(playerid,"Islem tamamlandi.");return EcoSnapshot(playerid);
+    new bool:ownerChanged=gEcoBiz[b][EB_OWNER]!=owner;
+    gEcoBiz[b][EB_OWNER]=owner;gEcoBiz[b][EB_CASH]=cash;gEcoBiz[b][EB_STOCK]=stockQty;gEcoBiz[b][EB_PRICE]=price;gEcoBiz[b][EB_SALE]=salePrice;
+    if(ownerChanged){if(owner)format(gEcoBizOwner[b],25,"%s",gCharName[playerid]);else gEcoBizOwner[b][0]=EOS;EcoBizLabel(b);}
+    if(action!=4)MarketWalletHUD(playerid,pc,pb);
+    EcoBizRefreshViewers(b,playerid);
+    EcoNotice(playerid,"Islem tamamlandi.");return EcoSnapshot(playerid);
 }
 stock EcoJobCheckpoint(playerid)
 {
@@ -255,8 +281,9 @@ stock EcoVehicleDeath(vehicleid)
 }
 public SavanaCefEcoEvent(playerid,browserid,action,amount,revision)
 {
-    if(!SavanaCefValid(playerid,browserid)||gCefMode[playerid]!=ECO_MODE||!gCefPage[playerid]||revision!=gEcoRevision[playerid])return 1;
-    new now=GetTickCount();if(gEcoActionTick[playerid]&&now-gEcoActionTick[playerid]<400)return 1;
+    if(!SavanaCefValid(playerid,browserid)||gCefMode[playerid]!=ECO_MODE||!gCefPage[playerid])return 1;
+    if(revision!=gEcoRevision[playerid])return EcoSnapshot(playerid);
+    new now=GetTickCount();if(gEcoActionTick[playerid]&&now-gEcoActionTick[playerid]<400)return EcoSnapshot(playerid);
     gEcoActionTick[playerid]=now;gEcoRevision[playerid]++;
     if(action==8)return EcoSnapshot(playerid);
     if(action==1&&gEcoMenu[playerid]==1)return EcoJobStart(playerid,amount);
@@ -265,17 +292,15 @@ public SavanaCefEcoEvent(playerid,browserid,action,amount,revision)
 }
 stock EcoCommand(playerid,const cmdtext[])
 {
+    if(EcoBizAdminCommand(playerid,cmdtext))return 1;
     if(!strcmp(cmdtext,"/ekonomi",true))return EcoOpen(playerid,2);
     if(!strcmp(cmdtext,"/meslekiptal",true)){if(JobActive(playerid))return EcoJobCancel(playerid,"Meslek iptal edildi.");return EcoNotice(playerid,"Aktif meslek yok.");}
-    new cursor,cmd[24],arg[16],op;
+    new cursor,cmd[24],op;
     if(!AdminArg(cmdtext,cursor,cmd,sizeof cmd))return 0;
     if(!strcmp(cmd,"/meslekgoto",true))op=1;
-    else if(!strcmp(cmd,"/isyerigoto",true))op=2;
     else if(!strcmp(cmd,"/paydaytest",true))op=3;
     else return 0;
     if(AdminLevel(playerid)<ADMIN_OWNER||!AdminIdle(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT)return EcoNotice(playerid,"Yonetici yetkisi ve bos islem gerekli.");
-    new b=-1;
-    if(op==2){if(!AdminArg(cmdtext,cursor,arg,sizeof arg))return EcoNotice(playerid,"/isyerigoto 1-3");b=AdminNumber(arg,ECO_BIZ_COUNT)-1;if(b<0)return EcoNotice(playerid,"/isyerigoto 1-3");}
     if(!AdminEnd(cmdtext,cursor))return EcoNotice(playerid,"Gecersiz komut.");
     if(op==3)
     {
@@ -284,22 +309,20 @@ stock EcoCommand(playerid,const cmdtext[])
         if((gEcoSaved[playerid]!=3595&&!InvSQL(q,1))||!AdminAudit(playerid,playerid,"paydaytest",3595)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return EcoNotice(playerid,"Test kaydedilemedi.");}
         gEcoSeconds[playerid]=3595;gEcoSaved[playerid]=3595;return EcoNotice(playerid,"Payday test: yaklasik 5 saniye kaldi.");
     }
-    new Float:x=op==1?ECO_HUB_X:gEcoBizPos[b][0],Float:y=op==1?ECO_HUB_Y:gEcoBizPos[b][1],Float:z=op==1?ECO_HUB_Z:gEcoBizPos[b][2];
-    SetPlayerVirtualWorld(playerid,0);SetPlayerInterior(playerid,0);SetPlayerPos(playerid,x,y,z);SetCameraBehindPlayer(playerid);
-    new Float:angle;GetPlayerFacingAngle(playerid,angle);PositionRemember(playerid,x,y,z,angle,0,0);return EcoNotice(playerid,"Isaret noktasina gidildi.");
+    return AdminMove(playerid,playerid,ECO_HUB_X,ECO_HUB_Y,ECO_HUB_Z,0.0,"meslekgoto");
 }
 stock EcoStart()
 {
-    if(!DatabaseReady())return 0;
+    if(!DatabaseReady()||!EcoBizLoad()){gEcoBizNextId=0;return 0;}
     CreatePickup(1239,1,ECO_HUB_X,ECO_HUB_Y,ECO_HUB_Z,0);
     Create3DTextLabel("Savana | Meslek merkezi - Y",0xD2B578FF,ECO_HUB_X,ECO_HUB_Y,ECO_HUB_Z+0.6,18.0,0);
-    for(new b;b<ECO_BIZ_COUNT;b++){new label[72];format(label,sizeof label,"%s\nY - Is yeri",gEcoBizNames[b]);CreatePickup(1239,1,gEcoBizPos[b][0],gEcoBizPos[b][1],gEcoBizPos[b][2],0);Create3DTextLabel(label,0xD2B578FF,gEcoBizPos[b][0],gEcoBizPos[b][1],gEcoBizPos[b][2]+0.6,18.0,0);}
     gEcoTimer=SetTimer("EconomyTick",1000,true);return gEcoTimer!=0;
 }
 stock EcoStop()
 {
     if(gEcoTimer)KillTimer(gEcoTimer);gEcoTimer=0;
     for(new i,limit=PlayerSlotLimit();i<limit;i++)if(gEcoChar[i]||JobActive(i))EcoReset(i);
+    for(new b;b<ECO_BIZ_MAX;b++)if(gEcoBiz[b][EB_ID])EcoBizRemoveMarkers(b);
     return 1;
 }
 public EconomyTick()
@@ -307,7 +330,8 @@ public EconomyTick()
     new phase=gEcoPhase;gEcoPhase=(gEcoPhase+1)%60;
     for(new i,limit=PlayerSlotLimit();i<limit;i++)
     {
-        if(!CharacterReady(i)||!IsPlayerConnected(i)||IsPlayerNPC(i))continue;
+        if(!gEcoChar[i]&&!JobActive(i)&&!gEcoMenu[i])continue;
+        if(!CharacterReady(i)||!IsPlayerConnected(i))continue;
         if(JobActive(i))EcoJobProgress(i);
         if(gCefMode[i]==ECO_MODE&&!EcoValid(i))SavanaCefClose(i);
         if(gEcoChar[i]!=gCharId[i]||!gBankReady[i]||MedicalBlocked(i)||ExamActive(i))continue;

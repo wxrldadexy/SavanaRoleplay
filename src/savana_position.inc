@@ -16,6 +16,7 @@ stock bool:PositionValid(Float:x,Float:y,Float:z,Float:a,world,interior)
     if (!(x >= -3000.0 && x <= 3000.0 && y >= -3000.0 && y <= 3000.0 && z >= -100.0 && z <= 2000.0 && a >= 0.0 && a <= 360.0)) return false;
     if (world == 0 && interior == 0) return true;
     if (BincoPosition(world,interior,x,y,z)) return true;
+    if (EcoBusinessPosition(world,interior,x,y,z)) return true;
     if (HousePositionValid(world,interior)) return HousePositionCoordinates(world,x,y,z)!=0;
     return world > MARKET_WORLD && world <= MARKET_WORLD+MARKET_COUNT && interior == MARKET_INTERIOR && z > 990.0 && z < 1020.0 && x > -60.0 && x < 10.0 && y > -220.0 && y < -140.0;
 }

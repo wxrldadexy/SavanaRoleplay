@@ -26,6 +26,8 @@ forward bool:ServiceValid(playerid);
 forward bool:VehicleNeedsRepair(slot);
 forward bool:JobActive(playerid);
 forward bool:EcoValid(playerid);
+forward bool:EcoBusinessPosition(world,interior,Float:x,Float:y,Float:z);
+forward SavanaCefAdminBizEvent(playerid,browserid,op,id,value,item,preset,const name[]);
 forward EcoJobCancel(playerid,const message[]="");
 forward SavanaCefEcoEvent(playerid,browserid,action,amount,revision);
 forward WeaponHolster(playerid,bool:emote=false);
@@ -66,7 +68,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.20");
+    SetGameModeText("Savana Roleplay v0.20.1");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -93,7 +95,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.20 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.20.1 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -413,11 +415,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/durum", true))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Savana v0.20 | Oturum ve whitelist dogrulandi.");
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.20.1 | Oturum ve whitelist dogrulandi.");
         if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.20'de kullanilamiyor.");
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.20.1'de kullanilamiyor.");
     return 1;
 }
 

@@ -245,7 +245,7 @@ stock PhoneList(playerid,kind,a,b,unread,peer=0)
 {
     new query[1024],id=gCharId[playerid];
     if(kind==1)mysql_format(gDB,query,sizeof query,"SELECT number,name_hex FROM phone_contacts WHERE owner_id=%d ORDER BY number LIMIT 100",id);
-    else if(kind==2)mysql_format(gDB,query,sizeof query,"SELECT m.id,m.sender_id,m.receiver_id,m.body_hex,m.created_at,m.read_at,p.number FROM phone_messages m JOIN (SELECT MAX(id) AS last_id FROM phone_messages WHERE sender_id=%d OR receiver_id=%d GROUP BY IF(sender_id=%d,receiver_id,sender_id) ORDER BY last_id DESC LIMIT 50) latest ON latest.last_id=m.id JOIN phone_profiles p ON p.character_id=IF(m.sender_id=%d,m.receiver_id,m.sender_id) ORDER BY m.id DESC",id,id,id,id);
+    else if(kind==2)mysql_format(gDB,query,sizeof query,"SELECT m.id,m.sender_id,m.receiver_id,m.body_hex,m.created_at,m.read_at,p.number FROM phone_messages m JOIN (SELECT peer,MAX(last_id) AS last_id FROM (SELECT receiver_id AS peer,MAX(id) AS last_id FROM phone_messages WHERE sender_id=%d GROUP BY receiver_id UNION ALL SELECT sender_id AS peer,MAX(id) AS last_id FROM phone_messages WHERE receiver_id=%d GROUP BY sender_id) grouped GROUP BY peer ORDER BY last_id DESC LIMIT 50) latest ON latest.last_id=m.id JOIN phone_profiles p ON p.character_id=latest.peer ORDER BY m.id DESC",id,id);
     else if(kind==3)
     {
         if(!peer)peer=PhoneFind(a);

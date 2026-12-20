@@ -17,5 +17,9 @@ snapshot({mode:3,rev:3,name:"Kiosk",item:0,owner:7,mine:1,cash:0,stock:0,price:1
 assert.equal(get("manage").hidden,false);get("restock-count").value="10";get("restock").onclick();assert.deepEqual(sent.at(-1),["savana:economyaction",3,10,3]);
 snapshot({mode:3,rev:4,name:"Kiosk",item:0,owner:7,mine:0,cash:0,stock:10,price:15,sale:15000,cost:6,bank:1000});
 assert.equal(get("manage").hidden,true);assert.equal(get("customer").hidden,false);get("quantity").value="2";get("buy").onclick();assert.deepEqual(sent.at(-1),["savana:economyaction",7,2,4]);
-snapshot({mode:2,rev:5,seconds:3600,jobs:3,paydays:1,bank:1000});assert.equal(get("payday").textContent,"0 dk");assert.equal(get("completed").textContent,"3");get("close").onclick();get("close").onclick();assert.deepEqual(sent.at(-1),["savana:close",1]);
+snapshot({mode:3,rev:5,id:47,name:"New Market",item:1,owner:7,ownerName:"Kayra Test",mine:0,cash:12,stock:10,price:20,sale:25000,cost:10,bank:1000,preset:1,inside:0});
+assert.equal(get("ownership").textContent,"Kayra Test");assert.equal(get("enter-business").hidden,false);get("enter-business").onclick();assert.deepEqual(sent.at(-1),["savana:economyaction",9,0,5]);
+snapshot({mode:3,rev:6,id:47,name:"New Market",item:1,owner:7,mine:1,cash:0,stock:10,price:20,sale:25000,cost:10,bank:1000,preset:1,inside:1});
+assert.equal(get("enter-business").hidden,true);assert.equal(get("exit-business").hidden,false);assert.equal(get("sell").disabled,true);get("exit-business").onclick();assert.deepEqual(sent.at(-1),["savana:economyaction",10,0,6]);
+snapshot({mode:2,rev:7,seconds:3600,jobs:3,paydays:1,bank:1000});assert.equal(get("payday").textContent,"0 dk");assert.equal(get("completed").textContent,"3");get("close").onclick();get("close").onclick();assert.deepEqual(sent.at(-1),["savana:close",1]);
 console.log("PASS: economy hidden until snapshot, all jobs, independent ownership, restock, shopping, payday and one close");

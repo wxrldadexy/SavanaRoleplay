@@ -1,6 +1,14 @@
-# Savana Roleplay • v0.20
+# Savana Roleplay • v0.20.1
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
+
+## v0.20.1 • Dinamik iş yeri ve bakım
+
+- Şema 24: önceki üç işletmenin ID, sahip, stok, kasa ve fiyat kayıtları korunur. Konum, isim, ürün türü ve interior veritabanından yüklenir. 128 aktif işletme sınırı, artan kalıcı ID'ler; silme arşivleme şeklinde ve yalnız sahipsiz, boş işletmeler için.
+- Yöneticiler: `/isyeriolustur fiyat [tur interior isim]` (ör. `/isyeriolustur 25000 1 1 Savana Market`), `/isyeriliste [sayfa]`, `/isyerigoto ID`, `/isyeribilgi ID`, `/isyeriduzenle ID`, `/isyerifiyat ID fiyat`, `/isyeriisim ID isim`, `/isyeriinterior ID preset`, `/isyeritur ID tur`, `/isyerisahip ID oyuncuID`, `/isyerikonum ID`, `/isyerisil ID`. /admin İş yerleri sekmesi de aynı komutları kullanır. İsim 3–40 ASCII karakter; tür 1 su, 2 hamburger, 3 bandaj; interior 0 dış mekân, 1 market, 2 mağaza, 3 küçük oda. Önceki üç eski işletme dış mekân olarak korunur. Interior/tür değişimi sahipsiz işletmelerle sınırlıdır; sahip değişimi boş kasa/stok gerektirir.
+- İçeride Y kapıya yakınken dışarı çıkar, başka noktada yönetim/alışveriş panelini açar. İşletmeler ayrı virtual world kullanır; konum kayıtları bunları kabul eder. Satılık marker yeşil, sahipli marker bilgi simgesi; etiket yakın mesafede görünür. Satışta kasa ve interior boş olmalı; kalan stok devlete geçer (önceki davranış).
+- Tek başlangıç yüklemesi, önbellekten CEF snapshot; değişiklikte sadece ilgili marker/izleyiciler yenilenir. İşlem başına SQL transaction, kilitli satır, para/ürün doğrulamaları korunur. Aynı sürümde geçmiş DDL/seed tekrar çalıştırılmaz, sadece gerekli şema yükseltmesi yapılır; telefon sohbetleri çift yönlü bileşik indekslerden yararlanır. Borç/para, admin ve mesaj geçmişi silinmez.
+- Yeni şema için local-data yedeği alın. CEF v1.4.2 değişmez. Gerçek istemci, interior geometrisi, iki oyunculu senkronizasyon ve gerçek sunucu yükü testleri gereklidir.
 
 ## v0.20 • Ekonomi, iş yerleri, meslekler
 

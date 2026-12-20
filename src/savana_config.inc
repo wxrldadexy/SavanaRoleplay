@@ -1,4 +1,4 @@
-#define SAVANA_SCHEMA_VERSION (23)
+#define SAVANA_SCHEMA_VERSION (24)
 #define ECO_MODE (13)
 #define SERVICE_MODE (12)
 #define BINCO_MODE (10)
