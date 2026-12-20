@@ -14,7 +14,9 @@ new Float:gMedPos[MAX_PLAYERS][4];
 new bool:gMedLoaded[MAX_PLAYERS],bool:gMedPose[MAX_PLAYERS];
 new gMedTimer,gMedPickup,gMedTick;
 new gMedRespawnTimer[MAX_PLAYERS];
-new bool:gMedRespawnSpectating[MAX_PLAYERS];
+#define MED_RESPAWN_RETRY (1800)
+new bool:gMedRespawnPending[MAX_PLAYERS];
+new gMedRespawnAttempts[MAX_PLAYERS];
 #define MED_RESPAWN_DELAY (500)
 new Text3D:gMedLabel;
 new gMedCKTarget[MAX_PLAYERS],gMedCKGeneration[MAX_PLAYERS],gMedCKChar[MAX_PLAYERS],gMedCKExpiry[MAX_PLAYERS];
@@ -29,34 +31,51 @@ stock MedicalCancelRespawn(playerid)
 {
     if(gMedRespawnTimer[playerid])KillTimer(gMedRespawnTimer[playerid]);
     gMedRespawnTimer[playerid]=0;
-    gMedRespawnSpectating[playerid]=false;
+    gMedRespawnPending[playerid]=false;
+    gMedRespawnAttempts[playerid]=0;
     return 1;
 }
 stock MedicalQueueRespawn(playerid)
 {
     if(!CharacterReady(playerid)||!gMedLoaded[playerid]||!gMedCode[playerid]||gMedCode[playerid]==MED_CK||gMedPose[playerid])return 0;
     MedicalHideSpawn(playerid);
-    if(gMedRespawnTimer[playerid])return 1;
-    // Leave the native death/class-selection flow immediately, then spawn once.
+    if(gMedRespawnPending[playerid])return 1;
+    gMedRespawnPending[playerid]=true;
+    gMedRespawnAttempts[playerid]=0;
     gMedRespawnTimer[playerid]=SetTimerEx("MedicalRespawn",MED_RESPAWN_DELAY,false,"iii",playerid,gGeneration[playerid],gCharId[playerid]);
-    if(!gMedRespawnTimer[playerid])return 0;
-    if(GetPlayerState(playerid)==PLAYER_STATE_SPECTATING)gMedRespawnSpectating[playerid]=true;
-    else gMedRespawnSpectating[playerid]=TogglePlayerSpectating(playerid,true);
+    if(!gMedRespawnTimer[playerid]){MedicalCancelRespawn(playerid);return 0;}
     return 1;
 }
 public MedicalRespawn(playerid,generation,charid)
 {
-    if(!SessionMatches(playerid,generation,AUTH_READY)||!CharacterReady(playerid)||gCharId[playerid]!=charid)return 1;
-    new bool:bridge=gMedRespawnSpectating[playerid];
+    if(!SessionMatches(playerid,generation,AUTH_READY)||!CharacterReady(playerid)||gCharId[playerid]!=charid||!gMedRespawnPending[playerid])return 1;
     gMedRespawnTimer[playerid]=0;
-    gMedRespawnSpectating[playerid]=false;
-    if(!gMedLoaded[playerid]||gMedCode[playerid]==MED_CK||(!bridge&&(!gMedCode[playerid]||gMedPose[playerid])))return 1;
+    if(!gMedLoaded[playerid]||!gMedCode[playerid]||gMedCode[playerid]==MED_CK||gMedPose[playerid])return MedicalCancelRespawn(playerid);
     MedicalHideSpawn(playerid);
+    if(gMedRespawnAttempts[playerid]>0&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)
+    {
+        MedicalCancelRespawn(playerid);
+        MedicalApply(playerid);SetCameraBehindPlayer(playerid);
+        if(!gBankReady[playerid])BankLoad(playerid,false);
+        HudTick(playerid);
+        return 1;
+    }
+    if(gMedRespawnAttempts[playerid]>=3)
+    {
+        printf("[SAVANA][MED] respawn acknowledgement missing player=%d gen=%d char=%d state=%d",playerid,generation,charid,_:GetPlayerState(playerid));
+        gMedRespawnAttempts[playerid]=0;
+        gMedRespawnTimer[playerid]=SetTimerEx("MedicalRespawn",5000,false,"iii",playerid,generation,charid);
+        if(!gMedRespawnTimer[playerid])MedicalCancelRespawn(playerid);
+        return 1;
+    }
+    gMedRespawnAttempts[playerid]++;
     SetSpawnInfo(playerid,NO_TEAM,gActiveSkin[playerid],gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3],WEAPON_FIST,0,WEAPON_FIST,0,WEAPON_FIST,0);
-    printf("[SAVANA][MED] auto respawn player=%d char=%d bridge=%d",playerid,charid,_:bridge);
-    // Disabling spectating itself triggers a spawn. Never send a second spawn on success.
-    if(bridge&&TogglePlayerSpectating(playerid,false))return 1;
-    if(!SpawnPlayer(playerid))MedicalQueueRespawn(playerid);
+    SetPlayerVirtualWorld(playerid,gMedWorld[playerid]);SetPlayerInterior(playerid,gMedInterior[playerid]);
+    printf("[SAVANA][MED] direct respawn player=%d gen=%d char=%d attempt=%d",playerid,generation,charid,gMedRespawnAttempts[playerid]);
+    // Arm acknowledgement watchdog before the spawn; OnPlayerSpawn cancels it.
+    gMedRespawnTimer[playerid]=SetTimerEx("MedicalRespawn",MED_RESPAWN_RETRY,false,"iii",playerid,generation,charid);
+    SpawnPlayer(playerid);
+    if(gMedRespawnPending[playerid]&&!gMedRespawnTimer[playerid])MedicalCancelRespawn(playerid);
     return 1;
 }
 stock MedicalBlocked(playerid)
@@ -182,16 +201,16 @@ stock MedicalSave(playerid)
     if(!InvSQL(query))return 0;
     gMedHP[playerid]=value;return 1;
 }
-stock MedicalDown(playerid,cause)
+stock MedicalDown(playerid,cause,bool:dead=false)
 {
     if(!CharacterReady(playerid))return 0;
-    if(gMedCode[playerid]){gMedPose[playerid]=false;if(GetPlayerState(playerid)!=PLAYER_STATE_WASTED)MedicalApply(playerid);return 1;}
+    if(gMedCode[playerid]){gMedPose[playerid]=false;if(!dead&&GetPlayerState(playerid)!=PLAYER_STATE_WASTED)MedicalApply(playerid);return 1;}
     MedicalCapture(playerid);
     new expiry=gettime()+MED_WAIT;
     if(!MedicalWrite(playerid,MED_DOWN,expiry,20,cause))return 0;
     gMedLoaded[playerid]=true;gMedCode[playerid]=MED_DOWN;gMedUntil[playerid]=expiry;gMedHP[playerid]=20;gMedCause[playerid]=cause;
     MedicalClose(playerid);
-    if(GetPlayerState(playerid)!=PLAYER_STATE_WASTED)MedicalApply(playerid);
+    if(!dead&&GetPlayerState(playerid)!=PLAYER_STATE_WASTED)MedicalApply(playerid);
     else {PositionRemember(playerid,gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3],gMedWorld[playerid],gMedInterior[playerid]);PositionSave(playerid);}
     SendClientMessage(playerid,COLOR_ERROR,"Savana | Yaralandin. 2 dakika sonra 20 canla ayaga kalkacaksin.");
     return 1;
@@ -241,7 +260,7 @@ public MedicalTick()
     {
         if(!IsPlayerConnected(i)||IsPlayerNPC(i)||!CharacterReady(i)||!gMedLoaded[i])continue;
         if(!gMedCode[i]){if(gMedTick%30==0)MedicalSave(i);continue;}
-        if(gMedCode[i]==MED_CK||gMedRespawnTimer[i])continue;
+        if(gMedCode[i]==MED_CK||gMedRespawnPending[i])continue;
         if(!gMedPose[i]&&(GetPlayerState(i)==PLAYER_STATE_WASTED||GetPlayerState(i)==PLAYER_STATE_NONE||GetPlayerState(i)==PLAYER_STATE_SPECTATING)){MedicalQueueRespawn(i);continue;}
         if(gettime()>=gMedUntil[i])
         {
