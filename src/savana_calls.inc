@@ -4,7 +4,9 @@
 new gCallMode[MAX_PLAYERS],gCallPeer[MAX_PLAYERS],gCallGen[MAX_PLAYERS],gCallId[MAX_PLAYERS],gCallNumber[MAX_PLAYERS],gCallUntil[MAX_PLAYERS],gCallSince[MAX_PLAYERS],gCallSilent[MAX_PLAYERS],gCallRing[MAX_PLAYERS],gCallLast[MAX_PLAYERS];
 new bool:gCallPose[MAX_PLAYERS],bool:gCallCustomPose[MAX_PLAYERS];
 // Per-participant contact alias; only that character's own address book is used.
-new gCallAlias[MAX_PLAYERS][257];
+// Only the validated ASCII hex is packed. MySQL and CEF still use unpacked strings.
+#define CALL_ALIAS_HEX (256)
+new gCallAlias[MAX_PLAYERS][CALL_ALIAS_HEX / 4 + 1];
 new gCallTimer;
 stock CallSilentSet(playerid,value){gCallSilent[playerid]=value;return 1;}
 stock CallMode(playerid){return gCallMode[playerid];}
@@ -28,23 +30,30 @@ stock CallContactLoad(playerid){
     mysql_format(gDB,query,sizeof query,"SELECT name_hex FROM phone_contacts WHERE owner_id=%d AND number=%d LIMIT 1",gCharId[playerid],gCallNumber[playerid]);
     new Cache:r=mysql_query(gDB,query);
     if(r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_num_rows()==1)
-        cache_get_value_name(0,"name_hex",gCallAlias[playerid],257);
+    {
+        new aliasHex[CALL_ALIAS_HEX+1];
+        cache_get_value_name(0,"name_hex",aliasHex,sizeof aliasHex);
+        if(PhoneHex(aliasHex,CALL_ALIAS_HEX))strpack(gCallAlias[playerid],aliasHex,sizeof gCallAlias[]);
+    }
     if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
-    if(!PhoneHex(gCallAlias[playerid],256))gCallAlias[playerid][0]=EOS;
     return 1;
 }
 stock CallEmit(playerid){
     if(!IsPlayerConnected(playerid))return 1;
+    new bool:phoneVisible=gCefMode[playerid]==PHONE_MODE && gCefPage[playerid];
+    if(!gHudPage[playerid] && !phoneVisible)return 1;
+    new aliasHex[CALL_ALIAS_HEX+1];
+    if(gCallAlias[playerid][0])strunpack(aliasHex,gCallAlias[playerid],sizeof aliasHex);
     new mode=gCallMode[playerid],seconds=0;
     if(mode==3)seconds=gettime()-gCallSince[playerid];
     else if(mode)seconds=gCallUntil[playerid]-gettime();
     if(seconds<0)seconds=0;
     if(gHudPage[playerid]){
         HudModalState(playerid,gCefOpen[playerid]);
-        CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:call",CEF_INT(mode),CEF_INT(gCallNumber[playerid]),CEF_INT(seconds),CEF_STR(gCallAlias[playerid]));
+        CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:call",CEF_INT(mode),CEF_INT(gCallNumber[playerid]),CEF_INT(seconds),CEF_STR(aliasHex));
     }
-    if(gCefMode[playerid]==PHONE_MODE&&gCefPage[playerid])
-        CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:call",CEF_INT(mode),CEF_INT(gCallNumber[playerid]),CEF_INT(seconds),CEF_STR(gCallAlias[playerid]));
+    if(phoneVisible)
+        CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:call",CEF_INT(mode),CEF_INT(gCallNumber[playerid]),CEF_INT(seconds),CEF_STR(aliasHex));
     return 1;
 }
 stock CallPoseUpdate(playerid){

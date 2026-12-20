@@ -372,6 +372,9 @@ assert 'CallFinish(playerid,4)' in game and 'CallKeys(playerid,newkeys,oldkeys)'
 
 calls=read("src/savana_calls.inc")
 assert 'WHERE owner_id=%d AND number=%d' in calls and 'CallContactLoad(playerid);CallContactLoad(p);' in calls
+assert 'strpack(gCallAlias[playerid],aliasHex,sizeof gCallAlias[])' in calls
+assert 'strunpack(aliasHex,gCallAlias[playerid],sizeof aliasHex)' in calls
+assert calls.count('CEF_STR(aliasHex)')==2 and 'CEF_STR(gCallAlias' not in calls
 assert 'CallFinish(playerid,mode==2?3:4)' in calls and 'CallCommand(' not in game
 assert '/tkapat' not in calls and '/telefonkapat' not in calls
 
