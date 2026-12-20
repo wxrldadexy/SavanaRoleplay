@@ -205,7 +205,7 @@ stock AnimUpdate(playerid)
     if(gAnimOfferUntil[playerid]&&(gettime()>=gAnimOfferUntil[playerid]||!AnimCanAct(playerid)||!AnimNear(playerid,gAnimPeer[playerid])))AnimClearOffer(playerid,true);
     if(!AnimCanAct(playerid,true)){if(gAnimOwned[playerid]||gAnimTimer[playerid])AnimStopPose(playerid,true);if(gCefMode[playerid]==ANIM_MODE)SavanaCefClose(playerid);return 1;}
     new KEY:keys;new updown,leftright;GetPlayerKeys(playerid,keys,updown,leftright);
-    new bool:walk=gAnimWalk[playerid]>0&&!gCefOpen[playerid]&&updown==-128&&(keys&KEY_WALK)!=0&&!(keys&(KEY_SPRINT|KEY_JUMP|KEY_FIRE|KEY_HANDBRAKE));
+    new bool:walk=gAnimWalk[playerid]>0&&!gCefOpen[playerid]&&updown==-128&&(keys&KEY_WALK)&&!(keys&(KEY_SPRINT|KEY_JUMP|KEY_FIRE|KEY_HANDBRAKE));
     if(gAnimWalking[playerid])
     {
         if(!walk)AnimStopPose(playerid,true);
