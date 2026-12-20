@@ -37,6 +37,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Animation catalog test failed" }
           node scripts/test_economy.js
           if ($LASTEXITCODE -ne 0) { throw "Economy UI test failed" }
+          node scripts/test_admin_business.js
+          if ($LASTEXITCODE -ne 0) { throw "Business admin UI test failed" }
           node scripts/test_service.js
           if ($LASTEXITCODE -ne 0) { throw "Service UI test failed" }
           node --check cef/savana/anim.js

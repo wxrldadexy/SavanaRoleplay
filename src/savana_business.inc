@@ -87,7 +87,12 @@ stock EcoBizMarkers(b)
 stock EcoBizRemoveMarkers(b)
 {
     DestroyPickup(gEcoBiz[b][EB_PICKUP]);Delete3DTextLabel(gEcoBiz[b][EB_LABEL]);
-    if(gEcoBiz[b][EB_PRESET]){DestroyPickup(gEcoBiz[b][EB_EXIT_PICKUP]);Delete3DTextLabel(gEcoBiz[b][EB_EXIT_LABEL]);}return 1;
+    if(gEcoBiz[b][EB_PRESET])
+    {
+        DestroyPickup(gEcoBiz[b][EB_EXIT_PICKUP]);
+        Delete3DTextLabel(gEcoBiz[b][EB_EXIT_LABEL]);
+    }
+    return 1;
 }
 stock EcoBizLoad()
 {
@@ -268,7 +273,13 @@ stock EcoBizAdminCommand(playerid,const cmdtext[])
         if(!AdminEnd(cmdtext,cursor)){if(!AdminArg(cmdtext,cursor,arg,sizeof arg)||!AdminEnd(cmdtext,cursor))return AdminNotice(playerid,"/isyeriliste [sayfa]");page=AdminNumber(arg,16);}
         if(page<1||page>16)return AdminNotice(playerid,"/isyeriliste [1-16]");
         new skip=(page-1)*8,n;
-        for(new i;i<ECO_BIZ_MAX;i++)if(gEcoBiz[i][EB_ID]){if(skip){skip--;continue;}SendClientMessage(playerid,COLOR_INFO,"#%d | %s | $%d | Sahip %d",gEcoBiz[i][EB_ID],gEcoBizName[i],gEcoBiz[i][EB_SALE],gEcoBiz[i][EB_OWNER]);if(++n==8)break;}
+        for(new i;i<ECO_BIZ_MAX;i++)
+        {
+            if(!gEcoBiz[i][EB_ID])continue;
+            if(skip){skip--;continue;}
+            SendClientMessage(playerid,COLOR_INFO,"#%d | %s | $%d | Sahip %d",gEcoBiz[i][EB_ID],gEcoBizName[i],gEcoBiz[i][EB_SALE],gEcoBiz[i][EB_OWNER]);
+            if(++n==8)break;
+        }
         if(!n)return AdminNotice(playerid,"Bu sayfada is yeri yok.");
         return 1;
     }

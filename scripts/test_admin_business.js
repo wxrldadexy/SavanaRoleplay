@@ -1,0 +1,16 @@
+"use strict";
+const vm=require("node:vm"),fs=require("node:fs"),assert=require("node:assert/strict");
+const n=new Map(),ev={},sent=[];
+const elem=(data={})=>({hidden:false,disabled:false,textContent:"",value:"",dataset:data,classList:{toggle(){}},replaceChildren(){},append(){}});
+const $=id=>{if(!n.has(id))n.set(id,elem());return n.get(id)};
+const biz=Array.from({length:11},(_,i)=>elem({biz:String(i+1)}));
+const doc={getElementById:$,querySelectorAll:s=>s==="[data-biz]"?biz:[],createElement:()=>elem(),addEventListener(){}};
+vm.runInNewContext(fs.readFileSync("cef/savana/admin.js","utf8"),{document:doc,window:{cef:{on:(e,f)=>ev[e]=f,emit:(...a)=>sent.push(a)}},setInterval:()=>1,clearInterval(){}});
+ev["savana:admin"](JSON.stringify({level:1,players:[]}));assert.equal($("tabbusinesses").hidden,true);
+$("bizid").value="47";$("bizvalue").value="25000";$("bizitem").value="1";$("bizpreset").value="1";$("bizname").value="Savana Market";
+const before=sent.length;biz[0].onclick();assert.equal(sent.length,before);
+ev["savana:admin"](JSON.stringify({level:2,players:[]}));$("tabbusinesses").onclick();assert.equal($("businesssection").hidden,false);
+biz[0].onclick();assert.deepEqual(sent.at(-1),["savana:adminbusiness",1,47,25000,1,1,"Savana Market"]);
+ev["savana:admin"](JSON.stringify({level:2,players:[]}));biz[8].onclick();assert.equal($("bizconfirm").hidden,false);$("bizno").onclick();assert.equal($("bizconfirm").hidden,true);
+biz[8].onclick();$("bizyes").onclick();assert.deepEqual(sent.at(-1),["savana:adminbusiness",9,47,25000,1,1,"Savana Market"]);
+console.log("PASS: admin business panel create, role gate, delete confirmation");
