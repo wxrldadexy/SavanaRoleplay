@@ -648,6 +648,16 @@ ROLLBACK TO SAVEPOINT beta_test;
 SELECT IF((SELECT COUNT(*) FROM character_weapons WHERE id=@serial)=0 AND (SELECT COUNT(*) FROM weapon_history WHERE serial_id=@serial)=0 AND (SELECT COUNT(*) FROM support_tickets WHERE id=@ticket)=0 AND (SELECT COUNT(*) FROM medical_assistance WHERE patient_id=@r)=0 AND (SELECT COUNT(*) FROM law_fines WHERE character_id=@r)=0,'BETA_ROLLBACK_OK','BETA_ROLLBACK_FAIL');
 ROLLBACK TO SAVEPOINT v23_test;
 SELECT IF((SELECT COUNT(*) FROM taxi_trips WHERE driver_id=@c)=0 AND (SELECT COUNT(*) FROM faction_members WHERE character_id=@c)=0 AND (SELECT COUNT(*) FROM character_law WHERE character_id=@r)=0,'V23_ROLLBACK_OK','V23_ROLLBACK_FAIL');
+SAVEPOINT gov_test;
+SET @govbase=(SELECT balance FROM city_budget WHERE id=1);
+SET @govcount=(SELECT COUNT(*) FROM government_ledger);
+UPDATE city_budget SET balance=balance+250,collected=collected+250,last_source='repair_smoke',last_actor=@c,last_ref=987 WHERE id=1;
+INSERT INTO garage_door_overrides(door_id,x,y,z,rx,ry,rz) VALUES(18,2006,2317.6,11.5,0,0,90) ON DUPLICATE KEY UPDATE rz=90;
+SET @ammu=(SELECT MIN(s.seq) FROM seq_1_to_9999 s LEFT JOIN property_addresses a ON a.code=s.seq WHERE a.code IS NULL);
+INSERT INTO property_addresses(code,kind,entity_id) VALUES(@ammu,5,99999);
+SELECT IF((SELECT balance FROM city_budget WHERE id=1)=@govbase+250 AND (SELECT COUNT(*) FROM government_ledger WHERE source='repair_smoke' AND reference_id=987 AND amount=250)=1 AND (SELECT COUNT(*) FROM factions f JOIN city_factions cf ON cf.faction_id=f.id WHERE f.name='Government of Savana City' AND cf.category=3)=1 AND (SELECT COUNT(*) FROM garage_door_overrides WHERE door_id=18 AND rz=90)=1 AND (SELECT COUNT(*) FROM property_addresses WHERE code=@ammu AND kind=5)=1,'GOV_SQL_OK','GOV_SQL_FAIL');
+ROLLBACK TO SAVEPOINT gov_test;
+SELECT IF((SELECT balance FROM city_budget WHERE id=1)=@govbase AND (SELECT COUNT(*) FROM government_ledger)=@govcount AND (SELECT COUNT(*) FROM property_addresses WHERE code=@ammu)=0,'GOV_ROLLBACK_OK','GOV_ROLLBACK_FAIL');
 SAVEPOINT city_test;
 SET @citybase=(SELECT balance FROM city_budget WHERE id=1);
 SET @citytreasury=(SELECT treasury FROM city_factions WHERE faction_id=1);
@@ -678,7 +688,7 @@ ROLLBACK;
             if ($smokeResults -notcontains $marker) { throw "Binco SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: Binco wallet audit, duplicate rejection, wardrobe isolation, accessory edits and rollback.'
-        foreach ($marker in @('PHONEFIT_SQL_OK','PHONEFIT_ROLLBACK_OK','SERVICE_SQL_OK','SERVICE_ROLLBACK_OK','ECONOMY_SQL_OK','ECONOMY_ROLLBACK_OK','DYNAMIC_BIZ_OK','DYNAMIC_BIZ_ARCHIVE_OK','PHONE_THREAD_INDEX_OK','V23_SQL_OK','V23_ROLLBACK_OK','BETA_SQL_OK','BETA_ROLLBACK_OK','CITY_SQL_OK','CITY_RELEASE_OK','CITY_ROLLBACK_OK')) {
+        foreach ($marker in @('PHONEFIT_SQL_OK','PHONEFIT_ROLLBACK_OK','SERVICE_SQL_OK','SERVICE_ROLLBACK_OK','ECONOMY_SQL_OK','ECONOMY_ROLLBACK_OK','DYNAMIC_BIZ_OK','DYNAMIC_BIZ_ARCHIVE_OK','PHONE_THREAD_INDEX_OK','V23_SQL_OK','V23_ROLLBACK_OK','BETA_SQL_OK','BETA_ROLLBACK_OK','CITY_SQL_OK','CITY_RELEASE_OK','CITY_ROLLBACK_OK','GOV_SQL_OK','GOV_ROLLBACK_OK')) {
             if ($smokeResults -notcontains $marker) { throw "Phone prop SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: phone pose, economy, dynamic business creation/edit/archive and rollback.'

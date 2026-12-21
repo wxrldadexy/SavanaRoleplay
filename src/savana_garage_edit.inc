@@ -1,11 +1,11 @@
 // Admin-only mouse editor. The original doorway crossing guard stays active.
 new gGarageEditSlot[MAX_PLAYERS],gGarageEditObject[MAX_PLAYERS],gGarageEditGen[MAX_PLAYERS],gGarageEditRev[MAX_PLAYERS],gGarageEditUntil[MAX_PLAYERS];
 stock bool:GarageEditing(playerid){return gGarageEditSlot[playerid]>0;}
-stock GarageCancel(playerid,bool:native=true)
+stock GarageCancel(playerid,bool:cancelNative=true)
 {
     new objectid=gGarageEditObject[playerid]-1;
     gGarageEditSlot[playerid]=0;gGarageEditObject[playerid]=0;gGarageEditGen[playerid]=0;
-    if(objectid>=0&&IsPlayerConnected(playerid)){if(native)CancelEdit(playerid);DestroyPlayerObject(playerid,objectid);}
+    if(objectid>=0&&IsPlayerConnected(playerid)){if(cancelNative)CancelEdit(playerid);DestroyPlayerObject(playerid,objectid);}
     return 1;
 }
 stock bool:GarageContext(playerid)

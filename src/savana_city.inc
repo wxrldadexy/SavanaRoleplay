@@ -113,7 +113,7 @@ stock CityFactionMoney(playerid,amount,bool:withdraw)
 stock CityFactionEdit(playerid,id,category,const description[])
 {
     if(AdminLevel(playerid)!=ADMIN_OWNER||id<1||category<1||category>3||!FacNameValid(description,3,96))return CityNotice(playerid,"Yonetici, gecerli kategori ve aciklama gerekli.");
-    new q[512];if(!InvSQL("START TRANSACTION"))return CityNotice(playerid,"DB mesgul.");
+    new q[768];if(!InvSQL("START TRANSACTION"))return CityNotice(playerid,"DB mesgul.");
     if(!CityFactionSeed(id))return CityRollback(playerid,"Birlik okunamadi.");
     mysql_format(gDB,q,sizeof q,"UPDATE city_factions cf JOIN factions f ON f.id=cf.faction_id SET cf.category=%d,cf.description='%e' WHERE cf.faction_id=%d AND f.enabled=1 AND ((f.kind=2 OR f.name IN ('All Saints Medical Services','Government of Savana City')) AND %d=3 OR (f.kind=1 AND f.name NOT IN ('All Saints Medical Services','Government of Savana City') AND %d<3))",category,description,id,category,category);
     if(!InvSQL(q,1)||!AdminAudit(playerid,playerid,"birlikprofil",id,category,description)||!InvSQL("COMMIT"))return CityRollback(playerid,"Profil degismedi veya kamu birligi korumali.");
