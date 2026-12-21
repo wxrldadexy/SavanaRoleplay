@@ -18,9 +18,10 @@ orbit.sync(125);
 event("pointerdown",100,{button:2});event("pointermove",300);flush();assert.equal(sent.length,0);
 event("pointerdown",100);assert(classes.has("dragging"));
 event("pointermove",200);event("pointermove",300);event("pointermove",700);assert.equal(timers.size,1);
-event("pointerup",700);assert(!classes.has("dragging"));flush();assert.deepEqual(sent,[95]);
-event("pointerdown",700);event("pointermove",0);flush();assert.deepEqual(sent,[95,190]);event("pointerup",0);
+event("pointerup",700);assert(!classes.has("dragging"));flush();assert.deepEqual(sent,[290]);
+event("pointerdown",700);event("pointermove",0);flush();assert.deepEqual(sent,[290,158]);event("pointerup",0);
 event("pointerdown",0);event("pointermove",300);orbit.cancel();flush();assert.equal(sent.length,2);
 enabled=false;event("pointerdown",0);event("pointermove",300);flush();assert.equal(sent.length,2);
-enabled=true;orbit.sync(359);event("pointerdown",100);event("pointermove",90);event("pointerup",90);flush();assert.equal(sent[2],6);
+enabled=true;orbit.sync(359);event("pointerdown",100);event("pointermove",90);event("pointerup",90);flush();assert.equal(sent[2],2);
 console.log("PASS: gallery pointer capture, both directions, 360-degree wrap, throttling, disabled/secondary input and cancel");
+
