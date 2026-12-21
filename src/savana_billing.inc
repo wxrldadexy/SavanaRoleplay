@@ -24,12 +24,23 @@ stock BillingVehicleRate(slot)
 stock BillingDebt(kind,id,owner)
 {
     new q[256],amount;mysql_format(gDB,q,sizeof q,"SELECT COALESCE(SUM(amount+penalty),0) AS debt FROM character_bills WHERE kind=%d AND asset_id=%d AND payer_id=%d AND paid_at=0",kind,id,owner);
-    new Cache:r=mysql_query(gDB,q);if(r!=MYSQL_INVALID_CACHE){if(cache_num_rows()==1)cache_get_value_name_int(0,"debt",amount);cache_delete(r);}return amount;
+    new Cache:r=mysql_query(gDB,q);
+    if(r!=MYSQL_INVALID_CACHE)
+    {
+        if(cache_num_rows()==1)
+            cache_get_value_name_int(0,"debt",amount);
+        cache_delete(r);
+    }
+    return amount;
 }
 stock bool:BillingRestricted(kind,id,owner)
 {
     new q[256];mysql_format(gDB,q,sizeof q,"SELECT id FROM character_bills WHERE kind=%d AND asset_id=%d AND payer_id=%d AND paid_at=0 AND due_at<=UNIX_TIMESTAMP()-%d LIMIT 1",kind,id,owner,gBillRestrict*BILL_DAY);
-    new Cache:r=mysql_query(gDB,q);if(r==MYSQL_INVALID_CACHE)return true;new bool:yes=cache_num_rows()>0;cache_delete(r);return yes;
+    new Cache:r=mysql_query(gDB,q);
+    if(r==MYSQL_INVALID_CACHE)return true;
+    new bool:yes=cache_num_rows()>0;
+    cache_delete(r);
+    return yes;
 }
 stock BillingNotify(playerid)
 {
@@ -38,7 +49,12 @@ stock BillingNotify(playerid)
     if(gBillNoticeGeneration[playerid]==gGeneration[playerid]&&now-gBillNoticeAt[playerid]<BILL_DAY)return 1;
     new q[256],oldest,unpaid;mysql_format(gDB,q,sizeof q,"SELECT COALESCE(MIN(due_at),0) AS oldest,COUNT(*) AS unpaid FROM character_bills WHERE payer_id=%d AND paid_at=0",gCharId[playerid]);
     new Cache:r=mysql_query(gDB,q);if(r==MYSQL_INVALID_CACHE)return 1;
-    if(cache_num_rows()==1){cache_get_value_name_int(0,"oldest",oldest);cache_get_value_name_int(0,"unpaid",unpaid);}cache_delete(r);
+    if(cache_num_rows()==1)
+    {
+        cache_get_value_name_int(0,"oldest",oldest);
+        cache_get_value_name_int(0,"unpaid",unpaid);
+    }
+    cache_delete(r);
     if(!unpaid)return 1;
     gBillNoticeGeneration[playerid]=gGeneration[playerid];gBillNoticeAt[playerid]=now;
     new line[144];format(line,sizeof line,"Savana | %d odenmemis faturan var. Telefon > Faturalar.",unpaid);SendClientMessage(playerid,0xE9CF9AFF,line);

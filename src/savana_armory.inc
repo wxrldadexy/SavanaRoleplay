@@ -20,7 +20,11 @@ stock bool:ArmoryEmpty(kind,id)
     new serial,model,ammo;
     return ArmoryStorageRead(kind,id,serial,model,ammo)&&!serial&&!ammo;
 }
-stock bool:ArmoryCanMove(item){return false;}
+stock bool:ArmoryCanMove(item)
+{
+    #pragma unused item
+    return false;
+}
 stock ArmoryRefresh(kind,id,actor)
 {
     for(new i,limit=PlayerSlotLimit();i<limit;i++)

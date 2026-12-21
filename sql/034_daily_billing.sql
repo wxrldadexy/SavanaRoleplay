@@ -24,8 +24,8 @@ UPDATE character_vehicles SET tax_next_at=UNIX_TIMESTAMP()+86400 WHERE tax_next_
 ALTER TABLE public_service_points ADD COLUMN IF NOT EXISTS heading DOUBLE NOT NULL DEFAULT 0;
 -- Existing 7-day rentals were prepaid; do not retroactively bill them.
 ALTER TABLE character_weapons ADD COLUMN IF NOT EXISTS native_ammo INT NOT NULL DEFAULT 0;
-UPDATE character_weapons w JOIN character_inventory i ON i.character_id=w.character_id AND i.item_id=9 SET w.native_ammo=i.quantity WHERE w.storage_kind=0;
-UPDATE character_inventory SET quantity=0 WHERE item_id IN (8,9);
+UPDATE character_weapons w JOIN character_inventory i ON i.character_id=w.character_id AND i.item_id=9 SET w.native_ammo=i.quantity WHERE w.storage_kind=0 AND NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version=34);
+UPDATE character_inventory SET quantity=0 WHERE item_id IN (8,9) AND NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version=34);
 CREATE TABLE IF NOT EXISTS character_bats (
  character_id INT NOT NULL PRIMARY KEY, FOREIGN KEY(character_id) REFERENCES characters(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;

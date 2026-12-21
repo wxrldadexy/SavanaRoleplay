@@ -11,6 +11,10 @@
 #include <savana_skin_catalog>
 // Character, position and CEF hooks reference the wardrobe before its implementation.
 forward bool:LawRestricted(playerid);
+forward bool:AmmuPosition(world,interior,Float:x,Float:y,Float:z);
+forward bool:TransitionActive(playerid);
+forward bool:TransitionDamage(playerid,issuerid,Float:amount);
+forward bool:BillingRestricted(kind,id,owner);
 forward bool:LawOnDuty(playerid);
 forward LawDutyOff(playerid);
 forward LawUncuff(playerid);
