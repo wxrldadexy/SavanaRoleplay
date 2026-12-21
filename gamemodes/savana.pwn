@@ -70,6 +70,7 @@ forward EcoJobCancel(playerid,const message[]="");
 forward SavanaCefEcoEvent(playerid,browserid,action,amount,revision);
 forward WeaponHolster(playerid,bool:emote=false);
 forward DocumentShow(playerid,target,item=5);
+forward bool:AdminFlyActive(playerid);
 #include <savana_characters>
 #include <savana_rpchat>
 #include <savana_needs>
@@ -104,6 +105,7 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_beta>
 #include <savana_city>
 #include <savana_mapedit>
+#include <savana_fly>
 
 // Reserve bounded headroom for CEF string events and nested SQL/list callbacks.
 #pragma dynamic 32768
@@ -191,6 +193,7 @@ public OnPlayerConnect(playerid)
     NeedsReset(playerid);
     HudReset(playerid);
     ItemAnimStop(playerid,false);
+    AdminFlyStop(playerid,false);
     PositionReset(playerid);
     VehicleReset(playerid);
     SessionStart(playerid);
@@ -229,6 +232,7 @@ public OnPlayerFinishedDownloading(playerid, virtualworld)
 public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
+    AdminFlyStop(playerid,false);
     printf("[SAVANA][SESSION] disconnect player=%d reason=%d gen=%d char=%d med=%d pending=%d",playerid,reason,gGeneration[playerid],gCharId[playerid],gMedCode[playerid],_:gMedRespawnPending[playerid]);
     CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
     LawReset(playerid);FacReset(playerid);
@@ -332,6 +336,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid
+    AdminFlyStop(playerid,false);
     AnimInterrupt(playerid,false);
     AccessoryCancelEdit(playerid);
     if(CharacterReady(playerid))MedicalHideSpawn(playerid);
@@ -372,6 +377,7 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!SessionReady(playerid)) return 1;
+    if(gAdminFly[playerid]){if(AdminFlyCommand(playerid,cmdtext))return 1;return AdminNotice(playerid,"Once /fly kapatin.");}
     if(gVehicleMode[playerid]==4 || gVehTest[playerid])
     {
         if(!strcmp(cmdtext,"/galericik",true))
@@ -417,6 +423,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (DocumentCommand(playerid,cmdtext)) return 1;
     if (HouseRentalCommand(playerid,cmdtext)) return 1;
     if (HouseAdminCommand(playerid,cmdtext)) return 1;
+    if (AdminFlyCommand(playerid,cmdtext)) return 1;
     if (MapEditCommand(playerid,cmdtext)) return 1;
     if (BankAtmAdmin(playerid,cmdtext)) return 1;
     if (AdminCommand(playerid,cmdtext)) return 1;
@@ -536,6 +543,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
+    if(gAdminFly[playerid])return 1;
     if (IsPlayerNPC(playerid) || LawRestricted(playerid) || ExamActive(playerid) || AccessoryEditing(playerid) || CallKeys(playerid,newkeys,oldkeys)) return 1;
     if(AnimKeys(playerid,newkeys,oldkeys))return 1;
     if ((newkeys & KEY_YES) && !(oldkeys & KEY_YES))
@@ -552,7 +560,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 }
 public OnPlayerUpdate(playerid)
 {
-    if(!IsPlayerNPC(playerid)){PhoneFitTick(playerid);AnimUpdate(playerid);}
+    if(!IsPlayerNPC(playerid)){if(AdminFlyUpdate(playerid))return 1;PhoneFitTick(playerid);AnimUpdate(playerid);}
     if (gPositionArmed[playerid]) PositionCapture(playerid);
     return 1;
 }
