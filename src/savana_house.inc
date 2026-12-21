@@ -8,7 +8,7 @@
 #define HOUSE_MARKER_Z (-0.45)
 #define HOUSE_LABEL_Z (0.30)
 #define HOUSE_LABEL_RANGE (3.5)
-enum E_HOUSE { H_ID,H_PRICE,H_RENT,H_OWNER,H_TENANT,H_UNTIL,H_LOCK,H_PRESET,Float:H_X,Float:H_Y,Float:H_Z,Float:H_A,H_PICKUP,Text3D:H_LABEL }
+enum E_HOUSE { H_ID,H_ADDRESS,H_PRICE,H_RENT,H_OWNER,H_TENANT,H_UNTIL,H_LOCK,H_PRESET,Float:H_X,Float:H_Y,Float:H_Z,Float:H_A,H_PICKUP,Text3D:H_LABEL }
 new gHouse[HOUSE_MAX][E_HOUSE],gHouseCount,gHouseOpen[MAX_PLAYERS];
 new gHouseOwnerName[HOUSE_MAX][25],gHouseTenantName[HOUSE_MAX][25],gHouseLabelState[HOUSE_MAX],gHouseLabelTimer;
 forward HouseLabelTick();
@@ -66,11 +66,12 @@ stock HouseMoney(amount,out[],size)
 }
 stock HouseLabelText(s,label[],size)
 {
-    new labelStatus=HouseLabelStatus(s),owner[25],tenant[25],price[24],rent[24],row[100];
+    new labelStatus=HouseLabelStatus(s),owner[25],tenant[25],price[24],rent[24],row[100],zone[32];
     gHouseLabelState[s]=labelStatus;
     HouseMoney(gHouse[s][H_PRICE],price,sizeof price);
-    format(label,size,"{D0B16E}Savana | Konut #%d\n{E8E5DE}Mulk degeri: $%s",gHouse[s][H_ID],price);
-    if(!labelStatus)strcat(label,"\n{D0B16E}Satilik",size);
+    AddressZone(gHouse[s][H_X],gHouse[s][H_Y],zone,sizeof zone);
+    format(label,size,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}Mulk degeri: $%s",zone,gHouse[s][H_ADDRESS],price);
+    if(!labelStatus)strcat(label,"\n{E8E5DE}Sahip: Devlet\n{86C79A}Satilik",size);
     else
     {
         CharDisplayName(gHouseOwnerName[s],owner,sizeof owner);
@@ -87,7 +88,8 @@ stock HouseLabelText(s,label[],size)
         }
         else strcat(label,"\n{D0B16E}Sahipli konut",size);
     }
-    strcat(label,gHouse[s][H_LOCK] ? "\n{D4A7A0}Kilitli" : "\n{86C79A}Acik",size);
+    if(gHouse[s][H_OWNER])strcat(label,gHouse[s][H_LOCK] ? "\n{D4A7A0}Kilitli" : "\n{86C79A}Acik | Y",size);
+    else strcat(label,"\n{86C79A}Y - Bilgi / satin al",size);
     return 1;
 }
 public HouseLabelTick()
@@ -130,7 +132,7 @@ stock HouseStart()
 {
     for(new i;i<gHouseCount;i++){DestroyPickup(gHouse[i][H_PICKUP]);Delete3DTextLabel(gHouse[i][H_LABEL]);}
     gHouseCount=0;
-    if(!DatabaseReady()) return 0;
+    if(!DatabaseReady()||!gAddressReady) return 0;
     new Cache:r=mysql_query(gDB,"SELECT h.id,h.x,h.y,h.z,h.angle,h.price,h.rent,COALESCE(h.owner_id,0) AS owner,COALESCE(h.tenant_id,0) AS tenant,h.rent_until,h.locked,h.preset,COALESCE(c.character_name,'') AS owner_name,COALESCE(t.character_name,'') AS tenant_name FROM houses h LEFT JOIN characters c ON c.id=h.owner_id LEFT JOIN characters t ON t.id=h.tenant_id WHERE h.enabled=1 ORDER BY h.id LIMIT 128");
     if(r==MYSQL_INVALID_CACHE || mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return 0;}
     new rows=cache_num_rows();
@@ -138,6 +140,8 @@ stock HouseStart()
     {
         new s=gHouseCount;
         cache_get_value_name_int(i,"id",gHouse[s][H_ID]);
+        gHouse[s][H_ADDRESS]=AddressNumber(ADDRESS_HOUSE,gHouse[s][H_ID]);
+        if(!gHouse[s][H_ADDRESS]){cache_delete(r);return 0;}
         cache_get_value_name_int(i,"price",gHouse[s][H_PRICE]);cache_get_value_name_int(i,"rent",gHouse[s][H_RENT]);
         cache_get_value_name_int(i,"owner",gHouse[s][H_OWNER]);cache_get_value_name_int(i,"tenant",gHouse[s][H_TENANT]);
         cache_get_value_name(i,"owner_name",gHouseOwnerName[s],25);cache_get_value_name(i,"tenant_name",gHouseTenantName[s],25);
@@ -184,7 +188,8 @@ stock HouseSnapshot(playerid)
     new data[1360],garage;
     new bool:owner=HouseOwner(playerid,s),bool:inside=(GetPlayerVirtualWorld(playerid)==HOUSE_WORLD+gHouse[s][H_ID]),bool:rented=(gHouse[s][H_UNTIL]>gettime());
     if(owner && !inside)garage=HouseGarageExists(s);
-    format(data,sizeof data,"{\"id\":%d,\"price\":%d,\"rent\":%d,\"owned\":%d,\"owner\":%d,\"tenant\":%d,\"access\":%d,\"locked\":%d,\"inside\":%d,\"rented\":%d,\"garage\":%d}",gHouse[s][H_ID],gHouse[s][H_PRICE],gHouse[s][H_RENT],gHouse[s][H_OWNER]!=0,owner,HouseTenant(playerid,s),HouseAccess(playerid,s),gHouse[s][H_LOCK],inside,rented,garage);
+    new zone[32];AddressZone(gHouse[s][H_X],gHouse[s][H_Y],zone,sizeof zone);
+    format(data,sizeof data,"{\"id\":%d,\"address\":%d,\"zone\":\"%s\",\"price\":%d,\"rent\":%d,\"owned\":%d,\"owner\":%d,\"tenant\":%d,\"access\":%d,\"locked\":%d,\"inside\":%d,\"rented\":%d,\"garage\":%d}",gHouse[s][H_ID],gHouse[s][H_ADDRESS],zone,gHouse[s][H_PRICE],gHouse[s][H_RENT],gHouse[s][H_OWNER]!=0,owner,HouseTenant(playerid,s),HouseAccess(playerid,s),gHouse[s][H_LOCK],inside,rented,garage);
     if(owner && gHouse[s][H_RENT]>0 && !rented)
     {
         new near[768];
@@ -333,7 +338,7 @@ stock HouseAdminCommand(playerid,const cmdtext[])
     else if(!strcmp(cmd,"/evgaraj",true))op=11;
     else return 0;
     if(AdminLevel(playerid)<ADMIN_OWNER || !AdminIdle(playerid))return AdminNotice(playerid,"Yonetici yetkisi ve kapali menuler gerekli.");
-    if(op==2){for(new i;i<gHouseCount;i++)SendClientMessage(playerid,COLOR_INFO,"Ev #%d | $%d | Sahip %d",gHouse[i][H_ID],gHouse[i][H_PRICE],gHouse[i][H_OWNER]);return 1;}
+    if(op==2){for(new i;i<gHouseCount;i++)SendClientMessage(playerid,COLOR_INFO,"Ev ID %d | Mulk #%d | $%d | Sahip %d",gHouse[i][H_ID],gHouse[i][H_ADDRESS],gHouse[i][H_PRICE],gHouse[i][H_OWNER]);return 1;}
     if(!AdminArg(cmdtext,cursor,arg,sizeof arg)) return AdminNotice(playerid,"Ev ID veya fiyat girin.");
     new id=AdminNumber(arg,1000000),s=HouseFind(id),query[512];
     if(op==1)
@@ -343,8 +348,13 @@ stock HouseAdminCommand(playerid,const cmdtext[])
         if(!PositionValid(x,y,z,a,0,0))return AdminNotice(playerid,"Konum gecersiz.");
         mysql_format(gDB,query,sizeof query,"INSERT INTO houses(x,y,z,angle,price) VALUES(%f,%f,%f,%f,%d)",x,y,z,a,id);
         if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"DB mesgul.");
-        if(!InvSQL(query,1)||!AdminAudit(playerid,playerid,"evolustur",id)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Ev olusturulamadi.");
-        HouseStart();return AdminNotice(playerid,"Ev olusturuldu.");
+        new Cache:created=mysql_query(gDB,query),houseid;
+        if(created!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_affected_rows()==1)houseid=cache_insert_id();
+        if(created!=MYSQL_INVALID_CACHE)cache_delete(created);
+        new code=houseid?AddressAllocate(ADDRESS_HOUSE,houseid):0;
+        if(!code||!AdminAudit(playerid,playerid,"evolustur",id)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Ev olusturulamadi veya mulk numarasi kalmadi.");
+        AddressCommitted(code,ADDRESS_HOUSE,houseid);HouseStart();
+        SendClientMessage(playerid,COLOR_INFO,"Savana | Ev ID %d | Mulk #%d",houseid,code);return 1;
     }
     if(s<0)return AdminNotice(playerid,"Ev bulunamadi.");
     if(op==11)return HouseGarageSetup(playerid,s);

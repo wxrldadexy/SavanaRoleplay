@@ -11,7 +11,7 @@ let encodes=0,decodes=0;
 class TestEncoder extends TextEncoder{encode(s){encodes++;return super.encode(s)}}
 class TestDecoder extends TextDecoder{decode(bytes){decodes++;return super.decode(bytes)}}
 function get(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)}
-const apps=["contacts","messages","bank","settings","calls","taxi","ads"].map(app=>({...element(),dataset:{app}}));
+const apps=["contacts","messages","bank","settings","calls","taxi","ads","gps"].map(app=>({...element(),dataset:{app}}));
 let queries=0;const document={getElementById:get,createElement:element,querySelectorAll:s=>{queries++;return s==="[data-app]"?apps:[]},addEventListener:(name,fn)=>keys[name]=fn};
 const timers=new Map();let timerId=0;
 const cef={on:(n,f)=>handlers[n]=f,emit:(...a)=>sent.push(a)};
@@ -120,4 +120,17 @@ event("adsstart",1);event("adsend",1);assert.equal(get("ad-delete").hidden,true)
 get("ad-body").value="Çay";submit("ad-form");assert.deepEqual(sent.at(-1),["savana:phoneaction",19,0,0,1,"c3876179"]);
 event("adsstart",1);event("adsend",1);
 console.log("PASS: city ads, own listing, removal and UTF-8 publishing.");
+// GPS works directly on the powered handset, even without an active SIM.
+state(0);get("home-button").onclick();apps[7].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",24,0,0,1,""]);
+event("propertygps",0,0,"","",0);const gpsBefore=sent.length;
+get("gps-number").value="10000";submit("gps-form");assert.equal(sent.length,gpsBefore);
+get("gps-number").value="2344";submit("gps-form");assert.deepEqual(sent.at(-1),["savana:phoneaction",21,2344,0,1,""]);
+event("propertygps",2344,1,"Idlewood","Devlet Marketi",0);
+const result=get("gps-result").children[0];assert.equal(result.children[0].textContent,"Idlewood #2344");
+result.children[1].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",22,2344,0,1,""]);
+event("propertygps",2344,1,"Idlewood","Devlet Marketi",2344);assert.equal(get("gps-active").hidden,false);
+get("gps-stop").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",23,0,0,1,""]);
+event("propertygps",0,0,"","",0);assert.equal(get("gps-active").hidden,true);
+get("gps-number").value="9999";submit("gps-form");event("propertygps",9999,0,"","",0);assert.match(get("gps-result").children[0].textContent,/bulunamadı/);
+console.log("PASS: phone-only GPS search, bounds, server result, selection and cancellation.");
 state(5000001,0);assert.equal(get("off").hidden,false);get("power-on").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",9,2,1,1,""]);get("close").onclick();assert.deepEqual(sent.at(-1),["savana:close",1]);console.log("PASS: phone bridge, Unicode text, validation and power.");

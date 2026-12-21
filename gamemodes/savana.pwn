@@ -76,6 +76,8 @@ forward bool:AdminFlyActive(playerid);
 #include <savana_needs>
 #include <savana_itemanim>
 #include <savana_inventory>
+#include <savana_address_zones>
+#include <savana_property>
 #include <savana_bank>
 #include <savana_market>
 #include <savana_position>
@@ -105,6 +107,7 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_beta>
 #include <savana_city>
 #include <savana_mapedit>
+#include <savana_address_gps>
 #include <savana_fly>
 
 // Reserve bounded headroom for CEF string events and nested SQL/list callbacks.
@@ -123,6 +126,7 @@ public OnGameModeInit()
     printf("[SAVANA] NPC ready=%d", SceneNPCSmoke());
     SavanaCefInit();
     DatabaseStart();
+    printf("[SAVANA] ADDRESS ready=%d",AddressStart());
     printf("[SAVANA] MAPEDIT ready=%d",MapEditLoad());
     printf("[SAVANA] ATM ready=%d", BankSetup());
     printf("[SAVANA] BINCO ready=%d",BincoStart());
@@ -185,7 +189,7 @@ public OnPlayerConnect(playerid)
     // Remove Sprunk world and interior vending model instances once per connection.
     RemoveBuildingForPlayer(playerid,955,0.0,0.0,0.0,6000.0);
     RemoveBuildingForPlayer(playerid,1775,0.0,0.0,0.0,6000.0);
-    VehicleRemoveVanillaGarageDoors(playerid);MapEditReset(playerid);BankAtmEditCancel(playerid);
+    VehicleRemoveVanillaGarageDoors(playerid);MapEditReset(playerid);BankAtmEditCancel(playerid);PropertyGpsReset(playerid);
     CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
     LawReset(playerid);FacReset(playerid);
     ExamEnd(playerid,false,"");WeaponHolster(playerid);ServiceRelease(playerid);
@@ -233,7 +237,7 @@ public OnPlayerFinishedDownloading(playerid, virtualworld)
 public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
-    AdminFlyStop(playerid,false);BankAtmEditCancel(playerid);
+    AdminFlyStop(playerid,false);BankAtmEditCancel(playerid);PropertyGpsReset(playerid);
     printf("[SAVANA][SESSION] disconnect player=%d reason=%d gen=%d char=%d med=%d pending=%d",playerid,reason,gGeneration[playerid],gCharId[playerid],gMedCode[playerid],_:gMedRespawnPending[playerid]);
     CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
     LawReset(playerid);FacReset(playerid);
@@ -566,7 +570,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 }
 public OnPlayerUpdate(playerid)
 {
-    if(!IsPlayerNPC(playerid)){if(AdminFlyUpdate(playerid))return 1;if(VehicleRepairZoneGuard(playerid))return 1;PhoneFitTick(playerid);AnimUpdate(playerid);MapEditTick(playerid);BankAtmEditTick(playerid);}
+    if(!IsPlayerNPC(playerid)){if(AdminFlyUpdate(playerid))return 1;if(VehicleRepairZoneGuard(playerid))return 1;PhoneFitTick(playerid);AnimUpdate(playerid);MapEditTick(playerid);BankAtmEditTick(playerid);PropertyGpsUpdate(playerid);}
     if (gPositionArmed[playerid]) PositionCapture(playerid);
     return 1;
 }

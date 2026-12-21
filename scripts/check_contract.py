@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (32)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (33)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -668,7 +668,7 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (32)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (33)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
 
 # v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.
@@ -709,7 +709,7 @@ assert 'FOR UPDATE' in economy and 'AdminLevel(playerid)<ADMIN_OWNER' in biz
 assert 'EcoBusinessPosition(world,interior,x,y,z)' in read('src/savana_position.inc')
 assert 'savana:adminbusiness' in cef and 'savana:adminbusiness' in read('cef/savana/admin.js')
 assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test and 'PHONE_THREAD_INDEX_OK' in local_test
-assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 32' in local_test
+assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 33' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
 
@@ -756,3 +756,17 @@ assert "UPDATE map_atms SET x=" in read("src/savana_admin.inc")
 assert "gPhoneFitDraftMs" in fit and "/telefonpozkaydet" in fit and "read_speed" in migration
 assert "PUBLIC_DYNAMIC_OK" in local_test and "PUBLIC_ROLLBACK_OK" in local_test
 print("PASS: persistent public-service registry, archived IDs, registered pump checks, native ATM editing and experimental pose preview.")
+
+# v0.40.4: persistent globally unique public addresses and handset-only GPS.
+address=read("src/savana_property.inc")
+address_sql=read("sql/033_property_addresses.sql")
+gps=read("src/savana_address_gps.inc")
+assert "PRIMARY KEY" in address_sql and "UNIQUE KEY uq_property_entity(kind,entity_id)" in address_sql and "CHECK(code BETWEEN 1 AND 9999)" in address_sql
+assert "ORDER BY RAND()" in address_sql and "INSERT INTO property_addresses" in address and "random(ADDRESS_MAX)+1" in address
+assert "AddressCommitted(code,ADDRESS_HOUSE,houseid)" in house and "AddressCommitted(code,ADDRESS_BUSINESS,id)" in biz and "AddressCommitted(code,addressKind,index+1)" in public_points
+assert "AddressZone(gHouse[s][H_X]" in house and "AddressZone(gEcoBiz[b][EB_X]" in biz and "ADDRESS_PUBLIC_PICKUP" in public_points
+assert "SetPlayerMapIcon(playerid,PROPERTY_GPS_ICON" in gps and "PublicPointActive(kind,index)" in gps and "PropertyGpsReset(playerid)" in game
+assert "SetPlayerCheckpoint(" not in gps and "DisablePlayerCheckpoint(" not in gps
+assert "if(action>=21&&action<=24)" in phone and "savana:propertygps" in read("cef/savana/phone.js") and 'data-app="gps"' in read("cef/savana/phone.html")
+assert "PROPERTY_MIGRATION_OK" in local_test and "PROPERTY_UNIQUE_OK" in local_test and "PROPERTY_ROLLBACK_OK" in local_test
+print("PASS: four-digit permanent shared address namespace, region-aware labels, server-validated phone GPS and non-conflicting map icon.")

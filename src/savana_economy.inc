@@ -153,8 +153,9 @@ stock EcoSnapshot(playerid)
     gEcoRevision[playerid]++;
     if(EcoBizSlot(b))
     {
-        new ownerName[25],item=gEcoBiz[b][EB_ITEM];CharDisplayName(gEcoBizOwner[b],ownerName,sizeof ownerName);
-        format(data,sizeof data,"{\"mode\":3,\"id\":%d,\"name\":\"%s\",\"item\":%d,\"owner\":%d,\"ownerName\":\"%s\",\"mine\":%d,\"cash\":%d,\"stock\":%d,\"price\":%d,\"sale\":%d,\"cost\":%d,\"bank\":%d,\"preset\":%d,\"inside\":%d,\"rev\":%d}",gEcoBiz[b][EB_ID],gEcoBizName[b],item,gEcoBiz[b][EB_OWNER],ownerName,gEcoBiz[b][EB_OWNER]==gCharId[playerid],gEcoBiz[b][EB_CASH],gEcoBiz[b][EB_STOCK],gEcoBiz[b][EB_PRICE],gEcoBiz[b][EB_SALE],gEcoBizCost[item],gBankBalance[playerid],gEcoBiz[b][EB_PRESET],EcoBizInside(playerid,b),gEcoRevision[playerid]);
+        new ownerName[25],zone[32],item=gEcoBiz[b][EB_ITEM];CharDisplayName(gEcoBizOwner[b],ownerName,sizeof ownerName);
+        AddressZone(gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],zone,sizeof zone);
+        format(data,sizeof data,"{\"mode\":3,\"id\":%d,\"address\":%d,\"zone\":\"%s\",\"name\":\"%s\",\"item\":%d,\"owner\":%d,\"ownerName\":\"%s\",\"mine\":%d,\"cash\":%d,\"stock\":%d,\"price\":%d,\"sale\":%d,\"cost\":%d,\"bank\":%d,\"preset\":%d,\"inside\":%d,\"rev\":%d}",gEcoBiz[b][EB_ID],gEcoBiz[b][EB_ADDRESS],zone,gEcoBizName[b],item,gEcoBiz[b][EB_OWNER],ownerName,gEcoBiz[b][EB_OWNER]==gCharId[playerid],gEcoBiz[b][EB_CASH],gEcoBiz[b][EB_STOCK],gEcoBiz[b][EB_PRICE],gEcoBiz[b][EB_SALE],gEcoBizCost[item],gBankBalance[playerid],gEcoBiz[b][EB_PRESET],EcoBizInside(playerid,b),gEcoRevision[playerid]);
     }
     else format(data,sizeof data,"{\"mode\":%d,\"seconds\":%d,\"jobs\":%d,\"paydays\":%d,\"bank\":%d,\"rev\":%d}",context,gEcoSeconds[playerid],gEcoJobs[playerid],gEcoPaydays[playerid],gBankBalance[playerid],gEcoRevision[playerid]);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:economy",CEF_STR(data));return 1;
@@ -428,3 +429,4 @@ public EconomyTick()
     }
     BetaPerformance(started,players);return 1;
 }
+

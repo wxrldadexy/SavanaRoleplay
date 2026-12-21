@@ -1,4 +1,4 @@
-#define SAVANA_SCHEMA_VERSION (32)
+#define SAVANA_SCHEMA_VERSION (33)
 #define CITY_MODE (16)
 #define BETA_MODE (15)
 #define FAC_MODE (14)
@@ -52,6 +52,7 @@ new gVehicleMode[MAX_PLAYERS];
 #define PUBLIC_ACTIVE_LIMIT (96)
 new bool:gPublicActive[6][PUBLIC_SLOT_LIMIT],bool:gPublicUsed[6][PUBLIC_SLOT_LIMIT];
 new Float:gPublicPos[6][PUBLIC_SLOT_LIMIT][3];
+new gPublicAddress[2][PUBLIC_SLOT_LIMIT];
 stock bool:PublicPointActive(kind,index)
 {
     return kind>=0&&kind<6&&index>=0&&index<PUBLIC_SLOT_LIMIT&&gPublicActive[kind][index];

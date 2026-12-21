@@ -4,7 +4,7 @@
 #define ECO_BIZ_ID_MAX (1000000)
 #define ECO_BIZ_WORLD (2000000)
 #define ECO_BIZ_NEAR (3.0)
-enum E_ECO_BIZ { EB_ID,EB_ITEM,EB_PRESET,EB_OWNER,EB_CASH,EB_STOCK,EB_PRICE,EB_SALE,Float:EB_X,Float:EB_Y,Float:EB_Z,Float:EB_A,EB_PICKUP,Text3D:EB_LABEL,EB_EXIT_PICKUP,Text3D:EB_EXIT_LABEL }
+enum E_ECO_BIZ { EB_ID,EB_ADDRESS,EB_ITEM,EB_PRESET,EB_OWNER,EB_CASH,EB_STOCK,EB_PRICE,EB_SALE,Float:EB_X,Float:EB_Y,Float:EB_Z,Float:EB_A,EB_PICKUP,Text3D:EB_LABEL,EB_EXIT_PICKUP,Text3D:EB_EXIT_LABEL }
 new gEcoBiz[ECO_BIZ_MAX][E_ECO_BIZ],gEcoBizName[ECO_BIZ_MAX][41],gEcoBizOwner[ECO_BIZ_MAX][25],gEcoBizCount,gEcoBizNextId;
 new const gEcoBizCost[3]={6,10,18};
 // Existing server interiors: market, Binco room, and small office/room.
@@ -60,12 +60,13 @@ stock bool:EcoBizNameValid(const name[])
 }
 stock EcoBizLabel(b)
 {
-    new line[176],price[24],owner[25];
+    new line[256],price[24],owner[25],zone[32];
     HouseMoney(gEcoBiz[b][EB_SALE],price,sizeof price);
+    AddressZone(gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],zone,sizeof zone);
     CharDisplayName(gEcoBizOwner[b],owner,sizeof owner);
     if(gEcoBiz[b][EB_OWNER])
-        format(line,sizeof line,"{D0B16E}%s #%d\n{E8E5DE}Sahip: %s\n{86C79A}Is yeri",gEcoBizName[b],gEcoBiz[b][EB_ID],owner);
-    else format(line,sizeof line,"{D0B16E}%s #%d\n{86C79A}Satilik | $%s",gEcoBizName[b],gEcoBiz[b][EB_ID],price);
+        format(line,sizeof line,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}%s\nMulk degeri: $%s\nSahip: %s\n{86C79A}Is yeri | Y",zone,gEcoBiz[b][EB_ADDRESS],gEcoBizName[b],price,owner);
+    else format(line,sizeof line,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}%s\nMulk degeri: $%s\nSahip: Devlet\n{86C79A}Satilik | Y",zone,gEcoBiz[b][EB_ADDRESS],gEcoBizName[b],price);
     Update3DTextLabelText(gEcoBiz[b][EB_LABEL],0xD0B16EFF,line);
     new model=gEcoBiz[b][EB_OWNER]?1239:1273;
     if(GetPickupModel(gEcoBiz[b][EB_PICKUP])!=model)SetPickupModel(gEcoBiz[b][EB_PICKUP],model);
@@ -96,6 +97,7 @@ stock EcoBizRemoveMarkers(b)
 }
 stock EcoBizLoad()
 {
+    if(!gAddressReady)return 0;
     new Cache:r=mysql_query(gDB,"SELECT COALESCE(MAX(id),0) AS last_id FROM private_businesses");
     if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return 0;}
     cache_get_value_name_int(0,"last_id",gEcoBizNextId);cache_delete(r);gEcoBizNextId++;
@@ -106,13 +108,14 @@ stock EcoBizLoad()
     for(new b;b<count;b++)
     {
         cache_get_value_name_int(b,"id",gEcoBiz[b][EB_ID]);
+        gEcoBiz[b][EB_ADDRESS]=AddressNumber(ADDRESS_BUSINESS,gEcoBiz[b][EB_ID]);
         cache_get_value_name(b,"name",gEcoBizName[b],41);
         cache_get_value_name_int(b,"item_type",gEcoBiz[b][EB_ITEM]);gEcoBiz[b][EB_ITEM]--;
         cache_get_value_name_int(b,"preset",gEcoBiz[b][EB_PRESET]);
         cache_get_value_name_float(b,"x",gEcoBiz[b][EB_X]);cache_get_value_name_float(b,"y",gEcoBiz[b][EB_Y]);cache_get_value_name_float(b,"z",gEcoBiz[b][EB_Z]);cache_get_value_name_float(b,"angle",gEcoBiz[b][EB_A]);
         cache_get_value_name_int(b,"owner",gEcoBiz[b][EB_OWNER]);cache_get_value_name(b,"owner_name",gEcoBizOwner[b],25);
         cache_get_value_name_int(b,"cash",gEcoBiz[b][EB_CASH]);cache_get_value_name_int(b,"stock",gEcoBiz[b][EB_STOCK]);cache_get_value_name_int(b,"price",gEcoBiz[b][EB_PRICE]);cache_get_value_name_int(b,"sale_price",gEcoBiz[b][EB_SALE]);
-        if(gEcoBiz[b][EB_ID]<1||gEcoBiz[b][EB_ID]>ECO_BIZ_ID_MAX||gEcoBiz[b][EB_ITEM]<0||gEcoBiz[b][EB_ITEM]>2||gEcoBiz[b][EB_PRESET]<0||gEcoBiz[b][EB_PRESET]>3||!EcoBizNameValid(gEcoBizName[b])||!PositionValid(gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],gEcoBiz[b][EB_Z],gEcoBiz[b][EB_A],0,0))
+        if(!gEcoBiz[b][EB_ADDRESS]||gEcoBiz[b][EB_ID]<1||gEcoBiz[b][EB_ID]>ECO_BIZ_ID_MAX||gEcoBiz[b][EB_ITEM]<0||gEcoBiz[b][EB_ITEM]>2||gEcoBiz[b][EB_PRESET]<0||gEcoBiz[b][EB_PRESET]>3||!EcoBizNameValid(gEcoBizName[b])||!PositionValid(gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],gEcoBiz[b][EB_Z],gEcoBiz[b][EB_A],0,0))
         {
             cache_delete(r);for(new i;i<count;i++)gEcoBiz[i][EB_ID]=0;return 0;
         }
@@ -173,11 +176,14 @@ stock EcoBizAdminCreate(playerid,price,item,preset,const name[])
     mysql_format(gDB,q,sizeof q,"INSERT INTO private_businesses(id,price,sale_price) VALUES(%d,%d,%d)",id,gEcoBizCost[item]*2,price);
     if(!InvSQL(q,1))return AdminRollback(playerid,"Is yeri olusturulamadi.");
     mysql_format(gDB,q,sizeof q,"INSERT INTO business_locations(id,name,item_type,preset,x,y,z,angle) VALUES(%d,'%e',%d,%d,%f,%f,%f,%f)",id,name,item+1,preset,x,y,z,a);
-    if(!InvSQL(q,1)||!AdminAudit(playerid,playerid,"isyeriolustur",id,item+1,name)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Is yeri olusturulamadi.");
+    if(!InvSQL(q,1))return AdminRollback(playerid,"Is yeri olusturulamadi.");
+    new code=AddressAllocate(ADDRESS_BUSINESS,id);
+    if(!code||!AdminAudit(playerid,playerid,"isyeriolustur",id,item+1,name)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Is yeri olusturulamadi veya mulk numarasi kalmadi.");
+    AddressCommitted(code,ADDRESS_BUSINESS,id);
     gEcoBizNextId++;gEcoBizCount++;
-    gEcoBiz[b][EB_ID]=id;gEcoBiz[b][EB_ITEM]=item;gEcoBiz[b][EB_PRESET]=preset;gEcoBiz[b][EB_OWNER]=0;gEcoBiz[b][EB_CASH]=0;gEcoBiz[b][EB_STOCK]=0;gEcoBiz[b][EB_PRICE]=gEcoBizCost[item]*2;gEcoBiz[b][EB_SALE]=price;
+    gEcoBiz[b][EB_ID]=id;gEcoBiz[b][EB_ADDRESS]=code;gEcoBiz[b][EB_ITEM]=item;gEcoBiz[b][EB_PRESET]=preset;gEcoBiz[b][EB_OWNER]=0;gEcoBiz[b][EB_CASH]=0;gEcoBiz[b][EB_STOCK]=0;gEcoBiz[b][EB_PRICE]=gEcoBizCost[item]*2;gEcoBiz[b][EB_SALE]=price;
     gEcoBiz[b][EB_X]=x;gEcoBiz[b][EB_Y]=y;gEcoBiz[b][EB_Z]=z;gEcoBiz[b][EB_A]=a;format(gEcoBizName[b],41,"%s",name);gEcoBizOwner[b][0]=EOS;
-    EcoBizMarkers(b);SendClientMessage(playerid,COLOR_INFO,"Savana | Is yeri #%d olusturuldu.",id);return 1;
+    EcoBizMarkers(b);SendClientMessage(playerid,COLOR_INFO,"Savana | Is yeri ID %d | Mulk #%d",id,code);return 1;
 }
 stock EcoBizAdminEdit(playerid,b,op,value,const name[]="")
 {
@@ -344,3 +350,4 @@ public SavanaCefAdminBizEvent(playerid,browserid,op,id,value,item,preset,const n
     }
     SavanaCefClose(playerid);return EcoBizAdminCommand(playerid,cmd);
 }
+

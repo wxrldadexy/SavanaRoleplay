@@ -8,7 +8,7 @@ function send(action,amount=0){if(!bridge||!data||busy||closed||!Number.isIntege
 function render(){if(!data)return;
  const mode=data.mode;
  $("jobs").hidden=mode!==1;$("summary").hidden=mode!==2;$("business").hidden=mode!==3;
- $("refresh").disabled=busy;text("title",mode===1?"Meslek merkezi":mode===2?"Ekonomi":data.name);
+ $("refresh").disabled=busy;text("title",mode===1?"Meslek merkezi":mode===2?"Ekonomi":data.address?data.name+" · #"+data.address:data.name);
  if(mode===1){
   $("job-grid").replaceChildren();
   jobs.forEach(([name,net,desc],i)=>{const b=document.createElement("button");b.className="job";b.disabled=busy;const title=document.createElement("strong"),detail=document.createElement("span"),pay=document.createElement("span");title.textContent=name;detail.textContent=desc;pay.textContent=i===5?"Müşteri ücreti":money(net)+" net / rota";b.append(title,detail,pay);b.onclick=()=>send(1,i);$("job-grid").append(b)});
@@ -35,3 +35,4 @@ $("close").onclick=close;$("refresh").onclick=()=>send(8);$("buy-business").oncl
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close()}});document.addEventListener("contextmenu",e=>e.preventDefault(),true);
 function handshake(){if(data||closed)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;bridge=b;if(!bound){b.on("savana:economy",update);b.on("savana:notice",m=>{text("notice",m)});b.on("cef:escape_menu",v=>{if(v)close()});bound=true}b.emit("savana:ready",1)}
 $("panel").hidden=true;retry=setInterval(handshake,1000);handshake();
+

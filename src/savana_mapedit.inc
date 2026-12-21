@@ -62,13 +62,19 @@ stock bool:MapEditMakeVisual(model,Float:x,Float:y,Float:z,Float:labelZ,const ti
     pickup=p+1;label=_:l+1;
     return true;
 }
-stock bool:MapEditMakeExterior(kind,index,const Float:v[3],&pickup,&label)
+stock bool:MapEditMakeExterior(kind,index,const Float:v[3],&pickup,&label,code=0)
 {
-    new title[80],model=1239,colour=0xD2B578FF,Float:z=v[2]-0.5,Float:height=v[2]+0.5,Float:distance=18.0;
+    new title[180],zone[32],model=1239,colour=0xD2B578FF,Float:z=v[2]-0.5,Float:height=v[2]+0.5,Float:distance=18.0;
+    if(kind==0||kind==1)
+    {
+        if(!code)code=gPublicAddress[kind][index];
+        if(!code)return false;
+        model=ADDRESS_PUBLIC_PICKUP;colour=0x7EC8FFFF;distance=4.0;height=v[2]+0.3;AddressZone(v[0],v[1],zone,sizeof zone);
+    }
     switch(kind)
     {
-        case 0:format(title,sizeof title,"Devlet Marketi #%d | Y",index+1);
-        case 1:format(title,sizeof title,"BINCO #%d | Y",index+1);
+        case 0:format(title,sizeof title,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}Devlet Marketi\nSahip: Devlet\n{86C79A}Acik | Y ile gir",zone,code);
+        case 1:format(title,sizeof title,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}BINCO\nSahip: Devlet\n{86C79A}Acik | Y ile gir",zone,code);
         case 2:format(title,sizeof title,"Benzin pompasi #%d | /benzinal",index+1);
         case 3:{format(title,sizeof title,"Savana | LSPD\n/gorev");colour=COLOR_INFO;z=v[2];distance=10.0;}
         case 4:{format(title,sizeof title,"All Saints General Hospital\nY - Tedavi ($3000 / 5 dk)");model=1240;z=v[2];height=v[2]+0.7;distance=12.0;}
@@ -82,11 +88,11 @@ stock MapEditClearInterior(kind,index)
     for(new i;i<2;i++)MapEditClearVisual(gPointInsidePickup[kind][index][i],gPointInsideLabel[kind][index][i]);
     return 1;
 }
-stock bool:MapEditMakeInterior(kind,index)
+stock bool:MapEditMakeInterior(kind,index,code=0)
 {
     if(kind==0)
     {
-        format(gMarketNames[index],48,"Devlet Marketi #%d",index+1);
+        format(gMarketNames[index],48,"Devlet Marketi #%d",code?code:gPublicAddress[kind][index]);
         return MapEditMakeVisual(1239,-25.7220,-187.8216,1003.0,1004.2,"Y - Cikis",0xD2B578FF,15.0,MARKET_WORLD+index+1,gPointInsidePickup[kind][index][0],gPointInsideLabel[kind][index][0]);
     }
     if(kind==1)
@@ -128,7 +134,7 @@ stock bool:MapEditSeedMarket(index)
 stock MapEditLoad()
 {
     gMapEditReady=false;gPublicCount=0;
-    if(!DatabaseReady())return 0;
+    if(!DatabaseReady()||!gAddressReady)return 0;
     new Cache:r=mysql_query(gDB,"SELECT kind,marker_index,x,y,z FROM map_markers WHERE kind IN (3,4)");
     if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return 0;}
     new bool:ok=true;
@@ -151,6 +157,11 @@ stock MapEditLoad()
         cache_get_value_name_int(i,"kind",kind);cache_get_value_name_int(i,"slot",index);cache_get_value_name_int(i,"enabled",enabled);
         cache_get_value_name_float(i,"x",v[0]);cache_get_value_name_float(i,"y",v[1]);cache_get_value_name_float(i,"z",v[2]);
         if(!MapEditDynamic(kind)||index<MapEditReserved(kind)||index>=PUBLIC_SLOT_LIMIT||!PositionValid(v[0],v[1],v[2],0.0,0,0)||(enabled!=0&&enabled!=1)){ok=false;break;}
+        if(kind==0||kind==1)
+        {
+            gPublicAddress[kind][index]=AddressNumber(kind==0?ADDRESS_MARKET:ADDRESS_BINCO,index+1);
+            if(!gPublicAddress[kind][index]){ok=false;break;}
+        }
         gPublicUsed[kind][index]=true;gPublicActive[kind][index]=enabled!=0;
         MapEditAssign(kind,index,v);if(enabled)gPublicCount++;
     }
@@ -254,14 +265,25 @@ stock MapEditAdd(playerid,kind)
     if(!PositionValid(v[0],v[1],v[2],0.0,0,0))return AdminNotice(playerid,"Gecersiz konum.");
     if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"Veritabani mesgul.");
     mysql_format(gDB,query,sizeof query,"INSERT INTO public_service_points(kind,slot,enabled,x,y,z) VALUES(%d,%d,1,%f,%f,%f)",kind,index,v[0],v[1],v[2]);
-    if(!InvSQL(query,1)||(kind==0&&!MapEditSeedMarket(index))||!AdminAudit(playerid,playerid,"public_add",kind,index))return AdminRollback(playerid,"Konum kaydedilemedi.");
-    if(!MapEditMakeExterior(kind,index,v,pickup,label)||!MapEditMakeInterior(kind,index))
+    if(!InvSQL(query,1)||(kind==0&&!MapEditSeedMarket(index)))return AdminRollback(playerid,"Konum kaydedilemedi.");
+    new code,addressKind;
+    if(kind==0||kind==1)
+    {
+        addressKind=kind==0?ADDRESS_MARKET:ADDRESS_BINCO;
+        code=AddressAllocate(addressKind,index+1);
+        if(!code)return AdminRollback(playerid,"Mulk numarasi olusturulamadi.");
+    }
+    if(!AdminAudit(playerid,playerid,"public_add",kind,index))return AdminRollback(playerid,"Konum kaydedilemedi.");
+    if(!MapEditMakeExterior(kind,index,v,pickup,label,code)||!MapEditMakeInterior(kind,index,code))
     {MapEditClearVisual(pickup,label);MapEditClearInterior(kind,index);return AdminRollback(playerid,"Marker olusturulamadi.");}
     if(!InvSQL("COMMIT"))
     {MapEditClearVisual(pickup,label);MapEditClearInterior(kind,index);return AdminRollback(playerid,"Konum kaydedilemedi.");}
+    if(code){AddressCommitted(code,addressKind,index+1);gPublicAddress[kind][index]=code;}
     MapEditAssign(kind,index,v);MapEditSwapExterior(kind,index,pickup,label);
     gPublicUsed[kind][index]=true;gPublicActive[kind][index]=true;gPublicCount++;MapEditChanged();
-    SendClientMessage(playerid,COLOR_INFO,"Savana | %s #%d kalici olarak eklendi.",gMapEditNames[kind],index+1);return 1;
+    if(code)SendClientMessage(playerid,COLOR_INFO,"Savana | %s ID %d | Mulk #%d eklendi.",gMapEditNames[kind],index+1,code);
+    else SendClientMessage(playerid,COLOR_INFO,"Savana | %s #%d kalici olarak eklendi.",gMapEditNames[kind],index+1);
+    return 1;
 }
 stock bool:MapEditOccupied(kind,index)
 {
@@ -329,7 +351,9 @@ stock MapEditList(playerid,filter)
     {
         if(gMapListCount[playerid]>=MAPEDIT_LIST_LIMIT)break;
         gMapListIds[playerid][gMapListCount[playerid]++]=kind*PUBLIC_SLOT_LIMIT+i;
-        format(line,sizeof line,"%s #%d (%.0f, %.0f)\n",gMapEditNames[kind],i+1,v[0],v[1]);strcat(list,line,sizeof list);
+        if(kind==0||kind==1)format(line,sizeof line,"%s #%d (ID %d, %.0f, %.0f)\n",gMapEditNames[kind],gPublicAddress[kind][i],i+1,v[0],v[1]);
+        else format(line,sizeof line,"%s #%d (%.0f, %.0f)\n",gMapEditNames[kind],i+1,v[0],v[1]);
+        strcat(list,line,sizeof list);
     }
     if(!gMapListCount[playerid])return AdminNotice(playerid,"Bu turde aktif konum yok.");
     ShowPlayerDialog(playerid,MAPEDIT_DIALOG,DIALOG_STYLE_LIST,"Savana | Marker sec",list,"Sec","Iptal");return 1;
