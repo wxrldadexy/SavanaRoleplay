@@ -68,13 +68,17 @@ harness = r"""
    if(name==='economy'){show(doc,variant==='business'?'business':'jobs');if(variant==='business'){show(doc,'customer');show(doc,'purchase')}}
    if(name==='beta'){show(doc,'workshop')}
    if(name==='service'){show(doc,'weapon')}
+   if(name==='phone'&&variant==='default'){
+     show(doc,'home-line');doc.getElementById('home-number').textContent='5284106';
+   }
    if(name==='phone'&&variant!=='default'){
      doc.getElementById('home').hidden=true;show(doc,'app');show(doc,variant);
+     main.classList.add('app-open');
      if(variant==='gps')show(doc,'gps-active');
    }
    if(name==='hud'){for(const id of ['hud','vehicle-hud','call-banner','taximeter'])show(doc,id)}
  }
- const variants={index:['default','storage'],phone:['default','settings','gps'],economy:['default','business']};
+ const variants={index:['default','storage'],phone:['default','settings','gps','messages','thread','bank','taxi'],economy:['default','business']};
  for(const [w,h] of matrix){
    for(const name of Object.keys(fixtures)){
      for(const variant of variants[name]||['default']){
@@ -98,7 +102,7 @@ harness = r"""
          // Static controls remain reachable by scrolling. Ignore dummy dynamic rows and hidden modes.
          const main=doc.querySelector('main');
          if(main){
-           const targets=Array.from(main.querySelectorAll('button[id],input[id],select[id],textarea[id]')).filter(e=>!e.disabled&&e.getClientRects().length);
+           const targets=Array.from(main.querySelectorAll('button[id],button[data-app],input[id],select[id],textarea[id]')).filter(e=>!e.disabled&&e.getClientRects().length);
            for(const e of targets){
              e.scrollIntoView({block:'nearest',inline:'nearest'});
              const r=e.getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;

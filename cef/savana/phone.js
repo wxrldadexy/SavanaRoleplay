@@ -18,7 +18,7 @@ function setBusy(value){busy=value;clearTimeout(busyTimeout);if(value)busyTimeou
 function send(action,a=0,b=0,hex="",live=false){if(!bridge||!loaded||busy||closed)return false;keepHistory=live||action===6;setBusy(true);notice("");bridge.emit("savana:phoneaction",action,a,b,revision,hex);render();return true}
 function setText(id,value){const node=$(id),text=String(value);if(node.textContent!==text)node.textContent=text}
 function setHidden(id,value){const node=$(id);if(node.hidden!==value)node.hidden=value}
-function clock(){if(closed||!powered||view!=="home")return;const d=new Date(),minute=Math.floor(d.getTime()/60000);if(minute===clockMinute)return;clockMinute=minute;setText("clock",timeFormat.format(d));setText("date",dateFormat.format(d))}
+function clock(){if(closed||!powered)return;const d=new Date(),minute=Math.floor(d.getTime()/60000);if(minute===clockMinute)return;clockMinute=minute;setText("clock",timeFormat.format(d));setText("date",dateFormat.format(d))}
 const duration=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
 function renderCall(){setHidden("call-status",!callMode||!powered);if(!callMode||!powered)return;setText("call-peer",callAlias||String(callNumber));setText("call-state",callMode===3?duration(callSeconds)+" · N Kapat":callMode===2?"Y Yanıtla · N Reddet":"Aranıyor · N İptal")}
 function callUpdate(mode,n,seconds,hex){callMode=mode;callNumber=n;callSeconds=seconds;if(hex!==callAliasHex){callAliasHex=hex;callAlias=decode(hex)}renderCall()}
@@ -26,6 +26,7 @@ function dial(n){if(callMode)return notice("Önce mevcut aramayı bitir.");if(!n
 function callHistory(end){if(!end){$("call-history").replaceChildren();return}setBusy(false);if(!$("call-history").children.length)$("call-history").append(el("p","","Arama geçmişi boş."));render()}
 function callRow(n,out,status,at,secs){const names=["Çalıyor","Görüşme","Cevapsız","Reddedildi","İptal edildi","Ulaşılamıyor","Meşgul"];const r=row(label(n),(out?"Giden":"Gelen")+" · "+(names[status]||"Bilinmiyor")+" · "+stamp(at)+(secs?" · "+duration(secs):""));r.append(btn("Ara",()=>dial(n)));$("call-history").append(r)}
 function render(){
+ $("phone").classList.toggle("app-open",!!powered&&view!=="home");$("phone").classList.toggle("phone-off",!powered);
  $("phone").classList.toggle("light",theme===1);for(let i=0;i<3;i++)$("phone").classList.toggle("wall"+i,wallpaper===i);
  setHidden("home",!powered||view!=="home");setHidden("app",!powered||view==="home");setHidden("off",!!powered);
  setText("title",titles[view]||"");pages.forEach(p=>setHidden(p,view!==p));
