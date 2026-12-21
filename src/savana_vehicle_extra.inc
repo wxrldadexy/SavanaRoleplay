@@ -44,23 +44,25 @@ stock VehicleStartDelayed(playerid,slot)
     if(VehicleTimedBusy(playerid)||BillingRestricted(2,gVehicles[slot][V_DB],gVehicles[slot][V_OWNER]))return VehicleNotice(playerid,"Islem devam ediyor veya arac vergi kisitlamasinda.");
     RPChatSend(playerid,RP_ME,"Kontağı çevirerek aracın motorunu çalıştırmaya çalışır.",true);
     gVehOpKind[playerid]=1;gVehOpId[playerid]=gVehicles[slot][V_DB];
-    gVehOpTimer[playerid]=SetTimerEx("VehicleTimedEnd",2000,false,"iii",playerid,gGeneration[playerid],++gVehOpToken[playerid]);
+    gVehOpTimer[playerid]=SetTimerEx("VehicleTimedEnd",4500,false,"iii",playerid,gGeneration[playerid],++gVehOpToken[playerid]);
     if(!gVehOpTimer[playerid])return VehicleTimedCancel(playerid);
     return VehicleClose(playerid);
 }
 stock VehicleRepairDelayed(playerid,slot)
 {
     if(VehicleTimedBusy(playerid))return VehicleNotice(playerid,"Tamir devam ediyor.");
-    if(!VehicleNeedsRepair(slot)||gBankCash[playerid]<VEH_REPAIR_PRICE)return VehicleNotice(playerid,"Arac saglam veya nakit yetersiz.");
-    new nearest=-1;new Float:d=100000.0,Float:x,Float:y,Float:z;
-    GetVehiclePos(gVehicles[slot][V_ID],x,y,z);
-    for(new i;i<PUBLIC_SLOT_LIMIT;i++)if(PublicPointActive(5,i))
-    {
-        new Float:dx=x-gRepairStations[i][0],Float:dy=y-gRepairStations[i][1],Float:s=dx*dx+dy*dy;
-        if(s<d&&s<=100.0){d=s;nearest=i;}
-    }
-    if(nearest<0)return VehicleNotice(playerid,"Tamir noktasina yaklasin.");
+    VehicleCapture(slot,false);
+    if(!VehicleNeedsRepair(slot))return VehicleNotice(playerid,"Arac zaten saglam.");
+    if(!gBankReady[playerid]||gBankCash[playerid]<VEH_REPAIR_PRICE)return VehicleNotice(playerid,"Onarim icin $250 nakit gerekiyor.");
+    new nearest=VehicleRepairPoint(playerid,slot);
+    if(nearest<0||!VehicleRepairStopped(slot))return VehicleNotice(playerid,"Tamir noktasina yaklasin ve durun.");
     new vid=gVehicles[slot][V_ID];
+    if(gVehicles[slot][V_ENGINE])
+    {
+        gVehicles[slot][V_ENGINE]=0;VehicleApply(slot);
+        RPChatSend(playerid,RP_ME,"Kontağı kapatarak aracın motorunu durdurur.",true);
+        RPChatSend(playerid,RP_DO,"Aracın motor sesi kesilir.",true);
+    }
     // Per station heading saved by the admin who places/moves it.
     SetVehicleZAngle(vid,gRepairHeading[nearest]);SetVehicleVelocity(vid,0.0,0.0,0.0);
     gVehOpKind[playerid]=2;gVehOpId[playerid]=gVehicles[slot][V_DB];

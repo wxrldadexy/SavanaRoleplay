@@ -76,23 +76,11 @@ stock EcoBizMarkers(b)
 {
     gEcoBiz[b][EB_PICKUP]=CreatePickup(gEcoBiz[b][EB_OWNER]?1239:1273,1,gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],gEcoBiz[b][EB_Z]-0.45,0);
     gEcoBiz[b][EB_LABEL]=Create3DTextLabel("Savana",0xD0B16EFF,gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],gEcoBiz[b][EB_Z]+0.3,3.5,0,true);
-    new p=gEcoBiz[b][EB_PRESET];
-    if(p)
-    {
-        new world=ECO_BIZ_WORLD+gEcoBiz[b][EB_ID];
-        gEcoBiz[b][EB_EXIT_PICKUP]=CreatePickup(1239,1,gEcoBizDoor[p][0],gEcoBizDoor[p][1],gEcoBizDoor[p][2]-0.45,world);
-        gEcoBiz[b][EB_EXIT_LABEL]=Create3DTextLabel("Y - Cikis",0xD0B16EFF,gEcoBizDoor[p][0],gEcoBizDoor[p][1],gEcoBizDoor[p][2]+0.35,4.0,world,true);
-    }
     return EcoBizLabel(b);
 }
 stock EcoBizRemoveMarkers(b)
 {
     DestroyPickup(gEcoBiz[b][EB_PICKUP]);Delete3DTextLabel(gEcoBiz[b][EB_LABEL]);
-    if(gEcoBiz[b][EB_PRESET])
-    {
-        DestroyPickup(gEcoBiz[b][EB_EXIT_PICKUP]);
-        Delete3DTextLabel(gEcoBiz[b][EB_EXIT_LABEL]);
-    }
     return 1;
 }
 stock EcoBizLoad()
@@ -135,7 +123,7 @@ stock EcoBizMove(playerid,b,bool:inside)
         if(!p||!gEcoBiz[b][EB_OWNER]||EcoBizInside(playerid,b))return 0;
         world=ECO_BIZ_WORLD+gEcoBiz[b][EB_ID];interior=gEcoBizInterior[p];x=gEcoBizDoor[p][0];y=gEcoBizDoor[p][1];z=gEcoBizDoor[p][2];a=0.0;
     }
-    else if(!EcoBizInside(playerid,b))return 0;
+    else if(!EcoBizInside(playerid,b)||!IsPlayerInRangeOfPoint(playerid,2.0,gEcoBizDoor[p][0],gEcoBizDoor[p][1],gEcoBizDoor[p][2]))return 0;
     SavanaCefClose(playerid);
     SetPlayerVirtualWorld(playerid,world);SetPlayerInterior(playerid,interior);SetPlayerPos(playerid,x,y,z);SetPlayerFacingAngle(playerid,a);SetCameraBehindPlayer(playerid);TransitionBegin(playerid);
     PositionRemember(playerid,x,y,z,a,world,interior);

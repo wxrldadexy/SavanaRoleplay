@@ -20,12 +20,12 @@ stock bool:AddressResolve(code,Float:v[3],name[],size)
             if(!EcoBizSlot(b)||gEcoBiz[b][EB_ADDRESS]!=code)return false;
             v[0]=gEcoBiz[b][EB_X];v[1]=gEcoBiz[b][EB_Y];v[2]=gEcoBiz[b][EB_Z];format(name,size,"%s",gEcoBizName[b]);
         }
-        case ADDRESS_MARKET,ADDRESS_BINCO:
+        case ADDRESS_MARKET,ADDRESS_BINCO,ADDRESS_AMMU:
         {
-            new kind=gAddressKind[code]==ADDRESS_MARKET?0:1,index=entity-1;
+            new kind=gAddressKind[code]==ADDRESS_MARKET?0:gAddressKind[code]==ADDRESS_BINCO?1:6,index=entity-1;
             if(!PublicPointActive(kind,index)||gPublicAddress[kind][index]!=code)return false;
             for(new j;j<3;j++)v[j]=gPublicPos[kind][index][j];
-            format(name,size,"%s",kind==0?"Devlet Marketi":"BINCO");
+            format(name,size,"%s",kind==0?"Devlet Marketi":kind==1?"BINCO":"Ammu-Nation");
         }
         default:return false;
     }

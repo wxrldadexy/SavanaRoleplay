@@ -153,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 34) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 35) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -177,6 +177,7 @@ try {
     if ($installedSchema -lt 32) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/032_dynamic_public_points.sql') -Raw) }
     if ($installedSchema -lt 33) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/033_property_addresses.sql') -Raw) }
     if ($installedSchema -lt 34) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/034_daily_billing.sql') -Raw) }
+    if ($installedSchema -lt 35) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/035_government_garage.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -233,6 +234,8 @@ GRANT SELECT, INSERT, UPDATE ON savana.support_tickets TO 'savana_app'@'localhos
 GRANT SELECT, INSERT, UPDATE ON savana.city_factions TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.city_faction_ledger TO 'savana_app'@'localhost';
 GRANT SELECT, UPDATE ON savana.city_budget TO 'savana_app'@'localhost';
+GRANT SELECT ON savana.government_ledger TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.garage_door_overrides TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.city_service_history TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.city_traffic TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.city_citations TO 'savana_app'@'localhost';
@@ -311,6 +314,8 @@ GRANT SELECT, INSERT, UPDATE ON savana.support_tickets TO 'savana_app'@'127.0.0.
 GRANT SELECT, INSERT, UPDATE ON savana.city_factions TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.city_faction_ledger TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, UPDATE ON savana.city_budget TO 'savana_app'@'127.0.0.1';
+GRANT SELECT ON savana.government_ledger TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.garage_door_overrides TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.city_service_history TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.city_traffic TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.city_citations TO 'savana_app'@'127.0.0.1';

@@ -31,12 +31,12 @@ stock TransitionBegin(playerid)
 {
     if(!CharacterReady(playerid)||MedicalBlocked(playerid)||TransitionActive(playerid))return 0;
     GetPlayerHealth(playerid,gEntryHealth[playerid]);GetPlayerArmour(playerid,gEntryArmour[playerid]);
-    gEntryUntil[playerid]=GetTickCount()+2000;
+    gEntryUntil[playerid]=GetTickCount()+2500;
     gEntryGhost[playerid]=!GetPlayerGhostMode(playerid)&&TogglePlayerGhostMode(playerid,true);
     TogglePlayerControllable(playerid,false);
     new Text3D:l=Create3DTextLabel("(Spawn Korumasi)",0x92D39AFF,0.0,0.0,0.0,20.0,GetPlayerVirtualWorld(playerid),true);
     if(l!=Text3D:INVALID_3DTEXT_ID){Attach3DTextLabelToPlayer(l,playerid,0.0,0.0,0.23);gEntryLabel[playerid]=_:l+1;}
-    gEntryTimer[playerid]=SetTimerEx("TransitionEnd",2000,false,"iii",playerid,gGeneration[playerid],++gEntryToken[playerid]);
+    gEntryTimer[playerid]=SetTimerEx("TransitionEnd",2500,false,"iii",playerid,gGeneration[playerid],++gEntryToken[playerid]);
     if(!gEntryTimer[playerid])return TransitionStop(playerid);
     return 1;
 }

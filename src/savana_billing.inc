@@ -168,6 +168,7 @@ stock PhoneBillAction(playerid,action,id)
         mysql_format(gDB,q,sizeof q,"UPDATE character_wallets SET bank=bank+%d WHERE character_id=%d AND bank<=%d",amount,payee,BANK_MAX-amount);
         if(!InvSQL(q,1)){InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Ev sahibi cuzdanina aktarilamadi.");}
     }
+    else if(!GovernmentPost(playerid,amount,"property_tax",id)){InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Devlet kasasi kaydedilemedi.");}
     mysql_format(gDB,q,sizeof q,"UPDATE character_bills SET paid_at=UNIX_TIMESTAMP() WHERE id=%d AND payer_id=%d AND paid_at=0",id,gCharId[playerid]);
     if(!InvSQL(q,1)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Odeme basarisiz.");}
     MarketWalletHUD(playerid,cash,bank-amount);

@@ -4,6 +4,7 @@
 #define ADDRESS_BUSINESS (2)
 #define ADDRESS_MARKET (3)
 #define ADDRESS_BINCO (4)
+#define ADDRESS_AMMU (5)
 #define ADDRESS_PUBLIC_PICKUP (1272)
 new gAddressKind[ADDRESS_MAX+1],gAddressEntity[ADDRESS_MAX+1],bool:gAddressReady;
 stock AddressStart()
@@ -17,7 +18,7 @@ stock AddressStart()
     {
         new code,kind,entity;
         cache_get_value_name_int(i,"code",code);cache_get_value_name_int(i,"kind",kind);cache_get_value_name_int(i,"entity_id",entity);
-        if(code<1||code>ADDRESS_MAX||kind<ADDRESS_HOUSE||kind>ADDRESS_BINCO||entity<1){ok=false;break;}
+        if(code<1||code>ADDRESS_MAX||kind<ADDRESS_HOUSE||kind>ADDRESS_AMMU||entity<1){ok=false;break;}
         gAddressKind[code]=kind;gAddressEntity[code]=entity;
     }
     cache_delete(r);
@@ -32,7 +33,7 @@ stock AddressNumber(kind,entity)
 // Reserve inside the caller's existing transaction. Cache only after COMMIT succeeds.
 stock AddressAllocate(kind,entity)
 {
-    if(!gAddressReady||kind<ADDRESS_HOUSE||kind>ADDRESS_BINCO||entity<1||AddressNumber(kind,entity))return 0;
+    if(!gAddressReady||kind<ADDRESS_HOUSE||kind>ADDRESS_AMMU||entity<1||AddressNumber(kind,entity))return 0;
     new code,first=random(ADDRESS_MAX)+1;
     for(new i;i<ADDRESS_MAX;i++)
     {

@@ -46,7 +46,7 @@ stock CityStart()
     new Cache:r=mysql_query(gDB,"SELECT id FROM city_budget WHERE id=1");
     new bool:ok=r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_num_rows()==1;
     if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
-    if(!ok)return 0;
+    if(!ok||!GovernmentStart())return 0;
     CreatePickup(1239,1,CITY_YARD_X,CITY_YARD_Y,CITY_YARD_Z,0);
     Create3DTextLabel("Savana | Trafik burosu - /trafikode /aracbirak",COLOR_INFO,CITY_YARD_X,CITY_YARD_Y,CITY_YARD_Z+0.6,12.0,0);
     return 1;
@@ -55,13 +55,9 @@ stock bool:CityYard(playerid)
 {
     return AdminIdle(playerid)&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT&&GetPlayerVirtualWorld(playerid)==0&&GetPlayerInterior(playerid)==0&&IsPlayerInRangeOfPoint(playerid,8.0,CITY_YARD_X,CITY_YARD_Y,CITY_YARD_Z);
 }
-stock bool:CityCredit(amount)
-{
-    new q[192];mysql_format(gDB,q,sizeof q,"UPDATE city_budget SET balance=balance+%d,collected=collected+%d WHERE id=1",amount,amount);return amount>0&&InvSQL(q,1);
-}
 stock bool:CityFactionSeed(id)
 {
-    new q[256];mysql_format(gDB,q,sizeof q,"INSERT IGNORE INTO city_factions(faction_id,category) SELECT id,CASE WHEN kind=2 OR name='All Saints Medical Services' THEN 3 ELSE 1 END FROM factions WHERE id=%d AND enabled=1",id);return InvSQL(q);
+    new q[256];mysql_format(gDB,q,sizeof q,"INSERT IGNORE INTO city_factions(faction_id,category) SELECT id,CASE WHEN kind=2 OR name IN ('All Saints Medical Services','Government of Savana City') THEN 3 ELSE 1 END FROM factions WHERE id=%d AND enabled=1",id);return InvSQL(q);
 }
 stock bool:CityFactionLog(playerid,id,amount,kind)
 {
@@ -97,6 +93,7 @@ stock CityFactionInfo(playerid)
 stock CityFactionMoney(playerid,amount,bool:withdraw)
 {
     new id=gFacId[playerid],cash,bank,q[320];
+    if(id&&id==gGovernmentFaction)return CityNotice(playerid,"Devlet kasasi normal birlik kasasindan ayridir.");
     if(!id||gFacRank[playerid]<1||(withdraw&&gFacRank[playerid]!=3)||amount<1||amount>10000||!gBankReady[playerid])return CityNotice(playerid,"Birlik yetkisi ve 1-10000 dolar gerekli.");
     if(!InvSQL("START TRANSACTION"))return CityNotice(playerid,"DB mesgul.");
     if(!CityFactionSeed(id)||!MarketWallet(playerid,cash,bank))return CityRollback(playerid,"Kasa okunamadi.");
@@ -118,7 +115,7 @@ stock CityFactionEdit(playerid,id,category,const description[])
     if(AdminLevel(playerid)!=ADMIN_OWNER||id<1||category<1||category>3||!FacNameValid(description,3,96))return CityNotice(playerid,"Yonetici, gecerli kategori ve aciklama gerekli.");
     new q[512];if(!InvSQL("START TRANSACTION"))return CityNotice(playerid,"DB mesgul.");
     if(!CityFactionSeed(id))return CityRollback(playerid,"Birlik okunamadi.");
-    mysql_format(gDB,q,sizeof q,"UPDATE city_factions cf JOIN factions f ON f.id=cf.faction_id SET cf.category=%d,cf.description='%e' WHERE cf.faction_id=%d AND f.enabled=1 AND ((f.kind=2 OR f.name='All Saints Medical Services') AND %d=3 OR (f.kind=1 AND f.name<>'All Saints Medical Services' AND %d<3))",category,description,id,category,category);
+    mysql_format(gDB,q,sizeof q,"UPDATE city_factions cf JOIN factions f ON f.id=cf.faction_id SET cf.category=%d,cf.description='%e' WHERE cf.faction_id=%d AND f.enabled=1 AND ((f.kind=2 OR f.name IN ('All Saints Medical Services','Government of Savana City')) AND %d=3 OR (f.kind=1 AND f.name NOT IN ('All Saints Medical Services','Government of Savana City') AND %d<3))",category,description,id,category,category);
     if(!InvSQL(q,1)||!AdminAudit(playerid,playerid,"birlikprofil",id,category,description)||!InvSQL("COMMIT"))return CityRollback(playerid,"Profil degismedi veya kamu birligi korumali.");
     return CityNotice(playerid,"Birlik profili kaydedildi.");
 }
@@ -127,17 +124,30 @@ stock CityBudgetInfo(playerid)
     new Cache:r=mysql_query(gDB,"SELECT LEAST(balance,2000000000) AS balance,LEAST(collected,2000000000) AS collected,LEAST(allocated,2000000000) AS allocated FROM city_budget WHERE id=1");
     if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0||cache_num_rows()!=1){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return CityNotice(playerid,"Butce okunamadi.");}
     new balance,collected,allocated;cache_get_value_name_int(0,"balance",balance);cache_get_value_name_int(0,"collected",collected);cache_get_value_name_int(0,"allocated",allocated);cache_delete(r);
-    SendClientMessage(playerid,COLOR_INFO,"Belediye | Butce $%d | Gelir $%d | Tahsis $%d",balance,collected,allocated);return 1;
+    SendClientMessage(playerid,COLOR_INFO,"Government of Savana City | Kasa $%d | Gelir $%d | Gider $%d",balance,collected,allocated);return 1;
+}
+stock CityGovernmentLedger(playerid)
+{
+    if(AdminLevel(playerid)<ADMIN_MOD)return CityNotice(playerid,"Devlet kasa kayitlari icin yetki gerekli.");
+    CityBudgetInfo(playerid);
+    new Cache:r=mysql_query(gDB,"SELECT CAST(amount AS CHAR) AS amount,source,actor_id,reference_id FROM government_ledger ORDER BY id DESC LIMIT 5");
+    if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return CityNotice(playerid,"Kasa kayitlari okunamadi.");}
+    for(new i,rows=cache_num_rows();i<rows;i++)
+    {
+        new amount[24],source[41],actor,ref;
+        cache_get_value_name(i,"amount",amount,sizeof amount);cache_get_value_name(i,"source",source,sizeof source);cache_get_value_name_int(i,"actor_id",actor);cache_get_value_name_int(i,"reference_id",ref);
+        SendClientMessage(playerid,COLOR_INFO,"Kasa | %s $%s | Karakter #%d | Kayit #%d",source,amount,actor,ref);
+    }
+    cache_delete(r);return 1;
 }
 stock CityBudgetAllocate(playerid,id,amount)
 {
-    if(AdminLevel(playerid)!=ADMIN_OWNER||id<1||amount<1||amount>50000)return CityNotice(playerid,"Yonetici, kamu birligi ve 1-50000 dolar gerekli.");
+    if(AdminLevel(playerid)!=ADMIN_OWNER||id<1||id==gGovernmentFaction||amount<1||amount>50000)return CityNotice(playerid,"Yonetici, kamu birligi ve 1-50000 dolar gerekli.");
     new q[256];if(!InvSQL("START TRANSACTION"))return CityNotice(playerid,"DB mesgul.");
     if(!CityFactionSeed(id))return CityRollback(playerid,"Birlik okunamadi.");
     mysql_format(gDB,q,sizeof q,"UPDATE city_factions SET treasury=treasury+%d WHERE faction_id=%d AND category=3 AND treasury<=1000000-%d",amount,id,amount);
     if(!InvSQL(q,1))return CityRollback(playerid,"Kamu birligi veya kasa siniri.");
-    mysql_format(gDB,q,sizeof q,"UPDATE city_budget SET balance=balance-%d,allocated=allocated+%d WHERE id=1 AND balance>=%d",amount,amount,amount);
-    if(!InvSQL(q,1)||!CityFactionLog(playerid,id,amount,3)||!InvSQL("COMMIT"))return CityRollback(playerid,"Butce yetersiz.");
+    if(!GovernmentPost(playerid,-amount,"allocation",id)||!CityFactionLog(playerid,id,amount,3)||!InvSQL("COMMIT"))return CityRollback(playerid,"Butce yetersiz.");
     return CityBudgetInfo(playerid);
 }
 stock bool:CityEmptyVehicle(slot)
@@ -174,7 +184,7 @@ stock CityCustomize(playerid,op,value)
         mysql_format(gDB,q,sizeof q,"UPDATE character_vehicles SET city_wheel=%d WHERE id=%d AND city_impound=0",wheel,gVehicles[slot][V_DB]);
     }
     if(!InvSQL("START TRANSACTION"))return CityNotice(playerid,"DB mesgul.");
-    if(!MarketWallet(playerid,cash,bank)||bank<price||!MarketWriteWallet(playerid,cash,bank-price)||!InvSQL(q,1)||!CityServiceLog(slot,playerid,INVALID_PLAYER_ID,op,price)||!InvSQL("COMMIT"))return CityRollback(playerid,"Servis islemi basarisiz.");
+    if(!MarketWallet(playerid,cash,bank)||bank<price||!MarketWriteWallet(playerid,cash,bank-price)||!InvSQL(q,1)||!CityServiceLog(slot,playerid,INVALID_PLAYER_ID,op,price)||!GovernmentPost(playerid,price,"vehicle_custom",gVehicles[slot][V_DB])||!InvSQL("COMMIT"))return CityRollback(playerid,"Servis islemi basarisiz.");
     if(op==1){gVehicles[slot][V_C1]=gVehColors[value];gVehicles[slot][V_C2]=gVehColors[value];ChangeVehicleColours(vid,gVehColors[value],gVehColors[value]);}
     else {new old=gVehicles[slot][V_CITY_WHEEL];if(old)RemoveVehicleComponent(vid,old);gVehicles[slot][V_CITY_WHEEL]=wheel;if(wheel)AddVehicleComponent(vid,wheel);}
     MarketWalletHUD(playerid,cash,bank-price);return CityNotice(playerid,"Modifikasyon kaydedildi.");
@@ -197,7 +207,7 @@ stock CityMechanicAccept(playerid)
     VehicleCapture(slot,false);if(!VehicleNeedsRepair(slot))return CityNotice(playerid,"Arac saglam.");
     new cash,bank,mc,mb,q[256];if(!InvSQL("START TRANSACTION"))return CityNotice(playerid,"DB mesgul.");
     mysql_format(gDB,q,sizeof q,"UPDATE character_vehicles SET health=1000,panels=0,doors=0,lights=0,tires=0 WHERE id=%d AND city_impound=0",id);
-    if(!MarketWallet(playerid,cash,bank)||bank<250||!MarketWallet(m,mc,mb)||mb>BANK_MAX-200||!MarketWriteWallet(playerid,cash,bank-250)||!MarketWriteWallet(m,mc,mb+200)||!InvSQL(q)||!CityServiceLog(slot,playerid,m,3,250)||!CityCredit(50)||!InvSQL("COMMIT"))return CityRollback(playerid,"Tamir kaydedilemedi.");
+    if(!MarketWallet(playerid,cash,bank)||bank<250||!MarketWallet(m,mc,mb)||mb>BANK_MAX-200||!MarketWriteWallet(playerid,cash,bank-250)||!MarketWriteWallet(m,mc,mb+200)||!InvSQL(q)||!CityServiceLog(slot,playerid,m,3,250)||!GovernmentPost(playerid,50,"mechanic_fee",gVehicles[slot][V_DB])||!InvSQL("COMMIT"))return CityRollback(playerid,"Tamir kaydedilemedi.");
     gVehicles[slot][V_HP]=1000.0;gVehicles[slot][V_PANELS]=0;gVehicles[slot][V_DOORS]=0;gVehicles[slot][V_LIGHTD]=0;gVehicles[slot][V_TIRES]=0;
     RepairVehicle(gVehicles[slot][V_ID]);VehicleApply(slot);CityVehicleFit(slot);
     MarketWalletHUD(playerid,cash,bank-250);MarketWalletHUD(m,mc,mb+200);CityNotice(m,"Tamir tamamlandi. $200 bankana gecti.");return CityNotice(playerid,"Tamir tamamlandi.");
@@ -225,7 +235,7 @@ stock CityTrafficPay(playerid)
     if(!CityYard(playerid)||!gCityLoaded[playerid]||!gBankReady[playerid]||gCityDebt[playerid]<1)return CityNotice(playerid,"Trafik burosu ve borc gerekli.");
     new cash,bank,amount=gCityDebt[playerid],q[192];if(!InvSQL("START TRANSACTION"))return CityNotice(playerid,"DB mesgul.");
     mysql_format(gDB,q,sizeof q,"UPDATE city_traffic SET debt=0 WHERE character_id=%d AND debt=%d",gCharId[playerid],amount);
-    if(!MarketWallet(playerid,cash,bank)||bank<amount||!MarketWriteWallet(playerid,cash,bank-amount)||!InvSQL(q,1)||!CityCredit(amount)||!InvSQL("COMMIT"))return CityRollback(playerid,"Odeme basarisiz.");
+    if(!MarketWallet(playerid,cash,bank)||bank<amount||!MarketWriteWallet(playerid,cash,bank-amount)||!InvSQL(q,1)||!GovernmentPost(playerid,amount,"traffic_payment")||!InvSQL("COMMIT"))return CityRollback(playerid,"Odeme basarisiz.");
     gCityDebt[playerid]=0;MarketWalletHUD(playerid,cash,bank-amount);return CityNotice(playerid,"Trafik borcu odendi; puan/sure devam eder.");
 }
 stock CityImpound(playerid,vid)
@@ -262,7 +272,7 @@ stock CityReleaseVehicle(playerid,id)
     mysql_format(gDB,q,sizeof q,"UPDATE character_vehicles SET city_impound=0,x=%f,y=%f,z=%f,angle=90 WHERE id=%d AND city_impound=1",x,y,CITY_YARD_Z,id);
     if(!MarketWallet(playerid,cash,bank)||bank<CITY_FEE||!MarketWriteWallet(playerid,cash,bank-CITY_FEE)||!InvSQL(q,1))return CityRollback(playerid,"Teslim ucreti veya kayit hatasi.");
     mysql_format(gDB,q,sizeof q,"UPDATE city_impounds SET release_at=%d,active=NULL WHERE vehicle_id=%d AND active=1",gettime(),id);
-    if(!InvSQL(q,1)||!CityCredit(CITY_FEE)||!CityServiceLog(slot,playerid,INVALID_PLAYER_ID,4,CITY_FEE)||!InvSQL("COMMIT"))return CityRollback(playerid,"Teslim tamamlanamadi.");
+    if(!InvSQL(q,1)||!GovernmentPost(playerid,CITY_FEE,"impound",gVehicles[slot][V_DB])||!CityServiceLog(slot,playerid,INVALID_PLAYER_ID,4,CITY_FEE)||!InvSQL("COMMIT"))return CityRollback(playerid,"Teslim tamamlanamadi.");
     gVehicles[slot][V_CITY_IMPOUND]=0;gVehicles[slot][V_X]=x;gVehicles[slot][V_Y]=y;gVehicles[slot][V_Z]=CITY_YARD_Z;gVehicles[slot][V_A]=90.0;VehicleRestore(slot);
     MarketWalletHUD(playerid,cash,bank-CITY_FEE);return CityNotice(playerid,"Arac teslim parkina getirildi.");
 }
@@ -297,7 +307,7 @@ stock CityPhoneAds(playerid,op,const body[],const profile[E_PHONE_PROFILE])
     if(ok)
     {
         mysql_format(gDB,q,sizeof q,"INSERT INTO city_ads(character_id,body,number,expires_at) VALUES(%d,'%e',%d,%d)",gCharId[playerid],body,profile[PH_NUMBER],now+86400);
-        ok=InvSQL(q,1)&&MarketWriteWallet(playerid,cash,bank-CITY_AD_PRICE)&&CityCredit(CITY_AD_PRICE);
+        ok=InvSQL(q,1)&&MarketWriteWallet(playerid,cash,bank-CITY_AD_PRICE)&&GovernmentPost(playerid,CITY_AD_PRICE,"advertisement");
     }
     if(!ok||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return PhoneNotice(playerid,"Aktif ilanin var veya bakiye yetersiz.");}
     MarketWalletHUD(playerid,cash,bank-CITY_AD_PRICE);PhoneSendProfile(playerid,profile);CityAdsList(playerid);return PhoneNotice(playerid,"Ilan 24 saat yayinlanacak.");
@@ -330,6 +340,7 @@ stock CityCommand(playerid,const cmdtext[])
     new cursor,cmd[32],a[24],b[24],op;
     if(!AdminArg(cmdtext,cursor,cmd,sizeof cmd))return 0;
     if(!strcmp(cmd,"/ucp",true)||!strcmp(cmd,"/sehir",true))return CityOpen(playerid);
+    if(!strcmp(cmd,"/devletkasa",true))return CityGovernmentLedger(playerid);
     if(!strcmp(cmd,"/birlikkasa",true))op=1;
     else if(!strcmp(cmd,"/birlikyatir",true))op=2;
     else if(!strcmp(cmd,"/birlikcek",true))op=3;

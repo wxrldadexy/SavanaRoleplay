@@ -151,11 +151,11 @@ stock PhoneShopBuy(playerid,product,payment,revision)
     if(revision!=gMarketRevision[playerid] || (product!=1 && product!=2) || payment<0 || payment>1)return MarketNotice(playerid,"Gecersiz telefon islemi.");
     gMarketRevision[playerid]++;
     if(!InvSQL("START TRANSACTION"))return MarketNotice(playerid,"Veritabani mesgul.");
-    new biz=gMarketBiz[playerid],owner,till,sale,cash,bank,owned,number,query[256],cost=product==1?PHONE_PRICE:PHONE_LINE_PRICE;
+    new biz=gMarketBiz[playerid],owner,till,sale,cash,bank,owned,number,cost=product==1?PHONE_PRICE:PHONE_LINE_PRICE;
     if(!MarketBusiness(biz,owner,till,sale,true) || owner!=0 || !MarketWallet(playerid,cash,bank) || !InvSeedSync(playerid) || !InvReadRows(playerid,true) || !PhoneShopState(playerid,owned,number))return MarketAbort(playerid,"Telefon verisi okunamadi.");
     if((product==1 && owned>0) || (product==2 && (owned<=0 || number!=0 || gCharId[playerid]<=0)))
         return MarketAbort(playerid,"Telefon veya hat zaten mevcut ya da telefonunuz yok.");
-    if((payment==0?cash:bank)<cost || till>BANK_MAX-cost || (product==1 && InvWeight(playerid)+gInvGrams[_:INV_PHONE]>INV_CAPACITY))return MarketAbort(playerid,"Bakiye veya kapasite yetersiz.");
+    if((payment==0?cash:bank)<cost || (product==1 && InvWeight(playerid)+gInvGrams[_:INV_PHONE]>INV_CAPACITY))return MarketAbort(playerid,"Bakiye veya kapasite yetersiz.");
     if(payment==0)cash-=cost;else bank-=cost;
     if(!MarketWriteWallet(playerid,cash,bank) || !PhoneSeed(playerid))return MarketAbort(playerid,"Odeme basarisiz.");
     if(product==1)
@@ -166,8 +166,7 @@ stock PhoneShopBuy(playerid,product,payment,revision)
     {
         if(!PhoneAssignNumber(playerid))return MarketAbort(playerid,"Hat etkinlestirilemedi. Tekrar deneyin.");
     }
-    mysql_format(gDB,query,sizeof query,"UPDATE businesses SET cash=cash+%d WHERE id=%d AND cash<=%d",cost,biz,BANK_MAX-cost);
-    if(!InvSQL(query,1) || !InvSQL("COMMIT"))return MarketAbort(playerid,"Telefon islemi tamamlanamadi.");
+    if(!GovernmentPost(playerid,cost,product==1?"phone":"phone_line",biz) || !InvSQL("COMMIT"))return MarketAbort(playerid,"Telefon islemi tamamlanamadi.");
     MarketWalletHUD(playerid,cash,bank);MarketSnapshot(playerid);
     return MarketNotice(playerid,product==1?"Telefon satin alindi.":"Hat telefona tanimlandi.");
 }

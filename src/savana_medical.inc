@@ -314,7 +314,7 @@ stock MedicalInteract(playerid)
     MedicalHospitalPos(playerid);
     new expiry=gettime()+MED_TREAT_TIME,health=floatround(hp);
     if(health<1)health=1;
-    if(!MarketWriteWallet(playerid,cash-MED_PRICE,bank)||!MedicalWrite(playerid,MED_TREAT,expiry,health,0)||!InvSQL("COMMIT"))
+    if(!MarketWriteWallet(playerid,cash-MED_PRICE,bank)||!MedicalWrite(playerid,MED_TREAT,expiry,health,0)||!GovernmentPost(playerid,MED_PRICE,"hospital")||!InvSQL("COMMIT"))
     {InvSQL("ROLLBACK");SendClientMessage(playerid,COLOR_ERROR,"Savana | Tedavi baslatilamadi, para alinmadi.");return 1;}
     gMedCode[playerid]=MED_TREAT;gMedUntil[playerid]=expiry;gMedHP[playerid]=health;gMedCause[playerid]=0;
     MarketWalletHUD(playerid,cash-MED_PRICE,bank);MedicalApply(playerid);

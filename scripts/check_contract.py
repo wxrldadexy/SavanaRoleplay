@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (34)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (35)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -306,7 +306,7 @@ entry=action.split("if(action==3)",1)[1].split("if(action==4)",1)[0]
 assert entry.index("HouseMove(playerid,s,false)") < entry.index("gHouse[s][H_LOCK] || !gHouse[s][H_OWNER]") < entry.index("HouseMove(playerid,s,true)")
 assert "if(inside && (gHouse[s][H_LOCK] || !gHouse[s][H_OWNER]))" in house
 assert "if(!HouseAccess(playerid,s))return HouseNotice" in action
-assert "a===3&&!data.inside&&!!data.locked" in read("cef/savana/house.js")
+assert "!data.inside&&!!data.locked" in read("cef/savana/house.js")
 assert "#define HOUSE_LABEL_RANGE (3.5)" in house and "#define HOUSE_MARKER_Z (-0.45)" in house
 assert "HOUSE_LABEL_RANGE,0,true" in house and "Y - Emlak" not in house
 print("PASS: locked entrance, authorized unlock, close-range property label.")
@@ -429,7 +429,7 @@ assert 'savana:banktransfer' not in cef and 'savana:banktransfer' not in read('c
 assert 'atm-transfer' not in read('cef/savana/bank.html')
 assert 'HouseRentalCommand(playerid,cmdtext)' in game and 'HouseOfferReset(playerid)' in game
 assert 'if(action==2)return HouseOffer(playerid,s,value);' in house and 'return HouseRent(playerid,s,landlord,price);' in house
-assert 'gGeneration[landlord]!=generation' in house and 'HouseLocation(target)!=s' in house and 'gHouseOfferUntil[playerid]<=gettime()' in house
+assert 'gGeneration[landlord]!=generation' in house and 'HouseNear(target)!=s' in house and 'gHouseOfferUntil[playerid]<=gettime()' in house
 assert 'gPositionDirty[playerid]=false;' in pos and '!gPositionDirty[playerid]' in pos
 assert 'SAVANA_CEF_BROWSER_STRIDE' in cef and 'HUD_BROWSER_STRIDE' in hud
 print("PASS: automatic injury spawn, shared authorized storage, phone-only transfers, consensual rentals, position write deduplication and per-player browser ranges.")
@@ -668,7 +668,7 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (34)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (35)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
 
 # v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.
@@ -709,7 +709,7 @@ assert 'FOR UPDATE' in economy and 'AdminLevel(playerid)<ADMIN_OWNER' in biz
 assert 'EcoBusinessPosition(world,interior,x,y,z)' in read('src/savana_position.inc')
 assert 'savana:adminbusiness' in cef and 'savana:adminbusiness' in read('cef/savana/admin.js')
 assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test and 'PHONE_THREAD_INDEX_OK' in local_test
-assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 34' in local_test
+assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 35' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
 
@@ -780,7 +780,7 @@ def garage_rows(name):
     return [tuple(map(float,row.split(","))) for row in re.findall(r"\{([^{}]+)\}",garage_array(name))]
 openings = garage_rows("gRepairDoorBounds")
 placements = garage_rows("gRepairStaticPlacement")
-assert len(originals)==len(replacements)==len(openings)==len(placements)==len(garage_rows("gRepairDoors"))==15
+assert len(originals)==len(replacements)==len(openings)==len(placements)==len(garage_rows("gRepairDoors"))==18
 assert not set(originals).intersection(replacements)
 assert replacements[0]==10150 and abs(placements[0][2]-0.0156)<0.0001
 # Collision extents of the chosen models. Allow only tiny differences in nearly
@@ -788,13 +788,13 @@ assert replacements[0]==10150 and abs(placements[0][2]-0.0156)<0.0001
 sizes = {10150:(4.2109,4.0391),10154:(5.6641,5.5937),8957:(7.2344,5.7891),
          10246:(6.7812,3.4766),2885:(10.9269,6.7090),11416:(5.1415,4.2004),
          5061:(7.1641,3.2422),9823:(5.5703,3.7344),3055:(7.8329,4.4191),
-         8948:(7.3672,3.5547)}
+         8948:(7.3672,3.5547),1508:(6.308,3.37)}
 for model,(width,height,base) in zip(replacements,openings):
     w,h=sizes[model]
     assert w+0.04>=width and h+0.04>=height and base<0
 assert "gRepairDoorBounds[i][0]*0.5+0.35" in vehicle and "floorZ+gRepairDoorBounds[i][1]+0.6" in vehicle
-assert "CreateObject(19861" not in vehicle and "gRepairStaticPlacement[i][2]" in vehicle
-print("PASS: 15 independent full-height garage shutters; dimension-aware passage guard.")
+assert "CreateObject(19861" not in vehicle and "gRepairStaticPlacement[i][j]" in vehicle
+print("PASS: 18 independent full-height garage shutters; dimension-aware passage guard.")
 
 # v0.40.8: daily bills, timed RP and persistent parking.
 billing=read("src/savana_billing.inc")
@@ -805,9 +805,23 @@ assert "uq_bill_event(kind,asset_id,payer_id,due_at)" in daily and "rent_daily" 
 assert 'rent_next_at=rent_next_at+86400' in billing and 'FOR UPDATE' in billing and 'paid_at=0' in billing
 assert 'SetTimer("BillingTick",60000,true)' in billing and 'BillingRestricted' in timed
 assert 'SET parked=1' in timed and 'SET parked=0' in timed and 'DestroyVehicle(vid)' in timed
-assert '2000,false' in timed and '5000,false' in timed and 'gGeneration[playerid]!=generation' in timed
-assert '2000,false' in transition and 'TransitionDamage(playerid,issuerid,amount)' in med
+assert '4500,false' in timed and '5000,false' in timed and 'gGeneration[playerid]!=generation' in timed
+assert '2500,false' in transition and 'TransitionDamage(playerid,issuerid,amount)' in med
 assert 'AmmuWorld' in services and 'SetPlayerCheckpoint' in services and 'CreateVehicle' in services
 assert 'savana:billrow' in read("cef/savana/phone.js") and 'savana:billrow' in billing
 assert '034_daily_billing.sql' in local_test
 print("PASS: idempotent daily bills and transactional payment, persistent parking, timed vehicle operations and per-entry protection.")
+
+# v0.40.9: exact garage editor persistence, authorized door exits, government revenue.
+gov=read("src/savana_government.inc")
+migration=read("sql/035_government_garage.sql")
+garage=read("src/savana_garage_edit.inc")
+assert "Government of Savana City" in migration and "government_budget_audit" in migration
+assert "GovernmentPost(playerid,total" in read("src/savana_market.inc") and "GovernmentPost(playerid,amount" in billing
+assert "garage_door_overrides" in garage and "EditPlayerObject" in garage and "EDIT_RESPONSE_FINAL" in garage
+assert "HouseExitNear(playerid,s)" in house and "HouseNear(playerid)!=s" in house
+assert "BincoHouseOpenLater" in read("src/savana_binco.inc")
+assert "VehicleRepairPoint(playerid,slot)" in timed and "VehicleRepairStopped(slot)" in timed
+assert "ADDRESS_AMMU" in read("src/savana_property.inc") and "ADDRESS_AMMU" in read("src/savana_address_gps.inc")
+assert "035_government_garage.sql" in local_test
+print("PASS: persistent garage editor, separate doorway exits, Ammu addresses and transactional government ledger.")

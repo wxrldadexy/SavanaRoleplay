@@ -166,6 +166,12 @@ stock HouseLocation(playerid)
     if(s>=0 && GetPlayerInterior(playerid)==gHouseInteriorId[gHouse[s][H_PRESET]-1]) return s;
     return HouseNear(playerid);
 }
+stock bool:HouseExitNear(playerid,s)
+{
+    if(s<0||GetPlayerVirtualWorld(playerid)!=HOUSE_WORLD+gHouse[s][H_ID])return false;
+    new p=gHouse[s][H_PRESET]-1;
+    return GetPlayerInterior(playerid)==gHouseInteriorId[p]&&IsPlayerInRangeOfPoint(playerid,2.0,gHouseInterior[p][0],gHouseInterior[p][1],gHouseInterior[p][2]);
+}
 stock HouseModalSlot(playerid)
 {
     if(!CharacterReady(playerid) || GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT || gMarketBiz[playerid] || gVehicleMode[playerid] || gVehTest[playerid])return -1;
@@ -189,8 +195,8 @@ stock HouseSnapshot(playerid)
     new bool:owner=HouseOwner(playerid,s),bool:inside=(GetPlayerVirtualWorld(playerid)==HOUSE_WORLD+gHouse[s][H_ID]),bool:rented=(gHouse[s][H_UNTIL]>gettime());
     if(owner && !inside)garage=HouseGarageExists(s);
     new zone[32];AddressZone(gHouse[s][H_X],gHouse[s][H_Y],zone,sizeof zone);
-    format(data,sizeof data,"{\"id\":%d,\"address\":%d,\"zone\":\"%s\",\"price\":%d,\"rent\":%d,\"owned\":%d,\"owner\":%d,\"tenant\":%d,\"access\":%d,\"locked\":%d,\"inside\":%d,\"rented\":%d,\"garage\":%d}",gHouse[s][H_ID],gHouse[s][H_ADDRESS],zone,gHouse[s][H_PRICE],gHouse[s][H_RENT],gHouse[s][H_OWNER]!=0,owner,HouseTenant(playerid,s),HouseAccess(playerid,s),gHouse[s][H_LOCK],inside,rented,garage);
-    if(owner && gHouse[s][H_RENT]>0 && !rented)
+    format(data,sizeof data,"{\"id\":%d,\"address\":%d,\"zone\":\"%s\",\"price\":%d,\"rent\":%d,\"owned\":%d,\"owner\":%d,\"tenant\":%d,\"access\":%d,\"locked\":%d,\"inside\":%d,\"exitNear\":%d,\"rented\":%d,\"garage\":%d}",gHouse[s][H_ID],gHouse[s][H_ADDRESS],zone,gHouse[s][H_PRICE],gHouse[s][H_RENT],gHouse[s][H_OWNER]!=0,owner,HouseTenant(playerid,s),HouseAccess(playerid,s),gHouse[s][H_LOCK],inside,HouseExitNear(playerid,s),rented,garage);
+    if(owner && !inside && gHouse[s][H_RENT]>0 && !rented)
     {
         new near[768];
         SavanaCefNearList(playerid,near,sizeof near);
@@ -217,7 +223,7 @@ stock HouseBuy(playerid,s)
     new cash,bank,query[256],price=gHouse[s][H_PRICE];
     if(!MarketWallet(playerid,cash,bank) || bank<price) return HouseRollback(playerid);
     mysql_format(gDB,query,sizeof query,"UPDATE houses SET owner_id=%d,locked=1,tax_next_at=UNIX_TIMESTAMP()+86400 WHERE id=%d AND owner_id IS NULL AND enabled=1 AND price=%d",gCharId[playerid],gHouse[s][H_ID],price);
-    if(!InvSQL(query,1) || !MarketWriteWallet(playerid,cash,bank-price) || !InvSQL("COMMIT")) return HouseRollback(playerid);
+    if(!InvSQL(query,1) || !MarketWriteWallet(playerid,cash,bank-price) || !GovernmentPost(playerid,price,"house_sale",gHouse[s][H_ID]) || !InvSQL("COMMIT")) return HouseRollback(playerid);
     gHouse[s][H_OWNER]=gCharId[playerid];gHouse[s][H_LOCK]=1;format(gHouseOwnerName[s],25,"%s",gCharName[playerid]);HouseRefreshLabel(s);MarketWalletHUD(playerid,cash,bank-price);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev satin alindi.");
 }
 stock HouseRentRollback(playerid)
@@ -227,7 +233,7 @@ stock HouseRentRollback(playerid)
 stock HouseRent(playerid,s,landlord,price)
 {
     new owner=gCharId[landlord],until=gettime()+2592000;
-    if(BillingRestricted(1,gHouse[s][H_ID],owner)||!HouseOwner(landlord,s)||price<1||price!=gHouse[s][H_RENT]||gHouse[s][H_UNTIL]>gettime()||!AdminIdle(playerid)||!AdminIdle(landlord)||!InvNearPlayer(landlord,playerid)||HouseLocation(playerid)!=s||HouseLocation(landlord)!=s||!gBankReady[playerid]||!gBankReady[landlord])
+    if(BillingRestricted(1,gHouse[s][H_ID],owner)||!HouseOwner(landlord,s)||price<1||price!=gHouse[s][H_RENT]||gHouse[s][H_UNTIL]>gettime()||!AdminIdle(playerid)||!AdminIdle(landlord)||!InvNearPlayer(landlord,playerid)||HouseNear(playerid)!=s||HouseNear(landlord)!=s||!gBankReady[playerid]||!gBankReady[landlord])
         return InvNotice(playerid,"Kira teklifi artik gecerli degil.");
     if(!InvSQL("START TRANSACTION"))return InvNotice(playerid,"Veritabani mesgul.");
     new cash,bank,ownerCash,ownerBank,query[360],count=HouseKeyCount(gCharId[playerid]);
@@ -246,7 +252,7 @@ stock HouseRent(playerid,s,landlord,price)
 }
 stock HouseOffer(playerid,s,target)
 {
-    if(s<0||!HouseOwner(playerid,s)||!InvCanOpen(playerid)||!InvNearPlayer(playerid,target)||HouseLocation(target)!=s||!AdminIdle(target)||!gBankReady[target]||!gBankReady[playerid])
+    if(s<0||HouseNear(playerid)!=s||!HouseOwner(playerid,s)||!InvCanOpen(playerid)||!InvNearPlayer(playerid,target)||HouseNear(target)!=s||!AdminIdle(target)||!gBankReady[target]||!gBankReady[playerid])
         return InvNotice(playerid,"Ev sahibi ve uygun yakin oyuncu gerekli.");
     if(BillingRestricted(1,gHouse[s][H_ID],gCharId[playerid])||gHouse[s][H_RENT]<1||gHouse[s][H_UNTIL]>gettime())return InvNotice(playerid,"Kira fiyatini ayarlayin. Evde aktif kiraci olmamali.");
     if(gHouseOfferUntil[target]>gettime())return InvNotice(playerid,"Oyuncunun bekleyen kira teklifi var.");
@@ -292,7 +298,11 @@ stock HouseAction(playerid,action,value)
     if(action==2)return HouseOffer(playerid,s,value);
     if(action==3)
     {
-        if(GetPlayerVirtualWorld(playerid)==HOUSE_WORLD+gHouse[s][H_ID])return HouseMove(playerid,s,false);
+        if(GetPlayerVirtualWorld(playerid)==HOUSE_WORLD+gHouse[s][H_ID])
+        {
+            if(!HouseExitNear(playerid,s))return HouseNotice(playerid,"Cikmak icin evin kapisina yaklasin.");
+            return HouseMove(playerid,s,false);
+        }
         if(gHouse[s][H_LOCK] || !gHouse[s][H_OWNER]){HouseSnapshot(playerid);return HouseNotice(playerid,"Kapi kilitli veya ev satilik.");}
         return HouseMove(playerid,s,true);
     }
@@ -312,6 +322,7 @@ stock HouseAction(playerid,action,value)
     if(action==14)return HouseNotice(playerid,"Ev anahtari sadece aktif kiraciya verilir.");
     if(action==8)return HouseSell(playerid,s);
     if(action==9 || action==10)return HouseNotice(playerid,"Ev icinde envanteri acin.");
+    if(action==5 && HouseNear(playerid)!=s)return HouseNotice(playerid,"Kira ayari sadece evin disinda yapilir.");
     if(action==5 && value>=0 && value<=BANK_MAX)
     {
         mysql_format(gDB,query,sizeof query,"UPDATE houses SET rent=%d WHERE id=%d AND owner_id=%d",value,gHouse[s][H_ID],gCharId[playerid]);
@@ -423,7 +434,7 @@ stock HouseSell(playerid,s)
     mysql_format(gDB,query,sizeof query,"DELETE FROM house_key_items WHERE house_id=%d",gHouse[s][H_ID]);
     if(!InvSQL(query))return HouseRollback(playerid);
     mysql_format(gDB,query,sizeof query,"DELETE FROM house_keys WHERE house_id=%d",gHouse[s][H_ID]);
-    if(!InvSQL(query)||!MarketWriteWallet(playerid,cash,bank+price)||!InvSQL("COMMIT"))return HouseRollback(playerid);
+    if(!InvSQL(query)||!MarketWriteWallet(playerid,cash,bank+price)||!GovernmentPost(playerid,-price,"house_buyback",gHouse[s][H_ID])||!InvSQL("COMMIT"))return HouseRollback(playerid);
     gHouse[s][H_OWNER]=0;gHouse[s][H_TENANT]=0;gHouse[s][H_UNTIL]=0;gHouse[s][H_RENT]=0;gHouse[s][H_LOCK]=1;
     gHouseOwnerName[s][0]=EOS;gHouseTenantName[s][0]=EOS;HouseRefreshLabel(s);MarketWalletHUD(playerid,cash,bank+price);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev devlete satildi.");
 }

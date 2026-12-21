@@ -41,3 +41,11 @@ for (const [inside,access] of [[0,1],[1,0],[1,1]]) {
 }
 assert.deepEqual(sent.at(-1),["savana:houseaction",15,0]);
 console.log("PASS: wardrobe only inside a house with access.");
+
+
+events["savana:house"](JSON.stringify({id:1,price:5000,owned:1,owner:1,inside:1,access:1,exitNear:0,rent:900}));
+assert.equal(nodes.get("owner").hidden,true);
+assert.equal(buttons.find(b=>b.dataset.action==="3").disabled,true);
+events["savana:house"](JSON.stringify({id:1,price:5000,owned:1,owner:1,inside:1,access:1,exitNear:1,rent:900}));
+assert.equal(buttons.find(b=>b.dataset.action==="3").disabled,false);
+console.log("PASS: rental controls outside only; exit requires doorway proximity.");

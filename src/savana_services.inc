@@ -221,7 +221,7 @@ stock ExamStart(playerid)
     new cash,bank;
     if(!InvSQL("START TRANSACTION")){DestroyVehicle(vid);return ExamStartError(playerid,"Veritabani mesgul.");}
     if(!MarketWallet(playerid,cash,bank)||cash<EXAM_PRICE||!InvReadRows(playerid,true)||gInvQuantity[playerid][_:INV_DRIVER]||
-        !MarketWriteWallet(playerid,cash-EXAM_PRICE,bank)||!InvSQL("COMMIT"))
+        !MarketWriteWallet(playerid,cash-EXAM_PRICE,bank)||!GovernmentPost(playerid,EXAM_PRICE,"driving_exam")||!InvSQL("COMMIT"))
     {DestroyVehicle(vid);return ServiceAbort(playerid,"Sinav icin $500 nakit ve gecerli envanter gerekli.");}
     PositionCapture(playerid,true);PositionSave(playerid);
     WeaponHolster(playerid);SavanaCefClose(playerid);MarketWalletHUD(playerid,cash-EXAM_PRICE,bank);
@@ -278,7 +278,7 @@ stock ServicePurchase(playerid,action,value,revision)
     if(action!=2||value!=0||gNativeBat[playerid])return ServiceSnapshot(playerid);
     if(!InvSQL("START TRANSACTION"))return ServiceAbort(playerid,"Veritabani mesgul.");
     new q[160],cash,bank;mysql_format(gDB,q,sizeof q,"INSERT INTO character_bats(character_id) VALUES(%d)",gCharId[playerid]);
-    if(!MarketWallet(playerid,cash,bank)||cash<BAT_PRICE||!InvSQL(q,1)||!MarketWriteWallet(playerid,cash-BAT_PRICE,bank)||!InvSQL("COMMIT"))return ServiceAbort(playerid,"Satin alma basarisiz veya bakiye yetersiz.");
+    if(!MarketWallet(playerid,cash,bank)||cash<BAT_PRICE||!InvSQL(q,1)||!MarketWriteWallet(playerid,cash-BAT_PRICE,bank)||!GovernmentPost(playerid,BAT_PRICE,"ammunation",GetPlayerVirtualWorld(playerid)-AMMU_WORLD)||!InvSQL("COMMIT"))return ServiceAbort(playerid,"Satin alma basarisiz veya bakiye yetersiz.");
     MarketWalletHUD(playerid,cash-BAT_PRICE,bank);gNativeBat[playerid]=true;GivePlayerWeapon(playerid,WEAPON:5,1);SetPlayerArmedWeapon(playerid,WEAPON_FIST);
     ServiceSnapshot(playerid);return ServiceNotice(playerid,"Beyzbol sopasi satin alindi.");
 }

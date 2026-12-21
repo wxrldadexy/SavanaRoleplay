@@ -240,6 +240,7 @@ stock EcoBizAction(playerid,action,amount)
         }
         default:return EcoAbort(playerid,"Gecersiz islem.");
     }
+    if((action==2&&!GovernmentPost(playerid,salePrice,"business_sale",id))||(action==3&&!GovernmentPost(playerid,amount*gEcoBizCost[item],"business_stock",id))||(action==6&&!GovernmentPost(playerid,-total,"business_buyback",id)))return EcoAbort(playerid,"Devlet kasasi islemi reddedildi.");
     if(!InvSQL(q,1)||(action!=4&&!MarketWriteWallet(playerid,pc,pb))||!InvSQL("COMMIT"))return EcoAbort(playerid,"Islem tamamlanamadi.");
     new bool:ownerChanged=gEcoBiz[b][EB_OWNER]!=owner;
     gEcoBiz[b][EB_OWNER]=owner;gEcoBiz[b][EB_CASH]=cash;gEcoBiz[b][EB_STOCK]=stockQty;gEcoBiz[b][EB_PRICE]=price;gEcoBiz[b][EB_SALE]=salePrice;

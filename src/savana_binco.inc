@@ -7,7 +7,8 @@ new gBincoEquipped[MAX_PLAYERS][6];
 #define BINCO_PREVIEW (7000)
 #define BINCO_INTERIOR (15)
 #define BINCO_DOOR_X (207.74)
-#define BINCO_DOOR_Y (-111.0)
+#define BINCO_DOOR_Y (-109.02)
+#define BINCO_ENTRY_Y (-107.8)
 #define BINCO_Z (1005.13)
 #define BINCO_RACK_Y (-104.70)
 #define gBincoDoors gPublicPos[1]
@@ -226,7 +227,7 @@ stock BincoWear(playerid,category,model,action)
                 InvSQL("ROLLBACK");
                 return BincoNotice(playerid,"Bakiye yetersiz.");
             }
-            ok=MarketWriteWallet(playerid,cash,bank);
+            ok=MarketWriteWallet(playerid,cash,bank)&&GovernmentPost(playerid,price,"binco",gBincoWorld[playerid]-BINCO_WORLD);
         }
     }
     if(ok)
@@ -353,7 +354,7 @@ stock BincoOpen(playerid,bool:home)
     gBincoInterior[playerid]=GetPlayerInterior(playerid);
     if(home)
     {
-        if(!HouseRestore(playerid,gBincoWorld[playerid]) || HouseModalSlot(playerid)<0)return SavanaCefClose(playerid);
+        if(!HouseRestore(playerid,gBincoWorld[playerid]))return HouseNotice(playerid,"Gardiroba erisim yok.");
     }
     else if(!BincoWorld(gBincoWorld[playerid],gBincoInterior[playerid]) ||
         !IsPlayerInRangeOfPoint(playerid,2.0,BINCO_DOOR_X,BINCO_RACK_Y,BINCO_Z))return 1;
@@ -379,6 +380,16 @@ stock BincoHouse(playerid,s)
 {
     if(s<0 || GetPlayerVirtualWorld(playerid)!=HOUSE_WORLD+gHouse[s][H_ID] || !HouseAccess(playerid,s))
         return HouseNotice(playerid,"Gardirobu yalnizca yetkili oldugun evin icinde acabilirsin.");
+    new world=GetPlayerVirtualWorld(playerid);
+    SavanaCefClose(playerid);
+    if(!SetTimerEx("BincoHouseOpenLater",350,false,"iii",playerid,gGeneration[playerid],world))return SendClientMessage(playerid,COLOR_INFO,"Savana | Gardirob acilamadi.");
+    return 1;
+}
+forward BincoHouseOpenLater(playerid,generation,world);
+public BincoHouseOpenLater(playerid,generation,world)
+{
+    if(!IsPlayerConnected(playerid)||gGeneration[playerid]!=generation||!CharacterReady(playerid)||gCefOpen[playerid]||GetPlayerVirtualWorld(playerid)!=world||!HouseRestore(playerid,world))return 1;
+    if(gBincoCharacter[playerid]!=gCharId[playerid]&&!BincoLoad(playerid))return SendClientMessage(playerid,COLOR_INFO,"Savana | Gardirob yuklenemedi.");
     return BincoOpen(playerid,true);
 }
 stock BincoInteract(playerid)
@@ -396,7 +407,7 @@ stock BincoInteract(playerid)
     if(world!=0 || interior!=0)return 0;
     for(new i;i<PUBLIC_SLOT_LIMIT;i++)
         if(PublicPointActive(1,i)&&IsPlayerInRangeOfPoint(playerid,2.2,gBincoDoors[i][0],gBincoDoors[i][1],gBincoDoors[i][2]))
-            {BincoMove(playerid,BINCO_WORLD+1+i,BINCO_INTERIOR,BINCO_DOOR_X,BINCO_DOOR_Y,BINCO_Z,0.0);return TransitionBegin(playerid);}
+            {BincoMove(playerid,BINCO_WORLD+1+i,BINCO_INTERIOR,BINCO_DOOR_X,BINCO_ENTRY_Y,BINCO_Z,0.0);return TransitionBegin(playerid);}
     return 0;
 }
 

@@ -65,7 +65,7 @@ stock bool:MapEditMakeVisual(model,Float:x,Float:y,Float:z,Float:labelZ,const ti
 stock bool:MapEditMakeExterior(kind,index,const Float:v[3],&pickup,&label,code=0)
 {
     new title[180],zone[32],model=1239,colour=0xD2B578FF,Float:z=v[2]-0.5,Float:height=v[2]+0.5,Float:distance=18.0;
-    if(kind==0||kind==1)
+    if(kind==0||kind==1||kind==6)
     {
         if(!code)code=gPublicAddress[kind][index];
         if(!code)return false;
@@ -78,7 +78,7 @@ stock bool:MapEditMakeExterior(kind,index,const Float:v[3],&pickup,&label,code=0
         case 2:format(title,sizeof title,"Benzin pompasi #%d | /benzinal",index+1);
         case 3:{format(title,sizeof title,"Savana | LSPD\n/gorev");colour=COLOR_INFO;z=v[2];distance=10.0;}
         case 4:{format(title,sizeof title,"All Saints General Hospital\nY - Tedavi ($3000 / 5 dk)");model=1240;z=v[2];height=v[2]+0.7;distance=12.0;}
-        case 6:format(title,sizeof title,"Ammu-Nation | Y ile gir");
+        case 6:format(title,sizeof title,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}Ammu-Nation\nSahip: Devlet\n{86C79A}Acik | Y ile gir",zone,code);
         case 5:format(title,sizeof title,"Tamirhane #%d | /aractamir ($250)",index+1);
         default:return false;
     }
@@ -158,9 +158,9 @@ stock MapEditLoad()
         cache_get_value_name_int(i,"kind",kind);cache_get_value_name_int(i,"slot",index);cache_get_value_name_int(i,"enabled",enabled);
         cache_get_value_name_float(i,"x",v[0]);cache_get_value_name_float(i,"y",v[1]);cache_get_value_name_float(i,"z",v[2]);
         if(!MapEditDynamic(kind)||index<MapEditReserved(kind)||index>=PUBLIC_SLOT_LIMIT||!PositionValid(v[0],v[1],v[2],0.0,0,0)||(enabled!=0&&enabled!=1)){ok=false;break;}
-        if(kind==0||kind==1)
+        if(kind==0||kind==1||kind==6)
         {
-            gPublicAddress[kind][index]=AddressNumber(kind==0?ADDRESS_MARKET:ADDRESS_BINCO,index+1);
+            gPublicAddress[kind][index]=AddressNumber(kind==0?ADDRESS_MARKET:kind==1?ADDRESS_BINCO:ADDRESS_AMMU,index+1);
             if(!gPublicAddress[kind][index]){ok=false;break;}
         }
         gPublicUsed[kind][index]=true;gPublicActive[kind][index]=enabled!=0;
@@ -269,9 +269,9 @@ stock MapEditAdd(playerid,kind)
     mysql_format(gDB,query,sizeof query,"INSERT INTO public_service_points(kind,slot,enabled,x,y,z,heading) VALUES(%d,%d,1,%f,%f,%f,%f)",kind,index,v[0],v[1],v[2],heading);
     if(!InvSQL(query,1)||(kind==0&&!MapEditSeedMarket(index)))return AdminRollback(playerid,"Konum kaydedilemedi.");
     new code,addressKind;
-    if(kind==0||kind==1)
+    if(kind==0||kind==1||kind==6)
     {
-        addressKind=kind==0?ADDRESS_MARKET:ADDRESS_BINCO;
+        addressKind=kind==0?ADDRESS_MARKET:kind==1?ADDRESS_BINCO:ADDRESS_AMMU;
         code=AddressAllocate(addressKind,index+1);
         if(!code)return AdminRollback(playerid,"Mulk numarasi olusturulamadi.");
     }
@@ -354,7 +354,7 @@ stock MapEditList(playerid,filter)
     {
         if(gMapListCount[playerid]>=MAPEDIT_LIST_LIMIT)break;
         gMapListIds[playerid][gMapListCount[playerid]++]=kind*PUBLIC_SLOT_LIMIT+i;
-        if(kind==0||kind==1)format(line,sizeof line,"%s #%d (ID %d, %.0f, %.0f)\n",gMapEditNames[kind],gPublicAddress[kind][i],i+1,v[0],v[1]);
+        if(kind==0||kind==1||kind==6)format(line,sizeof line,"%s #%d (ID %d, %.0f, %.0f)\n",gMapEditNames[kind],gPublicAddress[kind][i],i+1,v[0],v[1]);
         else format(line,sizeof line,"%s #%d (%.0f, %.0f)\n",gMapEditNames[kind],i+1,v[0],v[1]);
         strcat(list,line,sizeof list);
     }

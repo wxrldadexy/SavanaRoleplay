@@ -3,6 +3,10 @@
 #define MARKET_ITEMS (3)
 #define MARKET_WORLD (2000)
 #define MARKET_INTERIOR (17)
+#define MARKET_EXIT_X (-25.7220)
+#define MARKET_EXIT_Y (-187.8216)
+#define MARKET_ENTRY_Y (-185.8)
+#define MARKET_FLOOR_Z (1003.5469)
 #define gMarketPos gPublicPos[0]
 new gMarketNames[MARKET_COUNT][48];
 new gMarketInside[MAX_PLAYERS], gMarketRevision[MAX_PLAYERS], gMarketSupplyTimer;
@@ -155,7 +159,7 @@ stock MarketBuy(playerid,payment,water,food,bandage,revision)
         total += prices[i]*amounts[i];
         weight += gInvGrams[i]*amounts[i];
     }
-    if (weight > INV_CAPACITY || (payment == 0 ? cash : bank) < total || businessCash > BANK_MAX-total)
+    if (weight > INV_CAPACITY || (payment == 0 ? cash : bank) < total || (owner && businessCash > BANK_MAX-total))
         return MarketAbort(playerid,"Bakiye, envanter veya kasa kapasitesi yetersiz.");
     if (payment == 0) cash -= total; else bank -= total;
     if (!MarketWriteWallet(playerid,cash,bank)) return MarketAbort(playerid,"Odeme basarisiz.");
@@ -166,8 +170,9 @@ stock MarketBuy(playerid,payment,water,food,bandage,revision)
         mysql_format(gDB,query,sizeof query,"UPDATE business_stock SET quantity=quantity-%d WHERE business_id=%d AND item_id=%d AND quantity>=%d",amounts[i],biz,i+1,amounts[i]);
         if (!InvSQL(query,1) || !InvAdjust(playerid,i,amounts[i])) return MarketAbort(playerid,"Stok veya envanter guncellenemedi.");
     }
-    mysql_format(gDB,query,sizeof query,"UPDATE businesses SET cash=cash+%d WHERE id=%d AND cash<=%d",total,biz,BANK_MAX-total);
-    if (!InvSQL(query,1) || !InvSQL("COMMIT")) return MarketAbort(playerid,"Islem tamamlanamadi.");
+    if(!owner){if(!GovernmentPost(playerid,total,"market",biz))return MarketAbort(playerid,"Devlet kasasi kaydedilemedi.");}
+    else {mysql_format(gDB,query,sizeof query,"UPDATE businesses SET cash=cash+%d WHERE id=%d AND cash<=%d",total,biz,BANK_MAX-total);if(!InvSQL(query,1))return MarketAbort(playerid,"Kasa kaydedilemedi.");}
+    if (!InvSQL("COMMIT")) return MarketAbort(playerid,"Islem tamamlanamadi.");
     MarketWalletHUD(playerid,cash,bank);
     RPChatSend(playerid,RP_ME,"al\xFD;\xFE;veri\xFE;ini tamamlay\xFD;p ald\xFD;klar\xFD;n\xFD; yan\xFD;na al\xFD;r.",true);
     if (gMarketBiz[playerid]) MarketSnapshot(playerid);
@@ -179,7 +184,7 @@ stock MarketInteract(playerid)
     if (!CharacterReady(playerid) || SavanaCefMenuBusy(playerid) || gVehicleMode[playerid] || gMarketBiz[playerid] || gInvState[playerid] != INV_CLOSED || gBankPhase[playerid] != BANK_CLOSED || gItemAnimTimer[playerid]) return 1;
     new biz = MarketNear(playerid);
     if (!biz) return 1;
-    if (gMarketInside[playerid] && IsPlayerInRangeOfPoint(playerid,2.5,-25.7220,-189.0,1003.5469))
+    if (gMarketInside[playerid] && IsPlayerInRangeOfPoint(playerid,1.8,MARKET_EXIT_X,MARKET_EXIT_Y,MARKET_FLOOR_Z))
     {
         gMarketInside[playerid] = 0;
         SetPlayerInterior(playerid,0);
@@ -196,9 +201,10 @@ stock MarketInteract(playerid)
         gMarketInside[playerid] = biz;
         SetPlayerVirtualWorld(playerid,MARKET_WORLD+biz);
         SetPlayerInterior(playerid,MARKET_INTERIOR);
-        SetPlayerPos(playerid,-25.7220,-189.0,1003.5469);
+        SetPlayerPos(playerid,MARKET_EXIT_X,MARKET_ENTRY_Y,MARKET_FLOOR_Z);
+        SetPlayerFacingAngle(playerid,0.0);
         new Float:a;GetPlayerFacingAngle(playerid,a);
-        PositionRemember(playerid,-25.7220,-189.0,1003.5469,a,MARKET_WORLD+biz,MARKET_INTERIOR);
+        PositionRemember(playerid,MARKET_EXIT_X,MARKET_ENTRY_Y,MARKET_FLOOR_Z,a,MARKET_WORLD+biz,MARKET_INTERIOR);
         SetCameraBehindPlayer(playerid);TransitionBegin(playerid);
         return 1;
     }
