@@ -122,3 +122,226 @@ html[data-cef-view="phone"] #phone.light{--ink:#1e2028;--muted:#555965;--subtle:
 #phone [data-app="vehicles"] .tile svg{display:none}
 #phone [data-app="sales"] .tile{background-image:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADMAAAAzCAYAAAA6oTAqAAACk0lEQVR42u2av2/TQBTHv3d2F3uMZSZCIoHKECQ6VSIg0UjZqNItwELVrnTpxJi/gawkjDQT0CIhVShlaCvRATpkKJOjVEgoKqPdpZfHYITUkjap786pkd9iWf5x7+Pv9+7encxuFu4/JKJnSHhwxvZNxlgOwGLSYQj4zPEfRQqTwqQwKUwKc+XC1N3AfFmgWhHwA6D1zkB710imMq5DWHoiYFuA6wBLTwVsi5IJU62IU+e2BTwqD5IH4zqEUnEw1Ha61OFxqRKHOlyXKrMzgwsHBR3qaIEpFcNOf17oUofrUGWuODpRHepwHaq4zuj7dKgTadK0LYLrALkswc0QXIeQvx4eL7LX2XhcEZgvC3iHHH4AeD0Gr8fgHzN0e4AfMD0wrkNYWT6B6wBuRp09bAsoTIcKzc6cvuYHgHfIUX9loP+LqbPZi+cnKEyTUpBxQVeWhdo+k8/GB3E2CrcHamG+fJ1cgd3e5mph6k0DXo/FDuL1GJprhloYP2BYrU2hvcNjVWS1NjX2qHbpzOoNMxag9jZHvXm5mSNSVrqBooBIVQC6gKKCSJczqoFkQJTUZnsKh+zOd7l3SWeSUziZug5NFiafVVf5ypZKXD4BlWXLxJVRazOZBRu/KhZToTSPo2E/YOgfjVeSyAwoUtuzoxr2A4aNTY4PnzhsCyjdE6guDEaqvRVx7jJ12Wxjk6O1bvwtEv0AWFs30d4lVCti6AahrM2kYELr0D/rnuab85e5/SOGesNE6/1wKD+Ino+RuXbjLoCFKA//+Mn+bGQAnQOOlw0Tbz8a8I/ZWP1o7xvH1k5owXyW0DkIP8Q4zw+JLrt158EiEb1G8iP9DyCFSWFSmBQmhdEaJoTYB+e1pIMQUfc375/rvqZV0MoAAAAASUVORK5CYII=");background-size:contain;background-repeat:no-repeat;background-position:center;font-size:0}
 #phone [data-app="sales"] .tile svg{display:none}
+
+/* nPhone 2023 — application screens and motion, HTML/CSS only.
+   Existing data-app, id, hidden attributes and CEF callbacks stay authoritative. */
+html[data-cef-view="phone"] #phone {
+  --np-page:#0d0e10; --np-card:#1b1c20; --np-divider:#2b2c32;
+  --np-soft:#25262b; --np-text:#f3f3f5; --np-secondary:#a6a7ae;
+  --np-action:#e16a7b; --np-action-bg:#b93650; --np-teal:#007d73;
+  --np-green:#2ca46b; --np-on-action:#fff;
+  --ink:var(--np-text); --muted:var(--np-secondary); --surface:var(--np-card);
+  --surface-raised:var(--np-soft); --border:var(--np-divider);
+  --gold:var(--np-action); --accent:var(--np-action-bg);
+}
+html[data-cef-view="phone"] #phone.light {
+  --np-page:#ebebeb; --np-card:#fff; --np-divider:#e2e2e6;
+  --np-soft:#f3f3f5; --np-text:#242428; --np-secondary:#676770;
+  --np-action:#b93650; --np-action-bg:#b93650;
+  --ink:var(--np-text); --muted:var(--np-secondary); --surface:var(--np-card);
+  --surface-raised:var(--np-soft); --border:var(--np-divider);
+  --gold:var(--np-action); --accent:var(--np-action-bg);
+}
+#phone.app-open .screen,#phone.app-open .status,#phone.app-open footer,
+#phone.app-open #app,#phone.light.app-open .screen,#phone.light.app-open .status,
+#phone.light.app-open footer,#phone.light.app-open #app{
+  background:var(--np-page);color:var(--np-text);
+}
+#phone.app-open #app{padding:0 11px 5px;overflow:hidden}
+#phone .app-page header{
+  flex:none;position:relative;gap:7px;min-height:43px;margin:0 0 9px;
+  padding:2px 0 9px;border-bottom:1px solid var(--np-divider);
+}
+#phone .app-page header h1{
+  font-size:18px;font-weight:700;letter-spacing:-.045em;line-height:1.2;text-align:center;
+}
+#phone .app-page header .plain{
+  display:grid;place-items:center;flex:none;width:31px;height:31px;min-height:31px;
+  font-size:22px;line-height:1;padding:0;border-radius:50%;color:var(--np-action);
+}
+#phone .app-page header .plain:hover{background:var(--np-soft)}
+#phone .sub{padding:0 1px 7px;overscroll-behavior:contain}
+#phone .sub h2{font-size:11px;color:var(--np-secondary);font-weight:650;margin:13px 1px 7px;letter-spacing:0}
+#phone .sub label{font-size:11px;font-weight:550;color:var(--np-secondary);gap:5px}
+#phone .sub input,#phone .sub textarea{
+  min-height:36px;padding:9px 10px;background:var(--np-card);
+  color:var(--np-text);border:1px solid var(--np-divider);border-radius:10px;
+  font-size:12px;line-height:1.25;
+}
+#phone .sub input:focus,#phone .sub textarea:focus{border-color:var(--np-action)}
+#phone .sub form button,#phone .sub>button,#phone #power-on{
+  min-height:35px;background:var(--np-action-bg);color:var(--np-on-action);
+  border-radius:10px;padding:9px 10px;font-weight:650;font-size:12px;
+  transition:filter .15s ease,background-color .15s ease;
+}
+#phone .sub form button:active,#phone .sub>button:active,#phone .row button:active{filter:brightness(.85)}
+#phone .sub p{color:var(--np-secondary);line-height:1.5;font-size:11px;overflow-wrap:anywhere}
+#phone .list{display:flex;gap:0;border-radius:12px;overflow:visible}
+#phone .list>.row{
+  border:0;border-bottom:1px solid var(--np-divider);border-radius:0;
+  padding:11px 10px;min-height:46px;background:var(--np-card);color:var(--np-text);
+  margin:0;box-shadow:none;font-size:12px;font-weight:500;gap:6px;
+}
+#phone .list>.row:first-child{border-radius:12px 12px 0 0}
+#phone .list>.row:last-child{border-radius:0 0 12px 12px;border-bottom:0}
+#phone .list>.row:only-child{border-radius:12px}
+#phone .row small{font-size:10px;line-height:1.4;color:var(--np-secondary);margin-top:3px}
+#phone .row button{
+  padding:6px 9px;min-height:28px;font-size:11px;font-weight:650;
+  background:var(--np-soft);color:var(--np-action);border-radius:8px;
+}
+#phone .row button:hover{filter:brightness(1.1)}
+#phone .row button:focus-visible,#phone .plain:focus-visible,#phone .sub button:focus-visible{outline-color:var(--np-action)}
+/* Phone: original nPhone's circular keypad with a single green call action. */
+#phone #dial-form{gap:9px}
+#phone #dial-form label{text-align:center}
+#phone #dial-number{
+  font-size:22px;font-weight:550;letter-spacing:.05em;text-align:center;
+  border:0;background:transparent;padding:9px 3px;min-height:43px;
+}
+#phone #dial-number::placeholder{font-size:15px;letter-spacing:0}
+#phone #dial-pad{width:min(226px,100%);margin-inline:auto;gap:7px 6px}
+#phone #dial-pad button{
+  width:44px;height:44px;min-height:44px;border:0;background:var(--np-soft)!important;
+  color:var(--np-text)!important;font-size:19px!important;font-weight:500;
+}
+#phone #dial-pad [data-digit="0"]{grid-column:2}
+#phone #dial-pad #dial-delete{grid-column:3;font-size:15px!important;background:transparent!important}
+#phone #dial-send{
+  max-width:164px;width:70%;align-self:center;border-radius:22px;
+  background:#248858!important;color:#fff!important;min-height:39px;font-weight:650;
+}
+#phone #call-history .row{align-items:center;flex-wrap:nowrap}
+#phone #call-history .row>div{flex:1 1 0}
+/* Rehber and message inbox: grouped, avatar-leading rows from the original phone. */
+#phone #contact-form,#phone #new-thread,#phone #transfer-form,#phone #gps-form,#phone #taxi-search-form{
+  margin-bottom:11px;background:var(--np-card);border:1px solid var(--np-divider);
+  border-radius:13px;padding:10px;gap:8px;
+}
+#phone #contact-list .row,#phone #thread-list .row,#phone #call-history .row{
+  position:relative;padding-left:45px;
+}
+#phone #contact-list .row::before,#phone #thread-list .row::before,#phone #call-history .row::before,
+#phone #thread .conversation::before{
+  content:"";width:29px;height:29px;position:absolute;top:10px;left:9px;border-radius:50%;
+  background:radial-gradient(circle at 50% 33%,#e8edf1 0 16%,transparent 17%),
+    radial-gradient(ellipse at 50% 100%,#e8edf1 0 32%,transparent 34%),#747e8d;
+}
+#phone #contact-list .row>div{min-height:30px}
+#phone #contact-list .row button{font-size:10px;min-height:26px;padding:5px 6px}
+#phone #thread-list .row{flex-wrap:nowrap;align-items:center}
+#phone #thread-list .row>div{flex:1 1 0;overflow-wrap:anywhere}
+#phone #thread-list .row button{background:transparent;flex:none}
+#phone #message-matches{gap:3px}
+#phone .contact-match{background:var(--np-card);border-color:var(--np-divider)}
+/* Chat: original incoming gray/outgoing teal, fixed composer, scroll without bars. */
+#phone #thread .conversation{
+  position:relative;flex-wrap:nowrap;padding:8px 9px 8px 44px;min-height:44px;
+  border:0;border-radius:12px;background:var(--np-card);margin-bottom:10px;
+}
+#phone #thread .conversation::before{top:7px}
+#phone #peer-title{color:var(--np-text);font-size:13px;font-weight:650}
+#phone #older{color:var(--np-action);min-width:0;white-space:nowrap}
+#phone .message-list{gap:7px;padding:1px 1px 5px}
+#phone .bubble{
+  background:var(--np-card);color:var(--np-text);border:1px solid var(--np-divider);
+  max-width:82%;font-size:12px;line-height:1.44;padding:9px 10px;
+  border-radius:14px 14px 14px 4px;
+}
+#phone .bubble.mine,#phone.light .bubble.mine{
+  background:var(--np-teal);color:#fff;border-color:var(--np-teal);border-radius:14px 14px 4px 14px;
+}
+#phone #thread .compose{padding:4px 1px 2px;gap:6px;align-items:flex-end}
+#phone #thread .compose textarea{min-height:36px;border-radius:16px;padding:8px 11px}
+#phone #thread .compose button{background:var(--np-teal);border-radius:16px;min-height:36px;padding:8px 9px!important}
+#phone #thread .compose button:hover{filter:brightness(1.08)}
+/* Bank: original dark debit-card treatment; available balance and actual transfer fields. */
+#phone #bank .balance{
+  background:linear-gradient(105deg,#17171c 0%,#373341 52%,#1c1b22 100%);
+  border:1px solid #494752;color:#fff;padding:17px 15px 19px;min-height:111px;
+  border-radius:14px;box-shadow:0 5px 12px #0002;
+}
+#phone #bank .balance::after{
+  content:"";position:absolute;right:-37px;top:-46px;width:140px;height:140px;border-radius:50%;
+  border:15px solid #ffffff09;box-shadow:0 0 0 13px #ffffff08;pointer-events:none;
+}
+#phone #bank .balance strong{position:relative;z-index:1;font-size:29px;letter-spacing:-.04em}
+#phone #bank .balance small{position:relative;z-index:1;color:#d5d3df;font-size:11px}
+#phone #bank .list .row>div{font-variant-numeric:tabular-nums}
+#phone #bank .list .row>div::first-line{font-weight:700}
+#phone #transfer-form{border-radius:13px}
+#phone #bills .balance{
+  border-radius:13px;background:linear-gradient(115deg,#302432,#503343);
+  border-color:#764458;color:white;padding:15px;
+}
+#phone #bills .balance strong{font-size:26px}
+#phone #bills .balance small,#phone #bills .balance p{color:#f2d9e1}
+#phone #bills-list .row button{background:var(--np-action-bg);color:white}
+/* Settings: grouped nPhone panels; still the five existing settings rows. */
+#phone #settings .setting{
+  min-height:42px!important;gap:8px;border:0;border-bottom:1px solid var(--np-divider);
+  background:var(--np-card);margin:0;border-radius:0;padding:12px 11px;
+  font-size:12px;color:var(--np-text);
+}
+#phone #settings .setting:first-child{border-radius:12px 12px 0 0}
+#phone #settings .setting:nth-of-type(2){border-radius:0 0 12px 12px;border-bottom:0;margin-bottom:12px}
+#phone #settings .setting:nth-of-type(3){border-radius:12px 12px 0 0}
+#phone #settings .setting:nth-of-type(5){border-radius:0 0 12px 12px;border-bottom:0}
+#phone #settings .setting b{color:var(--np-secondary);font-size:11px}
+#phone #settings .setting:nth-of-type(1) b{color:var(--np-text);font-size:12px;font-variant-numeric:tabular-nums}
+#phone #settings .setting .plain{color:var(--np-action);padding:6px 0 6px 6px;font-size:11px}
+#phone #settings .toggle{
+  min-width:64px;border-radius:15px;background:var(--np-soft);font-size:11px;padding:7px 9px;
+  color:var(--np-secondary);
+}
+#phone #settings .toggle.on{background:#248858;color:white}
+#phone #settings #power-off{margin-top:14px!important}
+/* Savana-specific screens use the same system: no new functionality. */
+#phone #taxi .balance{
+  background:linear-gradient(115deg,#342b1b,#4a3c22);border-color:#776539;color:white;
+  padding:13px 12px;border-radius:13px;
+}
+#phone #taxi .balance strong{font-size:21px}
+#phone #taxi .balance small,#phone #taxi .balance p{color:#efddad}
+#phone #taxi-map{border-radius:13px;border-color:var(--np-divider);overflow:hidden}
+#phone #taxi-map-label{display:block;padding:7px 1px;color:var(--np-secondary);font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+#phone #taxi #taxi-request{margin-top:7px}
+#phone #gps-active{margin:8px 0;padding:10px;background:var(--np-card);border-color:var(--np-divider);border-radius:12px}
+#phone #vehicle-gps-clear{background:var(--np-card);color:var(--np-action);border:1px solid var(--np-divider)}
+#phone #my-vehicle-list,#phone #sale-list{gap:7px}
+#phone #my-vehicle-list .row,#phone #sale-list .row{border:1px solid var(--np-divider);border-radius:12px;gap:7px;padding:11px}
+#phone #sale-list .row p{margin:1px 0;width:100%}
+#phone #sales>label{margin:0 0 10px}
+#phone #sales>p{margin:0 0 11px}
+#phone #sales>label input{min-height:36px}
+#phone .danger{background:#392026!important;color:#ffb2bc!important;border:1px solid #75424c!important}
+#phone.light .danger{background:#fff0f1!important;color:#a72b41!important;border-color:#eac5cb!important}
+#phone #notice{border-radius:11px;background:var(--np-card);color:var(--np-text);border:1px solid var(--np-divider)}
+/* CSS-only entry animation: the old nPhone sliding transitions, clipped by the screen.
+   Use a short displacement so all controls stay reachable in narrow CEF windows.
+   Never animate [hidden] elements or turn off pointer interactions. */
+@keyframes np-screen-enter{from{opacity:.2;transform:translateX(13px)}to{opacity:1;transform:translateX(0)}}
+@keyframes np-screen-back{from{opacity:.25;transform:translateX(-13px)}to{opacity:1;transform:translateX(0)}}
+@keyframes np-home-enter{from{opacity:.4;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+@keyframes np-header-enter{from{opacity:.45}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+  #phone.app-open .sub:not([hidden]){animation:np-screen-enter 235ms cubic-bezier(.2,.7,.2,1) both}
+  #phone.app-open #messages:not([hidden]){animation-name:np-screen-back}
+  #phone #home:not([hidden]){animation:np-home-enter 200ms ease-out both}
+  #phone #app:not([hidden])>header{animation:np-header-enter 180ms ease-out both}
+  #phone #thread .bubble{animation:np-header-enter 140ms ease-out both}
+}
+@media (max-height:700px),(max-width:900px){
+  #phone .app-page header{min-height:36px;padding-bottom:6px;margin-bottom:7px}
+  #phone .app-page header h1{font-size:16px}
+  #phone .app-page header .plain{width:28px;height:28px;min-height:28px}
+  #phone #dial-pad{gap:5px}
+  #phone #dial-pad button{width:40px;height:40px;min-height:40px;font-size:17px!important}
+  #phone #bank .balance{min-height:96px;padding:13px}
+  #phone .sub form,#phone #contact-form,#phone #new-thread,#phone #transfer-form,#phone #gps-form,#phone #taxi-search-form{padding:8px}
+  #phone #dial-form,#phone #thread .compose{padding:0}
+}
+@media (prefers-reduced-motion:reduce){
+  #phone #home,#phone .sub,#phone #app>header,#phone .bubble{animation:none!important}
+  #phone .tile,#phone button{transition:none!important}
+}
