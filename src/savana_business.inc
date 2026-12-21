@@ -68,13 +68,13 @@ stock EcoBizLabel(b)
         format(line,sizeof line,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}%s\nMulk degeri: $%s\nSahip: %s\n{86C79A}Is yeri | Y",zone,gEcoBiz[b][EB_ADDRESS],gEcoBizName[b],price,owner);
     else format(line,sizeof line,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}%s\nMulk degeri: $%s\nSahip: Devlet\n{86C79A}Satilik | Y",zone,gEcoBiz[b][EB_ADDRESS],gEcoBizName[b],price);
     Update3DTextLabelText(gEcoBiz[b][EB_LABEL],0xD0B16EFF,line);
-    new model=gEcoBiz[b][EB_OWNER]?1239:1273;
+    new model=gEcoBiz[b][EB_OWNER]?1239:19470;
     if(GetPickupModel(gEcoBiz[b][EB_PICKUP])!=model)SetPickupModel(gEcoBiz[b][EB_PICKUP],model);
     return 1;
 }
 stock EcoBizMarkers(b)
 {
-    gEcoBiz[b][EB_PICKUP]=CreatePickup(gEcoBiz[b][EB_OWNER]?1239:1273,1,gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],gEcoBiz[b][EB_Z]-0.45,0);
+    gEcoBiz[b][EB_PICKUP]=CreatePickup(gEcoBiz[b][EB_OWNER]?1239:19470,1,gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],gEcoBiz[b][EB_Z]-0.45,0);
     gEcoBiz[b][EB_LABEL]=Create3DTextLabel("Savana",0xD0B16EFF,gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],gEcoBiz[b][EB_Z]+0.3,3.5,0,true);
     return EcoBizLabel(b);
 }

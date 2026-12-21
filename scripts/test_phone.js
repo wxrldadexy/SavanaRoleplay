@@ -102,8 +102,8 @@ console.log("PASS: single UTF-8 encoding, duplicate suppression, live drafts, hi
 get("home-button").onclick();apps[5].onclick();
 assert.deepEqual(sent.at(-1),["savana:phoneaction",15,0,0,1,""]);
 event("taxi",0,"",0);assert.equal(get("taxi-request").hidden,false);
-get("taxi-request").onclick();const taxiSent=sent.length;
-assert.deepEqual(sent.at(-1),["savana:phoneaction",16,0,0,1,""]);
+get("taxi-map").getBoundingClientRect=()=>({left:0,top:0,width:100,height:100});get("taxi-map").onclick({clientX:60,clientY:70});get("taxi-request").onclick();const taxiSent=sent.length;
+assert.deepEqual(sent.at(-1),["savana:phoneaction",16,600,-1200,1,""]);
 get("taxi-request").onclick();assert.equal(sent.length,taxiSent);
 event("taxi",1,"",0);assert.equal(get("taxi-request").hidden,true);
 event("taxi",2,"Kayra Test",0);assert.equal(get("taxi-driver").textContent,"Kayra Test");

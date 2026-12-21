@@ -47,7 +47,7 @@ stock BillingNotify(playerid)
     if(!CharacterReady(playerid)||!DatabaseReady())return 1;
     new now=gettime();
     if(gBillNoticeGeneration[playerid]==gGeneration[playerid]&&now-gBillNoticeAt[playerid]<BILL_DAY)return 1;
-    new q[256],oldest,unpaid;mysql_format(gDB,q,sizeof q,"SELECT COALESCE(MIN(due_at),0) AS oldest,COUNT(*) AS unpaid FROM character_bills WHERE payer_id=%d AND paid_at=0",gCharId[playerid]);
+    new q[256],oldest,unpaid;mysql_format(gDB,q,sizeof q,"SELECT COALESCE(MIN(CASE WHEN kind IN (1,2) THEN due_at ELSE NULL END),0) AS oldest,COUNT(*) AS unpaid FROM character_bills WHERE payer_id=%d AND paid_at=0",gCharId[playerid]);
     new Cache:r=mysql_query(gDB,q);if(r==MYSQL_INVALID_CACHE)return 1;
     if(cache_num_rows()==1)
     {
@@ -79,17 +79,17 @@ public BillingTick()
     // Generate at most 32 missed days per pulse, transactionally and idempotently.
     for(new n;n<32;n++)
     {
-        new Cache:due=mysql_query(gDB,"SELECT 1 FROM houses WHERE enabled=1 AND ((owner_id IS NOT NULL AND tax_next_at>0 AND tax_next_at<=UNIX_TIMESTAMP()) OR (tenant_id IS NOT NULL AND rent_daily>0 AND rent_next_at>0 AND rent_next_at<=rent_until AND rent_next_at<=UNIX_TIMESTAMP())) UNION ALL SELECT 1 FROM character_vehicles WHERE tax_seized=0 AND tax_next_at>0 AND tax_next_at<=UNIX_TIMESTAMP() LIMIT 1");
+        new Cache:due=mysql_query(gDB,"SELECT 1 FROM houses WHERE enabled=1 AND ((owner_id IS NOT NULL AND tax_next_at>0 AND tax_next_at<=UNIX_TIMESTAMP() AND NOT EXISTS(SELECT 1 FROM character_law l WHERE l.character_id=houses.owner_id AND l.jail_until<>0)) OR (tenant_id IS NOT NULL AND rent_daily>0 AND rent_next_at>0 AND rent_next_at<=rent_until AND rent_next_at<=UNIX_TIMESTAMP())) UNION ALL SELECT 1 FROM character_vehicles WHERE tax_seized=0 AND tax_next_at>0 AND tax_next_at<=UNIX_TIMESTAMP() AND NOT EXISTS(SELECT 1 FROM character_law l WHERE l.character_id=character_vehicles.owner_character_id AND l.jail_until<>0) LIMIT 1");
         if(due==MYSQL_INVALID_CACHE){InvSQL("ROLLBACK");return 1;}
         new bool:hasDue=cache_num_rows()>0;cache_delete(due);if(!hasDue)break;
         mysql_format(gDB,q,sizeof q,"INSERT IGNORE INTO character_bills(kind,asset_id,payer_id,payee_id,due_at,amount,lease_end) SELECT 0,id,tenant_id,owner_id,rent_next_at,rent_daily,rent_until FROM houses WHERE enabled=1 AND tenant_id IS NOT NULL AND owner_id IS NOT NULL AND rent_daily>0 AND rent_next_at>0 AND rent_next_at<=%d AND rent_next_at<=rent_until",now);
         if(!InvSQL(q)||!InvSQL("UPDATE houses SET rent_next_at=rent_next_at+86400 WHERE rent_daily>0 AND rent_next_at>0 AND rent_next_at<=UNIX_TIMESTAMP() AND rent_next_at<=rent_until AND tenant_id IS NOT NULL")){InvSQL("ROLLBACK");return 1;}
-        mysql_format(gDB,q,sizeof q,"INSERT IGNORE INTO character_bills(kind,asset_id,payer_id,due_at,amount) SELECT 1,id,owner_id,tax_next_at,CEIL(price*%d/10000) FROM houses WHERE enabled=1 AND owner_id IS NOT NULL AND tax_next_at>0 AND tax_next_at<=%d AND %d>0",gBillHouse,now,gBillHouse);
-        if(!InvSQL(q)||!InvSQL("UPDATE houses SET tax_next_at=tax_next_at+86400 WHERE enabled=1 AND owner_id IS NOT NULL AND tax_next_at>0 AND tax_next_at<=UNIX_TIMESTAMP()")){InvSQL("ROLLBACK");return 1;}
-        mysql_format(gDB,q,sizeof q,"INSERT IGNORE INTO character_bills(kind,asset_id,payer_id,due_at,amount) SELECT 2,id,owner_character_id,tax_next_at,CEIL((CASE model WHEN 401 THEN 900 WHEN 405 THEN 4500 WHEN 426 THEN 6500 WHEN 489 THEN 11000 WHEN 560 THEN 18500 WHEN 562 THEN 22000 ELSE 0 END)*%d/10000) FROM character_vehicles WHERE tax_seized=0 AND tax_next_at>0 AND tax_next_at<=%d AND %d>0",gBillVehicle,now,gBillVehicle);
-        if(!InvSQL(q)||!InvSQL("UPDATE character_vehicles SET tax_next_at=tax_next_at+86400 WHERE tax_seized=0 AND tax_next_at>0 AND tax_next_at<=UNIX_TIMESTAMP()")){InvSQL("ROLLBACK");return 1;}
+        mysql_format(gDB,q,sizeof q,"INSERT IGNORE INTO character_bills(kind,asset_id,payer_id,due_at,amount) SELECT 1,id,owner_id,tax_next_at,CEIL(price*%d/10000) FROM houses WHERE enabled=1 AND owner_id IS NOT NULL AND tax_next_at>0 AND tax_next_at<=%d AND %d>0 AND NOT EXISTS(SELECT 1 FROM character_law l WHERE l.character_id=houses.owner_id AND l.jail_until<>0)",gBillHouse,now,gBillHouse);
+        if(!InvSQL(q)||!InvSQL("UPDATE houses SET tax_next_at=tax_next_at+86400 WHERE enabled=1 AND owner_id IS NOT NULL AND tax_next_at>0 AND tax_next_at<=UNIX_TIMESTAMP() AND NOT EXISTS(SELECT 1 FROM character_law l WHERE l.character_id=houses.owner_id AND l.jail_until<>0)")){InvSQL("ROLLBACK");return 1;}
+        mysql_format(gDB,q,sizeof q,"INSERT IGNORE INTO character_bills(kind,asset_id,payer_id,due_at,amount) SELECT 2,id,owner_character_id,tax_next_at,CEIL((CASE model WHEN 401 THEN 900 WHEN 405 THEN 4500 WHEN 426 THEN 6500 WHEN 489 THEN 11000 WHEN 560 THEN 18500 WHEN 562 THEN 22000 ELSE 0 END)*%d/10000) FROM character_vehicles WHERE tax_seized=0 AND tax_next_at>0 AND tax_next_at<=%d AND %d>0 AND NOT EXISTS(SELECT 1 FROM character_law l WHERE l.character_id=character_vehicles.owner_character_id AND l.jail_until<>0)",gBillVehicle,now,gBillVehicle);
+        if(!InvSQL(q)||!InvSQL("UPDATE character_vehicles SET tax_next_at=tax_next_at+86400 WHERE tax_seized=0 AND tax_next_at>0 AND tax_next_at<=UNIX_TIMESTAMP() AND NOT EXISTS(SELECT 1 FROM character_law l WHERE l.character_id=character_vehicles.owner_character_id AND l.jail_until<>0)")){InvSQL("ROLLBACK");return 1;}
     }
-    mysql_format(gDB,q,sizeof q,"UPDATE character_bills SET penalty=CEIL(amount*%d/100) WHERE paid_at=0 AND penalty=0 AND due_at<=%d",gBillLate,now-gBillLateDays*BILL_DAY);
+    mysql_format(gDB,q,sizeof q,"UPDATE character_bills SET penalty=CEIL(amount*%d/100) WHERE kind<=2 AND paid_at=0 AND penalty=0 AND due_at<=%d",gBillLate,now-gBillLateDays*BILL_DAY);
     if(!InvSQL(q)){InvSQL("ROLLBACK");return 1;}
     // The lease_end identity protects a new tenant's contract from historic debt.
     mysql_format(gDB,q,sizeof q,"UPDATE houses h JOIN character_bills b ON b.kind=0 AND b.asset_id=h.id AND b.payer_id=h.tenant_id AND b.lease_end=h.rent_until SET h.rent_until=%d,h.rent_daily=0,h.rent_next_at=0 WHERE b.paid_at=0 AND b.due_at<=%d AND h.rent_until>%d",now,now-gBillRentDays*BILL_DAY,now);
@@ -136,17 +136,17 @@ public BillingTick()
 }
 stock PhoneBillList(playerid)
 {
-    new q[240];mysql_format(gDB,q,sizeof q,"SELECT id,kind,asset_id,due_at,amount,penalty,paid_at FROM character_bills WHERE payer_id=%d ORDER BY paid_at=0 DESC,due_at DESC LIMIT 100",gCharId[playerid]);
+    new q[420];mysql_format(gDB,q,sizeof q,"SELECT b.id,b.kind,b.asset_id,b.due_at,b.amount,b.penalty,b.paid_at,b.reason,COALESCE(c.character_name,'') AS officer FROM character_bills b LEFT JOIN characters c ON c.id=b.officer_id WHERE b.payer_id=%d ORDER BY b.paid_at=0 DESC,b.id DESC LIMIT 100",gCharId[playerid]);
     new Cache:r=mysql_query(gDB,q);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:billsstart",CEF_INT(1));
     if(r!=MYSQL_INVALID_CACHE)
     {
         for(new i,rows=cache_num_rows();i<rows;i++)
         {
-            new id,kind,asset,due,amount,penalty,paid;
+            new id,kind,asset,due,amount,penalty,paid,reason[97],officer[32];cache_get_value_name(i,"reason",reason);cache_get_value_name(i,"officer",officer);
             cache_get_value_name_int(i,"id",id);cache_get_value_name_int(i,"kind",kind);cache_get_value_name_int(i,"asset_id",asset);
             cache_get_value_name_int(i,"due_at",due);cache_get_value_name_int(i,"amount",amount);cache_get_value_name_int(i,"penalty",penalty);cache_get_value_name_int(i,"paid_at",paid);
-            CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:billrow",CEF_INT(id),CEF_INT(kind),CEF_INT(asset),CEF_INT(due),CEF_INT(amount),CEF_INT(penalty),CEF_INT(paid));
+            CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:billrow",CEF_INT(id),CEF_INT(kind),CEF_INT(asset),CEF_INT(due),CEF_INT(amount),CEF_INT(penalty),CEF_INT(paid),CEF_STR(reason),CEF_STR(officer));
         }
         cache_delete(r);
     }
@@ -155,11 +155,11 @@ stock PhoneBillList(playerid)
 stock PhoneBillAction(playerid,action,id)
 {
     if(action==25)return PhoneBillList(playerid);
-    new q[256],cash,bank,amount,payee;
+    new q[320],cash,bank,amount,payee,kind,principal;
     if(!InvSQL("START TRANSACTION")){PhoneBillList(playerid);return PhoneNotice(playerid,"Veritabani mesgul.");}
-    mysql_format(gDB,q,sizeof q,"SELECT amount+penalty AS total,COALESCE(payee_id,0) AS payee FROM character_bills WHERE id=%d AND payer_id=%d AND paid_at=0 FOR UPDATE",id,gCharId[playerid]);
+    mysql_format(gDB,q,sizeof q,"SELECT amount,kind,amount+penalty AS total,COALESCE(payee_id,0) AS payee FROM character_bills WHERE id=%d AND payer_id=%d AND paid_at=0 FOR UPDATE",id,gCharId[playerid]);
     new Cache:r=mysql_query(gDB,q);new bool:ok=r!=MYSQL_INVALID_CACHE&&cache_num_rows()==1;
-    if(ok){cache_get_value_name_int(0,"total",amount);cache_get_value_name_int(0,"payee",payee);}
+    if(ok){cache_get_value_name_int(0,"total",amount);cache_get_value_name_int(0,"payee",payee);cache_get_value_name_int(0,"kind",kind);cache_get_value_name_int(0,"amount",principal);}
     if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
     if(!ok||amount<=0||!MarketWallet(playerid,cash,bank)||bank<amount||!MarketWriteWallet(playerid,cash,bank-amount))
     {InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Fatura yok, odenmis veya bakiye yetersiz.");}
@@ -168,10 +168,11 @@ stock PhoneBillAction(playerid,action,id)
         mysql_format(gDB,q,sizeof q,"UPDATE character_wallets SET bank=bank+%d WHERE character_id=%d AND bank<=%d",amount,payee,BANK_MAX-amount);
         if(!InvSQL(q,1)){InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Ev sahibi cuzdanina aktarilamadi.");}
     }
-    else if(!GovernmentPost(playerid,amount,"property_tax",id)){InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Devlet kasasi kaydedilemedi.");}
+    else if(!GovernmentPost(playerid,amount,kind>=3?"police_fine":"property_tax",id)){InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Devlet kasasi kaydedilemedi.");}
+    if(kind==4){mysql_format(gDB,q,sizeof q,"UPDATE city_traffic SET debt=debt-%d WHERE character_id=%d AND debt>=%d",principal,gCharId[playerid],principal);if(!InvSQL(q,1)){InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Trafik borcu eslesmedi.");}}
     mysql_format(gDB,q,sizeof q,"UPDATE character_bills SET paid_at=UNIX_TIMESTAMP() WHERE id=%d AND payer_id=%d AND paid_at=0",id,gCharId[playerid]);
     if(!InvSQL(q,1)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Odeme basarisiz.");}
-    MarketWalletHUD(playerid,cash,bank-amount);
+    MarketWalletHUD(playerid,cash,bank-amount);if(kind==4)CityLoad(playerid);
     if(payee)for(new p,limit=PlayerSlotLimit();p<limit;p++)if(IsPlayerConnected(p)&&CharacterReady(p)&&gCharId[p]==payee)
     {new c,b;if(MarketWallet(p,c,b))MarketWalletHUD(p,c,b);PhoneAlert(payee,true,0);break;}
     PhoneSnapshot(playerid);PhoneBillList(playerid);return PhoneNotice(playerid,"Fatura odendi.");

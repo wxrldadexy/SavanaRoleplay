@@ -222,21 +222,18 @@ stock CityCitation(playerid,target,violation)
     if(!InvSQL(q))return CityRollback(playerid,"Trafik kaydi olusmadi.");
     mysql_format(gDB,q,sizeof q,"INSERT INTO city_citations(character_id,officer_id,violation,points,amount,issued_at) SELECT %d,%d,%d,%d,%d,%d FROM DUAL WHERE NOT EXISTS(SELECT 1 FROM city_citations WHERE character_id=%d AND issued_at>%d)",gCharId[target],gCharId[playerid],violation,pts,amount,now,gCharId[target],now-60);
     if(!InvSQL(q,1))return CityRollback(playerid,"Son 60 saniyede ceza yazilmis.");
+    if(!InvSQL("INSERT INTO character_bills(kind,asset_id,payer_id,amount,due_at,reason,officer_id) SELECT 4,id,character_id,amount,issued_at,CASE violation WHEN 1 THEN 'Trafik ihlali 1' WHEN 2 THEN 'Trafik ihlali 2' ELSE 'Trafik ihlali 3' END,officer_id FROM city_citations WHERE id=LAST_INSERT_ID()",1))return CityRollback(playerid,"Ceza faturasi kaydedilemedi.");
     new points=gCityPoints[target]+pts;if(points>12)points=12;
     new suspendUntil=gCitySuspend[target];if(points==12&&suspendUntil<=now)suspendUntil=now+86400;
     mysql_format(gDB,q,sizeof q,"UPDATE city_traffic SET points=%d,suspended_until=%d,debt=debt+%d WHERE character_id=%d AND debt<=100000-%d",points,suspendUntil,amount,gCharId[target],amount);
     if(!InvSQL(q,1)||!InvSQL("COMMIT"))return CityRollback(playerid,"Ceza kaydedilemedi.");
     gCityPoints[target]=points;gCitySuspend[target]=suspendUntil;gCityDebt[target]+=amount;
     if(suspendUntil>now&&GetPlayerState(target)==PLAYER_STATE_DRIVER)RemovePlayerFromVehicle(target);
-    CityNotice(target,"Trafik cezasi yazildi. /trafik kaydini kontrol et.");return CityNotice(playerid,"Ceza kaydedildi.");
+    CityNotice(target,"Trafik cezasi Telefon > Faturalar uygulamasina eklendi.");return CityNotice(playerid,"Ceza kaydedildi.");
 }
 stock CityTrafficPay(playerid)
 {
-    if(!CityYard(playerid)||!gCityLoaded[playerid]||!gBankReady[playerid]||gCityDebt[playerid]<1)return CityNotice(playerid,"Trafik burosu ve borc gerekli.");
-    new cash,bank,amount=gCityDebt[playerid],q[192];if(!InvSQL("START TRANSACTION"))return CityNotice(playerid,"DB mesgul.");
-    mysql_format(gDB,q,sizeof q,"UPDATE city_traffic SET debt=0 WHERE character_id=%d AND debt=%d",gCharId[playerid],amount);
-    if(!MarketWallet(playerid,cash,bank)||bank<amount||!MarketWriteWallet(playerid,cash,bank-amount)||!InvSQL(q,1)||!GovernmentPost(playerid,amount,"traffic_payment")||!InvSQL("COMMIT"))return CityRollback(playerid,"Odeme basarisiz.");
-    gCityDebt[playerid]=0;MarketWalletHUD(playerid,cash,bank-amount);return CityNotice(playerid,"Trafik borcu odendi; puan/sure devam eder.");
+    return CityNotice(playerid,"Trafik cezalari Telefon > Faturalar uygulamasindan odenir.");
 }
 stock CityImpound(playerid,vid)
 {

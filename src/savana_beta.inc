@@ -275,9 +275,10 @@ stock BetaPolice(playerid,target,op,amount=0)
     {
         if(amount<1||amount>3000||!LawStation(playerid)||!LawStation(target)||!gLawWanted[target]||!gBankReady[target])return LawNotice(playerid,"Karakolda, sicilli hedef icin 1-3000 dolar.");
         if(!InvSQL("START TRANSACTION"))return LawNotice(playerid,"Veritabani mesgul.");
-        new cash,bank,q[384];mysql_format(gDB,q,sizeof q,"INSERT INTO law_fines(character_id,officer_id,record_id,amount,reason) SELECT %d,%d,id,%d,'Idari ceza' FROM law_records WHERE character_id=%d AND action=1 ORDER BY id DESC LIMIT 1",gCharId[target],gCharId[playerid],amount,gCharId[target]);
-        if(!MarketWallet(target,cash,bank)||bank<amount||!MarketWriteWallet(target,cash,bank-amount)||!InvSQL(q,1)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return LawNotice(playerid,"Ceza kaydedilemedi; bakiye yetersiz olabilir.");}
-        MarketWalletHUD(target,cash,bank-amount);LawNotice(target,"Bankandan idari ceza kesildi.");return LawNotice(playerid,"Ceza kaydedildi.");
+        new q[384];mysql_format(gDB,q,sizeof q,"INSERT INTO law_fines(character_id,officer_id,record_id,amount,reason) SELECT %d,%d,id,%d,'Idari ceza' FROM law_records WHERE character_id=%d AND action=1 ORDER BY id DESC LIMIT 1",gCharId[target],gCharId[playerid],amount,gCharId[target]);
+        if(!InvSQL(q,1)){InvSQL("ROLLBACK");return LawNotice(playerid,"Ceza kaydedilemedi.");}
+        if(!InvSQL("INSERT INTO character_bills(kind,asset_id,payer_id,amount,due_at,reason,officer_id) SELECT 3,id,character_id,amount,UNIX_TIMESTAMP(),reason,officer_id FROM law_fines WHERE id=LAST_INSERT_ID()",1)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return LawNotice(playerid,"Ceza faturasi kaydedilemedi.");}
+        LawNotice(target,"Idari ceza Telefon > Faturalar uygulamasina eklendi.");return LawNotice(playerid,"Ceza kaydedildi.");
     }
     // Confiscation is an audited in-game record; there is no item spawning.
     WeaponHolster(target);

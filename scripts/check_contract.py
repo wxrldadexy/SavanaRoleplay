@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (35)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (36)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -329,7 +329,7 @@ print("PASS: persistent physical house keys and disabled furniture.")
 
 # Green: for sale or unlocked; red: owned and locked. Refresh only on model change.
 assert "#define HOUSE_MARKER_GREEN (1273)" in house and "#define HOUSE_MARKER_RED (19522)" in house
-assert "return (gHouse[s][H_OWNER] && gHouse[s][H_LOCK]) ? HOUSE_MARKER_RED : HOUSE_MARKER_GREEN;" in house
+assert "if(!gHouse[s][H_OWNER])return 19470;" in house and "return gHouse[s][H_LOCK] ? HOUSE_MARKER_RED : HOUSE_MARKER_GREEN;" in house
 assert "CreatePickup(HouseMarkerModel(s),1," in house
 assert "if(GetPickupModel(gHouse[s][H_PICKUP])!=model)SetPickupModel(gHouse[s][H_PICKUP],model);" in house
 assert "gHouse[s][H_LOCK]=locked;HouseRefreshLabel(s);" in house
@@ -668,7 +668,7 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (35)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (36)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
 
 # v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.
@@ -709,7 +709,7 @@ assert 'FOR UPDATE' in economy and 'AdminLevel(playerid)<ADMIN_OWNER' in biz
 assert 'EcoBusinessPosition(world,interior,x,y,z)' in read('src/savana_position.inc')
 assert 'savana:adminbusiness' in cef and 'savana:adminbusiness' in read('cef/savana/admin.js')
 assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test and 'PHONE_THREAD_INDEX_OK' in local_test
-assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 35' in local_test
+assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 36' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
 
@@ -825,3 +825,17 @@ assert "VehicleRepairPoint(playerid,slot)" in timed and "VehicleRepairStopped(sl
 assert "ADDRESS_AMMU" in read("src/savana_property.inc") and "ADDRESS_AMMU" in read("src/savana_address_gps.inc")
 assert "035_government_garage.sql" in local_test
 print("PASS: persistent garage editor, separate doorway exits, Ammu addresses and transactional government ledger.")
+
+# v0.40.10: paid classifieds, ownership transfer, fines, taxi map, school fleet.
+sale=read("src/savana_vehicle_market.inc")
+sql36=read("sql/036_transport_market.sql")
+taxi=read("src/savana_taxi.inc")
+assert "uq_sale_bay" in sql36 and "vehicle_sale_history" in sql36 and "036_transport_market.sql" in local_test
+assert "DELETE FROM vehicle_keys" in sale and "DELETE FROM vehicle_key_items" in sale and "owner_character_id=%d,locked=1" in sale
+assert 'GovernmentPost(seller,fee,"vehicle_transfer",id)' in sale and "VehicleMarketDisplay(slot)" in vehicle
+assert "character_law l" in billing and "l.jail_until<>0" in billing and "LawResumeTaxes" in read("src/savana_law.inc")
+assert "kind==4" in billing and "debt=debt-%d" in billing and "law_fines WHERE id=LAST_INSERT_ID()" in read("src/savana_beta.inc")
+assert "TaxiMapEmit" in taxi and "TAXI_GPS_ICON (59)" in taxi and 'GovernmentPost(playerid,150,"taxi_ad")' in taxi
+assert "EXAM_FLEET (4)" in services and "ExamBoard(playerid,newstate)" in game
+assert "VehicleRepairHeading(station)" in vehicle and "SetVehicleZAngle(vid,VehicleRepairHeading(station))" in vehicle
+print("PASS: taxi destination and paid advert, pre-parked driving fleet, tax suspension, fine invoices and persistent market transfer source contracts.")

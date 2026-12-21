@@ -204,3 +204,9 @@ footer{height:1.8rem;display:flex;align-items:center;justify-content:center;posi
   .home-head{margin-top:.15rem}.clock{font-size:2.65rem}.apps{margin-top:.1rem;gap:.52rem .2rem;padding:.3rem .05rem}.tile{width:2.5rem;height:2.5rem}
   #home{padding-bottom:.4rem}.home-line{padding:.45rem .55rem}
 }
+
+/* Original address-region schematic, world coordinates, not a game asset. */
+.taxi-map{position:relative;width:100%;height:148px;min-height:100px;overflow:hidden;border:1px solid #77745d;border-radius:8px;background:#28404a;cursor:crosshair;isolation:isolate}
+.map-region{position:absolute;border:1px solid rgba(166,183,150,.23);background:rgba(103,113,81,.12);pointer-events:none;color:#bdc4b3;font-size:6px;overflow:hidden;z-index:0;line-height:1}
+.map-dot{position:absolute;z-index:3;transform:translate(-50%,-50%);width:9px;height:9px;border:1px solid #131915;border-radius:50%;pointer-events:none}.map-dot.self{background:#eee}.map-dot.car{background:#ffcb58}.map-dot.dest{background:#d57560;width:12px;height:12px}.map-dot[hidden]{display:none}
+#taxi-map-label{font-size:10px;color:var(--muted);display:block}

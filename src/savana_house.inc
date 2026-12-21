@@ -110,8 +110,9 @@ stock HouseStop()
 }
 stock HouseMarkerModel(s)
 {
-    // For-sale homes are green even though purchase requires a locked default.
-    return (gHouse[s][H_OWNER] && gHouse[s][H_LOCK]) ? HOUSE_MARKER_RED : HOUSE_MARKER_GREEN;
+    // For-sale homes use the sale sign even though purchase requires a locked default.
+    if(!gHouse[s][H_OWNER])return 19470;
+    return gHouse[s][H_LOCK] ? HOUSE_MARKER_RED : HOUSE_MARKER_GREEN;
 }
 stock HouseRefreshLabel(s)
 {

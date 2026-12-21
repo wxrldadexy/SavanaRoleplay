@@ -4,10 +4,19 @@
 new gTaxiRequest[MAX_PLAYERS],gTaxiRequesterGen[MAX_PLAYERS],gTaxiDriver[MAX_PLAYERS],gTaxiCustomer[MAX_PLAYERS];
 new gTaxiStarted[MAX_PLAYERS],gTaxiWait[MAX_PLAYERS],gTaxiMetres[MAX_PLAYERS],gTaxiCap[MAX_PLAYERS],gTaxiFare[MAX_PLAYERS],gTaxiPickupTick[MAX_PLAYERS],gTaxiSampleAt[MAX_PLAYERS];
 new Float:gTaxiLast[MAX_PLAYERS][3],Float:gTaxiDistance[MAX_PLAYERS];
+#define TAXI_GPS_ICON (59)
+new gTaxiDestX[MAX_PLAYERS],gTaxiDestY[MAX_PLAYERS],gTaxiDestinationActive[MAX_PLAYERS],gTaxiMapAt[MAX_PLAYERS];
 new gTaxiHudFare[MAX_PLAYERS],gTaxiHudState[MAX_PLAYERS],gTaxiHudBrowser[MAX_PLAYERS];
 stock bool:TaxiOnDuty(playerid)
 {
     return playerid>=0&&playerid<MAX_PLAYERS&&gEcoJob[playerid]==TAXI_JOB&&IsPlayerConnected(playerid)&&CharacterReady(playerid)&&!MedicalBlocked(playerid)&&!LawRestricted(playerid)&&GetPlayerVirtualWorld(playerid)==0&&GetPlayerInterior(playerid)==0&&gEcoVehicle[playerid]&&IsValidVehicle(gEcoVehicle[playerid])&&GetPlayerState(playerid)==PLAYER_STATE_DRIVER&&GetPlayerVehicleID(playerid)==gEcoVehicle[playerid];
+}
+stock bool:TaxiPhoneInCar(playerid)
+{
+    if(!CharacterReady(playerid)||MedicalBlocked(playerid)||LawRestricted(playerid)||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
+    new d=TaxiPairedDriver(playerid);
+    if(TaxiOnDuty(playerid))return ExamSpeed(GetPlayerVehicleID(playerid))<2.0;
+    return d>=0&&GetPlayerState(playerid)==PLAYER_STATE_PASSENGER&&GetPlayerVehicleID(playerid)==gEcoVehicle[d];
 }
 stock bool:TaxiClient(playerid)
 {
@@ -20,6 +29,15 @@ stock TaxiPairedDriver(playerid)
     if(d<0||d>=MAX_PLAYERS||gTaxiCustomer[d]!=playerid+1||gTaxiRequesterGen[playerid]!=gGeneration[playerid])return -1;
     return d;
 }
+stock TaxiMapEmit(playerid)
+{
+    if(!IsPlayerConnected(playerid)||gCefMode[playerid]!=9||!gCefPage[playerid])return 1;
+    new d=TaxiPairedDriver(playerid),Float:x,Float:y,Float:z,Float:dx,Float:dy,Float:dz,dist;
+    GetPlayerPos(playerid,x,y,z);
+    if(d>=0){GetPlayerPos(d,dx,dy,dz);dist=floatround(floatsqroot((dx-x)*(dx-x)+(dy-y)*(dy-y)));}
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:taximap",CEF_INT(floatround(x)),CEF_INT(floatround(y)),CEF_INT(_:(d>=0)),CEF_INT(floatround(dx)),CEF_INT(floatround(dy)),CEF_INT(dist),CEF_INT(gTaxiDestX[playerid]),CEF_INT(gTaxiDestY[playerid]),CEF_INT(_:(gTaxiRequest[playerid]!=0)),CEF_INT(_:TaxiOnDuty(playerid)));
+    return 1;
+}
 stock TaxiPhoneSnapshot(playerid)
 {
     if(!IsPlayerConnected(playerid)||gCefMode[playerid]!=9||!gCefPage[playerid])return 1;
@@ -29,7 +47,7 @@ stock TaxiPhoneSnapshot(playerid)
     {
         CharDisplayName(gCharName[d],name,sizeof name);fare=gTaxiFare[d];
     }
-    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:taxi",CEF_INT(playerState),CEF_STR(name),CEF_INT(fare));return 1;
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:taxi",CEF_INT(playerState),CEF_STR(name),CEF_INT(fare));TaxiMapEmit(playerid);return 1;
 }
 stock TaxiHud(playerid)
 {
@@ -50,13 +68,14 @@ stock TaxiNotify(playerid,const message[])
 }
 stock TaxiClearRequest(playerid)
 {
-    gTaxiRequest[playerid]=0;gTaxiRequesterGen[playerid]=0;gTaxiDriver[playerid]=0;
+    gTaxiRequest[playerid]=0;gTaxiRequesterGen[playerid]=0;gTaxiDriver[playerid]=0;gTaxiDestX[playerid]=0;gTaxiDestY[playerid]=0;
     return 1;
 }
 stock TaxiDetach(driver,passenger)
 {
     gTaxiCustomer[driver]=0;gTaxiStarted[driver]=0;gTaxiWait[driver]=0;gTaxiMetres[driver]=0;gTaxiCap[driver]=0;gTaxiFare[driver]=0;gTaxiDistance[driver]=0.0;gTaxiPickupTick[driver]=0;gTaxiSampleAt[driver]=0;
-    if(IsPlayerConnected(driver))DisablePlayerCheckpoint(driver);
+    if(IsPlayerConnected(driver)){DisablePlayerCheckpoint(driver);RemovePlayerMapIcon(driver,TAXI_GPS_ICON);}
+    gTaxiDestinationActive[driver]=0;
     if(passenger>=0&&passenger<MAX_PLAYERS&&gTaxiDriver[passenger]==driver+1){TaxiClearRequest(passenger);TaxiPhoneSnapshot(passenger);TaxiHud(passenger);}
     TaxiHud(driver);
     return 1;
@@ -112,14 +131,15 @@ stock TaxiResetPlayer(playerid)
     TaxiClearRequest(playerid);gTaxiHudBrowser[playerid]=0;
     return 1;
 }
-stock TaxiRequest(playerid)
+stock TaxiRequest(playerid,x,y)
 {
     if(!TaxiClient(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||gTaxiRequest[playerid]||gTaxiDriver[playerid]||gBankBalance[playerid]<10)return TaxiNotify(playerid,"Taksi | Yaya olmalisin, bankada en az $10 gerekli.");
+    if(x< -2990||x>2990||y< -2990||y>2990)return TaxiNotify(playerid,"Taksi | Hedef gecersiz.");
     new found;
     for(new i,limit=PlayerSlotLimit();i<limit;i++)
     {
         if(i==playerid||!TaxiOnDuty(i)||gTaxiCustomer[i]||gAccountId[i]==gAccountId[playerid])continue;
-        if(!found){gTaxiRequest[playerid]=gettime()+120;gTaxiRequesterGen[playerid]=gGeneration[playerid];}
+        if(!found){gTaxiRequest[playerid]=gettime()+120;gTaxiRequesterGen[playerid]=gGeneration[playerid];gTaxiDestX[playerid]=x;gTaxiDestY[playerid]=y;}
         found++;
         SendClientMessage(i,COLOR_INFO,"Taksi | Yeni musteri: %s (ID %d) /taksikabul %d",gCharName[playerid],playerid,playerid);
     }
@@ -143,17 +163,32 @@ stock TaxiCancel(playerid)
     if(d>=0)return TaxiFinish(d,"Taksi | Musteri yolculugu bitirdi.");
     TaxiClearRequest(playerid);TaxiPhoneSnapshot(playerid);return TaxiNotify(playerid,"Taksi | Cagri iptal edildi.");
 }
-stock TaxiPhoneAction(playerid,action)
+stock TaxiAdvert(playerid)
+{
+    if(!TaxiOnDuty(playerid)||!TaxiPhoneInCar(playerid))return TaxiNotify(playerid,"Taksi | Dur ve taksi vardiyasinda ol.");
+    new q[256];mysql_format(gDB,q,sizeof q,"SELECT id FROM government_ledger WHERE source='taxi_ad' AND actor_id=%d AND created_at>NOW()-INTERVAL 120 SECOND LIMIT 1",gCharId[playerid]);
+    new Cache:r=mysql_query(gDB,q);new bool:allowed=r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_num_rows()==0;if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
+    if(!allowed)return TaxiNotify(playerid,"Taksi | Iki dakika bekle.");
+    new cash,bank;if(!InvSQL("START TRANSACTION"))return TaxiNotify(playerid,"Veritabani mesgul.");
+    if(!MarketWallet(playerid,cash,bank)||bank<150||!MarketWriteWallet(playerid,cash,bank-150)||!GovernmentPost(playerid,150,"taxi_ad")||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return TaxiNotify(playerid,"Taksi | Bankada $150 gerekli.");}
+    MarketWalletHUD(playerid,cash,bank-150);new name[25],line[144];CharDisplayName(gCharName[playerid],name,sizeof name);
+    new ad[]="[SAVANA TAKSİ] %s isimli taksici işbaşında. Uygulama üzerinden arayabilirsin!";RPChatTurkish(ad);format(line,sizeof line,ad,name);
+    SendClientMessageToAll(0x84C880FF,line);PhoneSnapshot(playerid);return TaxiNotify(playerid,"Taksi | Reklam yayinlandi.");
+}
+stock TaxiPhoneAction(playerid,action,a,b)
 {
     if(action==15)return TaxiPhoneSnapshot(playerid);
-    if(action==16){TaxiRequest(playerid);return TaxiPhoneSnapshot(playerid);}
-    if(action==17)return TaxiCancel(playerid);
+    if(action==16){TaxiRequest(playerid,a,b);return TaxiPhoneSnapshot(playerid);}
+    if(action==17){TaxiCancel(playerid);return TaxiPhoneSnapshot(playerid);}
+    if(action==31)return TaxiAdvert(playerid);
+    if(action==32)return TaxiPhoneSnapshot(playerid);
     return 1;
 }
 stock TaxiTick(playerid,now)
 {
     if(gTaxiRequest[playerid])
     {
+        if(now>=gTaxiMapAt[playerid]){gTaxiMapAt[playerid]=now+2;TaxiMapEmit(playerid);}
         if((gTaxiDriver[playerid]&&TaxiPairedDriver(playerid)<0)||(!gTaxiDriver[playerid]&&(now>=gTaxiRequest[playerid]||!TaxiClient(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT)))
         {
             TaxiClearRequest(playerid);TaxiPhoneSnapshot(playerid);TaxiNotify(playerid,"Taksi | Cagri sona erdi.");
@@ -185,6 +220,7 @@ stock TaxiTick(playerid,now)
         if(gBankPhase[p]!=BANK_CLOSED||gBankPhase[playerid]!=BANK_CLOSED||gBankBalance[p]<10||gBankBalance[playerid]>BANK_MAX-10)return TaxiFinish(playerid,"Taksi | Banka bakiyesi yetersiz.");
         gTaxiCap[playerid]=gBankBalance[p]<TAXI_MAX_FARE?gBankBalance[p]:TAXI_MAX_FARE;
         gTaxiStarted[playerid]=now;gTaxiSampleAt[playerid]=now;gTaxiFare[playerid]=10;DisablePlayerCheckpoint(playerid);
+        SetPlayerMapIcon(playerid,TAXI_GPS_ICON,float(gTaxiDestX[p]),float(gTaxiDestY[p]),0.0,0,0xE6BA66FF,MAPICON_GLOBAL);gTaxiDestinationActive[playerid]=1;
         GetVehiclePos(vid,gTaxiLast[playerid][0],gTaxiLast[playerid][1],gTaxiLast[playerid][2]);
         TaxiNotify(p,"Taksi | Taksimetre basladi. Varista aractan in veya /taksibitir.");TaxiNotify(playerid,"Taksi | Taksimetre basladi.");TaxiHud(playerid);TaxiHud(p);TaxiPhoneSnapshot(p);return 1;
     }
@@ -196,6 +232,7 @@ stock TaxiTick(playerid,now)
     new Float:x,Float:y,Float:z;GetVehiclePos(vid,x,y,z);
     new Float:dx=x-gTaxiLast[playerid][0],Float:dy=y-gTaxiLast[playerid][1],Float:dz=z-gTaxiLast[playerid][2],Float:distanceSquared=dx*dx+dy*dy+dz*dz;
     gTaxiLast[playerid][0]=x;gTaxiLast[playerid][1]=y;gTaxiLast[playerid][2]=z;
+    if(gTaxiDestinationActive[playerid]&&floatabs(x-float(gTaxiDestX[p]))<15.0&&floatabs(y-float(gTaxiDestY[p]))<15.0){RemovePlayerMapIcon(playerid,TAXI_GPS_ICON);gTaxiDestinationActive[playerid]=0;TaxiNotify(playerid,"Taksi | Hedefe varildi.");}
     if(distanceSquared>14400.0||floatabs(dz)>20.0)return TaxiFinish(playerid,"Taksi | Gecersiz hareket, yolculuk sonlandi.");
     if(distanceSquared<1.0)gTaxiWait[playerid]++;
     else
@@ -237,3 +274,4 @@ stock TaxiCommand(playerid,const cmdtext[])
     if(!AdminArg(cmdtext,cursor,arg,sizeof arg)||!AdminEnd(cmdtext,cursor))return TaxiNotify(playerid,"/taksikabul oyuncuID");
     return TaxiAccept(playerid,AdminNumber(arg,MAX_PLAYERS-1));
 }
+

@@ -172,7 +172,7 @@ stock PhoneShopBuy(playerid,product,payment,revision)
 }
 stock PhoneValid(playerid)
 {
-    return (InvCanOpen(playerid) && gInvState[playerid]==INV_CLOSED && gBankReady[playerid] && gBankPhase[playerid]==BANK_CLOSED && !gVehicleMode[playerid] && !gMarketBiz[playerid] && !gItemAnimTimer[playerid]) ? 1 : 0;
+    return ((InvCanOpen(playerid)||TaxiPhoneInCar(playerid)) && gInvState[playerid]==INV_CLOSED && gBankReady[playerid] && gBankPhase[playerid]==BANK_CLOSED && !gVehicleMode[playerid] && !gMarketBiz[playerid] && !gItemAnimTimer[playerid]) ? 1 : 0;
 }
 stock PhoneRelease(playerid)
 {
@@ -190,7 +190,7 @@ stock PhoneReset(playerid)
 }
 stock PhoneOpen(playerid)
 {
-    if(!InvCanOpen(playerid))return InvNotice(playerid,"Telefonu yaya iken kullanabilirsin.");
+    if(!InvCanOpen(playerid)&&!TaxiPhoneInCar(playerid))return InvNotice(playerid,"Telefonu yaya veya dururken kullanabilirsin.");
     if(gCefMode[playerid]==PHONE_MODE)return SavanaCefClose(playerid);
     if((gCefOpen[playerid] && gCefMode[playerid]!=1)||gMarketBiz[playerid]||gVehicleMode[playerid]||gBankPhase[playerid]!=BANK_CLOSED||!gBankReady[playerid]||gItemAnimTimer[playerid]||
         (gInvState[playerid]!=INV_CLOSED && gInvState[playerid]!=INV_OPEN))return InvNotice(playerid,"Once mevcut islemi tamamla.");
@@ -215,7 +215,7 @@ stock PhoneUnread(charid)
 }
 stock PhoneSendProfile(playerid,const profile[E_PHONE_PROFILE])
 {
-    if(CallMode(playerid)!=3 && !gPhoneHeld[playerid] && GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_NONE)
+    if(GetPlayerState(playerid)==PLAYER_STATE_ONFOOT && CallMode(playerid)!=3 && !gPhoneHeld[playerid] && GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_NONE)
     {
         // Reading and the native editor share precisely the same pose.
         gPhoneHeld[playerid]=PhoneReadPose(playerid);
@@ -368,10 +368,11 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
         return PhoneSnapshot(playerid);
     }
     if(action>=21&&action<=24){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return PhoneGpsAction(playerid,action,a);}
+    if(action>=33&&action<=40){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return PhoneSaleAction(playerid,action,a,b);}
     if(action>=25&&action<=30){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return action<=26?PhoneBillAction(playerid,action,a):PhoneVehicleAction(playerid,action,a);}
     if(!profile[PH_POWERED] || !number)return PhoneNotice(playerid,"Telefon acik ve hat aktif olmali.");
     if(action>=18&&action<=20)return CityPhoneAds(playerid,action,hex,profile);
-    if(action>=15&&action<=17)return TaxiPhoneAction(playerid,action);
+    if((action>=15&&action<=17)||action==31||action==32)return TaxiPhoneAction(playerid,action,a,b);
     if(action>=11&&action<=14)return CallAction(playerid,action,a,number,profile[PH_SILENT]);
     if(action==2)PhoneList(playerid,1,0,0,profile[PH_UNREAD]); // Contacts first for thread aliases.
     if(action==1 || action==2 || action==3 || action==7)return PhoneList(playerid,action,a,b,profile[PH_UNREAD]);

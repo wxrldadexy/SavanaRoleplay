@@ -18,7 +18,7 @@ stock VehicleWindowEmote(playerid,item,mask)
 {
     if(item==4)return RPChatSend(playerid,RP_ME,mask?"Aracın camlarını kontrol panelini kullanarak aşağı indirir.":"Aracın açık camlarını kontrol panelini kullanarak kapatır.",true);
     new const names[][]={"Sürücü tarafındaki camı","Sağ ön yolcu camını","Sol arka yolcu camını","Sağ arka yolcu camını"};
-    new line[100];format(line,sizeof line,"%s %s.",names[item],(mask&(1<<item))?"aşağı indirir":"yukarı kaldırır");
+    new line[100],part[40],verb[32];for(new k;names[item][k]&&k<sizeof part-1;k++)part[k]=names[item][k];new const verbs[][]={"yukarı kaldırır","aşağı indirir"};new which=(mask&(1<<item))?1:0;for(new k;verbs[which][k]&&k<sizeof verb-1;k++)verb[k]=verbs[which][k];RPChatTurkish(part);RPChatTurkish(verb);format(line,sizeof line,"%s %s.",part,verb);
     return RPChatSend(playerid,RP_ME,line,true);
 }
 forward VehicleTimedEnd(playerid,generation,token);
@@ -63,8 +63,8 @@ stock VehicleRepairDelayed(playerid,slot)
         RPChatSend(playerid,RP_ME,"Kontağı kapatarak aracın motorunu durdurur.",true);
         RPChatSend(playerid,RP_DO,"Aracın motor sesi kesilir.",true);
     }
-    // Per station heading saved by the admin who places/moves it.
-    SetVehicleZAngle(vid,gRepairHeading[nearest]);SetVehicleVelocity(vid,0.0,0.0,0.0);
+    // Keep the vehicle stopped; apply road-facing orientation only after successful repair.
+    SetVehicleVelocity(vid,0.0,0.0,0.0);
     gVehOpKind[playerid]=2;gVehOpId[playerid]=gVehicles[slot][V_DB];
     TogglePlayerControllable(playerid,false);
     gVehOpTimer[playerid]=SetTimerEx("VehicleTimedEnd",5000,false,"iii",playerid,gGeneration[playerid],++gVehOpToken[playerid]);
@@ -73,7 +73,7 @@ stock VehicleRepairDelayed(playerid,slot)
 }
 stock VehicleParkPersistent(playerid,slot)
 {
-    if(gVehicles[slot][V_OWNER]!=gCharId[playerid]||VehicleTimedBusy(playerid)||gVehicles[slot][V_CITY_IMPOUND]||gVehicles[slot][V_TAX_SEIZED])return VehicleNotice(playerid,"Arac sahibi ve bos islem gerekli.");
+    if(gVehicles[slot][V_OWNER]!=gCharId[playerid]||VehicleTimedBusy(playerid)||gVehicles[slot][V_CITY_IMPOUND]||gVehicles[slot][V_TAX_SEIZED]||VehicleMarketDisplay(slot))return VehicleNotice(playerid,"Arac sahibi ve bos islem gerekli; sergideki araci once ilandan kaldir.");
     new vid=gVehicles[slot][V_ID],q[192];
     for(new i,limit=PlayerSlotLimit();i<limit;i++)if(i!=playerid&&IsPlayerConnected(i)&&IsPlayerInAnyVehicle(i)&&GetPlayerVehicleID(i)==vid)return VehicleNotice(playerid,"Once yolcular aractan inmeli.");
     VehicleCapture(slot,false);

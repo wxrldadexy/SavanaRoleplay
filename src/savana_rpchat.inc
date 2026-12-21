@@ -16,7 +16,18 @@ stock RPChatTurkish(text[])
     new read, write, a, b, mapped;
     while (text[read])
     {
-        a = text[read] & 0xFF;
+        a = text[read];
+        switch(a)
+        {
+            case 0x011E:a=0xD0;
+            case 0x011F:a=0xF0;
+            case 0x0130:a=0xDD;
+            case 0x0131:a=0xFD;
+            case 0x015E:a=0xDE;
+            case 0x015F:a=0xFE;
+        }
+        if(text[read]>255){text[write++]=a<=255?a:63;read++;continue;}
+        a &= 0xFF;
         b = text[read+1] & 0xFF;
         mapped = 0;
         if (a == 0xC3)
@@ -63,12 +74,12 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false
     for (new i = 0; i < length; i++)
     {
         // Keep legacy client Turkish bytes, but reject control and colour markup.
-        if ((input[i] & 0xFF) < 32 || input[i] == '{' || input[i] == '}') continue;
+        if (input[i] < 32 || input[i] == '{' || input[i] == '}') continue;
         clean[n++] = input[i];
         if (input[i] != ' ') nonspace = true;
     }
     clean[n] = EOS;
-    if (kind == RP_ME || kind == RP_DO) RPChatTurkish(clean);
+    RPChatTurkish(clean);
     if (!nonspace)
     {
         SendClientMessage(playerid, COLOR_ERROR, "Savana | Mesajinizi yazin.");

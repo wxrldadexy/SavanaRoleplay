@@ -20,7 +20,8 @@ forward LawDutyOff(playerid);
 forward LawUncuff(playerid);
 forward bool:LawPosition(world,interior,Float:x,Float:y,Float:z);
 forward TaxiResetPlayer(playerid);
-forward TaxiPhoneAction(playerid,action);
+forward TaxiPhoneAction(playerid,action,a,b);
+forward bool:TaxiPhoneInCar(playerid);
 forward TaxiHud(playerid);
 forward bool:FacValid(playerid);
 forward SavanaCefFactionEvent(playerid,browserid,op,target,value,extra,revision,const name[]);
@@ -65,6 +66,7 @@ forward bool:WeaponSpendShot(playerid,WEAPON:weaponid);
 forward Float:ExamSpeed(vehicleid);
 forward bool:ServiceValid(playerid);
 forward bool:VehicleNeedsRepair(slot);
+forward bool:VehicleMarketDisplay(slot);
 forward bool:VehicleTesting(playerid);
 forward bool:JobActive(playerid);
 forward bool:EcoValid(playerid);
@@ -118,6 +120,7 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_billing>
 #include <savana_vehicle_extra>
 #include <savana_garage_edit>
+#include <savana_vehicle_market>
 
 // Reserve bounded headroom for CEF string events and nested SQL/list callbacks.
 #pragma dynamic 32768
@@ -152,6 +155,7 @@ public OnGameModeInit()
     printf("[SAVANA] LAW ready=%d",LawStart());
     printf("[SAVANA] BETA ready=%d",BetaStart());
     printf("[SAVANA] CITY ready=%d",CityStart());
+    printf("[SAVANA] AUTO MARKET ready=%d",SaleStart());
     PhonePropStart();
     printf("[SAVANA] PHONEFIT ready=%d",PhoneFitLoad());
     printf("[SAVANA] PHONE ready=%d",DatabaseReady());
@@ -169,7 +173,7 @@ public OnGameModeExit()
     MedicalStop();
     DocumentStop();
     HouseStop();
-    BillingStop();VehicleStop();
+    SaleStop();BillingStop();VehicleStop();
     PositionStop();
     MarketStop();
     NeedsStop();
@@ -483,6 +487,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid,COLOR_INFO,"Savana | CEF plugin=%d generation=%d browser=%d hud=%d",_:CEF_PlayerHasPlugin(playerid),gGeneration[playerid],gCefBrowser[playerid],gHudBrowser[playerid]);
         return 1;
     }
+    if (SaleCommand(playerid,cmdtext)) return 1;
     if (VehicleCommand(playerid,cmdtext)) return 1;
     if (BankCommand(playerid, cmdtext)) return 1;
     if (RPChatCommand(playerid, cmdtext)) return 1;
@@ -562,7 +567,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
     if(newstate!=PLAYER_STATE_ONFOOT){WeaponHolster(playerid);AnimInterrupt(playerid,true);}
     if(newstate==PLAYER_STATE_DRIVER||newstate==PLAYER_STATE_PASSENGER)VehicleEntryInfo(playerid);
     if(ExamActive(playerid)&&ExamDriving(playerid)&&newstate!=PLAYER_STATE_DRIVER)ExamEnd(playerid,newstate!=PLAYER_STATE_WASTED,"Sinav iptal edildi: aractan indin.");
-    if(newstate==PLAYER_STATE_DRIVER||newstate==PLAYER_STATE_PASSENGER){new examOwner=ExamCarOwner(GetPlayerVehicleID(playerid));if(examOwner!=INVALID_PLAYER_ID&&examOwner!=playerid){RemovePlayerFromVehicle(playerid);return ServiceNotice(playerid,"Bu arac baska oyuncunun sinav araci.");}}
+    if(!ExamBoard(playerid,newstate))return ServiceNotice(playerid,"Bu arac icin gecerli sinav basvurusu gerekli.");
     if(CharacterReady(playerid)&&newstate==PLAYER_STATE_DRIVER&&!CityCanDrive(playerid)){RemovePlayerFromVehicle(playerid);CityNotice(playerid,"Ehliyet askida.");return 1;}
     BetaVehicleState(playerid,newstate);
     LawState(playerid,newstate);
@@ -620,6 +625,7 @@ public OnVehicleDeath(vehicleid,killerid)
     #pragma unused killerid
     if(BetaVehicleDeath(vehicleid)||EcoVehicleDeath(vehicleid))return 1;
     for(new i,limit=PlayerSlotLimit();i<limit;i++)if(ExamActive(i)&&ExamVehicle(i)==vehicleid)return ExamEnd(i,true,"Sinav araci hasar nedeniyle kullanilamaz durumda.");
+    new examIndex=ExamFleetIndex(vehicleid);if(examIndex>=0)return ExamFleetReset(examIndex);
     for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
     {
         if (gVehTest[i]==vehicleid) return VehicleTestEnd(i,IsPlayerConnected(i) && GetPlayerState(i)!=PLAYER_STATE_WASTED);

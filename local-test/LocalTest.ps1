@@ -153,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 35) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 36) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -178,6 +178,7 @@ try {
     if ($installedSchema -lt 33) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/033_property_addresses.sql') -Raw) }
     if ($installedSchema -lt 34) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/034_daily_billing.sql') -Raw) }
     if ($installedSchema -lt 35) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/035_government_garage.sql') -Raw) }
+    if ($installedSchema -lt 36) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/036_transport_market.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -197,6 +198,9 @@ GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON savana.map_atms TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.public_service_points TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.character_bills TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.vehicle_market_sites TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON savana.vehicle_sale_listings TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.vehicle_sale_history TO 'savana_app'@'localhost';
 GRANT SELECT, UPDATE ON savana.billing_config TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, DELETE ON savana.character_bats TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.property_addresses TO 'savana_app'@'localhost';
@@ -277,6 +281,9 @@ GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE, DELETE ON savana.map_atms TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.public_service_points TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.character_bills TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.vehicle_market_sites TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE, DELETE ON savana.vehicle_sale_listings TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.vehicle_sale_history TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, UPDATE ON savana.billing_config TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, DELETE ON savana.character_bats TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.property_addresses TO 'savana_app'@'127.0.0.1';

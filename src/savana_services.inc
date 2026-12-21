@@ -22,6 +22,8 @@ new const gServicePrices[]={3000,5500,7000};
 new gServiceKind[MAX_PLAYERS],gServiceRevision[MAX_PLAYERS];
 new bool:gNativeBat[MAX_PLAYERS],bool:gExamStarted[MAX_PLAYERS];
 new gEquippedWeapon[MAX_PLAYERS],gEquippedAmmo[MAX_PLAYERS],gLoadedAmmo[MAX_PLAYERS];
+#define EXAM_FLEET (4)
+new gExamFleet[EXAM_FLEET];
 new gExamVehicle[MAX_PLAYERS],gExamPoint[MAX_PLAYERS],gExamUntil[MAX_PLAYERS],gExamFast[MAX_PLAYERS],gExamGeneration[MAX_PLAYERS];
 // Public Los Santos streets; return to the course on the final checkpoint.
 // Coordinates use road-level Z and require a live route driving check before production.
@@ -33,10 +35,19 @@ new const Float:gExamRoute[][3]={
     {1482.0,-1598.0,13.5},{1364.0,-1598.0,13.5},{1358.0,-1667.0,13.5},
     {1358.0,-1719.0,13.5},{1420.0,-1719.0,13.5},{1485.0,-1719.0,13.5}
 };
-stock bool:ExamActive(playerid){return gExamVehicle[playerid]!=0;}
+stock bool:ExamActive(playerid){return gExamUntil[playerid]>0;}
 stock bool:ExamDriving(playerid){return gExamStarted[playerid];}
 stock ExamVehicle(playerid){return gExamVehicle[playerid];}
 stock ExamCarOwner(vid){for(new i,limit=PlayerSlotLimit();i<limit;i++)if(gExamVehicle[i]==vid&&vid>0)return i;return INVALID_PLAYER_ID;}
+stock ExamFleetIndex(vid){for(new i;i<EXAM_FLEET;i++)if(vid>0&&gExamFleet[i]==vid)return i;return -1;}
+stock ExamFleetReset(index)
+{
+    if(index<0||index>=EXAM_FLEET)return 0;
+    new vid=gExamFleet[index];if(IsValidVehicle(vid))DestroyVehicle(vid);
+    gExamFleet[index]=CreateVehicle(401,EXAM_CAR_X+float(index)*5.0,EXAM_CAR_Y,EXAM_CAR_Z,270.0,1,1,-1);
+    if(!IsValidVehicle(gExamFleet[index])){gExamFleet[index]=0;return 0;}
+    SetVehicleParamsEx(gExamFleet[index],0,0,0,0,0,0,0);return 1;
+}
 stock WeaponEquipped(playerid){return gEquippedWeapon[playerid];}
 stock WeaponLoaded(playerid){return gLoadedAmmo[playerid];}
 stock ServiceNotice(playerid,const message[])
@@ -171,13 +182,14 @@ stock ServiceAbort(playerid,const message[])
 stock ExamEnd(playerid,bool:returnPlayer,const message[])
 {
     new vid=gExamVehicle[playerid];
+    if(!ExamActive(playerid)&&!vid)return 1;
     gExamVehicle[playerid]=0;gExamStarted[playerid]=false;gExamPoint[playerid]=0;gExamUntil[playerid]=0;gExamFast[playerid]=0;gExamGeneration[playerid]=0;
-    if(!vid)return 1;
     if(IsPlayerConnected(playerid))DisablePlayerCheckpoint(playerid);
+    if(!vid){if(returnPlayer&&IsPlayerConnected(playerid))ServiceNotice(playerid,message);return 1;}
     if(IsValidVehicle(vid))
     {
         if(returnPlayer&&IsPlayerConnected(playerid)&&IsPlayerInAnyVehicle(playerid)&&GetPlayerVehicleID(playerid)==vid)RemovePlayerFromVehicle(playerid);
-        DestroyVehicle(vid);
+        ExamFleetReset(ExamFleetIndex(vid));
     }
     if(returnPlayer&&IsPlayerConnected(playerid)&&CharacterReady(playerid)&&GetPlayerState(playerid)!=PLAYER_STATE_WASTED)
     {
@@ -216,25 +228,34 @@ stock ExamStart(playerid)
     if(!ServiceValid(playerid)||gServiceKind[playerid]!=2||!InvSeedSync(playerid)||!InvReadRows(playerid,false))return ExamStartError(playerid,"Sinav su anda baslatilamadi.");
     if(gInvQuantity[playerid][_:INV_DRIVER])return ExamStartError(playerid,"Zaten ehliyetin var.");
     if(InvWeight(playerid)+gInvGrams[_:INV_DRIVER]>INV_CAPACITY)return ExamStartError(playerid,"Ehliyet icin envanterinde yer ac.");
-    new vid=CreateVehicle(401,EXAM_CAR_X,EXAM_CAR_Y,EXAM_CAR_Z,270.0,1,1,-1);
-    if(vid==INVALID_VEHICLE_ID||vid<=0)return ExamStartError(playerid,"Sinav araci olusturulamadi.");
+    new free;for(new i;i<EXAM_FLEET;i++)if(IsValidVehicle(gExamFleet[i])&&ExamCarOwner(gExamFleet[i])==INVALID_PLAYER_ID)free++;
+    if(!free)return ExamStartError(playerid,"Bos sinav araci yok.");
     new cash,bank;
-    if(!InvSQL("START TRANSACTION")){DestroyVehicle(vid);return ExamStartError(playerid,"Veritabani mesgul.");}
+    if(!InvSQL("START TRANSACTION")){return ExamStartError(playerid,"Veritabani mesgul.");}
     if(!MarketWallet(playerid,cash,bank)||cash<EXAM_PRICE||!InvReadRows(playerid,true)||gInvQuantity[playerid][_:INV_DRIVER]||
         !MarketWriteWallet(playerid,cash-EXAM_PRICE,bank)||!GovernmentPost(playerid,EXAM_PRICE,"driving_exam")||!InvSQL("COMMIT"))
-    {DestroyVehicle(vid);return ServiceAbort(playerid,"Sinav icin $500 nakit ve gecerli envanter gerekli.");}
+    {return ServiceAbort(playerid,"Sinav icin $500 nakit ve gecerli envanter gerekli.");}
     PositionCapture(playerid,true);PositionSave(playerid);
     WeaponHolster(playerid);SavanaCefClose(playerid);MarketWalletHUD(playerid,cash-EXAM_PRICE,bank);
-    gExamVehicle[playerid]=vid;gExamPoint[playerid]=0;gExamUntil[playerid]=gettime()+60;gExamStarted[playerid]=false;gExamFast[playerid]=0;gExamGeneration[playerid]=gGeneration[playerid];
-    SetVehicleVirtualWorld(vid,0);SetVehicleParamsEx(vid,1,0,0,0,0,0,0);
+    gExamVehicle[playerid]=0;gExamPoint[playerid]=0;gExamUntil[playerid]=gettime()+120;gExamStarted[playerid]=false;gExamFast[playerid]=0;gExamGeneration[playerid]=gGeneration[playerid];
     SetPlayerCheckpoint(playerid,EXAM_CAR_X,EXAM_CAR_Y,EXAM_CAR_Z,3.0);
-    return ServiceNotice(playerid,"Sinav araci kurs yakininda. 60 saniye icinde araca bin. /sinaviptal");
+    return ServiceNotice(playerid,"Sinav araci kurs yakininda. 120 saniye icinde bos araca bin. /sinaviptal");
+}
+stock ExamBoard(playerid,PLAYER_STATE:nextState)
+{
+    if(nextState!=PLAYER_STATE_DRIVER&&nextState!=PLAYER_STATE_PASSENGER)return 1;
+    new vid=GetPlayerVehicleID(playerid),slot=ExamFleetIndex(vid);
+    if(slot<0)return 1;
+    if(nextState!=PLAYER_STATE_DRIVER||!ExamActive(playerid)||gExamStarted[playerid]||gExamGeneration[playerid]!=gGeneration[playerid]||gettime()>=gExamUntil[playerid]||MedicalBlocked(playerid)||LawRestricted(playerid)||!CityCanDrive(playerid)||ExamCarOwner(vid)!=INVALID_PLAYER_ID)
+    {if(ExamCarOwner(vid)==playerid&&nextState==PLAYER_STATE_DRIVER)return 1;RemovePlayerFromVehicle(playerid);return 0;}
+    gExamVehicle[playerid]=vid;gExamStarted[playerid]=true;gExamUntil[playerid]=gettime()+300;
+    SetVehicleParamsEx(vid,1,0,0,0,0,0,0);ExamCheckpoint(playerid);ServiceNotice(playerid,"Sinav basladi. 80 km/sa sinirini asma ve araci hasarlama.");return 1;
 }
 stock ExamTick(playerid)
 {
     if(!ExamActive(playerid))return 1;
     if(!gExamStarted[playerid]){
-        if(gExamUntil[playerid]<=gettime()||MedicalBlocked(playerid)||!IsValidVehicle(gExamVehicle[playerid]))return ExamEnd(playerid,true,"Sinav araci bekleme suresi doldu.");
+        if(gExamUntil[playerid]<=gettime()||MedicalBlocked(playerid)||LawRestricted(playerid)||gExamGeneration[playerid]!=gGeneration[playerid])return ExamEnd(playerid,true,"Sinav araci bekleme suresi doldu.");
         if(GetPlayerState(playerid)==PLAYER_STATE_DRIVER&&GetPlayerVehicleID(playerid)==gExamVehicle[playerid]){gExamStarted[playerid]=true;gExamUntil[playerid]=gettime()+300;ExamCheckpoint(playerid);ServiceNotice(playerid,"Sinav basladi. 80 km/sa sinirini asma ve araci hasarlama.");}
         return 1;
     }
@@ -291,6 +312,7 @@ public SavanaCefServiceEvent(playerid,browserid,action,value,revision)
 stock ServiceStart()
 {
     if(!DatabaseReady())return 0;
+    for(new i;i<EXAM_FLEET;i++)if(!ExamFleetReset(i))return 0;
     CreatePickup(1239,1,EXAM_X,EXAM_Y,EXAM_Z,0);
     Create3DTextLabel("Savana | Surucu kursu - Y",0xD2B578FF,EXAM_X,EXAM_Y,EXAM_Z+0.5,12.0,0);
     return 1;

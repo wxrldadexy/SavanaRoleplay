@@ -55,13 +55,18 @@ stock bool:LawLoad(playerid)
     if(cache_num_rows()==1){cache_get_value_name_int(0,"wanted",gLawWanted[playerid]);cache_get_value_name_int(0,"jail_until",gLawJailUntil[playerid]);}
     cache_delete(r);gLawChar[playerid]=gCharId[playerid];SetPlayerWantedLevel(playerid,gLawWanted[playerid]);if(gLawJailUntil[playerid])LawMoveJail(playerid);return true;
 }
+stock bool:LawResumeTaxes(character)
+{
+    new q[256];mysql_format(gDB,q,sizeof q,"UPDATE houses SET tax_next_at=UNIX_TIMESTAMP()+86400 WHERE owner_id=%d",character);if(!InvSQL(q))return false;
+    mysql_format(gDB,q,sizeof q,"UPDATE character_vehicles SET tax_next_at=UNIX_TIMESTAMP()+86400 WHERE owner_character_id=%d AND tax_seized=0",character);return InvSQL(q);
+}
 stock bool:LawWrite(actor,target,wanted,until,action,points,seconds,const reason[])
 {
     new q[512];if(!InvSQL("START TRANSACTION"))return false;
     mysql_format(gDB,q,sizeof q,"INSERT INTO character_law(character_id,wanted,jail_until) VALUES(%d,%d,%d) ON DUPLICATE KEY UPDATE wanted=VALUES(wanted),jail_until=VALUES(jail_until)",gCharId[target],wanted,until);
     if(!InvSQL(q)){InvSQL("ROLLBACK");return false;}
     mysql_format(gDB,q,sizeof q,"INSERT INTO law_records(character_id,officer_id,action,points,jail_seconds,reason) VALUES(%d,%d,%d,%d,%d,'%e')",gCharId[target],gCharId[actor],action,points,seconds,reason);
-    if(!InvSQL(q,1)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return false;}
+    if(!InvSQL(q,1)||(gLawJailUntil[target]&&!until&&!LawResumeTaxes(gCharId[target]))||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return false;}
     gLawWanted[target]=wanted;gLawJailUntil[target]=until;gLawReleaseRetry[target]=0;SetPlayerWantedLevel(target,wanted);return true;
 }
 stock LawTick(playerid,now)
@@ -74,7 +79,7 @@ stock LawTick(playerid,now)
             if(now<gLawReleaseRetry[playerid])return 1;
             gLawReleaseRetry[playerid]=now+5;
             new q[192];mysql_format(gDB,q,sizeof q,"UPDATE character_law SET jail_until=0 WHERE character_id=%d AND jail_until=%d",gCharId[playerid],gLawJailUntil[playerid]);
-            if(InvSQL(q,1)){gLawJailUntil[playerid]=0;gLawReleaseRetry[playerid]=0;LawMoveFree(playerid);LawNotice(playerid,"Cezan sona erdi.");}
+            if(InvSQL("START TRANSACTION")&&InvSQL(q,1)&&LawResumeTaxes(gCharId[playerid])&&InvSQL("COMMIT")){gLawJailUntil[playerid]=0;gLawReleaseRetry[playerid]=0;LawMoveFree(playerid);LawNotice(playerid,"Cezan sona erdi.");}else InvSQL("ROLLBACK");
         }
         else
         {
