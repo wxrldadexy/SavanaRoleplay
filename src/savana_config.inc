@@ -1,4 +1,4 @@
-#define SAVANA_SCHEMA_VERSION (30)
+#define SAVANA_SCHEMA_VERSION (31)
 #define CITY_MODE (16)
 #define BETA_MODE (15)
 #define FAC_MODE (14)
