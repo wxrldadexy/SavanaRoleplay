@@ -1,0 +1,41 @@
+{
+  "schema": "savana-phone-layout",
+  "version": 1,
+  "base": "savana-mobile-graphite-v0.40.5-preview",
+  "reference": {
+    "width": 290,
+    "height": 555,
+    "unit": "px"
+  },
+  "rules": {
+    "#phone #gps-active": {
+      "x": 0,
+      "y": 16
+    },
+    "#phone #power-off": {
+      "x": -4,
+      "y": 128
+    },
+    "#phone #settings > div:nth-of-type(5)": {
+      "x": 4,
+      "y": 32
+    },
+    "#phone #settings > div:nth-of-type(4)": {
+      "x": 4,
+      "y": 32
+    },
+    "#phone #settings > div:nth-of-type(3)": {
+      "x": 4,
+      "y": 32,
+      "height": 46
+    },
+    "#phone #settings > div:nth-of-type(2)": {
+      "x": 4,
+      "y": 20
+    },
+    "#phone #settings > div:nth-of-type(1)": {
+      "x": 4,
+      "y": 20
+    }
+  }
+}

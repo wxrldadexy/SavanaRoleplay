@@ -32,7 +32,7 @@ function render(){
  setText("carrier",number?"Savana Mobil":"Hat yok");setText("line-state",number?"Hat aktif":"Hat bulunmuyor");setText("home-hint",number?"":"Devlet marketinden hat satın alabilirsin.");
  setHidden("badge",!unread);setText("badge",unread>99?"99+":String(unread));
  setHidden("home-line",!number);setText("home-number",number?String(number):"");setText("number",number||"Hat yok");setText("active-line",number?"Aktif":"Pasif");setText("silent",silent?"Açık":"Kapalı");$("silent").classList.toggle("on",!!silent);
- setText("theme",theme?"Açık":"Koyu");setText("wall",["Mor","Okyanus","Gün batımı"][wallpaper]||"Mor");setText("balance",money(balance));
+ setText("theme",theme?"Açık":"Koyu");setText("wall",["Gece","Okyanus","Gün batımı"][wallpaper]||"Gece");setText("balance",money(balance));
  renderCall();clock();
  setText("peer-title",label(peer));setHidden("older",!nextBefore);
  for(const b of document.querySelectorAll("form button,#refresh,#silent,#theme,#wall,#power-off,#power-on,#older,.row button"))if(b.disabled!==busy)b.disabled=busy;

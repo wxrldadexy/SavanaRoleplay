@@ -1,7 +1,7 @@
 name: Savana v0.40 Pawn build
 on:
   push:
-    branches: [main, v0.9-dev, v0.40.1-staging, v0.40.2-staging, v0.40.3-staging, v0.40.4-staging, v0.40.5-staging]
+    branches: [main, v0.9-dev, v0.40.1-staging, v0.40.2-staging, v0.40.3-staging, v0.40.4-staging, v0.40.5-staging, v0.40.6-staging]
     paths:
       - 'gamemodes/**'
       - 'src/**'
@@ -61,6 +61,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/market.js
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
+          python scripts/test_phone_layout.py
+          if ($LASTEXITCODE -ne 0) { throw "Phone layout test failed" }
           node scripts/test_phone.js
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/inventory.js
