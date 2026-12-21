@@ -12,15 +12,15 @@ html[data-cef-view="market"] aside > * { flex-shrink:0; }
 
 /* Viewports larger than the original design reference: retain aspect ratio.
    HUD anchors and the real, untransformed game-camera hit area are independent. */
-html.sv-large[data-cef-view]:not([data-cef-view="hud"]):not([data-cef-view="anim"]):not([data-cef-view="binco"]) main {
+html.sv-large[data-cef-view] main {
     transform:scale(var(--sv-density)); transform-origin:center; max-height:var(--sv-fit-height);
 }
-html.sv-large[data-cef-view="house"] main,
-html.sv-large[data-cef-view="document"] main,
-html.sv-large[data-cef-view="vehicle"] main { transform-origin:right center; }
-html.sv-large[data-cef-view="phone"] main { transform-origin:right bottom; }
-html.sv-large[data-cef-view="binco"] main,
-html.sv-large[data-cef-view="anim"] main {
+html.sv-large[data-cef-view="house"] #house-panel,
+html.sv-large[data-cef-view="document"] #document,
+html.sv-large[data-cef-view="vehicle"] main { transform-origin:right center;max-height:var(--sv-fit-height); }
+html.sv-large[data-cef-view="phone"] #phone { transform-origin:right bottom;max-height:var(--sv-fit-height); }
+html.sv-large[data-cef-view="binco"] #panel,
+html.sv-large[data-cef-view="anim"] #panel {
     transform:translateY(-50%) scale(var(--sv-density)); transform-origin:right center;
     max-height:var(--sv-fit-height);
 }
