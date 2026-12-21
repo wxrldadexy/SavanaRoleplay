@@ -61,6 +61,7 @@ forward bool:WeaponSpendShot(playerid,WEAPON:weaponid);
 forward Float:ExamSpeed(vehicleid);
 forward bool:ServiceValid(playerid);
 forward bool:VehicleNeedsRepair(slot);
+forward bool:VehicleTesting(playerid);
 forward bool:JobActive(playerid);
 forward bool:EcoValid(playerid);
 forward bool:EcoBusinessPosition(world,interior,Float:x,Float:y,Float:z);
@@ -102,6 +103,7 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_armory>
 #include <savana_beta>
 #include <savana_city>
+#include <savana_mapedit>
 
 // Reserve bounded headroom for CEF string events and nested SQL/list callbacks.
 #pragma dynamic 32768
@@ -117,9 +119,10 @@ public OnGameModeInit()
     EnableStuntBonusForAll(false);
     AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
     printf("[SAVANA] NPC ready=%d", SceneNPCSmoke());
-    printf("[SAVANA] ATM ready=%d", BankSetup());
     SavanaCefInit();
     DatabaseStart();
+    printf("[SAVANA] MAPEDIT ready=%d",MapEditLoad());
+    printf("[SAVANA] ATM ready=%d", BankSetup());
     printf("[SAVANA] BINCO ready=%d",BincoStart());
     printf("[SAVANA] ANIM ready=%d",AnimStart());
     printf("[SAVANA] MARKET ready=%d", MarketSetup());
@@ -177,6 +180,9 @@ public OnGameModeExit()
 public OnPlayerConnect(playerid)
 {
     if (IsPlayerNPC(playerid)) return 1;
+    // Remove Sprunk world and interior vending model instances once per connection.
+    RemoveBuildingForPlayer(playerid,955,0.0,0.0,0.0,6000.0);
+    RemoveBuildingForPlayer(playerid,1775,0.0,0.0,0.0,6000.0);
     CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
     LawReset(playerid);FacReset(playerid);
     ExamEnd(playerid,false,"");WeaponHolster(playerid);ServiceRelease(playerid);
@@ -313,11 +319,9 @@ public OnPlayerSpawn(playerid)
     if(!DocumentSeed(gCharId[playerid]))SendClientMessage(playerid,COLOR_ERROR,"Savana | Kimlik kaydi hazirlanamadi.");
     ItemAnimPreload(playerid);
     HudTick(playerid);
-    SetPlayerMapIcon(playerid,35,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,55,0,MAPICON_GLOBAL);
-    SetPlayerMapIcon(playerid,36,VEH_FUEL_X,VEH_FUEL_Y,VEH_FUEL_Z,27,0,MAPICON_GLOBAL);
-    BincoIcons(playerid);
+    SetPlayerMapIcon(playerid,35,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,55,0,MAPICON_LOCAL);
     ServiceIcons(playerid);
-    SetPlayerMapIcon(playerid,37,MED_X,MED_Y,MED_Z,22,0,MAPICON_GLOBAL);
+    MapEditIcons(playerid);
     printf("[SAVANA][CEF] spawn player=%d init=%d ready=%d hud=%d",playerid,gCefInitState[playerid],_:gCefReady[playerid],gHudBrowser[playerid]);
     if(!MedicalLoad(playerid)){printf("[SAVANA][MED] load failed player=%d gen=%d char=%d",playerid,gGeneration[playerid],gCharId[playerid]);SendClientMessage(playerid,COLOR_ERROR,"Savana | Saglik kaydi acilamadi.");Kick(playerid);return 1;}
     if(initial){AnimLoad(playerid);if(!FacLoad(playerid)||!LawLoad(playerid)||!CityLoad(playerid)){SendClientMessage(playerid,COLOR_ERROR,"Savana | Birlik/sicil kaydi okunamadi.");Kick(playerid);return 1;}}
@@ -352,6 +356,9 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 }
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(VehicleFuelDialog(playerid,dialogid,response,listitem))return 1;
+    if(MapEditDialog(playerid,dialogid,response,listitem))return 1;
+    if(BankAtmAdminDialog(playerid,dialogid,response))return 1;
     if(PhoneFitDialog(playerid,dialogid,response,listitem))return 1;
     if(MedicalDialog(playerid,dialogid,response))return 1;
     if (AuthDialog(playerid, dialogid, response, inputtext)) return 1;
@@ -365,6 +372,15 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!SessionReady(playerid)) return 1;
+    if(gVehicleMode[playerid]==4 || gVehTest[playerid])
+    {
+        if(!strcmp(cmdtext,"/galericik",true))
+        {
+            if(gVehTest[playerid])return VehicleTestEnd(playerid,true);
+            return VehicleClose(playerid);
+        }
+        return VehicleNotice(playerid,"Once galeri veya test surusunu bitir. /galericik");
+    }
     if(ExamActive(playerid))
     {
         if(!strcmp(cmdtext,"/sinaviptal",true))return ServicePlayerCommand(playerid,cmdtext);
@@ -401,6 +417,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (DocumentCommand(playerid,cmdtext)) return 1;
     if (HouseRentalCommand(playerid,cmdtext)) return 1;
     if (HouseAdminCommand(playerid,cmdtext)) return 1;
+    if (MapEditCommand(playerid,cmdtext)) return 1;
+    if (BankAtmAdmin(playerid,cmdtext)) return 1;
     if (AdminCommand(playerid,cmdtext)) return 1;
     if (!strcmp(cmdtext,"/evim",true)) return HouseOpen(playerid);
     if (!strcmp(cmdtext, "/envanter", true) || !strcmp(cmdtext, "/i", true))
@@ -570,3 +588,4 @@ public OnPlayerEditAttachedObject(playerid, EDIT_RESPONSE:response, index, model
     return AccessoryEdited(playerid,response,index,modelid,boneid,fOffsetX,fOffsetY,fOffsetZ,
         fRotX,fRotY,fRotZ,fScaleX,fScaleY,fScaleZ);
 }
+
