@@ -12,6 +12,8 @@ enum E_PHONE_FIT
 }
 new gPhoneFit[MAX_PLAYERS][E_PHONE_FIT],gPhoneFitMenu[MAX_PLAYERS],gPhoneFitMenuGen[MAX_PLAYERS];
 new bool:gPhoneFitAttached[MAX_PLAYERS],bool:gPhoneFitAnimated[MAX_PLAYERS],bool:gPhoneFitNativeOpen[MAX_PLAYERS];
+new bool:gPhoneFitPreview[MAX_PLAYERS],gPhoneFitDraftMs[MAX_PLAYERS];
+new Float:gPhoneFitDraftSpeed[MAX_PLAYERS];
 new gPhoneFitOwner=INVALID_PLAYER_ID,gPhoneFitLastEnd[MAX_PLAYERS];
 stock PhoneFitNotice(playerid,const msg[])
 {
@@ -32,9 +34,10 @@ stock PhoneFitLoad()
     // Always initialize defaults, even on a failed query.
     PhoneFitDefaults(0);PhoneFitDefaults(1);
     if(!DatabaseReady())return 0;
-    new Cache:timing=mysql_query(gDB,"SELECT read_ms FROM phone_pose_settings WHERE id=1");
-    if(timing!=MYSQL_INVALID_CACHE){if(mysql_errno(gDB)==0&&cache_num_rows()==1)cache_get_value_name_int(0,"read_ms",gPhoneReadMs);cache_delete(timing);}
+    new Cache:timing=mysql_query(gDB,"SELECT read_ms,read_speed FROM phone_pose_settings WHERE id=1");
+    if(timing!=MYSQL_INVALID_CACHE){if(mysql_errno(gDB)==0&&cache_num_rows()==1){cache_get_value_name_int(0,"read_ms",gPhoneReadMs);cache_get_value_name_float(0,"read_speed",gPhoneReadSpeed);}cache_delete(timing);}
     if(gPhoneReadMs<300||gPhoneReadMs>3600)gPhoneReadMs=0;
+    if(gPhoneReadSpeed!=1.0&&gPhoneReadSpeed!=2.0&&gPhoneReadSpeed!=4.1)gPhoneReadSpeed=4.1;
     new Cache:r=mysql_query(gDB,"SELECT pose,off_x,off_y,off_z,rot_x,rot_y,rot_z,scale_x,scale_y,scale_z FROM phone_prop_settings ORDER BY pose");
     if(r==MYSQL_INVALID_CACHE)return 0;
     new count, bool:ok=mysql_errno(gDB)==0;
@@ -73,7 +76,7 @@ stock PhoneFitCancel(playerid,bool:cancelNative=true)
 {
     new pose=gPhoneFit[playerid][PF_POSE],menu=gPhoneFitMenu[playerid];
     new bool:nativeOpen=gPhoneFitNativeOpen[playerid];
-    gPhoneFitNativeOpen[playerid]=false;gPhoneFit[playerid][PF_EDIT_AT]=0;
+    gPhoneFitNativeOpen[playerid]=false;gPhoneFitPreview[playerid]=false;gPhoneFit[playerid][PF_EDIT_AT]=0;
     gPhoneFit[playerid][PF_POSE]=0;gPhoneFitMenu[playerid]=0;gPhoneFitMenuGen[playerid]=0;
     if(gPhoneFitOwner==playerid)gPhoneFitOwner=INVALID_PLAYER_ID;
     if(pose)gPhoneFitLastEnd[playerid]=GetTickCount();
@@ -119,7 +122,7 @@ stock PhoneFitTick(playerid)
         return PhoneFitNotice(playerid,"Duzenleme iptal edildi. Kayit degismedi.");
     }
     // No new timer: the existing editor tick opens the native editor once.
-    if(!gPhoneFitNativeOpen[playerid]&&now-gPhoneFit[playerid][PF_EDIT_AT]>=0)
+    if(!gPhoneFitPreview[playerid]&&!gPhoneFitNativeOpen[playerid]&&now-gPhoneFit[playerid][PF_EDIT_AT]>=0)
         return PhoneFitOpenNative(playerid);
     return 1;
 }
@@ -174,7 +177,7 @@ stock PhoneFitResetDefaults(playerid,pose)
     printf("[SAVANA][PHONEFIT] reset account=%d pose=%d",gAccountId[playerid],pose);
     return PhoneFitNotice(playerid,"Varsayilan ayarlar tum oyunculara uygulandi.");
 }
-stock PhoneFitBegin(playerid,pose)
+stock PhoneFitBegin(playerid,pose,bool:preview=false)
 {
     if(pose<0||pose>1||AdminLevel(playerid)!=ADMIN_OWNER||!PhoneFitContext(playerid)||AccessoryEditing(playerid)||gPhoneFitOwner!=INVALID_PLAYER_ID||IsPlayerAttachedObjectSlotUsed(playerid,PHONE_ANIM_SLOT)||GetPlayerSpecialAction(playerid)!=SPECIAL_ACTION_NONE)
         return PhoneFitNotice(playerid,"Once acik islemleri bitir ve yaya iken dene. Baska bir yetkili duzenliyor olabilir.");
@@ -197,9 +200,40 @@ stock PhoneFitBegin(playerid,pose)
     {
         PhoneFitCancel(playerid);return PhoneFitNotice(playerid,"Obje duzenleyici acilamadi.");
     }
+    if(preview&&!pose)
+    {
+        gPhoneFitPreview[playerid]=true;gPhoneFitDraftMs[playerid]=gPhoneReadMs;gPhoneFitDraftSpeed[playerid]=gPhoneReadSpeed;
+        return PhoneFitNotice(playerid,"/telefonpozileri /telefonpozgeri (100ms), /telefonpozhiz (1/2/4.1), /telefonpoztekrar /telefonpozkaydet /telefonayariptal");
+    }
     if(pose)return PhoneFitOpenNative(playerid);
-    gPhoneFit[playerid][PF_EDIT_AT]=GetTickCount()+(gPhoneReadMs?gPhoneReadMs+250:PHONE_FIT_READ_SETTLE_MS);
+    gPhoneFit[playerid][PF_EDIT_AT]=GetTickCount()+(gPhoneReadMs?gPhoneReadMs+250:floatround(PHONE_FIT_READ_SETTLE_MS*4.1/gPhoneReadSpeed));
     return PhoneFitNotice(playerid,"Kol sabitleniyor. Duzenleyici birazdan acilacak. Iptal: /telefonayariptal");
+}
+stock PhoneFitPreviewCommand(playerid,const cmdtext[])
+{
+    if(!strcmp(cmdtext,"/telefonpoztest",true))return PhoneFitBegin(playerid,0,true);
+    if(!gPhoneFitPreview[playerid])return 0;
+    if(!PhoneFitStillValid(playerid)||AdminLevel(playerid)!=ADMIN_OWNER)
+    {PhoneFitCancel(playerid);return PhoneFitNotice(playerid,"Poz denemesi iptal.");}
+    new ms=gPhoneFitDraftMs[playerid];new Float:speed=gPhoneFitDraftSpeed[playerid];
+    if(!strcmp(cmdtext,"/telefonpozileri",true))ms=ms?ms+100:300;
+    else if(!strcmp(cmdtext,"/telefonpozgeri",true))ms=ms<=300?0:ms-100;
+    else if(!strcmp(cmdtext,"/telefonpozhiz",true))speed=speed==4.1?1.0:(speed==1.0?2.0:4.1);
+    else if(!strcmp(cmdtext,"/telefonpozkaydet",true))
+    {
+        new query[160];mysql_format(gDB,query,sizeof query,"UPDATE phone_pose_settings SET read_ms=%d,read_speed=%.1f WHERE id=1",ms,speed);
+        if(!InvSQL("START TRANSACTION"))return PhoneFitNotice(playerid,"Veritabani mesgul.");
+        if(!InvSQL(query)||!AdminAudit(playerid,playerid,"phone_pose_preview",ms,0)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return PhoneFitNotice(playerid,"Poz kaydedilemedi.");}
+        gPhoneReadMs=ms;gPhoneReadSpeed=speed;PhoneFitCancel(playerid);
+        return PhoneFitNotice(playerid,"Poz sure/hiz ayari kaydedildi. Tam kare dondurma desteklenmez.");
+    }
+    else if(strcmp(cmdtext,"/telefonpoztekrar",true))return 0;
+    if(ms>3600)ms=3600;
+    gPhoneFitDraftMs[playerid]=ms;gPhoneFitDraftSpeed[playerid]=speed;
+    ClearAnimations(playerid,SYNC_ALL);
+    gPhoneFitAnimated[playerid]=PhoneReadPoseTimed(playerid,speed,ms);
+    SendClientMessage(playerid,COLOR_INFO,"Savana | Poz deneme: %d ms, %.1f hiz. Tam kare secimi native API'de yok.",ms,speed);
+    return 1;
 }
 stock PhoneFitCommand(playerid,const cmdtext[])
 {
@@ -209,6 +243,7 @@ stock PhoneFitCommand(playerid,const cmdtext[])
         {PhoneFitCancel(playerid);return PhoneFitNotice(playerid,"Iptal edildi. Kayit degismedi.");}
         return PhoneFitNotice(playerid,"Acik telefon duzenlemesi yok.");
     }
+    if(PhoneFitPreviewCommand(playerid,cmdtext))return 1;
     if(!strcmp(cmdtext,"/telefonpoz",true,11)&&(cmdtext[11]==EOS||cmdtext[11]==' '))
     {
         if(AdminLevel(playerid)!=ADMIN_OWNER||!PhoneFitContext(playerid)||AccessoryEditing(playerid)||gPhoneFitOwner!=INVALID_PLAYER_ID)return PhoneFitNotice(playerid,"Once editoru kapat ve uygun durumda tekrar dene.");

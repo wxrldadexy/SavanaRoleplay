@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (31)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (32)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -192,7 +192,7 @@ pos=read("src/savana_position.inc")
 assert "PositionSave(playerid)" in game and "PositionSpawn(playerid)" in game and "PositionCapture(playerid)" in game
 assert "character_positions" in pos and "PositionValid" in pos and "POSITION_SAVE_SECONDS (60)" in pos and 'SetTimer("PositionAutosave",1000,true)' in pos
 assert "KEY_YES" in game and "MarketInteract(playerid)" in game and "MarketCommand" not in game
-assert "MARKET_COUNT (14)" in market and "CreatePickup" in market and "MarketOwnerAction" not in market
+assert "MARKET_COUNT PUBLIC_SLOT_LIMIT" in market and "PublicPointActive(0," in market and "MarketOwnerAction" not in market
 assert "savana:rpchat" in hud and "String.fromCharCode" in read("cef/savana/hud.js")
 for page in ("index.html","bank.html","hud.html","market.html"):
     assert "ui_guard.js" in read("cef/savana/"+page) and "ui_guard.css" in read("cef/savana/"+page)
@@ -602,14 +602,14 @@ print("PASS: selected phone pose and matching native calibrator, separate hand/c
 
 # v0.14.3: one-shot frozen reading pose; editor opens after the pose settles.
 read_pose=phone.split("stock bool:PhoneReadPose(",1)[1].split("stock bool:PhonePropSet(",1)[0]
-assert '4.1,false,false,false,true,gPhoneReadMs,SYNC_ALL' in read_pose
+assert 'speed,false,false,false,true,ms,SYNC_ALL' in phone and 'PhoneReadPoseTimed(playerid,gPhoneReadSpeed,gPhoneReadMs)' in read_pose
 begin=fit.split("stock PhoneFitBegin(",1)[1].split("stock PhoneFitCommand(",1)[0]
 native=fit.split("stock PhoneFitOpenNative(",1)[1].split("stock PhoneFitTick(",1)[0]
 tick=fit.split("stock PhoneFitTick(",1)[1].split("stock PhoneFitRefresh(",1)[0]
 cancel=fit.split("stock PhoneFitCancel(",1)[1].split("stock PhoneFitOpenNative(",1)[0]
 edited=fit.split("stock PhoneFitEdited(",1)[1]
 assert "if(pose)return PhoneFitOpenNative(playerid);" in begin
-assert "GetTickCount()+(gPhoneReadMs?gPhoneReadMs+250:PHONE_FIT_READ_SETTLE_MS)" in begin
+assert "GetTickCount()+(gPhoneReadMs?gPhoneReadMs+250:floatround(PHONE_FIT_READ_SETTLE_MS*4.1/gPhoneReadSpeed))" in begin
 assert "#define PHONE_FIT_READ_SETTLE_MS (3700)" in fit
 assert "if(!PhoneFitStillValid(playerid))" in tick and "now-gPhoneFit[playerid][PF_EDIT_AT]>=0" in tick
 assert "if(gPhoneFitNativeOpen[playerid])return 1;" in native
@@ -668,7 +668,7 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (31)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (32)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
 
 # v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.
@@ -709,7 +709,7 @@ assert 'FOR UPDATE' in economy and 'AdminLevel(playerid)<ADMIN_OWNER' in biz
 assert 'EcoBusinessPosition(world,interior,x,y,z)' in read('src/savana_position.inc')
 assert 'savana:adminbusiness' in cef and 'savana:adminbusiness' in read('cef/savana/admin.js')
 assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test and 'PHONE_THREAD_INDEX_OK' in local_test
-assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 31' in local_test
+assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 32' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
 
@@ -734,9 +734,25 @@ print("PASS: indexed vehicle lookups, bounded law retries, matched taxi sessions
 
 
 assert "VehicleFuelNear(playerid,slot)" in vehicle and "VehicleServiceNear(playerid,slot)" in vehicle
-assert '"/aractamir"' in vehicle and "gRepairStations" in vehicle and "repair_markers" in read("src/savana_mapedit.inc")
+assert '"/aractamir"' in vehicle and "gRepairStations" in vehicle and "public_service_points" in read("src/savana_mapedit.inc")
 assert "VehicleShowroomBuild(playerid)" in vehicle and "VehicleShowroomDestroy(playerid)" in vehicle
 assert 'AdminFlyActive(playerid)' in read("src/savana_position.inc") and "AdminLevel(playerid)<ADMIN_MOD" in read("src/savana_fly.inc")
 assert 'document-list' in read("cef/savana/index.html") and "DocumentBadge(playerid)" in read("src/savana_cef.inc")
 assert '031_service_keys.sql' in local_test and "vehicle_key_items" in read("sql/031_service_keys.sql")
 print("PASS: staged service/key/department document and safe-return flight contracts.")
+
+# v0.40.3: DB-owned service positions; old stock and interiors are archived.
+public_points=read("src/savana_mapedit.inc")
+migration=read("sql/032_dynamic_public_points.sql")
+assert "CREATE TABLE IF NOT EXISTS public_service_points" in migration and "WHERE NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version=32)" in migration
+assert "INSERT INTO public_service_points" in public_points and "UPDATE public_service_points SET enabled=0" in public_points
+for command in ("/marketekle","/bincoekle","/benzinekle","/tamirekle","/marketsil","/bincosil","/benzinsil","/tamirsil","/markerkaydet"):
+    assert command in public_points
+assert "MapEditOccupied(kind,index)" in public_points and "MapEditSeedMarket(index)" in public_points
+assert "PublicPointActive(2,i)" in vehicle and "PublicPointActive(5,i)" in vehicle
+assert "RemoveBuildingForPlayer(playerid,gRepairOriginalModels" in vehicle and "CreateObject(19861" in vehicle
+assert "BankAtmEditSave" in read("src/savana_admin.inc") and "public OnPlayerEditObject" in game
+assert "UPDATE map_atms SET x=" in read("src/savana_admin.inc")
+assert "gPhoneFitDraftMs" in fit and "/telefonpozkaydet" in fit and "read_speed" in migration
+assert "PUBLIC_DYNAMIC_OK" in local_test and "PUBLIC_ROLLBACK_OK" in local_test
+print("PASS: persistent public-service registry, archived IDs, registered pump checks, native ATM editing and experimental pose preview.")

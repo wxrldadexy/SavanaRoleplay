@@ -10,12 +10,7 @@ new gBincoEquipped[MAX_PLAYERS][6];
 #define BINCO_DOOR_Y (-109.02)
 #define BINCO_Z (1005.13)
 #define BINCO_RACK_Y (-104.70)
-// Exterior doors from https://citwiki.com/CITtools/Interiors/binco-15/ (+1 for player centre).
-new Float:gBincoDoors[][3] = {
-    {2244.47,-1665.36,15.48}, {-2375.32,910.29,45.46},
-    {1657.01,1733.33,11.02}, {2102.69,2257.49,11.06}
-};
-new gBincoPickup[sizeof gBincoDoors],Text3D:gBincoLabel[sizeof gBincoDoors];
+#define gBincoDoors gPublicPos[1]
 new gBincoBase[MAX_PLAYERS],gBincoCharacter[MAX_PLAYERS];
 // Bits 0..311 for skins, 312..331 for up to four items per accessory category.
 new gBincoOwned[MAX_PLAYERS][11];
@@ -27,26 +22,11 @@ new gBincoAngle[MAX_PLAYERS],gBincoLastOrbit[MAX_PLAYERS],gBincoLastAction[MAX_P
 stock BincoStart()
 {
     if(!DatabaseReady())return 0;
-    for(new i; i<sizeof gBincoDoors; i++)
-    {
-        new world=BINCO_WORLD+i+1;
-        gBincoPickup[i]=CreatePickup(1239,1,gBincoDoors[i][0],gBincoDoors[i][1],gBincoDoors[i][2]-0.5,0);
-        gBincoLabel[i]=Create3DTextLabel("BINCO | Y",0xF3BB63FF,gBincoDoors[i][0],gBincoDoors[i][1],gBincoDoors[i][2]+0.35,12.0,0);
-        CreatePickup(1239,1,BINCO_DOOR_X,BINCO_DOOR_Y,BINCO_Z-0.5,world);
-        Create3DTextLabel("Y - Cikis",0xE5DCCAFF,BINCO_DOOR_X,BINCO_DOOR_Y,BINCO_Z+0.4,7.0,world);
-        CreatePickup(1275,1,BINCO_DOOR_X,BINCO_RACK_Y,BINCO_Z-0.5,world);
-        Create3DTextLabel("Y - Kiyafet ve aksesuar",0xF3BB63FF,BINCO_DOOR_X,BINCO_RACK_Y,BINCO_Z+0.4,9.0,world);
-    }
     return 1;
-}
-stock BincoIcons(playerid)
-{
-    for(new i;i<sizeof gBincoDoors;i++)
-        SetPlayerMapIcon(playerid,38+i,gBincoDoors[i][0],gBincoDoors[i][1],gBincoDoors[i][2],45,0,MAPICON_LOCAL);
 }
 stock bool:BincoWorld(world,interior)
 {
-    return interior==BINCO_INTERIOR && world>BINCO_WORLD && world<=BINCO_WORLD+sizeof gBincoDoors;
+    return interior==BINCO_INTERIOR && world>BINCO_WORLD && world<=BINCO_WORLD+PUBLIC_SLOT_LIMIT && PublicPointActive(1,world-BINCO_WORLD-1);
 }
 stock bool:BincoPosition(world,interior,Float:x,Float:y,Float:z)
 {
@@ -413,8 +393,8 @@ stock BincoInteract(playerid)
         return 1;
     }
     if(world!=0 || interior!=0)return 0;
-    for(new i;i<sizeof gBincoDoors;i++)
-        if(IsPlayerInRangeOfPoint(playerid,2.2,gBincoDoors[i][0],gBincoDoors[i][1],gBincoDoors[i][2]))
+    for(new i;i<PUBLIC_SLOT_LIMIT;i++)
+        if(PublicPointActive(1,i)&&IsPlayerInRangeOfPoint(playerid,2.2,gBincoDoors[i][0],gBincoDoors[i][1],gBincoDoors[i][2]))
             return BincoMove(playerid,BINCO_WORLD+1+i,BINCO_INTERIOR,BINCO_DOOR_X,BINCO_DOOR_Y,BINCO_Z,0.0);
     return 0;
 }

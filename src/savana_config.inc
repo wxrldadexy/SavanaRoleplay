@@ -1,4 +1,4 @@
-#define SAVANA_SCHEMA_VERSION (31)
+#define SAVANA_SCHEMA_VERSION (32)
 #define CITY_MODE (16)
 #define BETA_MODE (15)
 #define FAC_MODE (14)
@@ -46,3 +46,13 @@ stock PlayerSlotLimit()
 new gMarketBiz[MAX_PLAYERS];
 new gVehicleMode[MAX_PLAYERS];
 
+
+// Stable point slots; legacy market/Binco IDs are reserved and never reused.
+#define PUBLIC_SLOT_LIMIT (128)
+#define PUBLIC_ACTIVE_LIMIT (96)
+new bool:gPublicActive[6][PUBLIC_SLOT_LIMIT],bool:gPublicUsed[6][PUBLIC_SLOT_LIMIT];
+new Float:gPublicPos[6][PUBLIC_SLOT_LIMIT][3];
+stock bool:PublicPointActive(kind,index)
+{
+    return kind>=0&&kind<6&&index>=0&&index<PUBLIC_SLOT_LIMIT&&gPublicActive[kind][index];
+}

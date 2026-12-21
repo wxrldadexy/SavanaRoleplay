@@ -153,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 31) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 32) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -174,6 +174,7 @@ try {
     if ($installedSchema -lt 29) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/029_city.sql') -Raw) }
     if ($installedSchema -lt 30) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/030_map_atms.sql') -Raw) }
     if ($installedSchema -lt 31) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/031_service_keys.sql') -Raw) }
+    if ($installedSchema -lt 32) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/032_dynamic_public_points.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -181,16 +182,17 @@ USE savana;
 $schema
 CREATE USER IF NOT EXISTS 'savana_app'@'localhost' IDENTIFIED BY '$app';
 CREATE USER IF NOT EXISTS 'savana_app'@'127.0.0.1' IDENTIFIED BY '$app';
-GRANT SELECT ON savana.businesses TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.businesses TO 'savana_app'@'localhost';
 GRANT UPDATE (cash) ON savana.businesses TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.character_positions TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.character_vehicles TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, DELETE ON savana.vehicle_keys TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.vehicle_trunk TO 'savana_app'@'localhost';
-GRANT SELECT ON savana.business_stock TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.business_stock TO 'savana_app'@'localhost';
 GRANT UPDATE (quantity) ON savana.business_stock TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'localhost';
-GRANT SELECT, INSERT, DELETE ON savana.map_atms TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON savana.map_atms TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.public_service_points TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.vehicle_plates TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.map_markers TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_profiles TO 'savana_app'@'localhost';
@@ -254,16 +256,17 @@ GRANT UPDATE (hunger_seconds,thirst_seconds) ON savana.character_needs TO 'savan
 GRANT SELECT, INSERT (character_id) ON savana.character_wallets TO 'savana_app'@'localhost';
 GRANT UPDATE (cash,bank) ON savana.character_wallets TO 'savana_app'@'localhost';
 GRANT INSERT (account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) ON savana.characters TO 'savana_app'@'localhost';
-GRANT SELECT ON savana.businesses TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.businesses TO 'savana_app'@'127.0.0.1';
 GRANT UPDATE (cash) ON savana.businesses TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.character_positions TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.character_vehicles TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, DELETE ON savana.vehicle_keys TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.vehicle_trunk TO 'savana_app'@'127.0.0.1';
-GRANT SELECT ON savana.business_stock TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.business_stock TO 'savana_app'@'127.0.0.1';
 GRANT UPDATE (quantity) ON savana.business_stock TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'127.0.0.1';
-GRANT SELECT, INSERT, DELETE ON savana.map_atms TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE, DELETE ON savana.map_atms TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.public_service_points TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.vehicle_plates TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.map_markers TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_profiles TO 'savana_app'@'127.0.0.1';
@@ -499,6 +502,20 @@ SELECT IF((SELECT quantity FROM business_stock WHERE business_id=1 AND item_id=1
 INSERT INTO character_positions(character_id,x,y,z,angle,world_id,interior_id) VALUES(@c,1352.31,-1758.30,13.51,90,0,0);
 SELECT IF((SELECT COUNT(*) FROM businesses WHERE id BETWEEN 1 AND 14 AND owner_character_id IS NULL)=14 AND (SELECT COUNT(*) FROM business_stock WHERE business_id BETWEEN 1 AND 14)=42,'STATE_MARKET_OK','STATE_MARKET_FAIL');
 SELECT IF((SELECT COUNT(*) FROM character_positions WHERE character_id=@c AND angle=90 AND world_id=0 AND interior_id=0)=1,'POSITION_SMOKE_OK','POSITION_SMOKE_FAIL');
+SAVEPOINT public_point_start;
+INSERT INTO public_service_points(kind,slot,enabled,x,y,z) VALUES(0,14,1,1500,-1700,15),(1,4,1,1505,-1700,15),(2,0,1,1510,-1700,15),(5,0,1,1515,-1700,15);
+INSERT INTO businesses(id,name) VALUES(15,'Devlet Marketi #15');
+INSERT INTO business_stock(business_id,item_id,price,quantity) VALUES(15,1,2,100),(15,2,8,100),(15,3,5,100);
+UPDATE public_service_points SET x=1520 WHERE kind=2 AND slot=0;
+UPDATE public_service_points SET enabled=0 WHERE kind=5 AND slot=0;
+INSERT INTO map_atms(x,y,z,angle) VALUES(1530,-1700,15,0);
+SET @editatm=LAST_INSERT_ID();
+UPDATE map_atms SET x=1531,angle=90 WHERE id=@editatm;
+UPDATE phone_pose_settings SET read_ms=500,read_speed=2.0 WHERE id=1;
+SELECT IF((SELECT COUNT(*) FROM public_service_points WHERE enabled=1 AND ((kind=0 AND slot=14) OR (kind=1 AND slot=4) OR (kind=2 AND slot=0 AND x=1520)))=3 AND (SELECT enabled FROM public_service_points WHERE kind=5 AND slot=0)=0 AND (SELECT COUNT(*) FROM business_stock WHERE business_id=15)=3 AND (SELECT angle FROM map_atms WHERE id=@editatm)=90 AND (SELECT read_speed FROM phone_pose_settings WHERE id=1)=2.0,'PUBLIC_DYNAMIC_OK','PUBLIC_DYNAMIC_FAIL');
+ROLLBACK TO SAVEPOINT public_point_start;
+SELECT IF((SELECT COUNT(*) FROM public_service_points WHERE (kind=0 AND slot=14) OR (kind=1 AND slot=4) OR (kind=2 AND slot=0) OR (kind=5 AND slot=0))=0 AND (SELECT COUNT(*) FROM businesses WHERE id=15)=0 AND (SELECT COUNT(*) FROM map_atms WHERE id=@editatm)=0,'PUBLIC_ROLLBACK_OK','PUBLIC_ROLLBACK_FAIL');
+
 UPDATE character_wallets SET bank=bank-900 WHERE character_id=@c AND bank>=900;
 INSERT INTO character_vehicles(owner_character_id,model,color1,color2,x,y,z,angle) VALUES(@c,401,0,0,548,-1282,17.2,0);
 SET @v=LAST_INSERT_ID();
@@ -660,6 +677,7 @@ ROLLBACK;
         if ($smokeResults -notcontains 'MOD_SMOKE_OK') { throw 'Moderation SQL smoke failed.' }
         if ($smokeResults -notcontains 'VEHICLE_SMOKE_OK') { throw 'Vehicle SQL smoke failed.' }
         if ($smokeResults -notcontains 'POSITION_SMOKE_OK' -or $smokeResults -notcontains 'STATE_MARKET_OK') { throw 'Position/state market SQL smoke failed.' }
+        if ($smokeResults -notcontains 'PUBLIC_DYNAMIC_OK' -or $smokeResults -notcontains 'PUBLIC_ROLLBACK_OK') { throw 'Dynamic public service / ATM / phone SQL smoke failed.' }
         if ($smokeResults -notcontains 'MARKET_SMOKE_OK') { throw 'Market SQL smoke failed.' }
         if ($smokeResults -notcontains 'GIVE_SMOKE_OK') { throw 'Transfer conservation smoke failed.' }
         if ($smokeResults -notcontains 'GROUND_SMOKE_OK') { throw 'Ground inventory smoke failed.' }

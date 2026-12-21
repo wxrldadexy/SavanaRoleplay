@@ -19,7 +19,7 @@ stock bool:PositionValid(Float:x,Float:y,Float:z,Float:a,world,interior)
     if (BincoPosition(world,interior,x,y,z)) return true;
     if (EcoBusinessPosition(world,interior,x,y,z)) return true;
     if (HousePositionValid(world,interior)) return HousePositionCoordinates(world,x,y,z)!=0;
-    return world > MARKET_WORLD && world <= MARKET_WORLD+MARKET_COUNT && interior == MARKET_INTERIOR && z > 990.0 && z < 1020.0 && x > -60.0 && x < 10.0 && y > -220.0 && y < -140.0;
+    return world > MARKET_WORLD && world <= MARKET_WORLD+MARKET_COUNT && PublicPointActive(0,world-MARKET_WORLD-1) && interior == MARKET_INTERIOR && z > 990.0 && z < 1020.0 && x > -60.0 && x < 10.0 && y > -220.0 && y < -140.0;
 }
 // Server-approved transitions update the cache immediately, even before the next client update.
 stock PositionRemember(playerid,Float:x,Float:y,Float:z,Float:a,world,interior)

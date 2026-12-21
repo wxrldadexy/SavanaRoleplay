@@ -358,7 +358,7 @@ stock CityCommand(playerid,const cmdtext[])
         case 9:
         {
             if(gCityMechanic[playerid]){gCityMechanic[playerid]=0;return CityNotice(playerid,"Mekanik gorevi kapandi.");}
-            new bool:near=false;for(new i;i<sizeof gFuelStations;i++)if(GetPlayerVirtualWorld(playerid)==0&&GetPlayerInterior(playerid)==0&&IsPlayerInRangeOfPoint(playerid,10.0,gFuelStations[i][0],gFuelStations[i][1],gFuelStations[i][2]))near=true;
+            new bool:near=false;for(new i;i<PUBLIC_SLOT_LIMIT;i++)if(PublicPointActive(5,i)&&GetPlayerVirtualWorld(playerid)==0&&GetPlayerInterior(playerid)==0&&IsPlayerInRangeOfPoint(playerid,10.0,gRepairStations[i][0],gRepairStations[i][1],gRepairStations[i][2]))near=true;
             if(!near||!gBankReady[playerid])return CityNotice(playerid,"Servis noktasina git.");
             gCityMechanic[playerid]=1;return CityNotice(playerid,"Mekanik gorevi acildi. /tamirteklif ID");
         }
@@ -408,3 +408,4 @@ stock CityTick(playerid)
     if(gCefMode[playerid]==CITY_MODE&&!CityValid(playerid))SavanaCefClose(playerid);
     return 1;
 }
+

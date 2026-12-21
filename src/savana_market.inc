@@ -1,55 +1,16 @@
 // Market payments, inventory, stock and business cash share one synchronous DB transaction.
-#define MARKET_COUNT (14)
+#define MARKET_COUNT PUBLIC_SLOT_LIMIT
 #define MARKET_ITEMS (3)
 #define MARKET_WORLD (2000)
 #define MARKET_INTERIOR (17)
-// Door coordinates: CIT Tools GTA SA interior listing; +1 Z for player center.
-new Float:gMarketPos[MARKET_COUNT][3] = {
-    {1492.50,-1769.00,18.30},
-    {1833.54,-1843.38,13.56},
-    {1352.31,-1758.30,13.51},
-    {1315.49,-897.84,39.57},
-    {1000.33,-919.92,42.24},
-    {-181.00,1034.83,19.83},
-    {-1562.63,-2732.98,48.74},
-    {2452.47,2065.15,10.85},
-    {1937.25,2307.17,10.82},
-    {2247.66,2396.26,10.82},
-    {2194.38,1991.02,12.30},
-    {2097.76,2224.20,11.06},
-    {2884.83,2453.28,11.06},
-    {2546.71,1972.28,10.82}
-};
-new const gMarketNames[MARKET_COUNT][] = {
-    "Pershing Square Market",
-    "Idlewood Market",
-    "Commerce Market",
-    "Mulholland South Market",
-    "Mulholland North Market",
-    "Fort Carson Market",
-    "Whetstone Market",
-    "Old Venturas Strip Market",
-    "Redsands East Market",
-    "Roca Escalante Market",
-    "Starfish West Market",
-    "Emerald Isle Market",
-    "Creek Market",
-    "Starfish East Market"
-};
-new gMarketPickup[MARKET_COUNT],Text3D:gMarketNameLabel[MARKET_COUNT],Text3D:gMarketActionLabel[MARKET_COUNT];
+#define gMarketPos gPublicPos[0]
+new gMarketNames[MARKET_COUNT][48];
 new gMarketInside[MAX_PLAYERS], gMarketRevision[MAX_PLAYERS], gMarketSupplyTimer;
 forward MarketSupply();
 
 stock MarketSetup()
 {
-    for (new i; i < MARKET_COUNT; i++)
-    {
-        gMarketPickup[i]=CreatePickup(1239,1,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2]-0.5,0);
-        gMarketNameLabel[i]=Create3DTextLabel(gMarketNames[i],0xD2B578FF,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2]+0.5,20.0,0);
-        gMarketActionLabel[i]=Create3DTextLabel("Devlet Marketi | Y",0xE5DCCAFF,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2]+0.2,15.0,0);
-        CreatePickup(1239,1,-25.7220,-187.8216,1003.0,MARKET_WORLD+i+1);
-        Create3DTextLabel("Y - Cikis",0xD2B578FF,-25.7220,-187.8216,1004.2,15.0,MARKET_WORLD+i+1);
-    }
+    if(!DatabaseReady())return 0;
     gMarketSupplyTimer = SetTimer("MarketSupply",900000,true);
     return gMarketSupplyTimer != 0;
 }
@@ -60,18 +21,18 @@ stock MarketStop()
 }
 public MarketSupply()
 {
-    if (DatabaseReady()) InvSQL("UPDATE business_stock SET quantity=100 WHERE quantity<100");
+    if (DatabaseReady()) InvSQL("UPDATE business_stock s JOIN public_service_points p ON p.kind=0 AND p.slot+1=s.business_id SET s.quantity=100 WHERE p.enabled=1 AND s.quantity<100");
     return 1;
 }
 stock MarketNear(playerid)
 {
     if (!InvCanOpen(playerid)) return 0;
     new inside = gMarketInside[playerid];
-    if (inside >= 1 && inside <= MARKET_COUNT && GetPlayerInterior(playerid) == MARKET_INTERIOR && GetPlayerVirtualWorld(playerid) == MARKET_WORLD+inside)
+    if (inside >= 1 && inside <= MARKET_COUNT && PublicPointActive(0,inside-1) && GetPlayerInterior(playerid) == MARKET_INTERIOR && GetPlayerVirtualWorld(playerid) == MARKET_WORLD+inside)
         return inside;
     if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0) return 0;
     for (new i; i < MARKET_COUNT; i++)
-        if (IsPlayerInRangeOfPoint(playerid,2.5,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2])) return i+1;
+        if (PublicPointActive(0,i)&&IsPlayerInRangeOfPoint(playerid,2.5,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2])) return i+1;
     return 0;
 }
 stock bool:MarketValid(playerid)

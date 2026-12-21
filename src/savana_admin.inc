@@ -484,11 +484,83 @@ stock AdminModeration(playerid,const cmdtext[],const command[],cursor)
 
 #define ATM_DELETE_DIALOG (4932)
 new gAtmDeleteId[MAX_PLAYERS],gAtmDeleteGen[MAX_PLAYERS];
+new gAtmEditId[MAX_PLAYERS],gAtmEditGen[MAX_PLAYERS],gAtmEditDeadline[MAX_PLAYERS],gAtmEditObject[MAX_PLAYERS];
+new Float:gAtmEditStart[MAX_PLAYERS][4];
+stock BankAtmEditCancel(playerid,bool:native=true)
+{
+    new obj=gAtmEditObject[playerid]-1;
+    gAtmEditObject[playerid]=0;gAtmEditId[playerid]=0;gAtmEditGen[playerid]=0;
+    if(obj>=0&&IsPlayerConnected(playerid))
+    {
+        if(native)CancelEdit(playerid);
+        DestroyPlayerObject(playerid,obj);
+    }
+    return 1;
+}
+stock bool:BankAtmEditContext(playerid)
+{
+    return gAtmEditId[playerid]>0&&gAtmEditGen[playerid]==gGeneration[playerid]&&gettime()<gAtmEditDeadline[playerid]
+        &&AdminIdle(playerid)&&!PhoneFitEditing(playerid)&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT&&GetPlayerVirtualWorld(playerid)==0&&GetPlayerInterior(playerid)==0;
+}
+stock BankAtmEditTick(playerid)
+{
+    if(gAtmEditId[playerid]&&!BankAtmEditContext(playerid))BankAtmEditCancel(playerid);
+    return 1;
+}
+stock BankAtmEditBegin(playerid)
+{
+    new slot=BankAtmNearest(playerid,4.0);
+    if(slot<0)return AdminNotice(playerid,"Duzenlenecek ATM yok.");
+    BankAtmEditCancel(playerid);
+    new objectid=CreatePlayerObject(playerid,19324,gBankAtm[slot][ATM_X],gBankAtm[slot][ATM_Y],gBankAtm[slot][ATM_Z],0.0,0.0,gBankAtm[slot][ATM_A],80.0);
+    if(objectid==INVALID_OBJECT_ID)return AdminNotice(playerid,"ATM onizlemesi olusturulamadi.");
+    gAtmEditId[playerid]=gBankAtm[slot][ATM_ID];gAtmEditGen[playerid]=gGeneration[playerid];gAtmEditDeadline[playerid]=gettime()+180;
+    gAtmEditStart[playerid][0]=gBankAtm[slot][ATM_X];gAtmEditStart[playerid][1]=gBankAtm[slot][ATM_Y];gAtmEditStart[playerid][2]=gBankAtm[slot][ATM_Z];gAtmEditStart[playerid][3]=gBankAtm[slot][ATM_A];
+    gAtmEditObject[playerid]=objectid+1;
+    EditPlayerObject(playerid,objectid);
+    return AdminNotice(playerid,"ATM: oklarla konumu, Z ekseniyle aciyi ayarla. Disket kaydeder, ESC iptal.");
+}
+stock BankAtmEditSave(playerid,Float:x,Float:y,Float:z,Float:a)
+{
+    new id=gAtmEditId[playerid],slot=-1;
+    for(new i;i<BANK_ATM_LIMIT;i++)if(gBankAtm[i][ATM_ID]==id){slot=i;break;}
+    if(a>=-360.0&&a<0.0)a+=360.0;
+    if(a>=360.0&&a<=720.0)a-=360.0;
+    new bool:ok=BankAtmEditContext(playerid)&&AdminLevel(playerid)>=ADMIN_MOD&&slot>=0&&PositionValid(x,y,z,a,0,0)&&IsPlayerInRangeOfPoint(playerid,50.0,x,y,z);
+    if(ok)ok=gBankAtm[slot][ATM_X]==gAtmEditStart[playerid][0]&&gBankAtm[slot][ATM_Y]==gAtmEditStart[playerid][1]&&gBankAtm[slot][ATM_Z]==gAtmEditStart[playerid][2]&&gBankAtm[slot][ATM_A]==gAtmEditStart[playerid][3];
+    if(ok)for(new i;i<BANK_ATM_LIMIT;i++)
+    {
+        if(i==slot||!gBankAtm[i][ATM_ID])continue;
+        new Float:dx=x-gBankAtm[i][ATM_X],Float:dy=y-gBankAtm[i][ATM_Y],Float:dz=z-gBankAtm[i][ATM_Z];
+        if(dx*dx+dy*dy+dz*dz<9.0){ok=false;break;}
+    }
+    if(!ok){BankAtmEditCancel(playerid,false);return AdminNotice(playerid,"ATM kaydedilmedi: konum, yetki veya ATM durumu degisti.");}
+    new query[256],detail[128];
+    mysql_format(gDB,query,sizeof query,"UPDATE map_atms SET x=%f,y=%f,z=%f,angle=%f WHERE id=%d",x,y,z,a,id);
+    format(detail,sizeof detail,"%.3f %.3f %.3f %.3f",x,y,z,a);
+    if(!InvSQL("START TRANSACTION")){BankAtmEditCancel(playerid,false);return AdminNotice(playerid,"Veritabani mesgul.");}
+    if(!InvSQL(query)||!AdminAudit(playerid,playerid,"atmduzenle",id,0,detail)||!InvSQL("COMMIT")){BankAtmEditCancel(playerid,false);return AdminRollback(playerid,"ATM kaydedilemedi.");}
+    gBankAtm[slot][ATM_X]=x;gBankAtm[slot][ATM_Y]=y;gBankAtm[slot][ATM_Z]=z;gBankAtm[slot][ATM_A]=a;
+    SetObjectPos(gBankAtm[slot][ATM_OBJECT],x,y,z);SetObjectRot(gBankAtm[slot][ATM_OBJECT],0.0,0.0,a);
+    Delete3DTextLabel(gBankAtm[slot][ATM_LABEL]);
+    gBankAtm[slot][ATM_LABEL]=Create3DTextLabel("Savana Bank\n/atm - /banka",0xD8B474FF,x,y,z+1.6,15.0,0,false);
+    BankAtmEditCancel(playerid,false);
+    return AdminNotice(playerid,"ATM konumu ve acisi kalici kaydedildi.");
+}
+stock BankAtmEdited(playerid,bool:playerobject,objectid,EDIT_RESPONSE:response,Float:x,Float:y,Float:z,Float:a)
+{
+    if(!playerobject||!gAtmEditId[playerid]||objectid+1!=gAtmEditObject[playerid])return 1;
+    if(response==EDIT_RESPONSE_UPDATE)return 1;
+    if(response==EDIT_RESPONSE_FINAL)return BankAtmEditSave(playerid,x,y,z,a);
+    BankAtmEditCancel(playerid,false);return AdminNotice(playerid,"ATM duzenleme iptal.");
+}
 stock BankAtmAdmin(playerid,const cmdtext[])
 {
     new bool:add=!strcmp(cmdtext,"/atmekle",true);
-    if(!add&&strcmp(cmdtext,"/atmsil",true))return 0;
+    new bool:edit=!strcmp(cmdtext,"/atmduzenle",true);
+    if(!add&&!edit&&strcmp(cmdtext,"/atmsil",true))return 0;
     if(AdminLevel(playerid)<ADMIN_MOD||!AdminIdle(playerid)||!gBankAtmReady||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return AdminNotice(playerid,"ATM icin yetki ve uygun dis mekan gerekli.");
+    if(edit)return BankAtmEditBegin(playerid);
     if(!add)
     {
         new slot=BankAtmNearest(playerid,3.0);

@@ -21,12 +21,11 @@
 #define VEH_FUEL_Z (13.4)
 #define VEH_FUEL_PRICE (2)
 #define VEH_REPAIR_PRICE (250)
-new Float:gFuelStations[][3]={{VEH_FUEL_X,VEH_FUEL_Y,VEH_FUEL_Z},{1004.0,-939.0,42.2},{-2026.0,156.0,29.0},{2202.0,2474.0,10.8}};
-new gFuelPickup[sizeof gFuelStations],Text3D:gFuelLabel[sizeof gFuelStations];
-// Stock garage doorway centers; editable outside service marker coordinates are separate.
-new Float:gRepairStations[][3]={{2076.4800,-1831.4200,13.7625},{1024.9800,-1034.3500,32.3953},{488.2800,-1729.7000,11.5906},{-1904.5300,272.9000,42.1531},{-1781.8100,1209.4200,25.0359},{-2425.7300,1032.9900,51.4812},{1968.7400,2167.4900,11.2938},{-1420.5500,2596.1600,56.9422},{-95.0000,1111.4100,20.8406},{725.0200,-462.5200,16.0594},{2644.8600,-2034.2300,13.2391},{1046.3500,-1025.9300,31.8719},{-2711.3500,217.4800,4.5828},{-1935.8600,234.5300,34.5516},{2391.6600,1043.6000,10.7938}};
+#define gFuelStations gPublicPos[2]
+#define gRepairStations gPublicPos[5]
+// The fixed physical garage blockers are independent of public service points.
 new const Float:gRepairDoors[][4]={{2071.4800,-1831.4200,14.5625,0.0000},{1024.9800,-1029.3500,33.1953,90.0000},{488.2800,-1734.7000,12.3906,90.0000},{-1904.5300,277.9000,42.9531,90.0000},{-1786.8100,1209.4200,25.8359,0.0000},{-2425.7300,1027.9900,52.2812,90.0000},{1968.7400,2162.4900,12.0938,90.0000},{-1420.5500,2591.1600,57.7422,90.0000},{-100.0000,1111.4100,21.6406,0.0000},{720.0200,-462.5200,16.8594,0.0000},{2644.8600,-2039.2300,14.0391,90.0000},{1041.3500,-1025.9300,32.6719,0.0000},{-2716.3500,217.4800,5.3828,0.0000},{-1935.8600,239.5300,35.3516,90.0000},{2386.6600,1043.6000,11.5938,0.0000}};
-new gRepairPickup[sizeof gRepairStations],Text3D:gRepairLabel[sizeof gRepairStations];
+
 // Outward-facing normal for each fixed doorway; marker moves never move the blocker.
 new const Float:gRepairNormal[][2]={{1.0,0.0},{0.0,-1.0},{0.0,1.0},{0.0,-1.0},{1.0,0.0},{0.0,1.0},{0.0,1.0},{0.0,1.0},{1.0,0.0},{1.0,0.0},{0.0,1.0},{1.0,0.0},{1.0,0.0},{0.0,-1.0},{1.0,0.0}};
 new gRepairGuardTick[MAX_PLAYERS];
@@ -189,6 +188,32 @@ stock VehicleAllocatePlate(id)
     }
     return 0;
 }
+// Actual stock door model IDs, in the same order as the map coordinates above.
+new const gRepairOriginalModels[]={5422,5856,6400,11319,10182,9625,7891,3294,3294,13028,5340,5779,10575,11313,9093};
+new const Float:gRepairDoorWidths[]={4.21,4.21,4.21,7.2,6.51,7.47,7.2,4.21,4.21,4.21,7.03,5.24,6.93,6.9,7.4};
+stock VehicleRemoveVanillaGarageDoors(playerid)
+{
+    for(new i;i<sizeof gRepairDoors;i++)
+        RemoveBuildingForPlayer(playerid,gRepairOriginalModels[i],gRepairDoors[i][0],gRepairDoors[i][1],gRepairDoors[i][2],5.0);
+    return 1;
+}
+stock bool:VehicleGarageBlockers()
+{
+    // 19861 is a separate SA-MP static garage panel, not a native scripted garage model.
+    // Larger bays use adjoining flat panels; the server crossing guard remains authoritative.
+    for(new i;i<sizeof gRepairDoors;i++)
+    {
+        new pieces=gRepairDoorWidths[i]>5.31?2:1;
+        new Float:nx=gRepairNormal[i][0],Float:ny=gRepairNormal[i][1];
+        for(new p;p<pieces;p++)
+        {
+            new Float:d=pieces==1?0.0:(p?2.65:-2.65);
+            new objectid=CreateObject(19861,gRepairDoors[i][0]+ny*d,gRepairDoors[i][1]-nx*d,gRepairDoors[i][2]-0.55,0.0,0.0,gRepairDoors[i][3]+90.0,80.0);
+            if(objectid==INVALID_OBJECT_ID)return false;
+        }
+    }
+    return true;
+}
 stock VehicleStart()
 {
     gVehReady=false;
@@ -216,19 +241,7 @@ stock VehicleStart()
     }
     CreatePickup(1239,1,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,0);
     Create3DTextLabel("Savana Motors | Y - Galeri",0xD2B578FF,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z+0.5,25.0,0);
-    for(new i;i<sizeof gRepairStations;i++)
-    {
-        gRepairPickup[i]=CreatePickup(1239,1,gRepairStations[i][0],gRepairStations[i][1],gRepairStations[i][2],0);
-        gRepairLabel[i]=Create3DTextLabel("Tamirhane | /aractamir ($250)",0xD2B578FF,gRepairStations[i][0],gRepairStations[i][1],gRepairStations[i][2]+0.5,18.0,0);
-        // Use a static collidable shutter independent of the native garage animation.
-        new shutter=CreateObject(i>=10?11313:5856,gRepairDoors[i][0],gRepairDoors[i][1],gRepairDoors[i][2],0.0,0.0,gRepairDoors[i][3],80.0);
-        if(shutter==INVALID_OBJECT_ID||gRepairPickup[i]==-1||gRepairLabel[i]==Text3D:INVALID_3DTEXT_ID)return 0;
-    }
-    for(new i;i<sizeof gFuelStations;i++)
-    {
-        gFuelPickup[i]=CreatePickup(1239,1,gFuelStations[i][0],gFuelStations[i][1],gFuelStations[i][2],0);
-        gFuelLabel[i]=Create3DTextLabel("Benzinlik | /benzinal",0xD2B578FF,gFuelStations[i][0],gFuelStations[i][1],gFuelStations[i][2]+0.5,18.0,0);
-    }
+    if(!VehicleGarageBlockers())return 0;
     gVehTimer=SetTimer("VehicleTick",1000,true);
     gVehReady=gVehTimer!=0;
     return gVehReady;
@@ -257,12 +270,6 @@ stock bool:VehicleNearSlot(playerid,slot)
     if (GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT) return false;
     new Float:x,Float:y,Float:z;GetVehiclePos(gVehicles[slot][V_ID],x,y,z);
     return IsPlayerInRangeOfPoint(playerid,5.0,x,y,z);
-}
-stock VehicleServiceIcons(playerid)
-{
-    for(new i;i<sizeof gRepairStations;i++)SetPlayerMapIcon(playerid,80+i,gRepairStations[i][0],gRepairStations[i][1],gRepairStations[i][2],63,0,MAPICON_LOCAL);
-    for(new i=1;i<sizeof gFuelStations;i++)SetPlayerMapIcon(playerid,52+i,gFuelStations[i][0],gFuelStations[i][1],gFuelStations[i][2],27,0,MAPICON_LOCAL);
-    return 1;
 }
 stock bool:VehicleStationary(slot)
 {
@@ -303,15 +310,16 @@ stock bool:VehicleFuelNear(playerid,slot)
 {
     if(!VehicleNearSlot(playerid,slot)||!VehicleStationary(slot)||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
     new Float:x,Float:y,Float:z;GetVehiclePos(gVehicles[slot][V_ID],x,y,z);
-    for(new i;i<sizeof gFuelStations;i++)if(IsPlayerInRangeOfPoint(playerid,10.0,gFuelStations[i][0],gFuelStations[i][1],gFuelStations[i][2])&&
-        floatabs(x-gFuelStations[i][0])<=10.0&&floatabs(y-gFuelStations[i][1])<=10.0&&floatabs(z-gFuelStations[i][2])<=5.0)return true;
+    // Each /benzinekle defines an actual pump point, independent of the minimap.
+    for(new i;i<PUBLIC_SLOT_LIMIT;i++)if(PublicPointActive(2,i)&&IsPlayerInRangeOfPoint(playerid,5.0,gFuelStations[i][0],gFuelStations[i][1],gFuelStations[i][2])&&
+        floatsqroot(floatpower(x-gFuelStations[i][0],2.0)+floatpower(y-gFuelStations[i][1],2.0)+floatpower(z-gFuelStations[i][2],2.0))<=5.0)return true;
     return false;
 }
 stock bool:VehicleServiceNear(playerid,slot)
 {
     if(!VehicleNearSlot(playerid,slot)||!VehicleStationary(slot)||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
     new Float:x,Float:y,Float:z;GetVehiclePos(gVehicles[slot][V_ID],x,y,z);
-    for(new i;i<sizeof gRepairStations;i++)if(IsPlayerInRangeOfPoint(playerid,10.0,gRepairStations[i][0],gRepairStations[i][1],gRepairStations[i][2])&&
+    for(new i;i<PUBLIC_SLOT_LIMIT;i++)if(PublicPointActive(5,i)&&IsPlayerInRangeOfPoint(playerid,10.0,gRepairStations[i][0],gRepairStations[i][1],gRepairStations[i][2])&&
         floatabs(x-gRepairStations[i][0])<=10.0&&floatabs(y-gRepairStations[i][1])<=10.0&&floatabs(z-gRepairStations[i][2])<=5.0)return true;
     return false;
 }

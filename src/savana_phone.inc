@@ -42,10 +42,15 @@ stock PhonePropBone(bool:atEar)
     return atEar ? 6 : 5;
 }
 new gPhoneReadMs;
+new Float:gPhoneReadSpeed=4.1;
+stock bool:PhoneReadPoseTimed(playerid,Float:speed,ms)
+{
+    // Native freeze holds the end frame, not an arbitrary frame seek.
+    return ApplyAnimation(playerid,"CLOTHES","CLO_Pose_Watch",speed,false,false,false,true,ms,SYNC_ALL);
+}
 stock bool:PhoneReadPose(playerid)
 {
-    // Play once, then hold the final frame until PhoneRelease / PhoneFitCancel.
-    return ApplyAnimation(playerid,"CLOTHES","CLO_Pose_Watch",4.1,false,false,false,true,gPhoneReadMs,SYNC_ALL);
+    return PhoneReadPoseTimed(playerid,gPhoneReadSpeed,gPhoneReadMs);
 }
 stock bool:PhonePropSet(playerid,bool:atEar=false,bool:forceStock=false)
 {

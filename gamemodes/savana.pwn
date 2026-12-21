@@ -185,6 +185,7 @@ public OnPlayerConnect(playerid)
     // Remove Sprunk world and interior vending model instances once per connection.
     RemoveBuildingForPlayer(playerid,955,0.0,0.0,0.0,6000.0);
     RemoveBuildingForPlayer(playerid,1775,0.0,0.0,0.0,6000.0);
+    VehicleRemoveVanillaGarageDoors(playerid);MapEditReset(playerid);BankAtmEditCancel(playerid);
     CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
     LawReset(playerid);FacReset(playerid);
     ExamEnd(playerid,false,"");WeaponHolster(playerid);ServiceRelease(playerid);
@@ -232,7 +233,7 @@ public OnPlayerFinishedDownloading(playerid, virtualworld)
 public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
-    AdminFlyStop(playerid,false);
+    AdminFlyStop(playerid,false);BankAtmEditCancel(playerid);
     printf("[SAVANA][SESSION] disconnect player=%d reason=%d gen=%d char=%d med=%d pending=%d",playerid,reason,gGeneration[playerid],gCharId[playerid],gMedCode[playerid],_:gMedRespawnPending[playerid]);
     CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
     LawReset(playerid);FacReset(playerid);
@@ -392,9 +393,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if(!strcmp(cmdtext,"/sinaviptal",true))return ServicePlayerCommand(playerid,cmdtext);
         return ServiceNotice(playerid,"Once direksiyon sinavini bitir veya /sinaviptal yaz.");
     }
+    if(gAtmEditId[playerid])
+    {
+        if(!strcmp(cmdtext,"/atmiptal",true)){BankAtmEditCancel(playerid);return AdminNotice(playerid,"ATM duzenleme iptal.");}
+        return AdminNotice(playerid,"Once ATM duzenleyiciyi bitir veya /atmiptal yaz.");
+    }
     if(PhoneFitEditing(playerid))
     {
-        if(!strcmp(cmdtext,"/telefonayariptal",true))return PhoneFitCommand(playerid,cmdtext);
+        if(!strcmp(cmdtext,"/telefonayariptal",true)||gPhoneFitPreview[playerid]){if(PhoneFitCommand(playerid,cmdtext))return 1;}
         return PhoneFitNotice(playerid,"Once telefon ayarini bitir veya /telefonayariptal yaz.");
     }
     if(AccessoryEditing(playerid))
@@ -560,7 +566,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 }
 public OnPlayerUpdate(playerid)
 {
-    if(!IsPlayerNPC(playerid)){if(AdminFlyUpdate(playerid))return 1;if(VehicleRepairZoneGuard(playerid))return 1;PhoneFitTick(playerid);AnimUpdate(playerid);}
+    if(!IsPlayerNPC(playerid)){if(AdminFlyUpdate(playerid))return 1;if(VehicleRepairZoneGuard(playerid))return 1;PhoneFitTick(playerid);AnimUpdate(playerid);MapEditTick(playerid);BankAtmEditTick(playerid);}
     if (gPositionArmed[playerid]) PositionCapture(playerid);
     return 1;
 }
@@ -597,3 +603,10 @@ public OnPlayerEditAttachedObject(playerid, EDIT_RESPONSE:response, index, model
         fRotX,fRotY,fRotZ,fScaleX,fScaleY,fScaleZ);
 }
 
+
+public OnPlayerEditObject(playerid, bool:playerobject, objectid, EDIT_RESPONSE:response,
+    Float:fX, Float:fY, Float:fZ, Float:fRotX, Float:fRotY, Float:fRotZ)
+{
+    #pragma unused fRotX,fRotY
+    return BankAtmEdited(playerid,playerobject,objectid,response,fX,fY,fZ,fRotZ);
+}
