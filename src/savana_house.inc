@@ -1,5 +1,7 @@
 // v0.9: persistent property IDs, separate virtual worlds, authoritative transactions.
 #define HOUSE_MAX (128)
+#define HOUSE_KEY_LIMIT (5)
+#define HOUSE_KEY_PRICE (200)
 #define HOUSE_WORLD (100000)
 #define HOUSE_MARKER_GREEN (1273)
 #define HOUSE_MARKER_RED (19522)
@@ -519,8 +521,6 @@ stock InvStorageTransfer(playerid,kind,id,item,amount,direction)
     return 1;
 }
 
-#define HOUSE_KEY_LIMIT (5)
-#define HOUSE_KEY_PRICE (200)
 // Five shared inventory slots; expired leases never count.
 stock HouseKeyCount(characterid)
 {
