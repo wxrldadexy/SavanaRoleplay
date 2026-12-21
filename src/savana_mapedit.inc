@@ -1,9 +1,9 @@
 // Persistent positions for built-in public markers only. Private houses/businesses excluded.
-#define MAPEDIT_LIMIT (32)
+#define MAPEDIT_LIMIT (48)
 #define MAPEDIT_DIALOG (4933)
 new bool:gMapEditReady;
 new gMapEditKind[MAX_PLAYERS],gMapEditIndex[MAX_PLAYERS],gMapEditGen[MAX_PLAYERS];
-new const gMapEditNames[][]={"market","binco","benzin","polis","hastane"};
+new const gMapEditNames[][]={"market","binco","benzin","polis","hastane","tamirhane"};
 stock MapEditCount(kind)
 {
     switch(kind)
@@ -12,6 +12,7 @@ stock MapEditCount(kind)
         case 1:return sizeof gBincoDoors;
         case 2:return sizeof gFuelStations;
         case 3,4:return 1;
+        case 5:return sizeof gRepairStations;
     }
     return 0;
 }
@@ -27,6 +28,7 @@ stock bool:MapEditCoords(kind,index, Float:out[3])
             case 2:out[j]=gFuelStations[index][j];
             case 3:out[j]=gLawMarker[j];
             case 4:out[j]=gMedMarker[j];
+            case 5:out[j]=gRepairStations[index][j];
         }
     }
     return true;
@@ -42,6 +44,7 @@ stock MapEditAssign(kind,index,const Float:v[3])
             case 2:gFuelStations[index][j]=v[j];
             case 3:gLawMarker[j]=v[j];
             case 4:gMedMarker[j]=v[j];
+            case 5:gRepairStations[index][j]=v[j];
         }
     }
     return 1;
@@ -50,7 +53,7 @@ stock MapEditLoad()
 {
     gMapEditReady=false;
     if(!DatabaseReady())return 0;
-    new Cache:r=mysql_query(gDB,"SELECT kind,marker_index,x,y,z FROM map_markers ORDER BY kind,marker_index LIMIT 33");
+    new Cache:r=mysql_query(gDB,"SELECT kind,marker_index,x,y,z FROM map_markers UNION ALL SELECT 5,marker_index,x,y,z FROM repair_markers ORDER BY kind,marker_index LIMIT 49");
     if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return 0;}
     new rows=cache_num_rows(),bool:ok=rows<=MAPEDIT_LIMIT;
     if(ok)for(new i;i<rows;i++)
@@ -89,12 +92,13 @@ stock MapEditRefresh(kind,index,const Float:v[3])
             }
             DestroyPickup(gMarketPickup[index]);Delete3DTextLabel(gMarketNameLabel[index]);Delete3DTextLabel(gMarketActionLabel[index]);gMarketPickup[index]=pickup;gMarketNameLabel[index]=label;gMarketActionLabel[index]=second;
         }
-        case 1,2,3,4:
+        case 1,2,3,4,5:
         {
             pickup=CreatePickup(kind==4?1240:1239,1,v[0],v[1],v[2]-(kind==1?0.5:0.0),0);
             if(kind==1)label=Create3DTextLabel("BINCO | Y",0xF3BB63FF,v[0],v[1],v[2]+0.35,12.0,0);
             else if(kind==2)label=Create3DTextLabel("Benzinlik | /benzinal",0xD2B578FF,v[0],v[1],v[2]+0.5,18.0,0);
             else if(kind==3)label=Create3DTextLabel("Savana | LSPD\n/gorev",COLOR_INFO,v[0],v[1],v[2]+0.5,10.0,0);
+            else if(kind==5)label=Create3DTextLabel("Tamirhane | /aractamir ($250)",0xD2B578FF,v[0],v[1],v[2]+0.5,18.0,0);
             else label=Create3DTextLabel("All Saints General Hospital\nY - Tedavi ($3000 / 5 dk)",0xD8B474FF,v[0],v[1],v[2]+0.7,12.0,0,true);
             if(pickup==-1||label==Text3D:INVALID_3DTEXT_ID){if(pickup!=-1)DestroyPickup(pickup);if(label!=Text3D:INVALID_3DTEXT_ID)Delete3DTextLabel(label);return 0;}
             switch(kind)
@@ -102,6 +106,7 @@ stock MapEditRefresh(kind,index,const Float:v[3])
                 case 1:{DestroyPickup(gBincoPickup[index]);Delete3DTextLabel(gBincoLabel[index]);gBincoPickup[index]=pickup;gBincoLabel[index]=label;}
                 case 2:{DestroyPickup(gFuelPickup[index]);Delete3DTextLabel(gFuelLabel[index]);gFuelPickup[index]=pickup;gFuelLabel[index]=label;}
                 case 3:{DestroyPickup(gLawPickup);Delete3DTextLabel(gLawLabel);gLawPickup=pickup;gLawLabel=label;}
+                case 5:{DestroyPickup(gRepairPickup[index]);Delete3DTextLabel(gRepairLabel[index]);gRepairPickup[index]=pickup;gRepairLabel[index]=label;}
                 case 4:{DestroyPickup(gMedPickup);Delete3DTextLabel(gMedLabel);gMedPickup=pickup;gMedLabel=label;}
             }
         }
@@ -121,7 +126,8 @@ stock MapEditCommand(playerid,const cmdtext[])
         GetPlayerPos(playerid,v[0],v[1],v[2]);
         if(!PositionValid(v[0],v[1],v[2],0.0,0,0))return AdminNotice(playerid,"Gecersiz konum.");
         if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"Veritabani mesgul.");
-        mysql_format(gDB,query,sizeof query,"INSERT INTO map_markers(kind,marker_index,x,y,z) VALUES(%d,%d,%f,%f,%f) ON DUPLICATE KEY UPDATE x=VALUES(x),y=VALUES(y),z=VALUES(z)",kind,index,v[0],v[1],v[2]);
+        if(kind==5)mysql_format(gDB,query,sizeof query,"INSERT INTO repair_markers(marker_index,x,y,z) VALUES(%d,%f,%f,%f) ON DUPLICATE KEY UPDATE x=VALUES(x),y=VALUES(y),z=VALUES(z)",index,v[0],v[1],v[2]);
+        else mysql_format(gDB,query,sizeof query,"INSERT INTO map_markers(kind,marker_index,x,y,z) VALUES(%d,%d,%f,%f,%f) ON DUPLICATE KEY UPDATE x=VALUES(x),y=VALUES(y),z=VALUES(z)",kind,index,v[0],v[1],v[2]);
         if(!InvSQL(query)||!AdminAudit(playerid,playerid,"marker_move",kind,index))return AdminRollback(playerid,"Marker kaydedilemedi.");
         if(!MapEditRefresh(kind,index,v))return AdminRollback(playerid,"Yeni marker olusturulamadi.");
         if(!InvSQL("COMMIT")){InvSQL("ROLLBACK");MapEditRefresh(kind,index,old);return AdminNotice(playerid,"Marker kaydedilemedi.");}
