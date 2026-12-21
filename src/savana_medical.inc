@@ -11,6 +11,7 @@
 #define MED_X (1172.3)
 #define MED_Y (-1323.1)
 #define MED_Z (15.4)
+new Float:gMedMarker[3]={MED_X,MED_Y,MED_Z};
 #define MED_DIALOG (1960)
 new gMedCode[MAX_PLAYERS],gMedUntil[MAX_PLAYERS],gMedHP[MAX_PLAYERS],gMedCause[MAX_PLAYERS],gMedWorld[MAX_PLAYERS],gMedInterior[MAX_PLAYERS];
 new Float:gMedPos[MAX_PLAYERS][4];
@@ -296,7 +297,7 @@ stock MedicalDown(playerid,cause)
 }
 stock MedicalNear(playerid)
 {
-    return CharacterReady(playerid) && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT && GetPlayerVirtualWorld(playerid)==0 && GetPlayerInterior(playerid)==0 && IsPlayerInRangeOfPoint(playerid,3.5,MED_X,MED_Y,MED_Z);
+    return CharacterReady(playerid) && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT && GetPlayerVirtualWorld(playerid)==0 && GetPlayerInterior(playerid)==0 && IsPlayerInRangeOfPoint(playerid,3.5,gMedMarker[0],gMedMarker[1],gMedMarker[2]);
 }
 stock MedicalInteract(playerid)
 {
@@ -320,8 +321,8 @@ stock MedicalInteract(playerid)
 stock MedicalStart()
 {
     if(!DatabaseReady())return 0;
-    gMedPickup=CreatePickup(1240,1,MED_X,MED_Y,MED_Z,0);
-    gMedLabel=Create3DTextLabel("All Saints General Hospital\nY - Tedavi ($3000 / 5 dk)",0xD8B474FF,MED_X,MED_Y,MED_Z+0.7,12.0,0,true);
+    gMedPickup=CreatePickup(1240,1,gMedMarker[0],gMedMarker[1],gMedMarker[2],0);
+    gMedLabel=Create3DTextLabel("All Saints General Hospital\nY - Tedavi ($3000 / 5 dk)",0xD8B474FF,gMedMarker[0],gMedMarker[1],gMedMarker[2]+0.7,12.0,0,true);
     gMedTimer=SetTimer("MedicalTick",1000,true);
     return gMedTimer!=0;
 }
@@ -447,3 +448,4 @@ stock MedicalDialog(playerid,dialogid,response)
     SendClientMessage(target,COLOR_ERROR,"Savana | Karakterin yonetim onayi ile kalici olarak kapatildi.");Kick(target);
     return AdminNotice(playerid,"CK kaydedildi. Karakter ve varliklar arsivde kalir.");
 }
+
