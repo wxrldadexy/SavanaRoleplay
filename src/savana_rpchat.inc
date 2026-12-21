@@ -75,7 +75,7 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false
         return 1;
     }
     // Only fixed, server-generated item emotes bypass manual chat cooldown.
-    if (automatic && kind != RP_ME) return 1;
+    if (automatic && kind != RP_ME && kind != RP_DO) return 1;
     if (!automatic && gRPHasChat[playerid] && GetTickCount()-gRPLastChat[playerid] < RP_CHAT_COOLDOWN)
     {
         SendClientMessage(playerid, COLOR_ERROR, "Savana | Lutfen biraz bekleyin.");
@@ -103,13 +103,11 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false
     new Float:x, Float:y, Float:z;
     GetPlayerPos(playerid, x, y, z);
     new world = GetPlayerVirtualWorld(playerid), interior = GetPlayerInterior(playerid);
-    new encoded[768];
     for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
     {
         if (!CharacterReady(i) || !IsPlayerConnected(i) || IsPlayerNPC(i)) continue;
         if (GetPlayerVirtualWorld(i) != world || GetPlayerInterior(i) != interior) continue;
         if (!IsPlayerInRangeOfPoint(i, radius, x, y, z)) continue;
-        if ((kind == RP_ME || kind == RP_DO) && HudRoleplay(i,line,kind == RP_DO,encoded,sizeof encoded)) continue;
         SendClientMessage(i, colour, "%s", line);
     }
     return 1;
@@ -137,4 +135,5 @@ stock RPChatCommand(playerid, const cmdtext[])
     }
     return 0;
 }
+
 

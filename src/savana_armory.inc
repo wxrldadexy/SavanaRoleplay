@@ -20,7 +20,7 @@ stock bool:ArmoryEmpty(kind,id)
     new serial,model,ammo;
     return ArmoryStorageRead(kind,id,serial,model,ammo)&&!serial&&!ammo;
 }
-stock bool:ArmoryCanMove(item){return item==_:INV_WEAPON||item==_:INV_AMMO;}
+stock bool:ArmoryCanMove(item){return false;}
 stock ArmoryRefresh(kind,id,actor)
 {
     for(new i,limit=PlayerSlotLimit();i<limit;i++)
@@ -82,3 +82,4 @@ stock ArmoryMove(playerid,kind,id,slot,item,amount,direction)
     ArmoryRefresh(kind,id,playerid);
     return InvStorageResult(playerid,true,"Ekipman kaydedildi.");
 }
+

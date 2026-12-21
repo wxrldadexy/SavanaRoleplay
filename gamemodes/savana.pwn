@@ -109,6 +109,9 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_mapedit>
 #include <savana_address_gps>
 #include <savana_fly>
+#include <savana_transition>
+#include <savana_billing>
+#include <savana_vehicle_extra>
 
 // Reserve bounded headroom for CEF string events and nested SQL/list callbacks.
 #pragma dynamic 32768
@@ -136,6 +139,7 @@ public OnGameModeInit()
     printf("[SAVANA] VEHICLES ready=%d",VehicleStart());
     printf("[SAVANA] ADMIN ready=%d",AdminStart());
     printf("[SAVANA] HOUSES ready=%d",HouseStart());
+    printf("[SAVANA] BILLING ready=%d",BillingStart());
     printf("[SAVANA] DOCUMENTS ready=%d",DocumentStart());
     printf("[SAVANA] SERVICES ready=%d",ServiceStart());
     printf("[SAVANA] ECONOMY ready=%d",EcoStart());
@@ -159,7 +163,7 @@ public OnGameModeExit()
     MedicalStop();
     DocumentStop();
     HouseStop();
-    VehicleStop();
+    BillingStop();VehicleStop();
     PositionStop();
     MarketStop();
     NeedsStop();
@@ -192,7 +196,7 @@ public OnPlayerConnect(playerid)
     VehicleRemoveVanillaGarageDoors(playerid);MapEditReset(playerid);BankAtmEditCancel(playerid);PropertyGpsReset(playerid);
     CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
     LawReset(playerid);FacReset(playerid);
-    ExamEnd(playerid,false,"");WeaponHolster(playerid);ServiceRelease(playerid);
+    ExamEnd(playerid,false,"");WeaponClearNative(playerid);ServiceRelease(playerid);
     DisablePlayerCheckpoint(playerid);
     DisablePlayerRaceCheckpoint(playerid);
     NeedsReset(playerid);
@@ -207,6 +211,7 @@ public OnPlayerConnect(playerid)
     printf("[SAVANA][SESSION] connect player=%d gen=%d",playerid,gGeneration[playerid]);
     MedicalReset(playerid);
     HouseOfferReset(playerid);
+    TransitionStop(playerid,false);VehicleTimedCancel(playerid,false);
     RPChatReset(playerid);
     CallReset(playerid);gCallLast[playerid]=0;
     gPhoneCustomReady[playerid]=false;
@@ -239,9 +244,10 @@ public OnPlayerDisconnect(playerid, reason)
     if (IsPlayerNPC(playerid)) return 1;
     AdminFlyStop(playerid,false);BankAtmEditCancel(playerid);PropertyGpsReset(playerid);
     printf("[SAVANA][SESSION] disconnect player=%d reason=%d gen=%d char=%d med=%d pending=%d",playerid,reason,gGeneration[playerid],gCharId[playerid],gMedCode[playerid],_:gMedRespawnPending[playerid]);
+    TransitionStop(playerid,false);VehicleTimedCancel(playerid,false);
     CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
     LawReset(playerid);FacReset(playerid);
-    ExamEnd(playerid,false,"");WeaponHolster(playerid);
+    ExamEnd(playerid,false,"");WeaponClearNative(playerid);
     PhoneFitCancel(playerid);
     AnimReset(playerid);
     CallFinish(playerid,4);
@@ -334,6 +340,8 @@ public OnPlayerSpawn(playerid)
     printf("[SAVANA][CEF] spawn player=%d init=%d ready=%d hud=%d",playerid,gCefInitState[playerid],_:gCefReady[playerid],gHudBrowser[playerid]);
     if(!MedicalLoad(playerid)){printf("[SAVANA][MED] load failed player=%d gen=%d char=%d",playerid,gGeneration[playerid],gCharId[playerid]);SendClientMessage(playerid,COLOR_ERROR,"Savana | Saglik kaydi acilamadi.");Kick(playerid);return 1;}
     if(initial){AnimLoad(playerid);if(!FacLoad(playerid)||!LawLoad(playerid)||!CityLoad(playerid)){SendClientMessage(playerid,COLOR_ERROR,"Savana | Birlik/sicil kaydi okunamadi.");Kick(playerid);return 1;}}
+    if(!gMedCode[playerid])WeaponRestoreNative(playerid);
+    BillingNotify(playerid);
     if(initial&&!gMedCode[playerid])SendClientMessage(playerid,COLOR_INFO,"Savana | Karakteriniz ile Los Santos'a hos geldiniz.");
     return 1;
 }
@@ -381,6 +389,7 @@ public OnPlayerText(playerid, text[])
 }
 public OnPlayerCommandText(playerid, cmdtext[])
 {
+    if(TransitionActive(playerid))return 1;
     if (!SessionReady(playerid)) return 1;
     if(gAdminFly[playerid]){if(AdminFlyCommand(playerid,cmdtext))return 1;return AdminNotice(playerid,"Once /fly kapatin.");}
     if(gVehicleMode[playerid]==4 || gVehTest[playerid])
@@ -532,8 +541,12 @@ public OnPlayerStreamIn(playerid, forplayerid)
 public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
 {
     if (IsPlayerNPC(playerid)) return 1;
+    if(oldstate==PLAYER_STATE_DRIVER&&newstate!=PLAYER_STATE_DRIVER)VehicleTimedCancel(playerid,newstate!=PLAYER_STATE_WASTED);
+    if(newstate==PLAYER_STATE_WASTED)TransitionStop(playerid,false);
     if(newstate!=PLAYER_STATE_ONFOOT){WeaponHolster(playerid);AnimInterrupt(playerid,true);}
-    if(ExamActive(playerid)&&newstate!=PLAYER_STATE_DRIVER)ExamEnd(playerid,newstate!=PLAYER_STATE_WASTED,"Sinav iptal edildi: aractan indin.");
+    if(newstate==PLAYER_STATE_DRIVER||newstate==PLAYER_STATE_PASSENGER)VehicleEntryInfo(playerid);
+    if(ExamActive(playerid)&&ExamDriving(playerid)&&newstate!=PLAYER_STATE_DRIVER)ExamEnd(playerid,newstate!=PLAYER_STATE_WASTED,"Sinav iptal edildi: aractan indin.");
+    if(newstate==PLAYER_STATE_DRIVER||newstate==PLAYER_STATE_PASSENGER){new examOwner=ExamCarOwner(GetPlayerVehicleID(playerid));if(examOwner!=INVALID_PLAYER_ID&&examOwner!=playerid){RemovePlayerFromVehicle(playerid);return ServiceNotice(playerid,"Bu arac baska oyuncunun sinav araci.");}}
     if(CharacterReady(playerid)&&newstate==PLAYER_STATE_DRIVER&&!CityCanDrive(playerid)){RemovePlayerFromVehicle(playerid);CityNotice(playerid,"Ehliyet askida.");return 1;}
     BetaVehicleState(playerid,newstate);
     LawState(playerid,newstate);
@@ -553,6 +566,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
+    if(TransitionActive(playerid)||VehicleTimedBusy(playerid))return 1;
     if(gAdminFly[playerid])return 1;
     if (IsPlayerNPC(playerid) || LawRestricted(playerid) || ExamActive(playerid) || AccessoryEditing(playerid) || CallKeys(playerid,newkeys,oldkeys)) return 1;
     if(AnimKeys(playerid,newkeys,oldkeys))return 1;

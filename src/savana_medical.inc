@@ -107,12 +107,14 @@ stock MedicalIsDown(playerid)
 }
 public OnPlayerWeaponShot(playerid,WEAPON:weaponid,BULLET_HIT_TYPE:hittype,hitid,Float:fX,Float:fY,Float:fZ)
 {
+    if(TransitionActive(playerid)||(hittype==BULLET_HIT_TYPE_PLAYER&&TransitionActive(hitid)))return 0;
     if(LawRestricted(playerid)||!WeaponSpendShot(playerid,weaponid))return 0;
     if(hittype==BULLET_HIT_TYPE_PLAYER && hitid>=0 && hitid<MAX_PLAYERS && MedicalIsDown(hitid))return 0;
     return 1;
 }
 public OnPlayerTakeDamage(playerid,issuerid,Float:amount,WEAPON:weaponid,bodypart)
 {
+    if(TransitionDamage(playerid,issuerid,amount))return 1;
     // This event arrives after the hit. Only reset the guard, never the timer,
     // position, session, inventory or database row. Also covers environmental hits.
     if(MedicalIsDown(playerid) && gMedPose[playerid] && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)

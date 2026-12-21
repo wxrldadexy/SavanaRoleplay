@@ -137,7 +137,7 @@ stock EcoBizMove(playerid,b,bool:inside)
     }
     else if(!EcoBizInside(playerid,b))return 0;
     SavanaCefClose(playerid);
-    SetPlayerVirtualWorld(playerid,world);SetPlayerInterior(playerid,interior);SetPlayerPos(playerid,x,y,z);SetPlayerFacingAngle(playerid,a);SetCameraBehindPlayer(playerid);
+    SetPlayerVirtualWorld(playerid,world);SetPlayerInterior(playerid,interior);SetPlayerPos(playerid,x,y,z);SetPlayerFacingAngle(playerid,a);SetCameraBehindPlayer(playerid);TransitionBegin(playerid);
     PositionRemember(playerid,x,y,z,a,world,interior);
     return 1;
 }

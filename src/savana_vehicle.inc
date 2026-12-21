@@ -37,7 +37,7 @@ enum E_VEH_DATA {
     V_DB, V_OWNER, V_PLATE, V_ID, V_MODEL, V_C1, V_C2,
     Float:V_X,Float:V_Y,Float:V_Z,Float:V_A,Float:V_FUEL,Float:V_KM,Float:V_HP,
     V_LOCK,V_ENGINE,V_LIGHT,V_BOOT,V_HOOD,V_OPEN_DOORS,V_OPEN_WINDOWS,V_PANELS,V_DOORS,V_LIGHTD,V_TIRES,
-    V_CITY_WHEEL,V_CITY_IMPOUND, bool:V_DIRTY
+    V_CITY_WHEEL,V_CITY_IMPOUND,V_PARKED,V_TAX_SEIZED, bool:V_DIRTY
 }
 new gVehicles[VEH_LIMIT][E_VEH_DATA];
 new gVehRuntimeSlot[MAX_VEHICLES+1]; // slot + 1, zero means unmanaged
@@ -129,7 +129,7 @@ stock VehicleRestore(slot)
 }
 stock bool:VehicleCreateSlot(slot)
 {
-    if (VehicleCatalogue(gVehicles[slot][V_MODEL])<0) return false;
+    if (VehicleCatalogue(gVehicles[slot][V_MODEL])<0 || gVehicles[slot][V_TAX_SEIZED]) return false;
     new vid=CreateVehicle(gVehicles[slot][V_MODEL],gVehicles[slot][V_X],gVehicles[slot][V_Y],gVehicles[slot][V_Z],gVehicles[slot][V_A],gVehicles[slot][V_C1],gVehicles[slot][V_C2],-1);
     if (vid<=0 || vid>MAX_VEHICLES) return false;
     gVehicles[slot][V_ID]=vid;gVehRuntimeSlot[vid]=slot+1;
@@ -263,6 +263,7 @@ stock VehicleStart()
         cache_get_value_name_int(i,"model",gVehicles[i][V_MODEL]);cache_get_value_name_int(i,"color1",gVehicles[i][V_C1]);cache_get_value_name_int(i,"color2",gVehicles[i][V_C2]);
         cache_get_value_name_float(i,"x",gVehicles[i][V_X]);cache_get_value_name_float(i,"y",gVehicles[i][V_Y]);cache_get_value_name_float(i,"z",gVehicles[i][V_Z]);cache_get_value_name_float(i,"angle",gVehicles[i][V_A]);
         cache_get_value_name_float(i,"fuel",gVehicles[i][V_FUEL]);cache_get_value_name_float(i,"mileage",gVehicles[i][V_KM]);cache_get_value_name_float(i,"health",gVehicles[i][V_HP]);cache_get_value_name_int(i,"locked",gVehicles[i][V_LOCK]);
+        cache_get_value_name_int(i,"parked",gVehicles[i][V_PARKED]);cache_get_value_name_int(i,"tax_seized",gVehicles[i][V_TAX_SEIZED]);
         cache_get_value_name_int(i,"city_wheel",gVehicles[i][V_CITY_WHEEL]);cache_get_value_name_int(i,"city_impound",gVehicles[i][V_CITY_IMPOUND]);
         cache_get_value_name_int(i,"panels",gVehicles[i][V_PANELS]);cache_get_value_name_int(i,"doors",gVehicles[i][V_DOORS]);cache_get_value_name_int(i,"lights",gVehicles[i][V_LIGHTD]);cache_get_value_name_int(i,"tires",gVehicles[i][V_TIRES]);
         if (!VehiclePositionValid(gVehicles[i][V_X],gVehicles[i][V_Y],gVehicles[i][V_Z],gVehicles[i][V_A])  ) {ok=false;break;}
@@ -272,7 +273,7 @@ stock VehicleStart()
     for(new i;i<rows;i++)
     {
         if(!gVehicles[i][V_PLATE])gVehicles[i][V_PLATE]=VehicleAllocatePlate(gVehicles[i][V_DB]);
-        if(!gVehicles[i][V_PLATE]||!VehicleCreateSlot(i))return 0;
+        if(!gVehicles[i][V_PLATE]||(!gVehicles[i][V_PARKED]&&!gVehicles[i][V_TAX_SEIZED]&&!VehicleCreateSlot(i)))return 0;
     }
     CreatePickup(1239,1,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,0);
     Create3DTextLabel("Savana Motors | Y - Galeri",0xD2B578FF,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z+0.5,25.0,0);
@@ -301,7 +302,7 @@ stock bool:VehicleHasKey(playerid,slot)
 stock bool:VehicleNearSlot(playerid,slot)
 {
     if (slot<0 || slot>=VEH_LIMIT || !gVehicles[slot][V_DB] || gVehicles[slot][V_CITY_IMPOUND] || GetPlayerVirtualWorld(playerid)!=0 || GetPlayerInterior(playerid)!=0 || !IsValidVehicle(gVehicles[slot][V_ID])) return false;
-    if (GetPlayerState(playerid)==PLAYER_STATE_DRIVER && GetPlayerVehicleID(playerid)==gVehicles[slot][V_ID]) return true;
+    if ((GetPlayerState(playerid)==PLAYER_STATE_DRIVER||GetPlayerState(playerid)==PLAYER_STATE_PASSENGER) && GetPlayerVehicleID(playerid)==gVehicles[slot][V_ID]) return true;
     if (GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT) return false;
     new Float:x,Float:y,Float:z;GetVehiclePos(gVehicles[slot][V_ID],x,y,z);
     return IsPlayerInRangeOfPoint(playerid,5.0,x,y,z);
@@ -370,7 +371,7 @@ stock bool:VehicleTrunkNear(playerid,slot)
 stock VehicleNearest(playerid)
 {
     new PLAYER_STATE:playerState=GetPlayerState(playerid);
-    if (playerState==PLAYER_STATE_DRIVER) return VehicleSlot(GetPlayerVehicleID(playerid));
+    if (playerState==PLAYER_STATE_DRIVER||playerState==PLAYER_STATE_PASSENGER) return VehicleSlot(GetPlayerVehicleID(playerid));
     if (playerState!=PLAYER_STATE_ONFOOT || GetPlayerVirtualWorld(playerid)!=0 || GetPlayerInterior(playerid)!=0) return -1;
     new best=-1,Float:bestSquared=5.0*5.0,Float:px,Float:py,Float:pz;
     GetPlayerPos(playerid,px,py,pz);
@@ -523,7 +524,7 @@ stock bool:VehicleModalValid(playerid,mode)
 {
     if (!CharacterReady(playerid) || gVehicleMode[playerid]!=mode || !gVehReady || gMarketBiz[playerid] || gInvState[playerid]!=INV_CLOSED || gBankPhase[playerid]!=BANK_CLOSED) return false;
     if (mode==4) return GetPlayerVirtualWorld(playerid)==VEH_SHOW_WORLD+playerid && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT;
-    return mode==5 && VehicleStationary(gVehManaged[playerid]) && VehicleNearSlot(playerid,gVehManaged[playerid]) && VehicleHasKey(playerid,gVehManaged[playerid]);
+    return mode==5 && VehicleStationary(gVehManaged[playerid]) && VehicleNearSlot(playerid,gVehManaged[playerid]) && (VehicleHasKey(playerid,gVehManaged[playerid])||GetPlayerState(playerid)==PLAYER_STATE_PASSENGER);
 }
 stock VehicleGallery(playerid)
 {
@@ -585,8 +586,8 @@ stock VehicleSnapshot(playerid)
         new slot=gVehManaged[playerid],cat=VehicleCatalogue(gVehicles[slot][V_MODEL]);
         if (cat<0) return VehicleClose(playerid);
         VehicleCapture(slot,false);
-        format(data,sizeof data,"{\"mode\":5,\"outside\":%d,\"owner\":%d,\"name\":\"%s\",\"id\":%d,\"plate\":%d,\"engine\":%d,\"lock\":%d,\"lights\":%d,\"boot\":%d,\"hood\":%d,\"doors\":%d,\"windows\":%d,\"rear\":%d,\"fuel\":%d,\"km\":%f,\"health\":%d,\"service\":%d,\"fuelPrice\":%d,\"repairPrice\":%d,\"missing\":%d,\"damaged\":%d,\"revision\":%d}",
-            _:(GetPlayerState(playerid)==PLAYER_STATE_ONFOOT),_:(gVehicles[slot][V_OWNER]==gCharId[playerid]),gVehNames[cat],gVehicles[slot][V_DB],gVehicles[slot][V_PLATE],gVehicles[slot][V_ENGINE],gVehicles[slot][V_LOCK],gVehicles[slot][V_LIGHT],gVehicles[slot][V_BOOT],gVehicles[slot][V_HOOD],gVehicles[slot][V_OPEN_DOORS],gVehicles[slot][V_OPEN_WINDOWS],VehicleRearDoors(slot),floatround(gVehicles[slot][V_FUEL]),gVehicles[slot][V_KM],floatround(gVehicles[slot][V_HP]/10.0),_:VehicleServiceNear(playerid,slot),VEH_FUEL_PRICE,VEH_REPAIR_PRICE,floatround(100.0-gVehicles[slot][V_FUEL],floatround_ceil),_:VehicleNeedsRepair(slot),gVehRevision[playerid]);
+        format(data,sizeof data,"{\"mode\":5,\"outside\":%d,\"seat\":%d,\"owner\":%d,\"name\":\"%s\",\"id\":%d,\"plate\":%d,\"engine\":%d,\"lock\":%d,\"lights\":%d,\"boot\":%d,\"hood\":%d,\"doors\":%d,\"windows\":%d,\"rear\":%d,\"fuel\":%d,\"km\":%f,\"health\":%d,\"service\":%d,\"fuelPrice\":%d,\"repairPrice\":%d,\"missing\":%d,\"damaged\":%d,\"revision\":%d}",
+            _:(GetPlayerState(playerid)==PLAYER_STATE_ONFOOT),GetPlayerVehicleSeat(playerid),_:(gVehicles[slot][V_OWNER]==gCharId[playerid]),gVehNames[cat],gVehicles[slot][V_DB],gVehicles[slot][V_PLATE],gVehicles[slot][V_ENGINE],gVehicles[slot][V_LOCK],gVehicles[slot][V_LIGHT],gVehicles[slot][V_BOOT],gVehicles[slot][V_HOOD],gVehicles[slot][V_OPEN_DOORS],gVehicles[slot][V_OPEN_WINDOWS],VehicleRearDoors(slot),floatround(gVehicles[slot][V_FUEL]),gVehicles[slot][V_KM],floatround(gVehicles[slot][V_HP]/10.0),_:VehicleServiceNear(playerid,slot),VEH_FUEL_PRICE,VEH_REPAIR_PRICE,floatround(100.0-gVehicles[slot][V_FUEL],floatround_ceil),_:VehicleNeedsRepair(slot),gVehRevision[playerid]);
     }
     return SavanaCefVehicleSend(playerid,data);
 }
@@ -595,7 +596,7 @@ stock VehicleManage(playerid,bool:contextKey=false)
     if (!VehicleModalFree(playerid)) return contextKey ? 0 : 1;
     if (contextKey && VehicleDealerNear(playerid)) {VehicleGallery(playerid);return 1;}
     new slot=VehicleNearest(playerid);
-    if (slot<0 || !VehicleHasKey(playerid,slot))
+    if (slot<0 || (!VehicleHasKey(playerid,slot)&&GetPlayerState(playerid)!=PLAYER_STATE_PASSENGER))
     {
         // Y may still be handled by a nearby market; /arac reports the error.
         if (contextKey) return 0;
@@ -656,7 +657,7 @@ stock VehicleBuy(playerid,payment,revision)
     mysql_format(gDB,query,sizeof query,"INSERT INTO vehicle_trunk(vehicle_id,item_id,quantity) VALUES(%d,1,0),(%d,2,0),(%d,3,0)",id,id,id);
     if (!InvSQL(query,3)) return VehicleAbort(playerid,"Bagaj kaydi basarisiz.");
     // Reserve a runtime vehicle before commit; roll back if the world is full.
-    gVehicles[slot][V_DB]=id;gVehicles[slot][V_PLATE]=plate;gVehicles[slot][V_OWNER]=gCharId[playerid];gVehicles[slot][V_MODEL]=gVehModels[cat];gVehicles[slot][V_C1]=color;gVehicles[slot][V_C2]=color;gVehicles[slot][V_CITY_WHEEL]=0;gVehicles[slot][V_CITY_IMPOUND]=0;
+    gVehicles[slot][V_DB]=id;gVehicles[slot][V_PLATE]=plate;gVehicles[slot][V_OWNER]=gCharId[playerid];gVehicles[slot][V_MODEL]=gVehModels[cat];gVehicles[slot][V_C1]=color;gVehicles[slot][V_C2]=color;gVehicles[slot][V_CITY_WHEEL]=0;gVehicles[slot][V_CITY_IMPOUND]=0;gVehicles[slot][V_PARKED]=0;gVehicles[slot][V_TAX_SEIZED]=0;
     gVehicles[slot][V_X]=x;gVehicles[slot][V_Y]=y;gVehicles[slot][V_Z]=z;gVehicles[slot][V_A]=0.0;gVehicles[slot][V_FUEL]=100.0;gVehicles[slot][V_KM]=0.0;gVehicles[slot][V_HP]=1000.0;gVehicles[slot][V_LOCK]=1;
     if (!VehicleCreateSlot(slot) || !InvSQL("COMMIT"))
     {
@@ -775,6 +776,7 @@ stock VehicleControl(playerid,action,item,amount,revision)
     gVehRevision[playerid]++;
     new slot=gVehManaged[playerid],vid=gVehicles[slot][V_ID];
     #pragma unused amount
+    if(GetPlayerState(playerid)==PLAYER_STATE_PASSENGER&&(action!=12||item!=GetPlayerVehicleSeat(playerid))){VehicleSnapshot(playerid);return VehicleNotice(playerid,"Yolcu sadece kendi camini kontrol edebilir.");}
     if(GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)
     {
         if(action!=2&&action!=4&&action!=10){VehicleSnapshot(playerid);return VehicleNotice(playerid,"Bu islem icin surucu koltugunda olmalisiniz.");}
@@ -784,7 +786,10 @@ stock VehicleControl(playerid,action,item,amount,revision)
     {
         if (GetPlayerState(playerid)!=PLAYER_STATE_DRIVER || GetPlayerVehicleID(playerid)!=vid || gVehicles[slot][V_FUEL]<=0.0 || gVehicles[slot][V_HP]<=250.0)
         {VehicleSnapshot(playerid);return VehicleNotice(playerid,"Motor icin surucu koltugunda olmalisiniz.");}
-        gVehicles[slot][V_ENGINE]=!gVehicles[slot][V_ENGINE];
+        if(!gVehicles[slot][V_ENGINE])return VehicleStartDelayed(playerid,slot);
+        gVehicles[slot][V_ENGINE]=0;
+        RPChatSend(playerid,RP_ME,"Kontağı kapatarak aracın motorunu durdurur.",true);
+        RPChatSend(playerid,RP_DO,"Aracın motor sesi kesilir.",true);
     }
     else if (action==2)
     {
@@ -792,7 +797,7 @@ stock VehicleControl(playerid,action,item,amount,revision)
         new old=gVehicles[slot][V_LOCK];gVehicles[slot][V_LOCK]=!old;
         if (!VehicleWrite(slot)) {gVehicles[slot][V_LOCK]=old;VehicleSnapshot(playerid);return VehicleNotice(playerid,"Kilit kaydedilemedi.");}
         gVehicles[slot][V_DIRTY]=false;
-        VehicleApply(slot);VehicleNotice(playerid,gVehicles[slot][V_LOCK] ? "Arac kilitlendi." : "Arac kilidi acildi.");
+        VehicleApply(slot);RPChatSend(playerid,RP_ME,gVehicles[slot][V_LOCK]?"Aracın merkezi kilit sistemini devreye sokar.":"Aracın merkezi kilit sistemini devre dışı bırakır.",true);VehicleNotice(playerid,gVehicles[slot][V_LOCK] ? "Arac kilitlendi." : "Arac kilidi acildi.");
         return VehicleClose(playerid);
     }
     else if (action==3) gVehicles[slot][V_LIGHT]=!gVehicles[slot][V_LIGHT];
@@ -800,13 +805,13 @@ stock VehicleControl(playerid,action,item,amount,revision)
     {
         if (GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT || gVehicles[slot][V_ENGINE]) {VehicleSnapshot(playerid);return VehicleNotice(playerid,"Bagaj icin motoru kapatin ve aractan inin.");}
         VehicleSetTrunk(slot,!gVehicles[slot][V_BOOT]);
+        RPChatSend(playerid,RP_ME,gVehicles[slot][V_BOOT]?"Aracın bagaj kapağını tutarak yukarı doğru kaldırır.":"Bagaj kapağını aşağı indirerek kapatır.",true);
     }
     else if (action==5)
     {
         new Float:vx,Float:vy,Float:vz;GetVehicleVelocity(vid,vx,vy,vz);
         if (floatabs(vx)+floatabs(vy)+floatabs(vz)>0.03) {VehicleSnapshot(playerid);return VehicleNotice(playerid,"Once araci durdurun.");}
-        gVehicles[slot][V_ENGINE]=0;gVehicles[slot][V_LIGHT]=0;VehicleSetTrunk(slot,false);gVehicles[slot][V_LOCK]=1;
-        VehicleCapture(slot,false);gVehicles[slot][V_DIRTY]=true;VehicleSave(slot);
+        return VehicleParkPersistent(playerid,slot);
     }
     else if (action==6) {VehicleSnapshot(playerid);return VehicleNotice(playerid,"Benzinlikte /benzinal kullanin.");}
     else if (action==7 || action==8) {VehicleSnapshot(playerid);return VehicleNotice(playerid,"Bagajin arkasinda envanteri acin.");}
@@ -816,6 +821,7 @@ stock VehicleControl(playerid,action,item,amount,revision)
     {
         if (GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT || gVehicles[slot][V_ENGINE]) {VehicleSnapshot(playerid);return VehicleNotice(playerid,"Kaput icin aractan inin ve motoru kapatin.");}
         gVehicles[slot][V_HOOD]=!gVehicles[slot][V_HOOD];
+        RPChatSend(playerid,RP_ME,gVehicles[slot][V_HOOD]?"Aracın kaput mandalını açarak kaputu yukarı kaldırır.":"Aracın kaputunu dikkatlice indirerek kapatır.",true);
     }
     else if (action==11 || action==12)
     {
@@ -833,6 +839,7 @@ stock VehicleControl(playerid,action,item,amount,revision)
         {
             if (!SetVehicleParamsCarWindows(vid,1-(mask&1),1-((mask>>1)&1),1-((mask>>2)&1),1-((mask>>3)&1))) {VehicleSnapshot(playerid);return VehicleNotice(playerid,"Cam islemi basarisiz.");}
             gVehicles[slot][V_OPEN_WINDOWS]=mask;
+            VehicleWindowEmote(playerid,item,mask);
         }
         return VehicleClose(playerid);
     }
@@ -877,7 +884,7 @@ stock VehicleCommand(playerid,const cmdtext[])
         if(!VehicleModalFree(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_DRIVER)return VehicleNotice(playerid,"Surucu koltugunda ve menuler kapali olmali.");
         new slot=VehicleNearest(playerid);
         if(slot<0||!VehicleHasKey(playerid,slot)||!VehicleServiceNear(playerid,slot)||gVehicles[slot][V_ENGINE])return VehicleNotice(playerid,"Tamirhane markerina yaklasin, durun ve motoru kapatin.");
-        return VehicleRepair(playerid,slot);
+        return VehicleRepairDelayed(playerid,slot);
     }
     if (!strcmp(cmdtext,"/galeri",true)) return VehicleGallery(playerid);
     if (!strcmp(cmdtext,"/arac",true)) return VehicleManage(playerid);
@@ -918,7 +925,7 @@ stock VehiclePlayerState(playerid,PLAYER_STATE:nextState,PLAYER_STATE:oldState)
         new slot=VehicleSlot(GetPlayerVehicleID(playerid));
         if (slot>=0)
         {
-            if (gVehicles[slot][V_CITY_IMPOUND] || !VehicleHasKey(playerid,slot)) {RemovePlayerFromVehicle(playerid);return VehicleNotice(playerid,"Bu aracin anahtarina sahip degilsiniz.");}
+            if (gVehicles[slot][V_TAX_SEIZED] || BillingRestricted(2,gVehicles[slot][V_DB],gVehicles[slot][V_OWNER]) || gVehicles[slot][V_CITY_IMPOUND] || !VehicleHasKey(playerid,slot)) {RemovePlayerFromVehicle(playerid);return VehicleNotice(playerid,"Bu aracin anahtarina sahip degilsiniz.");}
             gVehDriverSlot[playerid]=slot;
         }
     }

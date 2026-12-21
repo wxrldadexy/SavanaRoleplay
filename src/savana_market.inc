@@ -179,7 +179,7 @@ stock MarketInteract(playerid)
     if (!CharacterReady(playerid) || SavanaCefMenuBusy(playerid) || gVehicleMode[playerid] || gMarketBiz[playerid] || gInvState[playerid] != INV_CLOSED || gBankPhase[playerid] != BANK_CLOSED || gItemAnimTimer[playerid]) return 1;
     new biz = MarketNear(playerid);
     if (!biz) return 1;
-    if (gMarketInside[playerid] && IsPlayerInRangeOfPoint(playerid,2.5,-25.7220,-187.8216,1003.5469))
+    if (gMarketInside[playerid] && IsPlayerInRangeOfPoint(playerid,2.5,-25.7220,-189.0,1003.5469))
     {
         gMarketInside[playerid] = 0;
         SetPlayerInterior(playerid,0);
@@ -187,7 +187,7 @@ stock MarketInteract(playerid)
         SetPlayerPos(playerid,gMarketPos[biz-1][0],gMarketPos[biz-1][1],gMarketPos[biz-1][2]);
         new Float:a;GetPlayerFacingAngle(playerid,a);
         PositionRemember(playerid,gMarketPos[biz-1][0],gMarketPos[biz-1][1],gMarketPos[biz-1][2],a,0,0);
-        SetCameraBehindPlayer(playerid);
+        SetCameraBehindPlayer(playerid);TransitionBegin(playerid);
         return 1;
     }
     if (!gBankReady[playerid]) return MarketNotice(playerid,"Cuzdan yukleniyor. /para ile yeniden deneyin.");
@@ -196,10 +196,11 @@ stock MarketInteract(playerid)
         gMarketInside[playerid] = biz;
         SetPlayerVirtualWorld(playerid,MARKET_WORLD+biz);
         SetPlayerInterior(playerid,MARKET_INTERIOR);
-        SetPlayerPos(playerid,-25.7220,-187.8216,1003.5469);
+        SetPlayerPos(playerid,-25.7220,-189.0,1003.5469);
         new Float:a;GetPlayerFacingAngle(playerid,a);
-        PositionRemember(playerid,-25.7220,-187.8216,1003.5469,a,MARKET_WORLD+biz,MARKET_INTERIOR);
-        SetCameraBehindPlayer(playerid);
+        PositionRemember(playerid,-25.7220,-189.0,1003.5469,a,MARKET_WORLD+biz,MARKET_INTERIOR);
+        SetCameraBehindPlayer(playerid);TransitionBegin(playerid);
+        return 1;
     }
     gMarketBiz[playerid] = biz;
     return SavanaCefMarketShow(playerid);

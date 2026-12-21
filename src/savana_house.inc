@@ -207,7 +207,7 @@ stock HouseMove(playerid,s,bool:inside)
     if(inside){new p=gHouse[s][H_PRESET]-1;x=gHouseInterior[p][0];y=gHouseInterior[p][1];z=gHouseInterior[p][2];world=HOUSE_WORLD+gHouse[s][H_ID];interior=gHouseInteriorId[p];}
     else{x=gHouse[s][H_X];y=gHouse[s][H_Y];z=gHouse[s][H_Z];a=gHouse[s][H_A];}
     SavanaCefClose(playerid);SetPlayerVirtualWorld(playerid,world);SetPlayerInterior(playerid,interior);SetPlayerPos(playerid,x,y,z);SetPlayerFacingAngle(playerid,a);SetCameraBehindPlayer(playerid);
-    PositionRemember(playerid,x,y,z,a,world,interior);PositionSave(playerid);return 1;
+    PositionRemember(playerid,x,y,z,a,world,interior);PositionSave(playerid);TransitionBegin(playerid);return 1;
 }
 stock HouseRollback(playerid) { InvSQL("ROLLBACK");return HouseNotice(playerid,"Islem basarisiz."); }
 stock HouseBuy(playerid,s)
@@ -216,7 +216,7 @@ stock HouseBuy(playerid,s)
     if(!InvSQL("START TRANSACTION"))return HouseNotice(playerid,"Veritabani mesgul.");
     new cash,bank,query[256],price=gHouse[s][H_PRICE];
     if(!MarketWallet(playerid,cash,bank) || bank<price) return HouseRollback(playerid);
-    mysql_format(gDB,query,sizeof query,"UPDATE houses SET owner_id=%d,locked=1 WHERE id=%d AND owner_id IS NULL AND enabled=1 AND price=%d",gCharId[playerid],gHouse[s][H_ID],price);
+    mysql_format(gDB,query,sizeof query,"UPDATE houses SET owner_id=%d,locked=1,tax_next_at=UNIX_TIMESTAMP()+86400 WHERE id=%d AND owner_id IS NULL AND enabled=1 AND price=%d",gCharId[playerid],gHouse[s][H_ID],price);
     if(!InvSQL(query,1) || !MarketWriteWallet(playerid,cash,bank-price) || !InvSQL("COMMIT")) return HouseRollback(playerid);
     gHouse[s][H_OWNER]=gCharId[playerid];gHouse[s][H_LOCK]=1;format(gHouseOwnerName[s],25,"%s",gCharName[playerid]);HouseRefreshLabel(s);MarketWalletHUD(playerid,cash,bank-price);HouseSnapshot(playerid);return HouseNotice(playerid,"Ev satin alindi.");
 }
@@ -226,36 +226,34 @@ stock HouseRentRollback(playerid)
 }
 stock HouseRent(playerid,s,landlord,price)
 {
-    new owner=gCharId[landlord],until=gettime()+604800;
-    if(!HouseOwner(landlord,s)||price<1||price!=gHouse[s][H_RENT]||gHouse[s][H_UNTIL]>gettime()||!AdminIdle(playerid)||!AdminIdle(landlord)||!InvNearPlayer(landlord,playerid)||HouseLocation(playerid)!=s||HouseLocation(landlord)!=s||!gBankReady[playerid]||!gBankReady[landlord])
+    new owner=gCharId[landlord],until=gettime()+2592000;
+    if(BillingRestricted(1,gHouse[s][H_ID],owner)||!HouseOwner(landlord,s)||price<1||price!=gHouse[s][H_RENT]||gHouse[s][H_UNTIL]>gettime()||!AdminIdle(playerid)||!AdminIdle(landlord)||!InvNearPlayer(landlord,playerid)||HouseLocation(playerid)!=s||HouseLocation(landlord)!=s||!gBankReady[playerid]||!gBankReady[landlord])
         return InvNotice(playerid,"Kira teklifi artik gecerli degil.");
     if(!InvSQL("START TRANSACTION"))return InvNotice(playerid,"Veritabani mesgul.");
     new cash,bank,ownerCash,ownerBank,query[360],count=HouseKeyCount(gCharId[playerid]);
     if(count<0||count>=HOUSE_KEY_LIMIT){InvSQL("ROLLBACK");return InvNotice(playerid,"Anahtar kapasiteniz dolu (5).");}
-    if(!MarketWallet(playerid,cash,bank)||bank<price||!MarketWallet(landlord,ownerCash,ownerBank)||ownerBank>BANK_MAX-price)return HouseRentRollback(playerid);
-    mysql_format(gDB,query,sizeof query,"UPDATE character_wallets SET bank=bank+%d WHERE character_id=%d AND bank<=%d",price,owner,BANK_MAX-price);
+    if(!MarketWallet(playerid,cash,bank)||bank<price||!MarketWallet(landlord,ownerCash,ownerBank))return HouseRentRollback(playerid);
+    mysql_format(gDB,query,sizeof query,"UPDATE houses SET tenant_id=%d,rent_until=%d,rent_daily=%d,rent_next_at=%d WHERE id=%d AND owner_id=%d AND rent=%d AND rent_until<=%d AND enabled=1",gCharId[playerid],until,price,gettime()+86400,gHouse[s][H_ID],owner,price,gettime());
     if(!InvSQL(query,1))return HouseRentRollback(playerid);
-    mysql_format(gDB,query,sizeof query,"UPDATE houses SET tenant_id=%d,rent_until=%d WHERE id=%d AND owner_id=%d AND rent=%d AND rent_until<=%d AND enabled=1",gCharId[playerid],until,gHouse[s][H_ID],owner,price,gettime());
-    if(!InvSQL(query,1)||!MarketWriteWallet(playerid,cash,bank-price))return HouseRentRollback(playerid);
     mysql_format(gDB,query,sizeof query,"DELETE FROM house_key_items WHERE house_id=%d",gHouse[s][H_ID]);
     if(!InvSQL(query))return HouseRentRollback(playerid);
     mysql_format(gDB,query,sizeof query,"INSERT INTO house_key_items(house_id,character_id) VALUES(%d,%d)",gHouse[s][H_ID],gCharId[playerid]);
     if(!InvSQL(query,1)||!InvSQL("COMMIT"))return HouseRentRollback(playerid);
     gHouse[s][H_TENANT]=gCharId[playerid];gHouse[s][H_UNTIL]=until;format(gHouseTenantName[s],25,"%s",gCharName[playerid]);HouseRefreshLabel(s);
-    MarketWalletHUD(playerid,cash,bank-price);MarketWalletHUD(landlord,ownerCash,ownerBank+price);
-    SendClientMessage(landlord,COLOR_INFO,"Savana | Ev #%d, %s karakterine 7 gunlugune $%d karsiliginda kiralandi.",gHouse[s][H_ID],gCharName[playerid],price);
-    return InvNotice(playerid,"Ev 7 gunlugune kiralandi. Kiraci erisim yetkiniz aktif.");
+    MarketWalletHUD(playerid,cash,bank);MarketWalletHUD(landlord,ownerCash,ownerBank);
+    SendClientMessage(landlord,COLOR_INFO,"Savana | Ev #%d, %s karakterine 30 gunlugune gunluk $%d karsiliginda kiralandi.",gHouse[s][H_ID],gCharName[playerid],price);
+    return InvNotice(playerid,"Ev 30 gunlugune kiralandi. Kiraci erisim yetkiniz aktif.");
 }
 stock HouseOffer(playerid,s,target)
 {
     if(s<0||!HouseOwner(playerid,s)||!InvCanOpen(playerid)||!InvNearPlayer(playerid,target)||HouseLocation(target)!=s||!AdminIdle(target)||!gBankReady[target]||!gBankReady[playerid])
         return InvNotice(playerid,"Ev sahibi ve uygun yakin oyuncu gerekli.");
-    if(gHouse[s][H_RENT]<1||gHouse[s][H_UNTIL]>gettime())return InvNotice(playerid,"Kira fiyatini ayarlayin. Evde aktif kiraci olmamali.");
+    if(BillingRestricted(1,gHouse[s][H_ID],gCharId[playerid])||gHouse[s][H_RENT]<1||gHouse[s][H_UNTIL]>gettime())return InvNotice(playerid,"Kira fiyatini ayarlayin. Evde aktif kiraci olmamali.");
     if(gHouseOfferUntil[target]>gettime())return InvNotice(playerid,"Oyuncunun bekleyen kira teklifi var.");
     if(gCefOpen[playerid]&&gCefMode[playerid]==7)SavanaCefClose(playerid);
     if(!AdminIdle(playerid))return InvNotice(playerid,"Once acik islemleri kapatin.");
     gHouseOfferId[target]=gHouse[s][H_ID];gHouseOfferOwner[target]=playerid;gHouseOfferOwnerGen[target]=gGeneration[playerid];gHouseOfferOwnerChar[target]=gCharId[playerid];gHouseOfferTargetChar[target]=gCharId[target];gHouseOfferPrice[target]=gHouse[s][H_RENT];gHouseOfferUntil[target]=gettime()+HOUSE_OFFER_SECONDS;
-    SendClientMessage(target,COLOR_INFO,"Savana | %s, Ev #%d icin 7 gunluk $%d kira teklif etti. /kirakabul veya /kirareddet (30 sn).",gCharName[playerid],gHouse[s][H_ID],gHouse[s][H_RENT]);
+    SendClientMessage(target,COLOR_INFO,"Savana | %s, Ev #%d icin 30 gunluk, gunluk $%d kira teklif etti. /kirakabul veya /kirareddet (30 sn).",gCharName[playerid],gHouse[s][H_ID],gHouse[s][H_RENT]);
     return InvNotice(playerid,"Kira teklifi gonderildi. Oyuncunun onayi bekleniyor.");
 }
 stock HouseRentalCommand(playerid,const cmdtext[])
@@ -305,6 +303,8 @@ stock HouseAction(playerid,action,value)
         mysql_format(gDB,query,sizeof query,"UPDATE houses SET locked=%d WHERE id=%d AND locked=%d",locked,gHouse[s][H_ID],gHouse[s][H_LOCK]);
         if(!InvSQL(query,1))return HouseNotice(playerid,"Kilit degistirilemedi.");
         gHouse[s][H_LOCK]=locked;HouseRefreshLabel(s);
+        if(HouseOwner(playerid,s))RPChatSend(playerid,RP_ME,locked ? "Evinin kapısını anahtarıyla kilitler." : "Evinin kapısının kilidini anahtarıyla açar.",true);
+        else RPChatSend(playerid,RP_ME,locked ? "Kiraladığı evin kapısını anahtarıyla kilitler." : "Kiraladığı evin kapısının kilidini anahtarıyla açar.",true);
         HouseSnapshot(playerid);return HouseNotice(playerid,locked ? "Kapi kilitlendi." : "Kapi kilidi acildi.");
     }
     if(!HouseOwner(playerid,s))return HouseNotice(playerid,"Ev sahibi gerekli.");
@@ -377,7 +377,7 @@ stock HouseAdminCommand(playerid,const cmdtext[])
         else if(op==8)
         {
             if(gHouse[s][H_OWNER]||!AdminTarget(amount))return AdminNotice(playerid,"Sahipsiz ev ve aktif karakter gerekli.");
-            mysql_format(gDB,query,sizeof query,"UPDATE houses SET owner_id=%d,locked=1 WHERE id=%d AND owner_id IS NULL",gCharId[amount],id);
+            mysql_format(gDB,query,sizeof query,"UPDATE houses SET owner_id=%d,locked=1,tax_next_at=UNIX_TIMESTAMP()+86400 WHERE id=%d AND owner_id IS NULL",gCharId[amount],id);
         }
         else mysql_format(gDB,query,sizeof query,"UPDATE houses SET preset=%d WHERE id=%d",amount,id);
     }
@@ -412,11 +412,11 @@ stock HouseStorage(playerid,s,bool:put,item,amount)
 }
 stock HouseSell(playerid,s)
 {
-    if(HouseNear(playerid)!=s || gHouse[s][H_UNTIL]>gettime() || !gBankReady[playerid])return HouseNotice(playerid,"Kiraci olmayan evin disinda olun.");
+    if(BillingRestricted(1,gHouse[s][H_ID],gCharId[playerid])||HouseNear(playerid)!=s || gHouse[s][H_UNTIL]>gettime() || !gBankReady[playerid])return HouseNotice(playerid,"Kiraci olmayan evin disinda olun.");
     if(!InvSQL("START TRANSACTION"))return HouseNotice(playerid,"Veritabani mesgul.");
     new qty[3],cash,bank,query[256],price=gHouse[s][H_PRICE]/2;
     if(!HouseStorageRead(s,qty)||qty[0]+qty[1]+qty[2]||!ArmoryEmpty(1,gHouse[s][H_ID])||!MarketWallet(playerid,cash,bank)||bank>BANK_MAX-price)return HouseRollback(playerid);
-    mysql_format(gDB,query,sizeof query,"UPDATE houses SET owner_id=NULL,tenant_id=NULL,rent_until=0,rent=0,locked=1 WHERE id=%d AND owner_id=%d AND rent_until<=%d",gHouse[s][H_ID],gCharId[playerid],gettime());
+    mysql_format(gDB,query,sizeof query,"UPDATE houses SET owner_id=NULL,tenant_id=NULL,rent_until=0,rent=0,locked=1,rent_daily=0,rent_next_at=0,tax_next_at=0 WHERE id=%d AND owner_id=%d AND rent_until<=%d",gHouse[s][H_ID],gCharId[playerid],gettime());
     if(!InvSQL(query,1))return HouseRollback(playerid);
     mysql_format(gDB,query,sizeof query,"DELETE FROM house_furniture WHERE house_id=%d",gHouse[s][H_ID]);
     if(!InvSQL(query))return HouseRollback(playerid);

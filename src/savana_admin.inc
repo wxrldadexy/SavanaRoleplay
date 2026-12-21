@@ -272,11 +272,14 @@ stock AdminPanelSnapshot(playerid)
     }
     strcat(data,"]}",sizeof data);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:admin",CEF_STR(data));
+    if(level==ADMIN_OWNER)BillingAdminSnapshot(playerid);
     return 1;
 }
 public SavanaCefAdminEvent(playerid,browserid,operation,target,generation,amount,item)
 {
     if (!SavanaCefValid(playerid,browserid) || !gCefPage[playerid] || gCefMode[playerid]!=6) return 1;
+    if(operation==28)return BillingAdminSet(playerid,item,amount);
+    if(operation==29&&AdminLevel(playerid)==ADMIN_OWNER)return BillingAdminSnapshot(playerid);
     if (!AdminLevel(playerid) || !AdminTarget(target) || gGeneration[target]!=generation) return SavanaCefNotice(playerid,"Hedef veya yetki degisti.");
     if (operation<1 || operation>27 || amount<0 || amount>BANK_MAX || item<0 || item>2) return 1;
     new cmd[96];

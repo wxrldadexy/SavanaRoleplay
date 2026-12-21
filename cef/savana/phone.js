@@ -1,5 +1,5 @@
 "use strict";
-const $=id=>document.getElementById(id),pages=["calls","contacts","messages","thread","bank","settings","taxi","ads","gps"],titles={calls:"Telefon",contacts:"Rehber",messages:"Mesajlar",thread:"Mesaj",bank:"Savana Bank",settings:"Ayarlar",taxi:"Taksi",ads:"Şehir ilanları",gps:"GPS"};
+const $=id=>document.getElementById(id),pages=["calls","contacts","messages","thread","bank","settings","taxi","ads","gps","bills","vehicles"],titles={calls:"Telefon",contacts:"Rehber",messages:"Mesajlar",thread:"Mesaj",bank:"Savana Bank",settings:"Ayarlar",taxi:"Taksi",ads:"Şehir ilanları",gps:"GPS",bills:"Faturalar",vehicles:"Araçlarım"};
 let bridge=null,loaded=false,busy=true,closed=false,revision=0,number=0,powered=1,silent=0,theme=0,wallpaper=0,unread=0,balance=0,view="home",peer=0,contacts=new Map(),messages=[],threads=[],bankRows=[],listKind=0,listRows=0,nextBefore=0,retry,busyTimeout,callMode=0,callNumber=0,callSeconds=0,callAlias="",callAliasHex="",clockMinute=-1,clockTimer,liveTimer=0,livePending=false,bankPending=false,keepHistory=false;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const encoder=new TextEncoder(),decoder=new TextDecoder();
@@ -40,8 +40,8 @@ function render(){
 const normalizeName=value=>String(value).trim().toLocaleLowerCase("tr-TR");
 function messageMatches(value){const q=normalizeName(value);if(!q)return [];return Array.from(contacts).filter(([n,name])=>String(n).includes(q)||normalizeName(name).includes(q))}
 function updateMessageMatches(){const wrap=$("message-matches");wrap.replaceChildren();const q=$("message-number").value.trim(),matches=messageMatches(q);wrap.hidden=!q||!matches.length;for(const [n,name] of matches){const b=btn(name,()=>{$("message-number").value=String(n);wrap.hidden=true;openThread(n)});b.className="contact-match";b.append(el("small","",String(n)));wrap.append(b)}}
-function openPage(page){if(busy||!powered)return;if(page!=="settings"&&page!=="gps"&&!number){notice("Önce devlet marketinden hat satın al.");return}view=page;notice("");render();refresh()}
-function refresh(){if(view==="calls")send(11);else if(view==="contacts")send(1);else if(view==="messages")send(2);else if(view==="thread")send(3,peer,0);else if(view==="bank")send(7);else if(view==="taxi")send(15);else if(view==="ads")send(18);else if(view==="gps")send(24);else send(10)}
+function openPage(page){if(busy||!powered)return;if(!["settings","gps","bills","vehicles"].includes(page)&&!number){notice("Önce devlet marketinden hat satın al.");return}view=page;notice("");render();refresh()}
+function refresh(){if(view==="calls")send(11);else if(view==="contacts")send(1);else if(view==="messages")send(2);else if(view==="thread")send(3,peer,0);else if(view==="bank")send(7);else if(view==="taxi")send(15);else if(view==="ads")send(18);else if(view==="gps")send(24);else if(view==="bills")send(25);else if(view==="vehicles")send(27);else send(10)}
 function home(){if(!powered)return;view="home";notice("");render()}
 function back(){if(view==="thread"){view="messages";render();if(!busy)send(2)}else home()}
 // The ID index belongs to a single conversation. Manual reload replaces its contents.
@@ -83,7 +83,6 @@ function finishMessages(){
  const hadMessages=messages.length>0;
  if(!hadMessages||pendingMessages.length){
   const wrap=$("message-list"),oldHeight=wrap.scrollHeight,oldTop=wrap.scrollTop;
-  const atBottom=oldHeight-oldTop-wrap.clientHeight<48;
   pendingMessages.sort((a,b)=>a.id-b.id);
   const bubbles=pendingMessages.map(m=>m.bubble);
   const older=hadMessages&&pendingMessages[pendingMessages.length-1].id<messages[0].id;
@@ -105,8 +104,7 @@ function finishMessages(){
    for(const m of messages)wrap.append(m.bubble)
   }
   if(older)wrap.scrollTop=oldTop+wrap.scrollHeight-oldHeight;
-  else if(atBottom||!oldHeight)wrap.scrollTop=wrap.scrollHeight;
-  else wrap.scrollTop=oldTop
+  else wrap.scrollTop=wrap.scrollHeight;
  }
  if(!keepHistory||!hadMessages)nextBefore=listRows===50&&messages.length?messages[0].id:0;
  pendingMessages.length=0;keepHistory=false
@@ -167,5 +165,11 @@ function gpsUpdate(code,found,zone,name,active){
 }
 $("gps-form").onsubmit=e=>{e.preventDefault();const raw=$("gps-number").value.trim();if(!/^[1-9]\d{0,3}$/.test(raw))return notice("1–9999 arası bir mülk numarası gir.");send(21,Number(raw))};
 $("gps-stop").onclick=()=>send(23);
-function handshake(){if(loaded||closed)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;if(!bridge){bridge=b;b.on("savana:phone",state);b.on("savana:propertygps",gpsUpdate);b.on("savana:taxi",taxiUpdate);b.on("savana:adsstart",adsStart);b.on("savana:adrow",adRow);b.on("savana:adsend",adsEnd);b.on("savana:call",callUpdate);b.on("savana:callhistory",callHistory);b.on("savana:callrow",callRow);b.on("savana:phlist",startList);b.on("savana:phcontact",contact);b.on("savana:phmessage",message);b.on("savana:phbank",bankRow);b.on("savana:phlistend",endList);b.on("savana:phalert",alert);b.on("savana:notice",m=>{notice(m);setBusy(false);render()});b.on("cef:escape_menu",v=>{if(v)close()})}b.emit("savana:ready",1)}
+let billRows=[];
+function billsStart(){billRows=[]}
+function billRow(id,kind,asset,due,amount,penalty,paid){if(view==="bills"&&Number.isInteger(id))billRows.push({id,kind,asset,due,amount,penalty,paid})}
+function billsEnd(){if(view!=="bills")return;const wrap=$("bills-list");wrap.replaceChildren();setText("bill-total",money(billRows.filter(b=>!b.paid).reduce((n,b)=>n+b.amount+b.penalty,0)));for(const b of billRows){const r=row((["Ev kirası","Ev vergisi","Araç vergisi"][b.kind]||"Fatura")+" #"+b.asset,money(b.amount+b.penalty)+" · "+stamp(b.due)+(b.paid?" · Ödendi":b.penalty?" · Gecikmiş":" · Bekliyor"));if(!b.paid)r.append(btn("Bankadan öde",()=>send(26,b.id)));wrap.append(r)}if(!billRows.length)wrap.append(el("p","","Faturan bulunmuyor."));setBusy(false);render()}
+function myVehicles(raw){if(view!=="vehicles")return;let rows;try{rows=JSON.parse(raw)}catch{return}if(!Array.isArray(rows))return;const wrap=$("my-vehicle-list");wrap.replaceChildren();for(const v of rows){const r=row(v.name+" · SVN"+String(v.plate).padStart(5,"0"),(v.blocked?"Kısıtlı":v.parked?"Park edilmiş":"Haritada")+" · Yakıt %"+v.fuel+" · "+v.km+" km · Vergi "+money(v.tax));if(v.parked&&!v.blocked)r.append(btn("Aracı çıkar",()=>send(28,v.id)));if(!v.blocked)r.append(btn("Konumu işaretle",()=>send(29,v.id)));wrap.append(r)}if(!rows.length)wrap.append(el("p","","Kayıtlı aracın yok."));setBusy(false);render()}
+$("vehicle-gps-clear").onclick=()=>send(30);
+function handshake(){if(loaded||closed)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;if(!bridge){bridge=b;b.on("savana:phone",state);b.on("savana:billsstart",billsStart);b.on("savana:billrow",billRow);b.on("savana:billsend",billsEnd);b.on("savana:myvehicles",myVehicles);b.on("savana:propertygps",gpsUpdate);b.on("savana:taxi",taxiUpdate);b.on("savana:adsstart",adsStart);b.on("savana:adrow",adRow);b.on("savana:adsend",adsEnd);b.on("savana:call",callUpdate);b.on("savana:callhistory",callHistory);b.on("savana:callrow",callRow);b.on("savana:phlist",startList);b.on("savana:phcontact",contact);b.on("savana:phmessage",message);b.on("savana:phbank",bankRow);b.on("savana:phlistend",endList);b.on("savana:phalert",alert);b.on("savana:notice",m=>{notice(m);setBusy(false);render()});b.on("cef:escape_menu",v=>{if(v)close()})}b.emit("savana:ready",1)}
 render();clockTimer=setInterval(clock,1000);retry=setInterval(handshake,1000);handshake();

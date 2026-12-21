@@ -5,17 +5,17 @@
 #define MAPEDIT_LIST_LIMIT (PUBLIC_ACTIVE_LIMIT+2)
 new bool:gMapEditReady;
 new gPublicCount,gMapEditRevision;
-new gPointPickup[6][PUBLIC_SLOT_LIMIT],gPointLabel[6][PUBLIC_SLOT_LIMIT];
-new gPointInsidePickup[6][PUBLIC_SLOT_LIMIT][2],gPointInsideLabel[6][PUBLIC_SLOT_LIMIT][2];
+new gPointPickup[7][PUBLIC_SLOT_LIMIT],gPointLabel[7][PUBLIC_SLOT_LIMIT];
+new gPointInsidePickup[7][PUBLIC_SLOT_LIMIT][2],gPointInsideLabel[7][PUBLIC_SLOT_LIMIT][2];
 new gMapEditKind[MAX_PLAYERS],gMapEditIndex[MAX_PLAYERS],gMapEditGen[MAX_PLAYERS],gMapEditRev[MAX_PLAYERS];
 new gMapListCount[MAX_PLAYERS],gMapListIds[MAX_PLAYERS][MAPEDIT_LIST_LIMIT];
 new gMapIconIds[MAX_PLAYERS][MAPEDIT_ICON_COUNT],gMapIconVersion[MAX_PLAYERS],gMapIconTick[MAX_PLAYERS];
-new const gMapEditNames[][]={"market","binco","benzin","polis","hastane","tamirhane"};
-new const gMapEditAdd[][]={"/marketekle","/bincoekle","/benzinekle","","","/tamirekle"};
-new const gMapEditDelete[][]={"/marketsil","/bincosil","/benzinsil","","","/tamirsil"};
-new const gMapEditMove[][]={"/marketduzenle","/bincoduzenle","/benzinduzenle","","","/tamirduzenle"};
+new const gMapEditNames[][]={"market","binco","benzin","polis","hastane","tamirhane","ammunation"};
+new const gMapEditAdd[][]={"/marketekle","/bincoekle","/benzinekle","","","/tamirekle","/ammunationekle"};
+new const gMapEditDelete[][]={"/marketsil","/bincosil","/benzinsil","","","/tamirsil","/ammunationsil"};
+new const gMapEditMove[][]={"/marketduzenle","/bincoduzenle","/benzinduzenle","","","/tamirduzenle","/ammunationduzenle"};
 
-stock bool:MapEditDynamic(kind){return kind==0||kind==1||kind==2||kind==5;}
+stock bool:MapEditDynamic(kind){return kind==0||kind==1||kind==2||kind==5||kind==6;}
 stock MapEditReserved(kind){return kind==0?14:kind==1?4:0;}
 stock MapEditCount(kind){return MapEditDynamic(kind)?PUBLIC_SLOT_LIMIT:(kind==3||kind==4?1:0);}
 stock bool:MapEditCoords(kind,index,Float:out[3])
@@ -78,6 +78,7 @@ stock bool:MapEditMakeExterior(kind,index,const Float:v[3],&pickup,&label,code=0
         case 2:format(title,sizeof title,"Benzin pompasi #%d | /benzinal",index+1);
         case 3:{format(title,sizeof title,"Savana | LSPD\n/gorev");colour=COLOR_INFO;z=v[2];distance=10.0;}
         case 4:{format(title,sizeof title,"All Saints General Hospital\nY - Tedavi ($3000 / 5 dk)");model=1240;z=v[2];height=v[2]+0.7;distance=12.0;}
+        case 6:format(title,sizeof title,"Ammu-Nation | Y ile gir");
         case 5:format(title,sizeof title,"Tamirhane #%d | /aractamir ($250)",index+1);
         default:return false;
     }
@@ -93,15 +94,15 @@ stock bool:MapEditMakeInterior(kind,index,code=0)
     if(kind==0)
     {
         format(gMarketNames[index],48,"Devlet Marketi #%d",code?code:gPublicAddress[kind][index]);
-        return MapEditMakeVisual(1239,-25.7220,-187.8216,1003.0,1004.2,"Y - Cikis",0xD2B578FF,15.0,MARKET_WORLD+index+1,gPointInsidePickup[kind][index][0],gPointInsideLabel[kind][index][0]);
+        return true;
     }
     if(kind==1)
     {
         new world=BINCO_WORLD+index+1;
-        if(!MapEditMakeVisual(1239,BINCO_DOOR_X,BINCO_DOOR_Y,BINCO_Z-0.5,BINCO_Z+0.4,"Y - Cikis",0xE5DCCAFF,7.0,world,gPointInsidePickup[kind][index][0],gPointInsideLabel[kind][index][0]))return false;
         if(!MapEditMakeVisual(1275,BINCO_DOOR_X,BINCO_RACK_Y,BINCO_Z-0.5,BINCO_Z+0.4,"Y - Kiyafet ve aksesuar",0xF3BB63FF,9.0,world,gPointInsidePickup[kind][index][1],gPointInsideLabel[kind][index][1]))
         {MapEditClearInterior(kind,index);return false;}
     }
+    if(kind==6)return MapEditMakeVisual(1239,AMMU_X,AMMU_COUNTER_Y,AMMU_Z-0.5,AMMU_Z+0.5,"Y - Alisveris",0xD2B578FF,5.0,AMMU_WORLD+index+1,gPointInsidePickup[kind][index][1],gPointInsideLabel[kind][index][1]);
     return true;
 }
 stock MapEditSwapExterior(kind,index,pickup,label)
@@ -148,9 +149,9 @@ stock MapEditLoad()
     }
     cache_delete(r);
     if(!ok)return 0;
-    r=mysql_query(gDB,"SELECT kind,slot,enabled,x,y,z FROM public_service_points ORDER BY kind,slot LIMIT 513");
+    r=mysql_query(gDB,"SELECT kind,slot,enabled,x,y,z,heading FROM public_service_points ORDER BY kind,slot LIMIT 641");
     if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return 0;}
-    if(cache_num_rows()>4*PUBLIC_SLOT_LIMIT)ok=false;
+    if(cache_num_rows()>5*PUBLIC_SLOT_LIMIT)ok=false;
     if(ok)for(new i,rows=cache_num_rows();i<rows;i++)
     {
         new kind,index,enabled,Float:v[3];
@@ -163,11 +164,11 @@ stock MapEditLoad()
             if(!gPublicAddress[kind][index]){ok=false;break;}
         }
         gPublicUsed[kind][index]=true;gPublicActive[kind][index]=enabled!=0;
-        MapEditAssign(kind,index,v);if(enabled)gPublicCount++;
+        MapEditAssign(kind,index,v);if(kind==5)cache_get_value_name_float(i,"heading",gRepairHeading[index]);if(enabled)gPublicCount++;
     }
     cache_delete(r);
     if(gPublicCount>PUBLIC_ACTIVE_LIMIT)ok=false;
-    if(ok)for(new kind;kind<6;kind++)if(MapEditDynamic(kind))for(new i;i<PUBLIC_SLOT_LIMIT;i++)if(PublicPointActive(kind,i))
+    if(ok)for(new kind;kind<7;kind++)if(MapEditDynamic(kind))for(new i;i<PUBLIC_SLOT_LIMIT;i++)if(PublicPointActive(kind,i))
     {
         new pickup,label;
         if(kind==0)
@@ -181,7 +182,7 @@ stock MapEditLoad()
     }
     if(!ok)
     {
-        for(new kind;kind<6;kind++)for(new i;i<PUBLIC_SLOT_LIMIT;i++)
+        for(new kind;kind<7;kind++)for(new i;i<PUBLIC_SLOT_LIMIT;i++)
         {
             MapEditClearVisual(gPointPickup[kind][i],gPointLabel[kind][i]);MapEditClearInterior(kind,i);gPublicActive[kind][i]=false;
         }
@@ -197,7 +198,7 @@ stock MapEditUpdateIcons(playerid,bool:force=false)
     if(GetPlayerVirtualWorld(playerid)==0&&GetPlayerInterior(playerid)==0)
     {
         GetPlayerPos(playerid,x,y,z);
-        for(new kind;kind<6;kind++)if(MapEditDynamic(kind))for(new i;i<PUBLIC_SLOT_LIMIT;i++)if(PublicPointActive(kind,i))
+        for(new kind;kind<7;kind++)if(kind!=0&&kind!=2&&MapEditDynamic(kind))for(new i;i<PUBLIC_SLOT_LIMIT;i++)if(PublicPointActive(kind,i))
         {
             new Float:dx=x-gPublicPos[kind][i][0],Float:dy=y-gPublicPos[kind][i][1],Float:d=dx*dx+dy*dy;
             if(d>=dist[MAPEDIT_ICON_COUNT-1])continue;
@@ -215,7 +216,7 @@ stock MapEditUpdateIcons(playerid,bool:force=false)
         if(selected[i])
         {
             new kind=(selected[i]-1)/PUBLIC_SLOT_LIMIT,index=(selected[i]-1)%PUBLIC_SLOT_LIMIT;
-            new icon=kind==0?17:kind==1?45:kind==2?27:63;
+            new icon=kind==1?45:kind==6?6:63;
             SetPlayerMapIcon(playerid,60+i,gPublicPos[kind][index][0],gPublicPos[kind][index][1],gPublicPos[kind][index][2],icon,0,MAPICON_LOCAL);
         }
     }
@@ -264,7 +265,8 @@ stock MapEditAdd(playerid,kind)
     new Float:v[3],query[256],pickup,label;GetPlayerPos(playerid,v[0],v[1],v[2]);
     if(!PositionValid(v[0],v[1],v[2],0.0,0,0))return AdminNotice(playerid,"Gecersiz konum.");
     if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"Veritabani mesgul.");
-    mysql_format(gDB,query,sizeof query,"INSERT INTO public_service_points(kind,slot,enabled,x,y,z) VALUES(%d,%d,1,%f,%f,%f)",kind,index,v[0],v[1],v[2]);
+    new Float:heading;GetPlayerFacingAngle(playerid,heading);
+    mysql_format(gDB,query,sizeof query,"INSERT INTO public_service_points(kind,slot,enabled,x,y,z,heading) VALUES(%d,%d,1,%f,%f,%f,%f)",kind,index,v[0],v[1],v[2],heading);
     if(!InvSQL(query,1)||(kind==0&&!MapEditSeedMarket(index)))return AdminRollback(playerid,"Konum kaydedilemedi.");
     new code,addressKind;
     if(kind==0||kind==1)
@@ -279,7 +281,7 @@ stock MapEditAdd(playerid,kind)
     if(!InvSQL("COMMIT"))
     {MapEditClearVisual(pickup,label);MapEditClearInterior(kind,index);return AdminRollback(playerid,"Konum kaydedilemedi.");}
     if(code){AddressCommitted(code,addressKind,index+1);gPublicAddress[kind][index]=code;}
-    MapEditAssign(kind,index,v);MapEditSwapExterior(kind,index,pickup,label);
+    MapEditAssign(kind,index,v);if(kind==5)gRepairHeading[index]=heading;MapEditSwapExterior(kind,index,pickup,label);
     gPublicUsed[kind][index]=true;gPublicActive[kind][index]=true;gPublicCount++;MapEditChanged();
     if(code)SendClientMessage(playerid,COLOR_INFO,"Savana | %s ID %d | Mulk #%d eklendi.",gMapEditNames[kind],index+1,code);
     else SendClientMessage(playerid,COLOR_INFO,"Savana | %s #%d kalici olarak eklendi.",gMapEditNames[kind],index+1);
@@ -287,8 +289,8 @@ stock MapEditAdd(playerid,kind)
 }
 stock bool:MapEditOccupied(kind,index)
 {
-    if(kind!=0&&kind!=1)return false;
-    new world=(kind==0?MARKET_WORLD:BINCO_WORLD)+index+1;
+    if(kind!=0&&kind!=1&&kind!=6)return false;
+    new world=(kind==0?MARKET_WORLD:kind==1?BINCO_WORLD:AMMU_WORLD)+index+1;
     for(new i,limit=PlayerSlotLimit();i<limit;i++)if(IsPlayerConnected(i)&&!IsPlayerNPC(i)&&CharacterReady(i))
     {
         if(GetPlayerVirtualWorld(i)==world||gPositionWorld[i]==world||(kind==1&&gBincoFitting[i]&&gBincoWorld[i]==world))return true;
@@ -303,9 +305,9 @@ stock MapEditDelete(playerid,kind,index)
     if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"Veritabani mesgul.");
     mysql_format(gDB,query,sizeof query,"UPDATE public_service_points SET enabled=0 WHERE kind=%d AND slot=%d AND enabled=1",kind,index);
     if(!InvSQL(query,1))return AdminRollback(playerid,"Konum silinemedi.");
-    if(kind==0||kind==1)
+    if(kind==0||kind==1||kind==6)
     {
-        new world=(kind==0?MARKET_WORLD:BINCO_WORLD)+index+1;
+        new world=(kind==0?MARKET_WORLD:kind==1?BINCO_WORLD:AMMU_WORLD)+index+1;
         mysql_format(gDB,query,sizeof query,"UPDATE character_positions SET x=%f,y=%f,z=%f,world_id=0,interior_id=0 WHERE world_id=%d",gPublicPos[kind][index][0],gPublicPos[kind][index][1],gPublicPos[kind][index][2],world);
         if(!InvSQL(query))return AdminRollback(playerid,"Oyuncu konumlari tasinamadi.");
     }
@@ -335,19 +337,20 @@ stock MapEditSave(playerid)
         if(other>=0&&other!=index)return AdminNotice(playerid,"Bu turde cok yakin baska konum var.");
     }
     if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"Veritabani mesgul.");
-    if(MapEditDynamic(kind))mysql_format(gDB,query,sizeof query,"UPDATE public_service_points SET x=%f,y=%f,z=%f WHERE kind=%d AND slot=%d AND enabled=1",v[0],v[1],v[2],kind,index);
+    new Float:heading;GetPlayerFacingAngle(playerid,heading);
+    if(MapEditDynamic(kind))mysql_format(gDB,query,sizeof query,"UPDATE public_service_points SET x=%f,y=%f,z=%f,heading=%f WHERE kind=%d AND slot=%d AND enabled=1",v[0],v[1],v[2],heading,kind,index);
     else mysql_format(gDB,query,sizeof query,"INSERT INTO map_markers(kind,marker_index,x,y,z) VALUES(%d,%d,%f,%f,%f) ON DUPLICATE KEY UPDATE x=VALUES(x),y=VALUES(y),z=VALUES(z)",kind,index,v[0],v[1],v[2]);
     if(!InvSQL(query)||!AdminAudit(playerid,playerid,"marker_move",kind,index))return AdminRollback(playerid,"Marker kaydedilemedi.");
     if(!MapEditMakeExterior(kind,index,v,pickup,label))return AdminRollback(playerid,"Yeni marker olusturulamadi.");
     if(!InvSQL("COMMIT")){MapEditClearVisual(pickup,label);return AdminRollback(playerid,"Marker kaydedilemedi.");}
-    MapEditSwapExterior(kind,index,pickup,label);MapEditAssign(kind,index,v);gMapEditKind[playerid]=0;MapEditChanged();
+    MapEditSwapExterior(kind,index,pickup,label);MapEditAssign(kind,index,v);if(kind==5)gRepairHeading[index]=heading;gMapEditKind[playerid]=0;MapEditChanged();
     return AdminNotice(playerid,"Marker konumu kaydedildi.");
 }
 stock MapEditList(playerid,filter)
 {
     new list[4096],line[80],Float:v[3];
     gMapListCount[playerid]=0;gMapEditKind[playerid]=0;gMapEditGen[playerid]=gGeneration[playerid];gMapEditRev[playerid]=gMapEditRevision;
-    for(new kind;kind<6;kind++)if(filter<0||kind==filter)for(new i;i<MapEditCount(kind);i++)if(MapEditCoords(kind,i,v))
+    for(new kind;kind<7;kind++)if(filter<0||kind==filter)for(new i;i<MapEditCount(kind);i++)if(MapEditCoords(kind,i,v))
     {
         if(gMapListCount[playerid]>=MAPEDIT_LIST_LIMIT)break;
         gMapListIds[playerid][gMapListCount[playerid]++]=kind*PUBLIC_SLOT_LIMIT+i;
@@ -367,7 +370,7 @@ stock MapEditCommand(playerid,const cmdtext[])
         if(!strcmp(cmdtext,"/markerkaydet",true))return MapEditSave(playerid);
         return MapEditList(playerid,-1);
     }
-    for(new kind;kind<6;kind++)if(MapEditDynamic(kind))
+    for(new kind;kind<7;kind++)if(MapEditDynamic(kind))
     {
         if(!strcmp(cmdtext,gMapEditAdd[kind],true))
         {

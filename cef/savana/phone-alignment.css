@@ -1,0 +1,31 @@
+
+/* Inner screens retain vertical scroll with hidden scrollbars. No horizontal pan. */
+html,body{overflow:hidden}
+#phone .screen,#phone .page,#phone .sub,#phone .message-list,#phone textarea {
+    scrollbar-width:none; -ms-overflow-style:none; overflow-x:hidden;
+}
+#phone *::-webkit-scrollbar {display:none;width:0;height:0}
+#phone .sub,#phone .message-list {overflow-y:auto;min-width:0;max-width:100%}
+#phone .sub {padding-inline:2px}
+#phone #thread:not([hidden]){overflow:hidden}
+#phone .row,#phone .setting,#phone .balance,#phone .conversation,#phone .sub form,
+#phone .list,#phone .contact-matches,#phone .danger,#phone .sub>button {
+    width:100%;max-width:100%;min-width:0;margin-inline:auto;box-sizing:border-box;
+}
+#phone .sub form>*{max-width:100%;min-width:0}
+#phone .setting,#phone .conversation,#phone .contact-match{flex-wrap:wrap;overflow-wrap:anywhere}
+#phone .setting>*,#phone .conversation>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#phone #settings>div:nth-of-type(n),#phone #settings #power-off,#phone #gps-active{
+    translate:none!important;transform:none!important;height:auto!important;min-height:0!important;max-height:none!important;
+}
+#phone #settings::after{display:none;height:0}
+#phone #gps{padding-bottom:4px}
+#phone .message-list .bubble{flex:none;max-width:88%;overflow-wrap:anywhere;word-break:break-word}
+#phone .apps{grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center}
+#phone .apps .app{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#phone .apps .tile{max-width:100%}
+#phone .app-page header h1{min-width:0;flex:1;overflow-wrap:anywhere}
+@media(max-height:700px){#phone .apps{gap:.4rem .1rem}#phone .app{font-size:.64rem}#phone .tile{width:2.4rem;height:2.4rem}}
+
+#phone #home{overflow-y:auto;overflow-x:hidden}#phone #home .apps,#phone #home .home-head,#phone #home .home-line{flex:none}
+#phone #vehicle-gps-clear{margin-bottom:.6rem}

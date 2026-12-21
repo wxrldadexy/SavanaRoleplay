@@ -153,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 33) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 34) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -176,6 +176,7 @@ try {
     if ($installedSchema -lt 31) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/031_service_keys.sql') -Raw) }
     if ($installedSchema -lt 32) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/032_dynamic_public_points.sql') -Raw) }
     if ($installedSchema -lt 33) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/033_property_addresses.sql') -Raw) }
+    if ($installedSchema -lt 34) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/034_daily_billing.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -194,6 +195,9 @@ GRANT UPDATE (quantity) ON savana.business_stock TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON savana.map_atms TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.public_service_points TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.character_bills TO 'savana_app'@'localhost';
+GRANT SELECT, UPDATE ON savana.billing_config TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON savana.character_bats TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.property_addresses TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.vehicle_plates TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.map_markers TO 'savana_app'@'localhost';
@@ -269,6 +273,9 @@ GRANT UPDATE (quantity) ON savana.business_stock TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE, DELETE ON savana.map_atms TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.public_service_points TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.character_bills TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, UPDATE ON savana.billing_config TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, DELETE ON savana.character_bats TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.property_addresses TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.vehicle_plates TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.map_markers TO 'savana_app'@'127.0.0.1';
@@ -707,7 +714,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.40 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] ADDRESS ready=1') -and $output.Contains('[SAVANA] MAPEDIT ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] ANIM ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] SERVICES ready=1') -and $output.Contains('[SAVANA] ECONOMY ready=1') -and $output.Contains('[SAVANA] LAW ready=1') -and $output.Contains('[SAVANA] BETA ready=1') -and $output.Contains('[SAVANA] CITY ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] PHONEFIT ready=1') -and $output.Contains('[SAVANA][PHONEFIT] loaded=2/2') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana014' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.40 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] ADDRESS ready=1') -and $output.Contains('[SAVANA] MAPEDIT ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] ANIM ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] BILLING ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] SERVICES ready=1') -and $output.Contains('[SAVANA] ECONOMY ready=1') -and $output.Contains('[SAVANA] LAW ready=1') -and $output.Contains('[SAVANA] BETA ready=1') -and $output.Contains('[SAVANA] CITY ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] PHONEFIT ready=1') -and $output.Contains('[SAVANA][PHONEFIT] loaded=2/2') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana014' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

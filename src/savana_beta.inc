@@ -268,7 +268,7 @@ stock BetaPolice(playerid,target,op,amount=0)
     {
         if(!InvSeedSync(target)||!InvReadRows(target,false))return LawNotice(playerid,"Envanter okunamadi.");
         new model,serial;WeaponInfo(target,model,serial);
-        SendClientMessage(playerid,COLOR_INFO,"Arama | Su %d, yiyecek %d, bandaj %d | Ruhsat %d | Silah seri %d | Muhimmat %d",gInvQuantity[target][0],gInvQuantity[target][1],gInvQuantity[target][2],gInvQuantity[target][_:INV_LICENSE],serial,gInvQuantity[target][_:INV_AMMO]);
+        SendClientMessage(playerid,COLOR_INFO,"Arama | Su %d, yiyecek %d, bandaj %d | Ruhsat %d | Silah seri %d | Muhimmat %d",gInvQuantity[target][0],gInvQuantity[target][1],gInvQuantity[target][2],gInvQuantity[target][_:INV_LICENSE],serial,gEquippedAmmo[target]);
         LawNotice(target,"Polis uzerindeki kayitlari kontrol etti.");return 1;
     }
     if(op==2)
@@ -282,12 +282,13 @@ stock BetaPolice(playerid,target,op,amount=0)
     // Confiscation is an audited in-game record; there is no item spawning.
     WeaponHolster(target);
     if(!InvSQL("START TRANSACTION"))return LawNotice(playerid,"Veritabani mesgul.");
-    if(!InvSeedSync(target)||!InvReadRows(target,true)||gInvQuantity[target][_:INV_LICENSE]||!gInvQuantity[target][_:INV_WEAPON])
+    if(!InvSeedSync(target)||!InvReadRows(target,true)||gInvQuantity[target][_:INV_LICENSE])
     {InvSQL("ROLLBACK");return LawNotice(playerid,"Ruhsatsiz tasinan silah gerekli.");}
     new model,serial,q[192];
     if(!WeaponInfo(target,model,serial)){InvSQL("ROLLBACK");return LawNotice(playerid,"Silah kaydi yok.");}
     mysql_format(gDB,q,sizeof q,"DELETE FROM character_weapons WHERE id=%d AND character_id=%d AND storage_kind=0",serial,gCharId[target]);
-    if(!ArmoryLog(serial,playerid,target,"confiscate")||!InvSQL(q,1)||!InvAdjust(target,_:INV_WEAPON,-1)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return LawNotice(playerid,"El koyma kaydedilemedi.");}
+    if(!ArmoryLog(serial,playerid,target,"confiscate")||!InvSQL(q,1)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return LawNotice(playerid,"El koyma kaydedilemedi.");}
+    WeaponRestoreNative(target);
     LawNotice(target,"Ruhsatsiz silaha el konuldu.");return LawNotice(playerid,"El koyma kaydedildi.");
 }
 stock BetaCommand(playerid,const cmdtext[])
@@ -331,9 +332,9 @@ stock BetaTick(playerid,now,phase)
     if(phase%3==playerid%3&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT&&!MedicalBlocked(playerid)&&!gCefOpen[playerid]&&!ExamActive(playerid))
     {
         new WEAPON:actual=GetPlayerWeapon(playerid);
-        if(actual!=WEAPON_FIST&&_:actual!=WeaponEquipped(playerid))
+        if(!WeaponNativeAllowed(playerid,actual))
         {
-            WeaponHolster(playerid);ResetPlayerWeapons(playerid);gBetaGuardCount++;
+            WeaponRestoreNative(playerid);gBetaGuardCount++;
             if(now>=gBetaGuardLog[playerid]){gBetaGuardLog[playerid]=now+30;printf("[SAVANA][GUARD] equipment corrected char=%d",gCharId[playerid]);}
         }
     }
@@ -348,3 +349,4 @@ stock BetaPerformance(start,players)
     gBetaTickCount++;gBetaTickSum+=duration;if(duration>gBetaTickMax)gBetaTickMax=duration;
     return 1;
 }
+

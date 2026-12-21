@@ -6,9 +6,9 @@ const documentItem=item=>[4,5,6,9,10].includes(item);let equipped=0,badge=0;
 const docSlots=[4,6,5,9,-1],docName=item=>item===9?(badge===10?"Polis rozeti":"Sağlık rozeti"):names[item];
 const keyName=k=>k.house?"Konut #"+k.house+" anahtarı":(k.plate?"SVN"+String(k.plate).padStart(5,"0"):"Araç #"+k.vehicle)+" anahtarı";
 let bridge=null, received=false,bound=false,retry=0,busy=true,quantities=Array(names.length).fill(0),layout=Array.from({length:20},(_,i)=>i<names.length?i:-1),selected=null,drag=null,character=0,near=[],targetId=null,nearNames=new Map(),nearTimer=0,actionTimer=0,closed=false,storage={kind:0,id:0,q:[0,0,0]},keys=[];
-const canTransfer=item=>[0,1,2,7,8].includes(item);
+const canTransfer=item=>[0,1,2].includes(item);
 function save(){try{localStorage.setItem("savana.inv."+character,JSON.stringify(layout))}catch{}}
-function restore(){layout=Array.from({length:20},(_,i)=>i<names.length?i:-1);try{const a=JSON.parse(localStorage.getItem("savana.inv."+character));if(Array.isArray(a)&&a.length===20&&a.every(x=>Number.isInteger(x)&&x>=-1&&x<names.length)&&a.filter(x=>x>=0).every((x,_,all)=>all.filter(y=>y===x).length===1)){layout=a;names.forEach((_,i)=>{if(!documentItem(i)&&!layout.includes(i))layout[layout.indexOf(-1)]=i})}}catch{}layout=layout.map(i=>documentItem(i)?-1:i)}
+function restore(){layout=Array.from({length:20},(_,i)=>i<names.length?i:-1);try{const a=JSON.parse(localStorage.getItem("savana.inv."+character));if(Array.isArray(a)&&a.length===20&&a.every(x=>Number.isInteger(x)&&x>=-1&&x<names.length)&&a.filter(x=>x>=0).every((x,_,all)=>all.filter(y=>y===x).length===1)){layout=a;names.forEach((_,i)=>{if(!documentItem(i)&&!layout.includes(i))layout[layout.indexOf(-1)]=i})}}catch{}layout=layout.map(i=>documentItem(i)||i===7||i===8?-1:i)}
 const el=(tag,cls,text)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(text!==undefined)a.textContent=text;return a};
 function icon(item){if(item>=5){const n=el("span","item-icon new-icon",["▣","▤","◈","▥"][item-5]);return n}const img=el("img","item-icon");img.src=window.savanaIcons[item];img.alt=names[item];img.draggable=false;return img}
 // Select in place so keyboard focus and the active right-click target survive.

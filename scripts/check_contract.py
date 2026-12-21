@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (33)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (34)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -138,7 +138,7 @@ assert "action != 1 && action != 3" in inv
 assert inv.index("action != 1 && action != 3") < inv.index('InvSQL("START TRANSACTION")')
 assert "ground_inventory" not in inv and "ground_inventory" not in cef
 assert "#include <savana_ground>" not in game and "GroundStart()" not in game and "GroundReset(playerid)" not in game
-assert 'const canTransfer=item=>[0,1,2,7,8].includes(item)' in read("cef/savana/inventory.js")
+assert 'const canTransfer=item=>[0,1,2].includes(item)' in read("cef/savana/inventory.js")
 assert 'id="ground"' not in read("cef/savana/index.html") and 'id="drop"' not in read("cef/savana/index.html")
 assert 'operation(2)' not in read("cef/savana/inventory.js") and 'operation(4)' not in read("cef/savana/inventory.js")
 print("PASS: ground feature paused, no runtime queries or models, transfer retained.")
@@ -627,9 +627,9 @@ migration22=read("sql/022_licenses_weapons.sql")
 assert "INV_ITEMS (9)" in read("src/savana_inventory.inc") and "item_id BETWEEN 1 AND 9" in migration22
 assert "character_weapons" in migration22 and "character_id INT NOT NULL UNIQUE" in migration22
 assert "022_licenses_weapons.sql" in local_test and "SERVICE_SQL_OK" in local_test and "SERVICE_ROLLBACK_OK" in local_test
-assert "WeaponSpendShot(playerid,weaponid)" in med and "AND quantity=%d AND quantity>0" in services
-assert "gEquippedAmmo[playerid]--" in services and "WeaponHolster(playerid)" in med
-assert "EXAM_PRICE (500)" in services and "EXAM_SPEED (80)" in services and "EXAM_WORLD (6000)" in services
+assert "WeaponSpendShot(playerid,weaponid)" in med and "AND native_ammo=%d AND native_ammo>0" in services
+assert "--gEquippedAmmo[playerid]" in services and "WeaponHolster(playerid)" in med
+assert "EXAM_PRICE (500)" in services and "EXAM_SPEED (80)" in services and "EXAM_WORLD (6000)" not in services
 assert 'SetPlayerCheckpoint(playerid,gExamRoute[p][0]' in services and "OnPlayerEnterCheckpoint" in game
 assert 'if(++gExamPoint[playerid]<sizeof gExamRoute)' in services and "ExamActive(playerid)" in read("src/savana_position.inc")
 assert 'ExamEnd(playerid,false,"")' in game and "ExamEnd(playerid,false" in med
@@ -639,7 +639,7 @@ assert "VehicleServiceNear(playerid,slot)" in read("src/savana_vehicle.inc") and
 assert "VehicleNeedsRepair(slot)" in read("src/savana_vehicle.inc") and "gVehicles[slot][V_FUEL]<=0.0" in read("src/savana_vehicle.inc")
 assert "savana:vehhud" in read("src/savana_hud.inc") and "savana:vehhud" in read("cef/savana/hud.js")
 assert "SERVICE_MODE (12)" in read("src/savana_config.inc") and "savana:serviceaction" in cef
-print("PASS: unique licensed inventory, authoritative shot deduction, isolated practical exam, service stations and passive driving HUD.")
+print("PASS: unique licensed inventory, authoritative native shot deduction, public city practical exam, service stations and passive driving HUD.")
 
 # v0.17.1: stagger non-transactional autosaves, preserve hot-path behavior.
 pos_opt=read("src/savana_position.inc")
@@ -668,7 +668,7 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (33)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (34)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
 
 # v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.
@@ -709,7 +709,7 @@ assert 'FOR UPDATE' in economy and 'AdminLevel(playerid)<ADMIN_OWNER' in biz
 assert 'EcoBusinessPosition(world,interior,x,y,z)' in read('src/savana_position.inc')
 assert 'savana:adminbusiness' in cef and 'savana:adminbusiness' in read('cef/savana/admin.js')
 assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test and 'PHONE_THREAD_INDEX_OK' in local_test
-assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 33' in local_test
+assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 34' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
 
@@ -795,3 +795,19 @@ for model,(width,height,base) in zip(replacements,openings):
 assert "gRepairDoorBounds[i][0]*0.5+0.35" in vehicle and "floorZ+gRepairDoorBounds[i][1]+0.6" in vehicle
 assert "CreateObject(19861" not in vehicle and "gRepairStaticPlacement[i][2]" in vehicle
 print("PASS: 15 independent full-height garage shutters; dimension-aware passage guard.")
+
+# v0.40.8: daily bills, timed RP and persistent parking.
+billing=read("src/savana_billing.inc")
+daily=read("sql/034_daily_billing.sql")
+timed=read("src/savana_vehicle_extra.inc")
+transition=read("src/savana_transition.inc")
+assert "uq_bill_event(kind,asset_id,payer_id,due_at)" in daily and "rent_daily" in daily
+assert 'rent_next_at=rent_next_at+86400' in billing and 'FOR UPDATE' in billing and 'paid_at=0' in billing
+assert 'SetTimer("BillingTick",60000,true)' in billing and 'BillingRestricted' in timed
+assert 'SET parked=1' in timed and 'SET parked=0' in timed and 'DestroyVehicle(vid)' in timed
+assert '2000,false' in timed and '5000,false' in timed and 'gGeneration[playerid]!=generation' in timed
+assert '2000,false' in transition and 'TransitionDamage(playerid,issuerid,amount)' in med
+assert 'AmmuWorld' in services and 'SetPlayerCheckpoint' in services and 'CreateVehicle' in services
+assert 'savana:billrow' in read("cef/savana/phone.js") and 'savana:billrow' in billing
+assert '034_daily_billing.sql' in local_test
+print("PASS: idempotent daily bills and transactional payment, persistent parking, timed vehicle operations and per-entry protection.")

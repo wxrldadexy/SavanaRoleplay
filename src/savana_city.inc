@@ -243,7 +243,7 @@ stock CityImpound(playerid,vid)
 stock CityReleaseVehicle(playerid,id)
 {
     if(!CityYard(playerid)||gCityDebt[playerid]>0||!gBankReady[playerid])return CityNotice(playerid,"Trafik burosu ve odenmis trafik borcu gerekli.");
-    new slot=-1;for(new i;i<VEH_LIMIT;i++)if(gVehicles[i][V_DB]==id&&gVehicles[i][V_OWNER]==gCharId[playerid]&&gVehicles[i][V_CITY_IMPOUND]){slot=i;break;}
+    new slot=-1;for(new i;i<VEH_LIMIT;i++)if(gVehicles[i][V_DB]==id&&gVehicles[i][V_OWNER]==gCharId[playerid]&&gVehicles[i][V_CITY_IMPOUND]&&!gVehicles[i][V_TAX_SEIZED]){slot=i;break;}
     if(slot<0)return CityNotice(playerid,"Bu cekilen arac sana ait degil.");
     new bay=-1;
     for(new b;b<6;b++)
@@ -408,4 +408,5 @@ stock CityTick(playerid)
     if(gCefMode[playerid]==CITY_MODE&&!CityValid(playerid))SavanaCefClose(playerid);
     return 1;
 }
+
 

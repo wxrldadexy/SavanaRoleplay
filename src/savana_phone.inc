@@ -369,6 +369,7 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
         return PhoneSnapshot(playerid);
     }
     if(action>=21&&action<=24){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return PhoneGpsAction(playerid,action,a);}
+    if(action>=25&&action<=30){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return action<=26?PhoneBillAction(playerid,action,a):PhoneVehicleAction(playerid,action,a);}
     if(!profile[PH_POWERED] || !number)return PhoneNotice(playerid,"Telefon acik ve hat aktif olmali.");
     if(action>=18&&action<=20)return CityPhoneAds(playerid,action,hex,profile);
     if(action>=15&&action<=17)return TaxiPhoneAction(playerid,action);

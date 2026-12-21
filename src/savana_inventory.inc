@@ -205,7 +205,7 @@ stock InvAction(playerid, action, item, amount, target)
     if (action != 1 && action != 3) return InvNotice(playerid,"Yere esya birakma ve alma devre disi.");
     if (amount < 1 || amount > 100) return InvNotice(playerid,"Gecersiz islem.");
     if (item < 0 || item >= INV_ITEMS) return InvNotice(playerid,"Gecersiz esya.");
-    if(action==1&&item==_:INV_WEAPON)return WeaponToggle(playerid);
+    if(item==_:INV_WEAPON||item==_:INV_AMMO)return InvNotice(playerid,"Silahlar GTA silah sisteminden kullanilir.");
     if(action==1&&(item==_:INV_LICENSE||item==_:INV_DRIVER))return InvNotice(playerid,"Belgeyi yakindaki oyuncuya goster.");
     if (action == 1 && (item == _:INV_PHONE || item == _:INV_ID))
     {
@@ -289,3 +289,4 @@ stock InvStorageResult(playerid,bool:ok,const message[])
     SavanaCefSnapshot(playerid);
     return InvNotice(playerid,message);
 }
+

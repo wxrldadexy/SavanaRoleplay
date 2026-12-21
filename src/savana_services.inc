@@ -3,7 +3,13 @@
 #define WEAPON_LICENSE_PRICE (750)
 #define EXAM_PRICE (500)
 #define EXAM_SPEED (80)
-#define EXAM_WORLD (6000)
+#define AMMU_WORLD (730000)
+#define AMMU_INTERIOR (1)
+#define AMMU_X (286.15)
+#define AMMU_Y (-40.64)
+#define AMMU_Z (1001.52)
+#define AMMU_COUNTER_Y (-29.0)
+#define BAT_PRICE (150)
 #define EXAM_X (1481.0)
 #define EXAM_Y (-1740.0)
 #define EXAM_Z (13.55)
@@ -14,15 +20,23 @@
 new const gServiceModels[]={22,25,28};
 new const gServicePrices[]={3000,5500,7000};
 new gServiceKind[MAX_PLAYERS],gServiceRevision[MAX_PLAYERS];
+new bool:gNativeBat[MAX_PLAYERS],bool:gExamStarted[MAX_PLAYERS];
 new gEquippedWeapon[MAX_PLAYERS],gEquippedAmmo[MAX_PLAYERS],gLoadedAmmo[MAX_PLAYERS];
 new gExamVehicle[MAX_PLAYERS],gExamPoint[MAX_PLAYERS],gExamUntil[MAX_PLAYERS],gExamFast[MAX_PLAYERS],gExamGeneration[MAX_PLAYERS];
+// Public Los Santos streets; return to the course on the final checkpoint.
+// Coordinates use road-level Z and require a live route driving check before production.
+#define EXAM_CAR_X (1485.0)
+#define EXAM_CAR_Y (-1719.0)
+#define EXAM_CAR_Z (13.5)
 new const Float:gExamRoute[][3]={
-    {1850.0,-2490.0,13.5},{1750.0,-2490.0,13.5},{1650.0,-2490.0,13.5},
-    {1580.0,-2490.0,13.5},{1580.0,-2460.0,13.5},{1700.0,-2460.0,13.5},
-    {1820.0,-2460.0,13.5},{1900.0,-2460.0,13.5},{1900.0,-2490.0,13.5}
+    {1544.0,-1720.0,13.5},{1552.0,-1675.0,13.5},{1552.0,-1605.0,13.5},
+    {1482.0,-1598.0,13.5},{1364.0,-1598.0,13.5},{1358.0,-1667.0,13.5},
+    {1358.0,-1719.0,13.5},{1420.0,-1719.0,13.5},{1485.0,-1719.0,13.5}
 };
 stock bool:ExamActive(playerid){return gExamVehicle[playerid]!=0;}
+stock bool:ExamDriving(playerid){return gExamStarted[playerid];}
 stock ExamVehicle(playerid){return gExamVehicle[playerid];}
+stock ExamCarOwner(vid){for(new i,limit=PlayerSlotLimit();i<limit;i++)if(gExamVehicle[i]==vid&&vid>0)return i;return INVALID_PLAYER_ID;}
 stock WeaponEquipped(playerid){return gEquippedWeapon[playerid];}
 stock WeaponLoaded(playerid){return gLoadedAmmo[playerid];}
 stock ServiceNotice(playerid,const message[])
@@ -46,63 +60,68 @@ stock bool:WeaponInfo(playerid,&model,&serial)
     if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
     return ok&&WeaponModelIndex(model)>=0&&serial>0;
 }
+stock WeaponClearNative(playerid)
+{
+    gNativeBat[playerid]=false;gEquippedWeapon[playerid]=0;gEquippedAmmo[playerid]=0;gLoadedAmmo[playerid]=0;
+    if(IsPlayerConnected(playerid))ResetPlayerWeapons(playerid);
+    return 1;
+}
 stock WeaponHolster(playerid,bool:emote=false)
 {
-    new model=gEquippedWeapon[playerid];
-    gEquippedWeapon[playerid]=0;gEquippedAmmo[playerid]=0;gLoadedAmmo[playerid]=0;
-    if(!model||!IsPlayerConnected(playerid))return 1;
-    SetPlayerAmmo(playerid,WEAPON:model,0);SetPlayerArmedWeapon(playerid,WEAPON_FIST);
-    if(emote&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)
+    if(IsPlayerConnected(playerid)&&GetPlayerWeapon(playerid)!=WEAPON_FIST)
     {
-        ApplyAnimation(playerid,"PED","GUN_STAND",4.1,false,false,false,false,500,SYNC_ALL);
-        RPChatSend(playerid,RP_ME,"silahini indirip kaldirir.",true);
+        SetPlayerArmedWeapon(playerid,WEAPON_FIST);
+        if(emote)RPChatSend(playerid,RP_ME,"Silahını indirerek güvenli bir konuma alır.",true);
     }
     return 1;
 }
-stock WeaponToggle(playerid)
+stock WeaponRestoreNative(playerid)
 {
-    if(!InvCanOpen(playerid)||ExamActive(playerid)||CallMode(playerid)||gItemAnimTimer[playerid]||AccessoryEditing(playerid))return InvNotice(playerid,"Once mevcut islemi bitirin.");
-    if(gCefOpen[playerid]&&gCefMode[playerid]!=1)return InvNotice(playerid,"Once acik menuyu kapatin.");
-    if(gEquippedWeapon[playerid]){WeaponHolster(playerid,true);InvClose(playerid);return InvNotice(playerid,"Silah kaldirildi.");}
-    if(!InvSeedSync(playerid)||!InvReadRows(playerid,false)||!gInvQuantity[playerid][_:INV_LICENSE]||!gInvQuantity[playerid][_:INV_WEAPON]||!gInvQuantity[playerid][_:INV_AMMO])
-        return InvNotice(playerid,"Silah, ruhsat ve muhimmat gerekli.");
-    new model,serial;
-    if(!WeaponInfo(playerid,model,serial))return InvNotice(playerid,"Silah kaydi bulunamadi.");
-    AnimInterrupt(playerid,true);
-    InvClose(playerid);ResetPlayerWeapons(playerid);
-    new ammo=gInvQuantity[playerid][_:INV_AMMO],loaded=ammo>10?10:ammo;
-    if(!GivePlayerWeapon(playerid,WEAPON:model,loaded))return InvNotice(playerid,"Silah kusanilamadi.");
-    gEquippedWeapon[playerid]=model;gEquippedAmmo[playerid]=ammo;gLoadedAmmo[playerid]=loaded;
-    SetPlayerArmedWeapon(playerid,WEAPON:model);
-    ApplyAnimation(playerid,"PED","GUN_STAND",4.1,false,false,false,false,500,SYNC_ALL);
-    RPChatSend(playerid,RP_ME,"silahini cikarir.",true);
-    return InvNotice(playerid,"Silah kusanildi. /silah ile kaldir.");
+    WeaponClearNative(playerid);
+    if(!CharacterReady(playerid)||MedicalBlocked(playerid))return 1;
+    new q[256];mysql_format(gDB,q,sizeof q,"SELECT model,native_ammo FROM character_weapons WHERE character_id=%d AND storage_kind=0",gCharId[playerid]);
+    new Cache:r=mysql_query(gDB,q);
+    if(r!=MYSQL_INVALID_CACHE)
+    {
+        if(cache_num_rows()==1){cache_get_value_name_int(0,"model",gEquippedWeapon[playerid]);cache_get_value_name_int(0,"native_ammo",gEquippedAmmo[playerid]);}
+        cache_delete(r);
+    }
+    if(WeaponModelIndex(gEquippedWeapon[playerid])>=0&&gEquippedAmmo[playerid]>0)
+    {GivePlayerWeapon(playerid,WEAPON:gEquippedWeapon[playerid],gEquippedAmmo[playerid]);gLoadedAmmo[playerid]=gEquippedAmmo[playerid];}
+    mysql_format(gDB,q,sizeof q,"SELECT character_id FROM character_bats WHERE character_id=%d",gCharId[playerid]);
+    r=mysql_query(gDB,q);if(r!=MYSQL_INVALID_CACHE){gNativeBat[playerid]=cache_num_rows()==1;cache_delete(r);}
+    if(gNativeBat[playerid])GivePlayerWeapon(playerid,WEAPON:5,1);
+    SetPlayerArmedWeapon(playerid,WEAPON_FIST);return 1;
 }
+stock bool:WeaponNativeAllowed(playerid,WEAPON:weapon)
+{
+    return weapon==WEAPON_FIST||(_:weapon==5&&gNativeBat[playerid])||(_:weapon==gEquippedWeapon[playerid]&&gEquippedAmmo[playerid]>0);
+}
+stock WeaponToggle(playerid){return InvNotice(playerid,"Silah secimi GTA silah tekerlegi ile yapilir.");}
 stock bool:WeaponSpendShot(playerid,WEAPON:weaponid)
 {
-    // Server-side ammunition decrement; no ammo can be created by a client event.
-    if(!CharacterReady(playerid)||MedicalBlocked(playerid)||gCefOpen[playerid]||ExamActive(playerid)||
-        GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||gEquippedWeapon[playerid]!=_:weaponid||gEquippedAmmo[playerid]<1||gLoadedAmmo[playerid]<1||LawRestricted(playerid))
-        return false;
-    new q[256];mysql_format(gDB,q,sizeof q,"UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=%d AND item_id=9 AND quantity=%d AND quantity>0",gCharId[playerid],gEquippedAmmo[playerid]);
-    if(!InvSQL(q,1)){WeaponHolster(playerid);return false;}
-    gLoadedAmmo[playerid]--;gEquippedAmmo[playerid]--;gInvQuantity[playerid][_:INV_AMMO]=gEquippedAmmo[playerid];
-    if(!gEquippedAmmo[playerid])WeaponHolster(playerid);
-    else if(!gLoadedAmmo[playerid])ServiceNotice(playerid,"Sanal sarjor bos. /sarjor ile yenile.");
+    if(!CharacterReady(playerid)||MedicalBlocked(playerid)||gCefOpen[playerid]||ExamActive(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||gEquippedWeapon[playerid]!=_:weaponid||gEquippedAmmo[playerid]<1||LawRestricted(playerid))return false;
+    new q[256];mysql_format(gDB,q,sizeof q,"UPDATE character_weapons SET native_ammo=native_ammo-1 WHERE character_id=%d AND storage_kind=0 AND model=%d AND native_ammo=%d AND native_ammo>0",gCharId[playerid],_:weaponid,gEquippedAmmo[playerid]);
+    if(!InvSQL(q,1)){WeaponRestoreNative(playerid);return false;}
+    gLoadedAmmo[playerid]=--gEquippedAmmo[playerid];
     return true;
 }
-stock WeaponReload(playerid)
+stock WeaponReload(playerid){return ServiceNotice(playerid,"GTA silah sisteminin kendi sarjor mekanigini kullan.");}
+stock bool:AmmuWorld(world,interior){return interior==AMMU_INTERIOR&&world>AMMU_WORLD&&world<=AMMU_WORLD+PUBLIC_SLOT_LIMIT&&PublicPointActive(6,world-AMMU_WORLD-1);}
+stock bool:AmmuPosition(world,interior,Float:x,Float:y,Float:z){return AmmuWorld(world,interior)&&floatabs(x-AMMU_X)<20.0&&floatabs(y-AMMU_Y)<25.0&&floatabs(z-AMMU_Z)<4.0;}
+stock AmmuMove(playerid,index,bool:inside)
 {
-    if(!InvCanOpen(playerid)||gCefOpen[playerid]||!gEquippedWeapon[playerid]||gLoadedAmmo[playerid]>=10||!gEquippedAmmo[playerid]||CallMode(playerid)||gItemAnimTimer[playerid])return ServiceNotice(playerid,"Sarjor yenilenemedi.");
-    new loaded=gEquippedAmmo[playerid]>10?10:gEquippedAmmo[playerid];
-    if(loaded<=gLoadedAmmo[playerid])return ServiceNotice(playerid,"Yedek muhimmat yok.");
-    gLoadedAmmo[playerid]=loaded;SetPlayerAmmo(playerid,WEAPON:gEquippedWeapon[playerid],loaded);SetPlayerArmedWeapon(playerid,WEAPON:gEquippedWeapon[playerid]);
-    return ServiceNotice(playerid,"Sarjor yenilendi.");
+    new Float:x,Float:y,Float:z,world,interior;
+    if(inside){x=AMMU_X;y=AMMU_Y;z=AMMU_Z;world=AMMU_WORLD+index+1;interior=AMMU_INTERIOR;}
+    else{x=gPublicPos[6][index][0];y=gPublicPos[6][index][1];z=gPublicPos[6][index][2];}
+    SetPlayerVirtualWorld(playerid,world);SetPlayerInterior(playerid,interior);SetPlayerPos(playerid,x,y,z);
+    SetCameraBehindPlayer(playerid);PositionRemember(playerid,x,y,z,0.0,world,interior);TransitionBegin(playerid);return 1;
 }
 stock bool:ServiceNear(playerid,kind)
 {
-    if(!CharacterReady(playerid)||MedicalBlocked(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
-    if(kind==1)return IsPlayerInRangeOfPoint(playerid,3.0,WEAPON_SHOP_X,WEAPON_SHOP_Y,WEAPON_SHOP_Z);
+    if(!CharacterReady(playerid)||MedicalBlocked(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT )return false;
+    if(kind==1)return AmmuWorld(GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid))&&IsPlayerInRangeOfPoint(playerid,3.5,AMMU_X,AMMU_COUNTER_Y,AMMU_Z);
+    if(GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
     if(kind==2)return IsPlayerInRangeOfPoint(playerid,3.0,EXAM_X,EXAM_Y,EXAM_Z);
     return false;
 }
@@ -118,13 +137,17 @@ stock ServiceSnapshot(playerid)
     if(!ServiceValid(playerid)||!InvSeedSync(playerid)||!InvReadRows(playerid,false))return SavanaCefClose(playerid);
     new data[320];
     gServiceRevision[playerid]++;
-    format(data,sizeof data,"{\"kind\":%d,\"rev\":%d,\"cash\":%d,\"license\":%d,\"drive\":%d,\"weapon\":%d,\"ammo\":%d,\"permitPrice\":%d,\"examPrice\":%d,\"ammoPrice\":%d,\"prices\":[%d,%d,%d]}",
-        gServiceKind[playerid],gServiceRevision[playerid],gBankCash[playerid],gInvQuantity[playerid][_:INV_LICENSE],gInvQuantity[playerid][_:INV_DRIVER],gInvQuantity[playerid][_:INV_WEAPON],gInvQuantity[playerid][_:INV_AMMO],WEAPON_LICENSE_PRICE,EXAM_PRICE,AMMO_PRICE,gServicePrices[0],gServicePrices[1],gServicePrices[2]);
+    format(data,sizeof data,"{\"kind\":%d,\"rev\":%d,\"cash\":%d,\"license\":%d,\"drive\":%d,\"weapon\":%d,\"ammo\":%d,\"permitPrice\":%d,\"examPrice\":%d,\"bat\":%d,\"batPrice\":%d,\"ammoPrice\":%d,\"prices\":[%d,%d,%d]}",
+        gServiceKind[playerid],gServiceRevision[playerid],gBankCash[playerid],gInvQuantity[playerid][_:INV_LICENSE],gInvQuantity[playerid][_:INV_DRIVER],gInvQuantity[playerid][_:INV_WEAPON],gInvQuantity[playerid][_:INV_AMMO],WEAPON_LICENSE_PRICE,EXAM_PRICE,_:gNativeBat[playerid],BAT_PRICE,AMMO_PRICE,gServicePrices[0],gServicePrices[1],gServicePrices[2]);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:service",CEF_STR(data));
     return 1;
 }
 stock ServiceInteract(playerid)
 {
+    if(!InvCanOpen(playerid)||!AdminIdle(playerid))return 0;
+    new world=GetPlayerVirtualWorld(playerid),interior=GetPlayerInterior(playerid);
+    if(AmmuWorld(world,interior)&&IsPlayerInRangeOfPoint(playerid,2.5,AMMU_X,AMMU_Y,AMMU_Z))return AmmuMove(playerid,world-AMMU_WORLD-1,false);
+    if(!world&&!interior)for(new i;i<PUBLIC_SLOT_LIMIT;i++)if(PublicPointActive(6,i)&&IsPlayerInRangeOfPoint(playerid,2.2,gPublicPos[6][i][0],gPublicPos[6][i][1],gPublicPos[6][i][2]))return AmmuMove(playerid,i,true);
     new kind=ServiceNear(playerid,1)?1:(ServiceNear(playerid,2)?2:0);
     if(!kind)return 0;
     if(!AdminIdle(playerid)||!gBankReady[playerid]||CallMode(playerid)||ExamActive(playerid))return ServiceNotice(playerid,"Once mevcut islemi bitir.");
@@ -148,7 +171,7 @@ stock ServiceAbort(playerid,const message[])
 stock ExamEnd(playerid,bool:returnPlayer,const message[])
 {
     new vid=gExamVehicle[playerid];
-    gExamVehicle[playerid]=0;gExamPoint[playerid]=0;gExamUntil[playerid]=0;gExamFast[playerid]=0;gExamGeneration[playerid]=0;
+    gExamVehicle[playerid]=0;gExamStarted[playerid]=false;gExamPoint[playerid]=0;gExamUntil[playerid]=0;gExamFast[playerid]=0;gExamGeneration[playerid]=0;
     if(!vid)return 1;
     if(IsPlayerConnected(playerid))DisablePlayerCheckpoint(playerid);
     if(IsValidVehicle(vid))
@@ -158,10 +181,7 @@ stock ExamEnd(playerid,bool:returnPlayer,const message[])
     }
     if(returnPlayer&&IsPlayerConnected(playerid)&&CharacterReady(playerid)&&GetPlayerState(playerid)!=PLAYER_STATE_WASTED)
     {
-        SetPlayerVirtualWorld(playerid,0);SetPlayerInterior(playerid,0);
-        SetPlayerPos(playerid,EXAM_X,EXAM_Y,EXAM_Z);SetCameraBehindPlayer(playerid);
-        PositionRemember(playerid,EXAM_X,EXAM_Y,EXAM_Z,0.0,0,0);
-        PositionSave(playerid);
+        SetCameraBehindPlayer(playerid);PositionCapture(playerid,true);PositionSave(playerid);
         ServiceNotice(playerid,message);
     }
     return 1;
@@ -178,7 +198,7 @@ stock bool:ExamValid(playerid)
     return ExamActive(playerid)&&CharacterReady(playerid)&&!MedicalBlocked(playerid)&&
         gExamGeneration[playerid]==gGeneration[playerid]&&gExamUntil[playerid]>gettime()&&
         IsValidVehicle(gExamVehicle[playerid])&&GetPlayerState(playerid)==PLAYER_STATE_DRIVER&&
-        GetPlayerVehicleID(playerid)==gExamVehicle[playerid]&&GetPlayerVirtualWorld(playerid)==EXAM_WORLD+playerid&&GetPlayerInterior(playerid)==0;
+        GetPlayerVehicleID(playerid)==gExamVehicle[playerid]&&GetPlayerVirtualWorld(playerid)==0&&GetPlayerInterior(playerid)==0;
 }
 stock Float:ExamSpeed(vehicleid)
 {
@@ -196,7 +216,7 @@ stock ExamStart(playerid)
     if(!ServiceValid(playerid)||gServiceKind[playerid]!=2||!InvSeedSync(playerid)||!InvReadRows(playerid,false))return ExamStartError(playerid,"Sinav su anda baslatilamadi.");
     if(gInvQuantity[playerid][_:INV_DRIVER])return ExamStartError(playerid,"Zaten ehliyetin var.");
     if(InvWeight(playerid)+gInvGrams[_:INV_DRIVER]>INV_CAPACITY)return ExamStartError(playerid,"Ehliyet icin envanterinde yer ac.");
-    new vid=CreateVehicle(401,1900.0,-2490.0,13.5,90.0,1,1,-1);
+    new vid=CreateVehicle(401,EXAM_CAR_X,EXAM_CAR_Y,EXAM_CAR_Z,270.0,1,1,-1);
     if(vid==INVALID_VEHICLE_ID||vid<=0)return ExamStartError(playerid,"Sinav araci olusturulamadi.");
     new cash,bank;
     if(!InvSQL("START TRANSACTION")){DestroyVehicle(vid);return ExamStartError(playerid,"Veritabani mesgul.");}
@@ -205,16 +225,19 @@ stock ExamStart(playerid)
     {DestroyVehicle(vid);return ServiceAbort(playerid,"Sinav icin $500 nakit ve gecerli envanter gerekli.");}
     PositionCapture(playerid,true);PositionSave(playerid);
     WeaponHolster(playerid);SavanaCefClose(playerid);MarketWalletHUD(playerid,cash-EXAM_PRICE,bank);
-    gExamVehicle[playerid]=vid;gExamPoint[playerid]=0;gExamUntil[playerid]=gettime()+300;gExamFast[playerid]=0;gExamGeneration[playerid]=gGeneration[playerid];
-    SetVehicleVirtualWorld(vid,EXAM_WORLD+playerid);SetVehicleParamsEx(vid,1,0,0,0,0,0,0);
-    SetPlayerVirtualWorld(playerid,EXAM_WORLD+playerid);SetPlayerInterior(playerid,0);
-    SetPlayerPos(playerid,1900.0,-2490.0,13.5);PutPlayerInVehicle(playerid,vid,0);SetCameraBehindPlayer(playerid);
-    ExamCheckpoint(playerid);
-    return ServiceNotice(playerid,"Direksiyon sinavi basladi. 80 km/sa sinirini asma, araci hasarlama. /sinaviptal");
+    gExamVehicle[playerid]=vid;gExamPoint[playerid]=0;gExamUntil[playerid]=gettime()+60;gExamStarted[playerid]=false;gExamFast[playerid]=0;gExamGeneration[playerid]=gGeneration[playerid];
+    SetVehicleVirtualWorld(vid,0);SetVehicleParamsEx(vid,1,0,0,0,0,0,0);
+    SetPlayerCheckpoint(playerid,EXAM_CAR_X,EXAM_CAR_Y,EXAM_CAR_Z,3.0);
+    return ServiceNotice(playerid,"Sinav araci kurs yakininda. 60 saniye icinde araca bin. /sinaviptal");
 }
 stock ExamTick(playerid)
 {
     if(!ExamActive(playerid))return 1;
+    if(!gExamStarted[playerid]){
+        if(gExamUntil[playerid]<=gettime()||MedicalBlocked(playerid)||!IsValidVehicle(gExamVehicle[playerid]))return ExamEnd(playerid,true,"Sinav araci bekleme suresi doldu.");
+        if(GetPlayerState(playerid)==PLAYER_STATE_DRIVER&&GetPlayerVehicleID(playerid)==gExamVehicle[playerid]){gExamStarted[playerid]=true;gExamUntil[playerid]=gettime()+300;ExamCheckpoint(playerid);ServiceNotice(playerid,"Sinav basladi. 80 km/sa sinirini asma ve araci hasarlama.");}
+        return 1;
+    }
     if(!ExamValid(playerid))return ExamEnd(playerid,true,"Direksiyon sinavi iptal edildi.");
     new vid=gExamVehicle[playerid],Float:hp;GetVehicleHealth(vid,hp);
     if(hp<985.0)return ExamEnd(playerid,true,"Sinav basarisiz: arac hasar aldi.");
@@ -229,6 +252,7 @@ stock ExamTick(playerid)
 stock ExamEnter(playerid)
 {
     if(!ExamActive(playerid))return 0;
+    if(!gExamStarted[playerid])return 1;
     if(!ExamValid(playerid))return ExamEnd(playerid,true,"Sinav iptal edildi.");
     new p=gExamPoint[playerid],vid=gExamVehicle[playerid],Float:hp;GetVehicleHealth(vid,hp);
     if(p<0||p>=sizeof gExamRoute||!IsPlayerInRangeOfPoint(playerid,7.0,gExamRoute[p][0],gExamRoute[p][1],gExamRoute[p][2]))return 1;
@@ -251,27 +275,14 @@ stock ServicePurchase(playerid,action,value,revision)
         if(action!=4)return ServiceSnapshot(playerid);
         return ExamStart(playerid);
     }
-    new item,amount=1,cost,model;
-    switch(action)
-    {
-        case 1:{item=_:INV_LICENSE;cost=WEAPON_LICENSE_PRICE;}
-        case 2:{if(value<0||value>=sizeof gServiceModels)return ServiceSnapshot(playerid);item=_:INV_WEAPON;model=gServiceModels[value];cost=gServicePrices[value];}
-        case 3:{if(value<1||value>100)return ServiceSnapshot(playerid);item=_:INV_AMMO;amount=value;cost=value*AMMO_PRICE;}
-        default:return ServiceSnapshot(playerid);
-    }
-    WeaponHolster(playerid);
-    if(!InvSQL("START TRANSACTION")){ServiceSnapshot(playerid);return ServiceNotice(playerid,"Veritabani mesgul.");}
-    new cash,bank;
-    if(!InvSeedSync(playerid)||!InvReadRows(playerid,true)||!MarketWallet(playerid,cash,bank)||cash<cost)return ServiceAbort(playerid,"Nakit veya envanter yetersiz.");
-    if(item!=_:INV_LICENSE&&!gInvQuantity[playerid][_:INV_LICENSE])return ServiceAbort(playerid,"Once silah ruhsati edin.");
-    if(item==_:INV_WEAPON&&gInvQuantity[playerid][_:INV_WEAPON])return ServiceAbort(playerid,"Bir karakter bir silah tasiyabilir.");
-    if(item==_:INV_LICENSE&&gInvQuantity[playerid][_:INV_LICENSE])return ServiceAbort(playerid,"Zaten ruhsatin var.");
-    if(gInvQuantity[playerid][item]+amount>100||InvWeight(playerid)+amount*gInvGrams[item]>INV_CAPACITY)return ServiceAbort(playerid,"Envanter kapasitesi yetersiz.");
-    if(item==_:INV_WEAPON&&!ServiceWeaponInsert(playerid,model))return ServiceAbort(playerid,"Silah kaydi olusturulamadi.");
-    if(!InvAdjust(playerid,item,amount)||!MarketWriteWallet(playerid,cash-cost,bank)||!InvSQL("COMMIT"))return ServiceAbort(playerid,"Satin alma tamamlanamadi.");
-    MarketWalletHUD(playerid,cash-cost,bank);ServiceSnapshot(playerid);
-    return ServiceNotice(playerid,"Satin alma tamamlandi.");
+    if(action!=2||value!=0||gNativeBat[playerid])return ServiceSnapshot(playerid);
+    if(!InvSQL("START TRANSACTION"))return ServiceAbort(playerid,"Veritabani mesgul.");
+    new q[160],cash,bank;mysql_format(gDB,q,sizeof q,"INSERT INTO character_bats(character_id) VALUES(%d)",gCharId[playerid]);
+    if(!MarketWallet(playerid,cash,bank)||cash<BAT_PRICE||!InvSQL(q,1)||!MarketWriteWallet(playerid,cash-BAT_PRICE,bank)||!InvSQL("COMMIT"))return ServiceAbort(playerid,"Satin alma basarisiz veya bakiye yetersiz.");
+    MarketWalletHUD(playerid,cash-BAT_PRICE,bank);gNativeBat[playerid]=true;GivePlayerWeapon(playerid,WEAPON:5,1);SetPlayerArmedWeapon(playerid,WEAPON_FIST);
+    ServiceSnapshot(playerid);return ServiceNotice(playerid,"Beyzbol sopasi satin alindi.");
 }
+
 public SavanaCefServiceEvent(playerid,browserid,action,value,revision)
 {
     if(!SavanaCefValid(playerid,browserid)||!gCefPage[playerid]||gCefMode[playerid]!=SERVICE_MODE)return 1;
@@ -280,15 +291,12 @@ public SavanaCefServiceEvent(playerid,browserid,action,value,revision)
 stock ServiceStart()
 {
     if(!DatabaseReady())return 0;
-    CreatePickup(1239,1,WEAPON_SHOP_X,WEAPON_SHOP_Y,WEAPON_SHOP_Z,0);
-    Create3DTextLabel("Savana | Ruhsat ve silah galerisi - Y",0xD2B578FF,WEAPON_SHOP_X,WEAPON_SHOP_Y,WEAPON_SHOP_Z+0.5,12.0,0);
     CreatePickup(1239,1,EXAM_X,EXAM_Y,EXAM_Z,0);
     Create3DTextLabel("Savana | Surucu kursu - Y",0xD2B578FF,EXAM_X,EXAM_Y,EXAM_Z+0.5,12.0,0);
     return 1;
 }
 stock ServiceIcons(playerid)
 {
-    SetPlayerMapIcon(playerid,50,WEAPON_SHOP_X,WEAPON_SHOP_Y,WEAPON_SHOP_Z,6,0,MAPICON_LOCAL);
     SetPlayerMapIcon(playerid,51,EXAM_X,EXAM_Y,EXAM_Z,29,0,MAPICON_LOCAL);
     return 1;
 }
@@ -332,6 +340,16 @@ stock ServiceAdminCommand(playerid,const cmdtext[])
     }
     if(!AdminEnd(cmdtext,pos))return AdminNotice(playerid,"Gecersiz parametre.");
     if(op==29)return VehicleAdminFuel(playerid,target,value);
+    if(op==20||op==21||op==26)
+    {
+        new q[256],serial,model;WeaponInfo(target,model,serial);
+        if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"Veritabani mesgul.");
+        if(op==20){if(serial||!ServiceWeaponInsert(target,gServiceModels[value-1]))return AdminRollback(playerid,"Silah kaydi basarisiz.");}
+        else if(op==21){if(!serial)return AdminRollback(playerid,"Once kayitli silah gerekli.");mysql_format(gDB,q,sizeof q,"UPDATE character_weapons SET native_ammo=native_ammo+%d WHERE id=%d AND native_ammo+%d<=100",value,serial,value);if(!InvSQL(q,1))return AdminRollback(playerid,"Muhimmat siniri.");}
+        else{if(!serial||!ArmoryLog(serial,playerid,target,"revoke"))return AdminRollback(playerid,"Silah kaydi yok.");mysql_format(gDB,q,sizeof q,"DELETE FROM character_weapons WHERE id=%d AND character_id=%d AND storage_kind=0",serial,gCharId[target]);if(!InvSQL(q,1))return AdminRollback(playerid,"Silah kaydi yok.");}
+        if(!AdminAudit(playerid,target,cmd[1],value,op)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Islem basarisiz.");
+        WeaponRestoreNative(target);return AdminNotice(playerid,"Ekipman kaydedildi.");
+    }
     WeaponHolster(target);
     if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"Veritabani mesgul.");
     if(!InvSeedSync(target)||!InvReadRows(target,true))return AdminRollback(playerid,"Envanter okunamadi.");

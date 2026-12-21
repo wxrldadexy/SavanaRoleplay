@@ -9,3 +9,5 @@
 
 
 #document-list,#key-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#document-list .key-item,#key-list .key-item{min-width:0;flex-direction:column;text-align:center;font-size:10px;padding:5px;white-space:normal;overflow-wrap:anywhere}.key-item.empty{opacity:.38}#document-panel,#key-panel{margin-top:10px}
+
+#document-list,#key-list{gap:4px;grid-template-columns:repeat(5,minmax(0,1fr));max-height:none}#document-list .key-item,#key-list .key-item{min-height:42px;padding:4px 2px;gap:2px;font-size:10px;border-radius:4px}#document-list .key-item svg,#key-list .key-item svg{width:15px;height:15px}#document-panel,#key-panel{margin-top:8px;padding-top:6px}
