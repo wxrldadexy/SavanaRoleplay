@@ -345,3 +345,61 @@ html[data-cef-view="phone"] #phone.light {
   #phone #home,#phone .sub,#phone #app>header,#phone .bubble{animation:none!important}
   #phone .tile,#phone button{transition:none!important}
 }
+
+/* nPhone-style four-tab Phone app, CSS-only design preview; the existing Savana call bridge stays untouched. */
+#phone #calls:not([hidden]){display:flex;flex-direction:column;overflow:hidden;padding:0;gap:6px}
+#phone .call-panels{flex:1 1 0;min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column}
+#phone .call-pane{display:none;flex:1 1 0;min-height:0;min-width:0;flex-direction:column;overflow-y:auto;overflow-x:hidden;animation:np-call-tab-in .22s ease-out;scrollbar-width:none;padding:0 1px 5px}
+@keyframes np-call-tab-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+#phone .call-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;flex:none;min-height:33px;margin:0 0 7px}
+#phone .call-heading h2{font-size:16px;line-height:1.15;font-weight:700;letter-spacing:-.025em;color:var(--np-text);margin:0;white-space:nowrap}
+#phone .call-link{background:transparent;color:#38aa76;font-size:11px;font-weight:700;white-space:nowrap;padding:6px 2px}
+#phone #call-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:none;min-width:0;border-top:1px solid var(--np-divider);padding:6px 0 1px;gap:1px;margin-top:auto}
+#phone #call-tabs label{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:4px;padding:4px 1px;min-height:41px;min-width:0;color:var(--np-secondary);font-size:9px;line-height:1.1;background:transparent;border-radius:7px;font-weight:600;white-space:nowrap}
+#phone #call-tabs label svg{width:19px;height:19px;flex:none}
+#phone #call-tab-favorites:checked~#call-tabs #call-label-favorites,#phone #call-tab-recents:checked~#call-tabs #call-label-recents,#phone #call-tab-keypad:checked~#call-tabs #call-label-keypad,#phone #call-tab-people:checked~#call-tabs #call-label-people{color:#42c98a}
+#phone #call-tab-favorites:checked~#call-tabs #call-label-favorites svg{fill:currentColor}
+#phone.light #call-tab-favorites:checked~#call-tabs #call-label-favorites,#phone.light #call-tab-recents:checked~#call-tabs #call-label-recents,#phone.light #call-tab-keypad:checked~#call-tabs #call-label-keypad,#phone.light #call-tab-people:checked~#call-tabs #call-label-people,#phone.light .call-link{color:#178451}
+#phone #call-contact-search{flex:none;margin:0 0 9px;min-height:34px;background:var(--np-soft)}
+#phone .call-list{flex:none;min-width:0}
+#phone .call-list .row{display:flex;flex-wrap:nowrap;align-items:center;padding:8px 7px;gap:5px;min-height:49px}
+#phone .call-list .row::before{content:"";width:29px;height:29px;flex:none;border-radius:9px;background:radial-gradient(circle at 50% 33%,#e8edf1 0 16%,transparent 17%),radial-gradient(ellipse at 50% 100%,#e8edf1 0 32%,transparent 34%),#747e8d}
+#phone .call-list .row>div{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12px}
+#phone .call-list .row small{font-size:10px}
+#phone .call-list .row button,#phone .call-list .row .sample-action{flex:none;padding:5px 7px;min-height:28px}
+#phone .call-list .row .favorite-star{background:transparent;color:var(--np-secondary);font-size:19px;line-height:1;min-width:26px;padding:3px}
+#phone .call-list .row .favorite-star[aria-pressed="true"]{color:#e7b94f}
+#phone .call-list .row .call-row-dial{color:#42c98a;background:var(--np-soft);font-size:10px}
+#phone.light .call-list .row .call-row-dial{color:#178451}
+#phone .call-list .row.call-missed>div{color:#eb6c75}
+#phone .call-empty{padding:17px 9px;text-align:center;font-size:12px!important}
+#phone .call-filter{display:flex;align-items:center;padding:2px;background:var(--np-soft);border-radius:7px;gap:2px}
+#phone .call-filter span{background:transparent;color:var(--np-secondary);border-radius:5px;padding:5px;font-size:9px;white-space:nowrap}
+#phone .call-filter .filter-selected{background:var(--np-card);color:var(--np-text);font-weight:700}
+#phone #call-pane-keypad #dial-form{display:flex;flex:1;min-height:0;align-items:center;justify-content:center;margin:0;gap:9px;padding:4px 2px}
+#phone #dial-form .dial-label{width:100%;flex:none;gap:0}
+#phone #dial-form .dial-label>span{font-size:10px;opacity:.72}
+#phone #dial-pad{grid-template-columns:repeat(3,minmax(0,1fr));width:min(214px,100%);gap:6px 6px;margin:0 auto;flex:none}
+#phone #dial-pad button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;width:clamp(39px,5.8vh,51px);height:clamp(39px,5.8vh,51px);min-height:0;border-radius:50%;font-size:21px!important;line-height:1.03!important;padding:0!important}
+#phone #dial-pad button small{font-size:7px;line-height:1.15;letter-spacing:.08em;color:var(--np-secondary);font-weight:700;margin-top:3px}
+#phone #dial-pad #dial-message{grid-column:1;background:transparent!important;color:var(--np-secondary)!important}
+#phone #dial-pad #dial-message svg,#phone #dial-send svg{width:17px;height:17px}
+#phone #dial-pad #dial-delete{font-size:20px!important;color:var(--np-secondary)!important}
+#phone #dial-send{display:flex;align-items:center;justify-content:center;gap:7px;width:45%;min-height:36px;max-width:132px;border-radius:24px;flex:none;margin-top:1px}
+@media(max-height:700px){#phone .call-heading h2{font-size:14px}#phone #call-tabs label{min-height:36px;font-size:8px}#phone #call-tabs label svg{width:17px;height:17px}#phone #call-pane-keypad #dial-form{gap:5px}#phone #dial-pad{gap:4px}#phone #dial-pad button{width:36px;height:36px;font-size:17px!important}#phone #dial-number{min-height:32px;padding:4px;font-size:19px}#phone #dial-send{min-height:32px}}
+@media(prefers-reduced-motion:reduce){#phone .call-pane{animation:none!important}}
+
+#phone #call-tab-favorites:checked~.call-panels #call-pane-favorites,#phone #call-tab-recents:checked~.call-panels #call-pane-recents,#phone #call-tab-keypad:checked~.call-panels #call-pane-keypad,#phone #call-tab-people:checked~.call-panels #call-pane-people{display:flex}
+#phone #call-tab-favorites:focus-visible~#call-tabs #call-label-favorites,#phone #call-tab-recents:focus-visible~#call-tabs #call-label-recents,#phone #call-tab-keypad:focus-visible~#call-tabs #call-label-keypad,#phone #call-tab-people:focus-visible~#call-tabs #call-label-people{outline:2px solid var(--np-action);outline-offset:-2px}
+#phone #calls .call-tab-control{position:absolute!important;opacity:0;pointer-events:none;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;clip-path:inset(50%)}
+#phone #call-tabs label,#phone .call-heading label.call-link{cursor:pointer;display:flex;align-items:center;justify-content:center}
+#phone #call-tabs label{flex-direction:column;gap:4px;user-select:none}
+#phone .call-list .row .sample-action{border-radius:8px;font-weight:650;text-align:center;line-height:18px;cursor:default}
+#phone #call-contact-search:disabled{opacity:1;color:var(--np-secondary);cursor:default}
+#phone .call-open-contacts{align-self:center;margin:0 auto 12px}
+#phone .call-visual{user-select:none}
+
+#phone #calls .call-heading label.call-link{color:#38aa76;font-weight:700}
+#phone.light #calls .call-heading label.call-link{color:#178451}
+#phone #call-history .row button{color:#42c98a;background:var(--np-soft);font-size:10px}
+#phone.light #call-history .row button{color:#178451}
