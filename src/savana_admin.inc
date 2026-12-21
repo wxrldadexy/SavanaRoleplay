@@ -486,13 +486,13 @@ stock AdminModeration(playerid,const cmdtext[],const command[],cursor)
 new gAtmDeleteId[MAX_PLAYERS],gAtmDeleteGen[MAX_PLAYERS];
 new gAtmEditId[MAX_PLAYERS],gAtmEditGen[MAX_PLAYERS],gAtmEditDeadline[MAX_PLAYERS],gAtmEditObject[MAX_PLAYERS];
 new Float:gAtmEditStart[MAX_PLAYERS][4];
-stock BankAtmEditCancel(playerid,bool:native=true)
+stock BankAtmEditCancel(playerid,bool:cancelNative=true)
 {
     new obj=gAtmEditObject[playerid]-1;
     gAtmEditObject[playerid]=0;gAtmEditId[playerid]=0;gAtmEditGen[playerid]=0;
     if(obj>=0&&IsPlayerConnected(playerid))
     {
-        if(native)CancelEdit(playerid);
+        if(cancelNative)CancelEdit(playerid);
         DestroyPlayerObject(playerid,obj);
     }
     return 1;
@@ -547,7 +547,7 @@ stock BankAtmEditSave(playerid,Float:x,Float:y,Float:z,Float:a)
     BankAtmEditCancel(playerid,false);
     return AdminNotice(playerid,"ATM konumu ve acisi kalici kaydedildi.");
 }
-stock BankAtmEdited(playerid,bool:playerobject,objectid,EDIT_RESPONSE:response,Float:x,Float:y,Float:z,Float:a)
+stock BankAtmEdited(playerid,playerobject,objectid,EDIT_RESPONSE:response,Float:x,Float:y,Float:z,Float:a)
 {
     if(!playerobject||!gAtmEditId[playerid]||objectid+1!=gAtmEditObject[playerid])return 1;
     if(response==EDIT_RESPONSE_UPDATE)return 1;

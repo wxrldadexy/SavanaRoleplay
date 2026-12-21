@@ -604,7 +604,7 @@ public OnPlayerEditAttachedObject(playerid, EDIT_RESPONSE:response, index, model
 }
 
 
-public OnPlayerEditObject(playerid, bool:playerobject, objectid, EDIT_RESPONSE:response,
+public OnPlayerEditObject(playerid, playerobject, objectid, EDIT_RESPONSE:response,
     Float:fX, Float:fY, Float:fZ, Float:fRotX, Float:fRotY, Float:fRotZ)
 {
     #pragma unused fRotX,fRotY

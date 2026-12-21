@@ -35,7 +35,15 @@ stock PhoneFitLoad()
     PhoneFitDefaults(0);PhoneFitDefaults(1);
     if(!DatabaseReady())return 0;
     new Cache:timing=mysql_query(gDB,"SELECT read_ms,read_speed FROM phone_pose_settings WHERE id=1");
-    if(timing!=MYSQL_INVALID_CACHE){if(mysql_errno(gDB)==0&&cache_num_rows()==1){cache_get_value_name_int(0,"read_ms",gPhoneReadMs);cache_get_value_name_float(0,"read_speed",gPhoneReadSpeed);}cache_delete(timing);}
+    if(timing!=MYSQL_INVALID_CACHE)
+    {
+        if(mysql_errno(gDB)==0&&cache_num_rows()==1)
+        {
+            cache_get_value_name_int(0,"read_ms",gPhoneReadMs);
+            cache_get_value_name_float(0,"read_speed",gPhoneReadSpeed);
+        }
+        cache_delete(timing);
+    }
     if(gPhoneReadMs<300||gPhoneReadMs>3600)gPhoneReadMs=0;
     if(gPhoneReadSpeed!=1.0&&gPhoneReadSpeed!=2.0&&gPhoneReadSpeed!=4.1)gPhoneReadSpeed=4.1;
     new Cache:r=mysql_query(gDB,"SELECT pose,off_x,off_y,off_z,rot_x,rot_y,rot_z,scale_x,scale_y,scale_z FROM phone_prop_settings ORDER BY pose");
