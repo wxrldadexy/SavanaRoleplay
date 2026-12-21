@@ -288,8 +288,8 @@ stock ServiceStart()
 }
 stock ServiceIcons(playerid)
 {
-    SetPlayerMapIcon(playerid,50,WEAPON_SHOP_X,WEAPON_SHOP_Y,WEAPON_SHOP_Z,6,0,MAPICON_GLOBAL);
-    SetPlayerMapIcon(playerid,51,EXAM_X,EXAM_Y,EXAM_Z,29,0,MAPICON_GLOBAL);
+    SetPlayerMapIcon(playerid,50,WEAPON_SHOP_X,WEAPON_SHOP_Y,WEAPON_SHOP_Z,6,0,MAPICON_LOCAL);
+    SetPlayerMapIcon(playerid,51,EXAM_X,EXAM_Y,EXAM_Z,29,0,MAPICON_LOCAL);
     VehicleServiceIcons(playerid);return 1;
 }
 stock ServicePlayerCommand(playerid,const cmdtext[])
@@ -362,3 +362,4 @@ stock ServiceAdminCommand(playerid,const cmdtext[])
     ServiceNotice(target,"Yetkili belge veya ekipman kaydini guncelledi.");
     return AdminNotice(playerid,"Islem kaydedildi.");
 }
+
