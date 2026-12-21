@@ -104,13 +104,13 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (29)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (30)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
 assert "character_wallets" in banksql and "trg_wallet_audit" in banksql
 assert "WHERE character_id=%d AND cash=%d AND bank=%d" in bank and "cache_affected_rows() != 1" in bank
-assert "BankNear(playerid)" in bank and "IsPlayerInRangeOfPoint(playerid, 3.0" in bank and "GetPlayerVirtualWorld(playerid) == 0" in bank
+assert "BankNear(playerid)" in bank and "BankAtmNearest(playerid,3.0)" in bank and "GetPlayerVirtualWorld(playerid) == 0" in bank
 assert "sql/004_banking.sql" in read("local-test/LocalTest.ps1") and "BANK_SMOKE_OK" in read("local-test/LocalTest.ps1")
 assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
@@ -666,7 +666,7 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (29)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (30)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
 
 # v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.
@@ -707,7 +707,7 @@ assert 'FOR UPDATE' in economy and 'AdminLevel(playerid)<ADMIN_OWNER' in biz
 assert 'EcoBusinessPosition(world,interior,x,y,z)' in read('src/savana_position.inc')
 assert 'savana:adminbusiness' in cef and 'savana:adminbusiness' in read('cef/savana/admin.js')
 assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test and 'PHONE_THREAD_INDEX_OK' in local_test
-assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 29' in local_test
+assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 30' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
 
@@ -729,3 +729,4 @@ assert "10+gTaxiMetres[playerid]*15/1000+gTaxiWait[playerid]/60*2" in taxi
 assert "TaxiDetach(driver,matched?p:-1);" in taxi and taxi.index("TaxiDetach(driver,matched?p:-1);")<taxi.index("if(!TaxiPay(driver,p,")
 assert "FacInviteCurrent" in fac and "revision!=gFacRevision[playerid]||op==0" in fac
 print("PASS: indexed vehicle lookups, bounded law retries, matched taxi sessions and unchanged fare formula, guarded faction revisions.")
+
