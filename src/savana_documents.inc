@@ -33,6 +33,7 @@ stock DocumentSeed(charid)
 }
 stock bool:DocumentOwns(playerid,item=5)
 {
+    if(item==10||item==11)return DocumentBadge(playerid)==item;
     if(item<5||item>7)return false;
     new query[160];mysql_format(gDB,query,sizeof query,"SELECT quantity FROM character_inventory WHERE character_id=%d AND item_id=%d AND quantity>0 LIMIT 1",gCharId[playerid],item);
     new Cache:r=mysql_query(gDB,query);
@@ -125,8 +126,9 @@ stock DocumentCommand(playerid,const cmdtext[])
     new item=5;
     if(!strcmp(cmdtext[start],"ruhsat",true))item=6;
     else if(!strcmp(cmdtext[start],"ehliyet",true))item=7;
-    else if(cmdtext[start]!=EOS&&strcmp(cmdtext[start],"kimlik",true))return InvNotice(playerid,"Kullanim: /belgegoster ID [kimlik/ruhsat/ehliyet]");
-    if(!len||target>=MAX_PLAYERS)return InvNotice(playerid,"Kullanim: /belgegoster ID [kimlik/ruhsat/ehliyet]");
+    else if(!strcmp(cmdtext[start],"rozet",true)){item=DocumentBadge(playerid);if(!item)return InvNotice(playerid,"Departman rozetiniz yok.");}
+    else if(cmdtext[start]!=EOS&&strcmp(cmdtext[start],"kimlik",true))return InvNotice(playerid,"Kullanim: /belgegoster ID [kimlik/ruhsat/ehliyet/rozet]");
+    if(!len||target>=MAX_PLAYERS)return InvNotice(playerid,"Kullanim: /belgegoster ID [kimlik/ruhsat/ehliyet/rozet]");
     return DocumentShow(playerid,target,item);
 }
 public DocumentTick()
@@ -144,3 +146,4 @@ public DocumentTick()
 }
 stock DocumentStart(){gDocTimer=SetTimer("DocumentTick",1000,true);return gDocTimer!=0;}
 stock DocumentStop(){if(gDocTimer)KillTimer(gDocTimer);gDocTimer=0;return 1;}
+
