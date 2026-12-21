@@ -4,7 +4,7 @@
 #define MARKET_WORLD (2000)
 #define MARKET_INTERIOR (17)
 // Door coordinates: CIT Tools GTA SA interior listing; +1 Z for player center.
-new const Float:gMarketPos[MARKET_COUNT][3] = {
+new Float:gMarketPos[MARKET_COUNT][3] = {
     {1492.50,-1769.00,18.30},
     {1833.54,-1843.38,13.56},
     {1352.31,-1758.30,13.51},
@@ -36,6 +36,7 @@ new const gMarketNames[MARKET_COUNT][] = {
     "Creek Market",
     "Starfish East Market"
 };
+new gMarketPickup[MARKET_COUNT],Text3D:gMarketNameLabel[MARKET_COUNT],Text3D:gMarketActionLabel[MARKET_COUNT];
 new gMarketInside[MAX_PLAYERS], gMarketRevision[MAX_PLAYERS], gMarketSupplyTimer;
 forward MarketSupply();
 
@@ -43,9 +44,9 @@ stock MarketSetup()
 {
     for (new i; i < MARKET_COUNT; i++)
     {
-        CreatePickup(1239,1,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2]-0.5,0);
-        Create3DTextLabel(gMarketNames[i],0xD2B578FF,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2]+0.5,20.0,0);
-        Create3DTextLabel("Devlet Marketi | Y",0xE5DCCAFF,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2]+0.2,15.0,0);
+        gMarketPickup[i]=CreatePickup(1239,1,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2]-0.5,0);
+        gMarketNameLabel[i]=Create3DTextLabel(gMarketNames[i],0xD2B578FF,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2]+0.5,20.0,0);
+        gMarketActionLabel[i]=Create3DTextLabel("Devlet Marketi | Y",0xE5DCCAFF,gMarketPos[i][0],gMarketPos[i][1],gMarketPos[i][2]+0.2,15.0,0);
         CreatePickup(1239,1,-25.7220,-187.8216,1003.0,MARKET_WORLD+i+1);
         Create3DTextLabel("Y - Cikis",0xD2B578FF,-25.7220,-187.8216,1004.2,15.0,MARKET_WORLD+i+1);
     }
@@ -242,3 +243,4 @@ stock MarketInteract(playerid)
     gMarketBiz[playerid] = biz;
     return SavanaCefMarketShow(playerid);
 }
+
