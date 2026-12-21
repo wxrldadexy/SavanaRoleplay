@@ -1,4 +1,4 @@
-#define SAVANA_SCHEMA_VERSION (29)
+#define SAVANA_SCHEMA_VERSION (30)
 #define CITY_MODE (16)
 #define BETA_MODE (15)
 #define FAC_MODE (14)
@@ -45,3 +45,4 @@ stock PlayerSlotLimit()
 
 new gMarketBiz[MAX_PLAYERS];
 new gVehicleMode[MAX_PLAYERS];
+
