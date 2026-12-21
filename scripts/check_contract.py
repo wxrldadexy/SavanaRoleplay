@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (30)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (31)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -311,15 +311,17 @@ assert "#define HOUSE_LABEL_RANGE (3.5)" in house and "#define HOUSE_MARKER_Z (-
 assert "HOUSE_LABEL_RANGE,0,true" in house and "Y - Emlak" not in house
 print("PASS: locked entrance, authorized unlock, close-range property label.")
 
-# Physical house keys are independently owned, transactional, transferable and never ground items.
+# Rental-only house keys and transferable vehicle copies share a strict capacity.
 assert "house_key_items" in read("sql/014_house_key_items.sql")
 assert "HOUSE_KEY_PRICE (200)" in house and "cash-HOUSE_KEY_PRICE" in house
 assert "INSERT INTO house_key_items(house_id,character_id)" in house
-assert "UPDATE house_key_items k JOIN houses h" in house and "k.character_id=%d" in house
+assert "UPDATE vehicle_key_items SET character_id=%d" in house and "h.rent_until>UNIX_TIMESTAMP()" in house
 assert "InvNearPlayer(playerid,target)" in house and "HouseKeyCount(gCharId[target])" in house
-assert "SELECT id FROM house_key_items" in house and "DELETE FROM house_key_items" in house
+assert "DELETE FROM house_key_items" in house and "HouseOwner(playerid,s) || HouseTenant(playerid,s)" in house
+assert "HOUSE_KEY_LIMIT (5)" in house and "INSERT INTO vehicle_key_items" in house
 assert 'savana:keygive' in cef and 'savana:keygive' in read("cef/savana/inventory.js")
-assert 'data-action="14"' in read("cef/savana/house.html")
+assert 'data-action="14"' not in read("cef/savana/house.html")
+assert 'data-action="13"' in read("cef/savana/vehicle.html")
 assert 'id="furniture"' not in read("cef/savana/house.html") and 'data-action="6"' not in read("cef/savana/house.html")
 assert "HouseFurnitureSync" not in game and "HouseFurnitureEdit" not in house
 assert "sql/014_house_key_items.sql" in read("local-test/LocalTest.ps1")
@@ -600,14 +602,14 @@ print("PASS: selected phone pose and matching native calibrator, separate hand/c
 
 # v0.14.3: one-shot frozen reading pose; editor opens after the pose settles.
 read_pose=phone.split("stock bool:PhoneReadPose(",1)[1].split("stock bool:PhonePropSet(",1)[0]
-assert '4.1,false,false,false,true,0,SYNC_ALL' in read_pose
+assert '4.1,false,false,false,true,gPhoneReadMs,SYNC_ALL' in read_pose
 begin=fit.split("stock PhoneFitBegin(",1)[1].split("stock PhoneFitCommand(",1)[0]
 native=fit.split("stock PhoneFitOpenNative(",1)[1].split("stock PhoneFitTick(",1)[0]
 tick=fit.split("stock PhoneFitTick(",1)[1].split("stock PhoneFitRefresh(",1)[0]
 cancel=fit.split("stock PhoneFitCancel(",1)[1].split("stock PhoneFitOpenNative(",1)[0]
 edited=fit.split("stock PhoneFitEdited(",1)[1]
 assert "if(pose)return PhoneFitOpenNative(playerid);" in begin
-assert "GetTickCount()+PHONE_FIT_READ_SETTLE_MS" in begin
+assert "GetTickCount()+(gPhoneReadMs?gPhoneReadMs+250:PHONE_FIT_READ_SETTLE_MS)" in begin
 assert "#define PHONE_FIT_READ_SETTLE_MS (3700)" in fit
 assert "if(!PhoneFitStillValid(playerid))" in tick and "now-gPhoneFit[playerid][PF_EDIT_AT]>=0" in tick
 assert "if(gPhoneFitNativeOpen[playerid])return 1;" in native
@@ -666,7 +668,7 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (30)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (31)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
 
 # v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.
@@ -707,7 +709,7 @@ assert 'FOR UPDATE' in economy and 'AdminLevel(playerid)<ADMIN_OWNER' in biz
 assert 'EcoBusinessPosition(world,interior,x,y,z)' in read('src/savana_position.inc')
 assert 'savana:adminbusiness' in cef and 'savana:adminbusiness' in read('cef/savana/admin.js')
 assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test and 'PHONE_THREAD_INDEX_OK' in local_test
-assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 30' in local_test
+assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 31' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
 
@@ -730,3 +732,11 @@ assert "TaxiDetach(driver,matched?p:-1);" in taxi and taxi.index("TaxiDetach(dri
 assert "FacInviteCurrent" in fac and "revision!=gFacRevision[playerid]||op==0" in fac
 print("PASS: indexed vehicle lookups, bounded law retries, matched taxi sessions and unchanged fare formula, guarded faction revisions.")
 
+
+assert "VehicleFuelNear(playerid,slot)" in vehicle and "VehicleServiceNear(playerid,slot)" in vehicle
+assert '"/aractamir"' in vehicle and "gRepairStations" in vehicle and "repair_markers" in read("src/savana_mapedit.inc")
+assert "VehicleShowroomBuild(playerid)" in vehicle and "VehicleShowroomDestroy(playerid)" in vehicle
+assert 'AdminFlyActive(playerid)' in read("src/savana_position.inc") and "AdminLevel(playerid)<ADMIN_MOD" in read("src/savana_fly.inc")
+assert 'document-list' in read("cef/savana/index.html") and "DocumentBadge(playerid)" in read("src/savana_cef.inc")
+assert '031_service_keys.sql' in local_test and "vehicle_key_items" in read("sql/031_service_keys.sql")
+print("PASS: staged service/key/department document and safe-return flight contracts.")
