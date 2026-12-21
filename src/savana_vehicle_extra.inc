@@ -31,7 +31,9 @@ public VehicleTimedEnd(playerid,generation,token)
         GetPlayerVehicleID(playerid)!=gVehicles[slot][V_ID]||!VehicleHasKey(playerid,slot))return VehicleNotice(playerid,"Islem iptal edildi.");
     if(kind==1)
     {
-        if(gVehicles[slot][V_ENGINE]||gVehicles[slot][V_FUEL]<=0.0||gVehicles[slot][V_HP]<=250.0||BillingRestricted(2,gVehicles[slot][V_DB],gVehicles[slot][V_OWNER]))return VehicleNotice(playerid,"Motor calistirilamadi.");
+        VehicleSampleHealth(slot);
+        if(gVehicles[slot][V_HP]<VEH_BREAK_HEALTH)return VehicleBreakMessage(playerid);
+        if(gVehicles[slot][V_ENGINE]||gVehicles[slot][V_FUEL]<=0.0||BillingRestricted(2,gVehicles[slot][V_DB],gVehicles[slot][V_OWNER]))return VehicleNotice(playerid,"Motor calistirilamadi.");
         gVehicles[slot][V_ENGINE]=1;VehicleApply(slot);
         RPChatSend(playerid,RP_DO,"Motorun çalışmasıyla birlikte araçtan hafif bir motor sesi duyulur.",true);
         return 1;
@@ -41,6 +43,7 @@ public VehicleTimedEnd(playerid,generation,token)
 }
 stock VehicleStartDelayed(playerid,slot)
 {
+    VehicleSampleHealth(slot);if(gVehicles[slot][V_HP]<VEH_BREAK_HEALTH)return VehicleBreakMessage(playerid);
     if(VehicleTimedBusy(playerid)||BillingRestricted(2,gVehicles[slot][V_DB],gVehicles[slot][V_OWNER]))return VehicleNotice(playerid,"Islem devam ediyor veya arac vergi kisitlamasinda.");
     RPChatSend(playerid,RP_ME,"Kontağı çevirerek aracın motorunu çalıştırmaya çalışır.",true);
     gVehOpKind[playerid]=1;gVehOpId[playerid]=gVehicles[slot][V_DB];
@@ -89,7 +92,7 @@ stock VehicleParkPersistent(playerid,slot)
     gVehicles[slot][V_PARKED]=1;gVehicles[slot][V_DIRTY]=false;
     VehicleClose(playerid);
     if(GetPlayerVehicleID(playerid)==vid)RemovePlayerFromVehicle(playerid);
-    gVehRuntimeSlot[vid]=0;gVehicles[slot][V_ID]=0;DestroyVehicle(vid);
+    VehicleFlashCancel(slot);gVehRuntimeSlot[vid]=0;gVehicles[slot][V_ID]=0;DestroyVehicle(vid);
     return VehicleNotice(playerid,"Arac park edildi. Telefon > Araclarim.");
 }
 stock VehicleUnpark(playerid,slot)

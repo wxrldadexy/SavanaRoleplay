@@ -153,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 38) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 39) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -181,6 +181,7 @@ try {
     if ($installedSchema -lt 36) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/036_transport_market.sql') -Raw) }
     if ($installedSchema -lt 37) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/037_classifieds_door.sql') -Raw) }
     if ($installedSchema -lt 38) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/038_news_tolls.sql') -Raw) }
+    if ($installedSchema -lt 39) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/039_vehicle_safety_wounds.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -563,6 +564,10 @@ UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND ite
 UPDATE vehicle_trunk SET quantity=quantity+1 WHERE vehicle_id=@v AND item_id=1;
 UPDATE character_vehicles SET fuel=76,mileage=12.5,health=850,locked=0 WHERE id=@v;
 SELECT IF((SELECT bank FROM character_wallets WHERE character_id=@c)=150 AND (SELECT COUNT(*) FROM character_vehicles WHERE id=@v AND owner_character_id=@c AND fuel=76 AND mileage=12.5 AND health=850 AND locked=0)=1 AND (SELECT quantity FROM vehicle_trunk WHERE vehicle_id=@v AND item_id=1)=1 AND (SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=1 AND (SELECT COUNT(*) FROM vehicle_keys WHERE vehicle_id=@v AND character_id=@r)=1,'VEHICLE_SMOKE_OK','VEHICLE_SMOKE_FAIL');
+SAVEPOINT safety_health;
+UPDATE character_vehicles SET health=300,roleplay_health=149 WHERE id=@v;
+SELECT IF((SELECT COUNT(*) FROM character_vehicles WHERE id=@v AND health=300 AND roleplay_health=149)=1,'VEHICLE_SAFETY_OK','VEHICLE_SAFETY_FAIL');
+ROLLBACK TO SAVEPOINT safety_health;
 SELECT IF((SELECT COUNT(*) FROM account_admins WHERE account_id=@a)=0,'ADMIN_DEFAULT_OK','ADMIN_DEFAULT_FAIL');
 INSERT INTO account_admins(account_id,admin_level) VALUES(@a,2);
 UPDATE character_wallets SET cash=cash+100 WHERE character_id=@c;
@@ -622,6 +627,9 @@ INSERT INTO phone_transfers(sender_id,receiver_id,amount,created_at) VALUES(@c,@
 SELECT IF((SELECT COUNT(*) FROM phone_contacts WHERE owner_id=@c)=1 AND (SELECT COUNT(*) FROM phone_messages WHERE receiver_id=@r AND read_at=12346)=1 AND (SELECT COUNT(*) FROM phone_transfers WHERE sender_id=@c AND amount=10)=1 AND (SELECT bank FROM character_wallets WHERE character_id=@c)+(SELECT bank FROM character_wallets WHERE character_id=@r)=@before,'PHONE_SMOKE_OK','PHONE_SMOKE_FAIL');
 INSERT INTO character_medical(character_id,condition_code,until_at,health,x,y,z,cause) VALUES(@c,1,123456,20,123,456,15,24);
 SELECT IF((SELECT condition_code FROM character_medical WHERE character_id=@c)=1 AND (SELECT until_at FROM character_medical WHERE character_id=@c)=123456 AND (SELECT x FROM character_medical WHERE character_id=@c)=123,'MEDICAL_DOWN_OK','MEDICAL_DOWN_FAIL');
+UPDATE character_medical SET wound_data='0:0,1:24' WHERE character_id=@c;
+SELECT IF((SELECT wound_data FROM character_medical WHERE character_id=@c)='0:0,1:24','MEDICAL_WOUND_OK','MEDICAL_WOUND_FAIL');
+UPDATE character_medical SET wound_data='' WHERE character_id=@c;
 UPDATE character_medical SET condition_code=0,until_at=0,health=20 WHERE character_id=@c;
 UPDATE character_wallets SET cash=4000 WHERE character_id=@c;
 UPDATE character_wallets SET cash=cash-3000 WHERE character_id=@c AND cash>=3000;
@@ -743,6 +751,7 @@ ROLLBACK;
         if ($smokeResults -notcontains 'HOUSE_SMOKE_OK') { throw 'House SQL smoke failed.' }
         Write-Host 'PASS: property ownership, wallet, keys, storage, garage and furniture schema.'
         if ($smokeResults -notcontains 'MOD_SMOKE_OK') { throw 'Moderation SQL smoke failed.' }
+        if ($smokeResults -notcontains 'VEHICLE_SAFETY_OK' -or $smokeResults -notcontains 'MEDICAL_WOUND_OK') { throw 'Safety and wound SQL smoke failed.' }
         if ($smokeResults -notcontains 'VEHICLE_SMOKE_OK') { throw 'Vehicle SQL smoke failed.' }
         if ($smokeResults -notcontains 'POSITION_SMOKE_OK' -or $smokeResults -notcontains 'STATE_MARKET_OK') { throw 'Position/state market SQL smoke failed.' }
         foreach ($marker in @('PROPERTY_MIGRATION_OK','PROPERTY_UNIQUE_OK','PROPERTY_ROLLBACK_OK')) { if ($smokeResults -notcontains $marker) { throw "Property address smoke failed: $marker" } }

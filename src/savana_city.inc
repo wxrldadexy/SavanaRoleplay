@@ -206,7 +206,7 @@ stock CityMechanicAccept(playerid)
     new slot=VehicleNearest(playerid);if(slot<0||gVehicles[slot][V_DB]!=id||gVehicles[slot][V_OWNER]!=gCharId[playerid]||gVehicles[slot][V_ENGINE]||!VehicleServiceNear(playerid,slot)||!VehicleServiceNear(m,slot)||gVehicles[slot][V_CITY_IMPOUND])return CityNotice(playerid,"Arac servis noktasinda olmali.");
     VehicleCapture(slot,false);if(!VehicleNeedsRepair(slot))return CityNotice(playerid,"Arac saglam.");
     new cash,bank,mc,mb,q[256];if(!InvSQL("START TRANSACTION"))return CityNotice(playerid,"DB mesgul.");
-    mysql_format(gDB,q,sizeof q,"UPDATE character_vehicles SET health=1000,panels=0,doors=0,lights=0,tires=0 WHERE id=%d AND city_impound=0",id);
+    mysql_format(gDB,q,sizeof q,"UPDATE character_vehicles SET health=1000,roleplay_health=1000,panels=0,doors=0,lights=0,tires=0 WHERE id=%d AND city_impound=0",id);
     if(!MarketWallet(playerid,cash,bank)||bank<250||!MarketWallet(m,mc,mb)||mb>BANK_MAX-200||!MarketWriteWallet(playerid,cash,bank-250)||!MarketWriteWallet(m,mc,mb+200)||!InvSQL(q)||!CityServiceLog(slot,playerid,m,3,250)||!GovernmentPost(playerid,50,"mechanic_fee",gVehicles[slot][V_DB])||!InvSQL("COMMIT"))return CityRollback(playerid,"Tamir kaydedilemedi.");
     gVehicles[slot][V_HP]=1000.0;gVehicles[slot][V_PANELS]=0;gVehicles[slot][V_DOORS]=0;gVehicles[slot][V_LIGHTD]=0;gVehicles[slot][V_TIRES]=0;
     RepairVehicle(gVehicles[slot][V_ID]);VehicleApply(slot);CityVehicleFit(slot);

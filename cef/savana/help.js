@@ -8,7 +8,7 @@ const groups={
 "Telefon":[["/telefon","Telefon uygulamaları"],["/atm","ATM yakınında banka menüsü"],["/banka","Banka işlemleri"]],
 "Meslekler":[["/taksikabul","Taksi çağrısını kabul et"],["/taksibitir","Taksi yolculuğunu bitir"]],
 "Animasyonlar":[["/anim","Animasyon menüsü"]],
-"Yardım ve destek":[["/112","Sağlık yardımı"],["/cefkontrol","CEF durumunu kontrol et"],["/cefyenile","CEF arayüzünü yenile"]],
+"Yardım ve destek":[["/112","Sağlık yardımı"],["/hasarlar [ID]","Yakındaki yaralının hasar bölgelerini incele"],["/yaralitasi [ID]","Yakındaki yaralıyı taşı"],["/yaralibirak","Taşıdığın yaralıyı bırak"],["/cefkontrol","CEF durumunu kontrol et"],["/cefyenile","CEF arayüzünü yenile"]],
 "Yönetici":[["/admin","Yönetim paneli",1],["/atmekle","ATM ekle",1],["/atmsil","ATM sil",1],["/markerduzenle","Konum düzenle",1],["/reklamekle","SNVNEWS noktası ekle",1],["/reklamduzenle [ID]","SNVNEWS noktasını taşı",1],["/reklamsil [ID]","SNVNEWS noktasını sil",1],["/giseekle","Bulunduğun yere gişe şeridi",1],["/giseduzenle [ID] [odeme|bariyer|kabin]","Gişe bileşeni taşı",1],["/giseucret [ID] [ücret]","Gişe geçiş bedeli",1],["/giseliste","Gişe listesi",1],["/gisegit [ID]","Gişeye git",1],["/gisesil [ID]","Gişeyi sil",1],["/kursgoto","Ehliyet merkezine git",2]]
 };
 function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}

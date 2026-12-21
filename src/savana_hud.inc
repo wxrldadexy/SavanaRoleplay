@@ -71,7 +71,7 @@ stock HudVehicle(playerid)
     if(slot>=0&&slot<VEH_LIMIT&&gVehicles[slot][V_ID]==GetPlayerVehicleID(playerid))
     {
         vals[0]=1;vals[1]=floatround(ExamSpeed(gVehicles[slot][V_ID]));
-        vals[2]=floatround(gVehicles[slot][V_FUEL]);vals[3]=floatround(gVehicles[slot][V_HP]/10.0);
+        vals[2]=floatround(gVehicles[slot][V_FUEL]);vals[3]=floatround(gVehicles[slot][V_HP]/10.0,floatround_floor);
     }
     else if(ExamActive(playerid)&&GetPlayerState(playerid)==PLAYER_STATE_DRIVER)
     {
