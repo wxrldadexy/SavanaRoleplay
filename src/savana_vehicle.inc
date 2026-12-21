@@ -27,6 +27,9 @@ new gFuelPickup[sizeof gFuelStations],Text3D:gFuelLabel[sizeof gFuelStations];
 new Float:gRepairStations[][3]={{2076.4800,-1831.4200,13.7625},{1024.9800,-1034.3500,32.3953},{488.2800,-1729.7000,11.5906},{-1904.5300,272.9000,42.1531},{-1781.8100,1209.4200,25.0359},{-2425.7300,1032.9900,51.4812},{1968.7400,2167.4900,11.2938},{-1420.5500,2596.1600,56.9422},{-95.0000,1111.4100,20.8406},{725.0200,-462.5200,16.0594},{2644.8600,-2034.2300,13.2391},{1046.3500,-1025.9300,31.8719},{-2711.3500,217.4800,4.5828},{-1935.8600,234.5300,34.5516},{2391.6600,1043.6000,10.7938}};
 new const Float:gRepairDoors[][4]={{2071.4800,-1831.4200,14.5625,0.0000},{1024.9800,-1029.3500,33.1953,90.0000},{488.2800,-1734.7000,12.3906,90.0000},{-1904.5300,277.9000,42.9531,90.0000},{-1786.8100,1209.4200,25.8359,0.0000},{-2425.7300,1027.9900,52.2812,90.0000},{1968.7400,2162.4900,12.0938,90.0000},{-1420.5500,2591.1600,57.7422,90.0000},{-100.0000,1111.4100,21.6406,0.0000},{720.0200,-462.5200,16.8594,0.0000},{2644.8600,-2039.2300,14.0391,90.0000},{1041.3500,-1025.9300,32.6719,0.0000},{-2716.3500,217.4800,5.3828,0.0000},{-1935.8600,239.5300,35.3516,90.0000},{2386.6600,1043.6000,11.5938,0.0000}};
 new gRepairPickup[sizeof gRepairStations],Text3D:gRepairLabel[sizeof gRepairStations];
+// Outward-facing normal for each fixed doorway; marker moves never move the blocker.
+new const Float:gRepairNormal[][2]={{1.0,0.0},{0.0,-1.0},{0.0,1.0},{0.0,-1.0},{1.0,0.0},{0.0,1.0},{0.0,1.0},{0.0,1.0},{1.0,0.0},{1.0,0.0},{0.0,1.0},{1.0,0.0},{1.0,0.0},{0.0,-1.0},{1.0,0.0}};
+new gRepairGuardTick[MAX_PLAYERS];
 new const gVehModels[VEH_CATALOGUE]={401,405,426,489,560,562};
 new const gVehPrices[VEH_CATALOGUE]={900,4500,6500,11000,18500,22000};
 new const gVehNames[VEH_CATALOGUE][]={"Bravura","Sentinel","Premier","Rancher","Sultan","Elegy"};
@@ -267,6 +270,35 @@ stock bool:VehicleStationary(slot)
     new Float:x,Float:y,Float:z;GetVehicleVelocity(gVehicles[slot][V_ID],x,y,z);
     return floatabs(x)+floatabs(y)+floatabs(z)<=0.01;
 }
+stock bool:VehicleRepairZoneGuard(playerid)
+{
+    if(!CharacterReady(playerid)||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
+    new PLAYER_STATE:state=GetPlayerState(playerid);
+    if(state!=PLAYER_STATE_ONFOOT&&state!=PLAYER_STATE_DRIVER)return false;
+    new now=GetTickCount();
+    if(now-gRepairGuardTick[playerid]<150)return false;
+    gRepairGuardTick[playerid]=now;
+    new Float:x,Float:y,Float:z;
+    GetPlayerPos(playerid,x,y,z);
+    for(new i;i<sizeof gRepairDoors;i++)
+    {
+        if(floatabs(z-gRepairDoors[i][2])>2.6)continue;
+        new Float:dx=x-gRepairDoors[i][0],Float:dy=y-gRepairDoors[i][1],Float:nx=gRepairNormal[i][0],Float:ny=gRepairNormal[i][1];
+        new Float:depth=dx*nx+dy*ny,Float:across=dx*ny-dy*nx;
+        if(depth>0.4||depth< -7.0||floatabs(across)>(i>=10?3.5:2.3))continue;
+        new Float:outX=gRepairDoors[i][0]+nx*5.5,Float:outY=gRepairDoors[i][1]+ny*5.5,Float:outZ=gRepairDoors[i][2]-0.8;
+        if(state==PLAYER_STATE_DRIVER)
+        {
+            new vid=GetPlayerVehicleID(playerid);
+            if(!IsValidVehicle(vid))return false;
+            SetVehicleVelocity(vid,0.0,0.0,0.0);SetVehiclePos(vid,outX,outY,outZ);
+        }
+        else SetPlayerPos(playerid,outX,outY,outZ);
+        VehicleNotice(playerid,"Tamirhane kapali. Disarida /aractamir kullanin.");
+        return true;
+    }
+    return false;
+}
 stock bool:VehicleFuelNear(playerid,slot)
 {
     if(!VehicleNearSlot(playerid,slot)||!VehicleStationary(slot)||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
@@ -440,7 +472,7 @@ stock VehicleReset(playerid)
 {
     VehicleTestEnd(playerid,false);
     VehicleClose(playerid,false);
-    gVehReturnReady[playerid]=false;gVehFuelDialogId[playerid]=0;
+    gVehReturnReady[playerid]=false;gVehFuelDialogId[playerid]=0;gRepairGuardTick[playerid]=0;
     gVehDriverSlot[playerid]=-1;gVehManaged[playerid]=-1;gVehSelected[playerid]=0;gVehColor[playerid]=0;
 }
 stock bool:VehicleModalValid(playerid,mode)
@@ -796,14 +828,14 @@ stock VehicleCommand(playerid,const cmdtext[])
         gVehFuelDialogId[playerid]=gVehicles[slot][V_DB];gVehFuelDialogGen[playerid]=gGeneration[playerid];
         return ShowPlayerDialog(playerid,VEH_FUEL_DIALOG,DIALOG_STYLE_LIST,"Savana | Benzin","%10 yakit - en fazla $20\n%25 yakit - en fazla $50\nDepoyu doldur - $2 / yuzde","Satin al","Iptal");
     }
-        if(!strcmp(cmdtext,"/aractamir",true))
+    if(!strcmp(cmdtext,"/aractamir",true))
     {
         if(!VehicleModalFree(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_DRIVER)return VehicleNotice(playerid,"Surucu koltugunda ve menuler kapali olmali.");
         new slot=VehicleNearest(playerid);
         if(slot<0||!VehicleHasKey(playerid,slot)||!VehicleServiceNear(playerid,slot)||gVehicles[slot][V_ENGINE])return VehicleNotice(playerid,"Tamirhane markerina yaklasin, durun ve motoru kapatin.");
         return VehicleRepair(playerid,slot);
     }
-if (!strcmp(cmdtext,"/galeri",true)) return VehicleGallery(playerid);
+    if (!strcmp(cmdtext,"/galeri",true)) return VehicleGallery(playerid);
     if (!strcmp(cmdtext,"/arac",true)) return VehicleManage(playerid);
     if (!strcmp(cmdtext,"/araclarim",true))
     {
