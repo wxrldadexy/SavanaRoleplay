@@ -12,17 +12,64 @@ forward BankLoaded(playerid, generation, charid, token);
 forward BankChanged(playerid, generation, charid, token, amount, deposit);
 forward BankTimeout(playerid, generation, token);
 
+#define BANK_ATM_LIMIT (64)
+enum E_ATM { ATM_ID,Float:ATM_X,Float:ATM_Y,Float:ATM_Z,Float:ATM_A,ATM_OBJECT,Text3D:ATM_LABEL }
+new gBankAtm[BANK_ATM_LIMIT][E_ATM],bool:gBankAtmReady;
+stock BankAtmFree()
+{
+    for(new i;i<BANK_ATM_LIMIT;i++)if(!gBankAtm[i][ATM_ID])return i;
+    return -1;
+}
+stock bool:BankAtmCreate(slot,id,Float:x,Float:y,Float:z,Float:a)
+{
+    new objectid=CreateObject(19324,x,y,z,0.0,0.0,a,80.0);
+    if(objectid==INVALID_OBJECT_ID)return false;
+    new Text3D:label=Create3DTextLabel("Savana Bank\n/atm - /banka",0xD8B474FF,x,y,z+1.6,15.0,0,false);
+    if(label==Text3D:INVALID_3DTEXT_ID){DestroyObject(objectid);return false;}
+    gBankAtm[slot][ATM_ID]=id;gBankAtm[slot][ATM_X]=x;gBankAtm[slot][ATM_Y]=y;gBankAtm[slot][ATM_Z]=z;gBankAtm[slot][ATM_A]=a;gBankAtm[slot][ATM_OBJECT]=objectid;gBankAtm[slot][ATM_LABEL]=label;
+    return true;
+}
+stock BankAtmDestroy(slot)
+{
+    if(!gBankAtm[slot][ATM_ID])return 1;
+    DestroyObject(gBankAtm[slot][ATM_OBJECT]);Delete3DTextLabel(gBankAtm[slot][ATM_LABEL]);gBankAtm[slot][ATM_ID]=0;
+    return 1;
+}
 stock BankSetup()
 {
-    new obj = CreateObject(19324, BANK_ATM_X, BANK_ATM_Y, BANK_ATM_Z, 0.0, 0.0, 0.0, 80.0);
-    new Text3D:label = Create3DTextLabel("Savana Bank\n/atm", 0xD8B474FF, BANK_ATM_X, BANK_ATM_Y, BANK_ATM_Z+1.6, 15.0, 0, false);
-    return (obj != INVALID_OBJECT_ID && label != Text3D:INVALID_3DTEXT_ID);
+    gBankAtmReady=false;
+    if(!DatabaseReady())return 0;
+    new Cache:r=mysql_query(gDB,"SELECT id,x,y,z,angle FROM map_atms ORDER BY id LIMIT 65");
+    if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return 0;}
+    new rows=cache_num_rows(),bool:ok=rows<=BANK_ATM_LIMIT;
+    if(ok)for(new i;i<rows;i++)
+    {
+        new id,Float:x,Float:y,Float:z,Float:a;
+        cache_get_value_name_int(i,"id",id);cache_get_value_name_float(i,"x",x);cache_get_value_name_float(i,"y",y);cache_get_value_name_float(i,"z",z);cache_get_value_name_float(i,"angle",a);
+        if(!BankAtmCreate(i,id,x,y,z,a)){ok=false;break;}
+    }
+    cache_delete(r);
+    if(!ok){for(new i;i<BANK_ATM_LIMIT;i++)BankAtmDestroy(i);return 0;}
+    gBankAtmReady=true;
+    return 1;
+}
+stock BankAtmNearest(playerid,Float:radius)
+{
+    if(!gBankAtmReady||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return -1;
+    new best=-1;new Float:distance=radius,Float:d;
+    for(new i;i<BANK_ATM_LIMIT;i++)
+    {
+        if(!gBankAtm[i][ATM_ID])continue;
+        d=GetPlayerDistanceFromPoint(playerid,gBankAtm[i][ATM_X],gBankAtm[i][ATM_Y],gBankAtm[i][ATM_Z]);
+        if(d<=distance){best=i;distance=d;}
+    }
+    return best;
 }
 stock bool:BankNear(playerid)
 {
     return CharacterReady(playerid) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT &&
         GetPlayerVirtualWorld(playerid) == 0 && GetPlayerInterior(playerid) == 0 &&
-        IsPlayerInRangeOfPoint(playerid, 3.0, BANK_ATM_X, BANK_ATM_Y, BANK_ATM_Z);
+        BankAtmNearest(playerid,3.0)>=0;
 }
 stock BankStopTimer(playerid)
 {
@@ -138,7 +185,7 @@ stock BankCommand(playerid, const cmdtext[])
     if (gMarketBiz[playerid]) return MarketNotice(playerid,"Once marketi kapatin.");
     if (!BankNear(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Savana | ATM'ye yaklasin (ilk ATM: Pershing Square, dogma noktasinin yani).");
+        SendClientMessage(playerid, COLOR_ERROR, "Savana | En yakin ATM'ye yaklasin.");
         return 1;
     }
     if (gInvState[playerid] != INV_CLOSED)
@@ -188,4 +235,5 @@ public BankChanged(playerid, generation, charid, token, amount, deposit)
     if (BankNear(playerid) && gInvState[playerid] == INV_CLOSED) return BankMenu(playerid);
     return BankClose(playerid);
 }
+
 
