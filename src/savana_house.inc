@@ -343,7 +343,7 @@ stock HouseAction(playerid,action,value)
         if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)||cache_num_rows()!=1){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return HouseNotice(playerid,"Kapi kaydi dogrulanamadi.");}
         cache_get_value_name_int(0,"entry_custom",gHouse[s][H_ENTRY_CUSTOM]);
         cache_get_value_name_float(0,"entry_x",gHouse[s][H_ENTRY_X]);cache_get_value_name_float(0,"entry_y",gHouse[s][H_ENTRY_Y]);cache_get_value_name_float(0,"entry_z",gHouse[s][H_ENTRY_Z]);cache_get_value_name_float(0,"entry_a",gHouse[s][H_ENTRY_A]);cache_delete(r);
-        if(gHouse[s][H_ENTRY_CUSTOM]!=(action==16))return HouseNotice(playerid,"Kapi kaydi dogrulanamadi.");
+        if(gHouse[s][H_ENTRY_CUSTOM]!=_:(action==16))return HouseNotice(playerid,"Kapi kaydi dogrulanamadi.");
         printf("[SAVANA][HOUSE DOOR] id=%d custom=%d xyz=%.3f %.3f %.3f",gHouse[s][H_ID],gHouse[s][H_ENTRY_CUSTOM],gHouse[s][H_ENTRY_X],gHouse[s][H_ENTRY_Y],gHouse[s][H_ENTRY_Z]);
         HouseSnapshot(playerid);return HouseNotice(playerid,action==16?"Kapi giris ve cikis konumu kaydedildi.":"Kapi varsayilan konumuna dondu.");
     }

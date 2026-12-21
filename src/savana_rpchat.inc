@@ -21,6 +21,8 @@ public RPSceneExpire(playerid,generation)
     return 1;
 }
 forward RPChatAnimate(playerid);
+forward bool:AdminArg(const input[],&cursor,output[],size);
+forward bool:AdminEnd(const input[],cursor);
 
 stock RPChatReset(playerid)
 {
@@ -80,7 +82,7 @@ stock RPChatTurkish(text[])
 stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false,target=INVALID_PLAYER_ID,duration=5)
 {
     if (!CharacterReady(playerid)) return 1;
-    if (!automatic && gMuteUntil[playerid]>gettime()) { SendClientMessage(playerid,COLOR_ERROR,"Savana | Sohbet cezaniz devam ediyor."); return 1; }
+    if (!automatic && (gMuteUntil[playerid]>gettime()||gMuteUntil[playerid]<0)) { SendClientMessage(playerid,COLOR_ERROR,"Savana | Sohbet cezaniz devam ediyor."); return 1; }
     new length = strlen(input);
     if (length > RP_CHAT_MAX)
     {
@@ -196,7 +198,7 @@ stock RPChatCommand(playerid, const cmdtext[])
     }
     else if(!strcmp(command,"/senaryo",true))
     {
-        if(gMuteUntil[playerid]>gettime())return SendClientMessage(playerid,COLOR_ERROR,"Savana | Sohbet cezaniz devam ediyor.");
+        if((gMuteUntil[playerid]>gettime()||gMuteUntil[playerid]<0))return SendClientMessage(playerid,COLOR_ERROR,"Savana | Sohbet cezaniz devam ediyor.");
         while(cmdtext[cursor]==' ')cursor++;
         if(!strcmp(cmdtext[cursor],"sil",true))return RPSceneClear(playerid);
         new len=strlen(cmdtext[cursor]);if(len<3||len>100)return SendClientMessage(playerid,COLOR_ERROR,"/senaryo [3-100 karakter] veya /senaryo sil");

@@ -108,7 +108,12 @@ stock TaxiSearch(playerid,const hex[])
     }
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:taxisearchstart",CEF_INT(1));
     new code=0,bool:numeric=true;
-    for(new i;query[i];i++){if(query[i]<'0'||query[i]>'9'){numeric=false;break;}code=code*10+query[i]-'0';if(code>ADDRESS_MAX){numeric=false;break;}}
+    for(new i;query[i];i++)
+    {
+        if(query[i]<'0'||query[i]>'9'){numeric=false;break;}
+        code=code*10+query[i]-'0';
+        if(code>ADDRESS_MAX){numeric=false;break;}
+    }
     new Float:v[3],label[48],zone[32],count;
     if(numeric)
     {
