@@ -1,7 +1,9 @@
 // Persistent character-level criminal record and isolated temporary custody.
-#define LAW_X (1554.95)
-#define LAW_Y (-1674.99)
-#define LAW_Z (16.20)
+new Float:gLawMarker[3]={1554.95,-1674.99,16.20};
+#define LAW_X (gLawMarker[0])
+#define LAW_Y (gLawMarker[1])
+#define LAW_Z (gLawMarker[2])
+new gLawPickup,Text3D:gLawLabel;
 new gLawChar[MAX_PLAYERS],gLawWanted[MAX_PLAYERS],gLawJailUntil[MAX_PLAYERS],gLawReleaseRetry[MAX_PLAYERS];
 new bool:gLawDuty[MAX_PLAYERS],gLawCuffedBy[MAX_PLAYERS],gLawCuffGen[MAX_PLAYERS];
 stock LawNotice(playerid,const message[]){SendClientMessage(playerid,COLOR_INFO,"Savana | Polis | %s",message);return 1;}
@@ -98,8 +100,8 @@ stock LawState(playerid,PLAYER_STATE:playerState)
 }
 stock LawStart()
 {
-    CreatePickup(1239,1,LAW_X,LAW_Y,LAW_Z,0);
-    Create3DTextLabel("Savana | LSPD\n/gorev",COLOR_INFO,LAW_X,LAW_Y,LAW_Z+0.5,10.0,0);
+    gLawPickup=CreatePickup(1239,1,LAW_X,LAW_Y,LAW_Z,0);
+    gLawLabel=Create3DTextLabel("Savana | LSPD\n/gorev",COLOR_INFO,LAW_X,LAW_Y,LAW_Z+0.5,10.0,0);
     return 1;
 }
 stock LawCommand(playerid,const cmdtext[])
@@ -173,3 +175,4 @@ stock LawCommand(playerid,const cmdtext[])
     if(!LawWrite(playerid,target,0,gettime()+value*60,2,gLawWanted[target],value*60,"Tutuklama"))return LawNotice(playerid,"Kayit hatasi.");
     MedicalClose(target);LawMoveJail(target);LawNotice(target,"Tutuklandin. /cezam");return LawNotice(playerid,"Tutuklama kaydedildi.");
 }
+
