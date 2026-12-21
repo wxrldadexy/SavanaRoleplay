@@ -750,7 +750,7 @@ for command in ("/marketekle","/bincoekle","/benzinekle","/tamirekle","/marketsi
     assert command in public_points
 assert "MapEditOccupied(kind,index)" in public_points and "MapEditSeedMarket(index)" in public_points
 assert "PublicPointActive(2,i)" in vehicle and "PublicPointActive(5,i)" in vehicle
-assert "RemoveBuildingForPlayer(playerid,gRepairOriginalModels" in vehicle and "CreateObject(19861" in vehicle
+assert "RemoveBuildingForPlayer(playerid,gRepairOriginalModels" in vehicle and "CreateObject(gRepairStaticModels[i]" in vehicle
 assert "BankAtmEditSave" in read("src/savana_admin.inc") and "public OnPlayerEditObject" in game
 assert "UPDATE map_atms SET x=" in read("src/savana_admin.inc")
 assert "gPhoneFitDraftMs" in fit and "/telefonpozkaydet" in fit and "read_speed" in migration
@@ -770,3 +770,28 @@ assert "SetPlayerCheckpoint(" not in gps and "DisablePlayerCheckpoint(" not in g
 assert "if(action>=21&&action<=24)" in phone and "savana:propertygps" in read("cef/savana/phone.js") and 'data-app="gps"' in read("cef/savana/phone.html")
 assert "PROPERTY_MIGRATION_OK" in local_test and "PROPERTY_UNIQUE_OK" in local_test and "PROPERTY_ROLLBACK_OK" in local_test
 print("PASS: four-digit permanent shared address namespace, region-aware labels, server-validated phone GPS and non-conflicting map icon.")
+
+# v0.40.5: full-height fixed shutters with per-opening origin compensation.
+def garage_array(name):
+    return re.search(r"\b"+name+r"\[.*?\]\s*=\s*\{(.*?)\};", vehicle, re.S).group(1)
+originals = [int(x) for x in garage_array("gRepairOriginalModels").split(",")]
+replacements = [int(x) for x in garage_array("gRepairStaticModels").split(",")]
+def garage_rows(name):
+    return [tuple(map(float,row.split(","))) for row in re.findall(r"\{([^{}]+)\}",garage_array(name))]
+openings = garage_rows("gRepairDoorBounds")
+placements = garage_rows("gRepairStaticPlacement")
+assert len(originals)==len(replacements)==len(openings)==len(placements)==len(garage_rows("gRepairDoors"))==15
+assert not set(originals).intersection(replacements)
+assert replacements[0]==10150 and abs(placements[0][2]-0.0156)<0.0001
+# Collision extents of the chosen models. Allow only tiny differences in nearly
+# identical stock shutters; the authoritative passage guard handles those edges.
+sizes = {10150:(4.2109,4.0391),10154:(5.6641,5.5937),8957:(7.2344,5.7891),
+         10246:(6.7812,3.4766),2885:(10.9269,6.7090),11416:(5.1415,4.2004),
+         5061:(7.1641,3.2422),9823:(5.5703,3.7344),3055:(7.8329,4.4191),
+         8948:(7.3672,3.5547)}
+for model,(width,height,base) in zip(replacements,openings):
+    w,h=sizes[model]
+    assert w+0.04>=width and h+0.04>=height and base<0
+assert "gRepairDoorBounds[i][0]*0.5+0.35" in vehicle and "floorZ+gRepairDoorBounds[i][1]+0.6" in vehicle
+assert "CreateObject(19861" not in vehicle and "gRepairStaticPlacement[i][2]" in vehicle
+print("PASS: 15 independent full-height garage shutters; dimension-aware passage guard.")

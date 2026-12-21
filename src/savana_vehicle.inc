@@ -190,7 +190,45 @@ stock VehicleAllocatePlate(id)
 }
 // Actual stock door model IDs, in the same order as the map coordinates above.
 new const gRepairOriginalModels[]={5422,5856,6400,11319,10182,9625,7891,3294,3294,13028,5340,5779,10575,11313,9093};
-new const Float:gRepairDoorWidths[]={4.21,4.21,4.21,7.2,6.51,7.47,7.2,4.21,4.21,4.21,7.03,5.24,6.93,6.9,7.4};
+// Physical opening sizes (width, height, floor offset) from model collision AABBs.
+// Replacement models have independent IDs; no removed native door is recreated.
+// Position offsets compensate for each model's different local origin. Oversized
+// panels sit behind the facade and align their lower edge with the opening.
+new const Float:gRepairDoorBounds[][3]={
+    {4.2031,4.0391,-2.0156}, // 5422
+    {4.2031,4.0391,-2.0078}, // 5856
+    {4.5234,4.6484,-2.3203}, // 6400
+    {7.2375,5.8195,-2.9060}, // 11319
+    {6.5078,3.4219,-1.7109}, // 10182
+    {7.4688,5.7891,-2.8906}, // 9625
+    {7.2375,4.5547,-2.2715}, // 7891
+    {7.2375,5.8195,-2.9046}, // 3294
+    {7.2375,5.8195,-2.9046}, // 3294
+    {4.5320,3.8237,-1.9172}, // 13028
+    {7.0234,3.1094,-1.5469}, // 5340
+    {5.2420,3.1463,-1.5697}, // 5779
+    {6.9278,3.9555,-1.9763}, // 10575
+    {6.9278,3.9555,-1.9687}, // 11313
+    {7.3750,3.5547,-1.7734}, // 9093
+};
+new const gRepairStaticModels[]={10150,10150,10154,8957,10246,2885,8957,8957,8957,11416,5061,9823,3055,3055,8948};
+new const Float:gRepairStaticPlacement[][4]={
+    {0.0117,-0.0039,0.0156,0.0}, // 5422 -> 10150
+    {0.0117,0.0156,0.0234,90.0}, // 5856 -> 10150
+    {0.0000,-0.0639,0.4688,90.0}, // 6400 -> 10154
+    {0.0108,0.0050,-0.0002,90.0}, // 11319 -> 8957
+    {-0.0248,0.0039,0.0234,0.0}, // 10182 -> 10246
+    {0.0131,-0.3295,3.8202,180.0}, // 9625 -> 2885
+    {0.0247,-0.2630,0.6191,90.0}, // 7891 -> 8957
+    {0.0010,-0.0033,0.0012,90.0}, // 3294 -> 8957
+    {-0.0033,-0.0010,0.0012,0.0}, // 3294 -> 8957
+    {-0.1148,0.0031,0.1825,0.0}, // 13028 -> 11416
+    {-0.0078,-0.0078,0.0703,90.0}, // 5340 -> 5061
+    {-0.1738,-0.0006,0.2975,0.0}, // 5779 -> 9823
+    {-0.1678,-0.0287,0.2218,90.0}, // 10575 -> 3055
+    {0.0327,0.0772,0.2294,180.0}, // 11313 -> 3055
+    {0.0078,-0.0039,0.0000,0.0}, // 9093 -> 8948
+};
 stock VehicleRemoveVanillaGarageDoors(playerid)
 {
     for(new i;i<sizeof gRepairDoors;i++)
@@ -199,18 +237,15 @@ stock VehicleRemoveVanillaGarageDoors(playerid)
 }
 stock bool:VehicleGarageBlockers()
 {
-    // 19861 is a separate SA-MP static garage panel, not a native scripted garage model.
-    // Larger bays use adjoining flat panels; the server crossing guard remains authoritative.
+    // A single full-height solid shutter per doorway; the crossing guard remains.
     for(new i;i<sizeof gRepairDoors;i++)
     {
-        new pieces=gRepairDoorWidths[i]>5.31?2:1;
-        new Float:nx=gRepairNormal[i][0],Float:ny=gRepairNormal[i][1];
-        for(new p;p<pieces;p++)
-        {
-            new Float:d=pieces==1?0.0:(p?2.65:-2.65);
-            new objectid=CreateObject(19861,gRepairDoors[i][0]+ny*d,gRepairDoors[i][1]-nx*d,gRepairDoors[i][2]-0.55,0.0,0.0,gRepairDoors[i][3]+90.0,80.0);
-            if(objectid==INVALID_OBJECT_ID)return false;
-        }
+        new objectid=CreateObject(gRepairStaticModels[i],
+            gRepairDoors[i][0]+gRepairStaticPlacement[i][0],
+            gRepairDoors[i][1]+gRepairStaticPlacement[i][1],
+            gRepairDoors[i][2]+gRepairStaticPlacement[i][2],
+            0.0,0.0,gRepairStaticPlacement[i][3],80.0);
+        if(objectid==INVALID_OBJECT_ID)return false;
     }
     return true;
 }
@@ -289,11 +324,12 @@ stock bool:VehicleRepairZoneGuard(playerid)
     GetPlayerPos(playerid,x,y,z);
     for(new i;i<sizeof gRepairDoors;i++)
     {
-        if(floatabs(z-gRepairDoors[i][2])>2.6)continue;
+        new Float:floorZ=gRepairDoors[i][2]+gRepairDoorBounds[i][2];
+        if(z<floorZ-0.6||z>floorZ+gRepairDoorBounds[i][1]+0.6)continue;
         new Float:dx=x-gRepairDoors[i][0],Float:dy=y-gRepairDoors[i][1],Float:nx=gRepairNormal[i][0],Float:ny=gRepairNormal[i][1];
         new Float:depth=dx*nx+dy*ny,Float:across=dx*ny-dy*nx;
-        if(depth>0.4||depth< -7.0||floatabs(across)>(i>=10?3.5:2.3))continue;
-        new Float:outX=gRepairDoors[i][0]+nx*5.5,Float:outY=gRepairDoors[i][1]+ny*5.5,Float:outZ=gRepairDoors[i][2]-0.8;
+        if(depth>0.4||depth< -7.0||floatabs(across)>gRepairDoorBounds[i][0]*0.5+0.35)continue;
+        new Float:outX=gRepairDoors[i][0]+nx*5.5,Float:outY=gRepairDoors[i][1]+ny*5.5,Float:outZ=floorZ+1.1;
         if(playerState==PLAYER_STATE_DRIVER)
         {
             new vid=GetPlayerVehicleID(playerid);
