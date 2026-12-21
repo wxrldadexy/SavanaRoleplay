@@ -417,7 +417,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if(!strcmp(cmdtext,"/atmiptal",true)){BankAtmEditCancel(playerid);return AdminNotice(playerid,"ATM duzenleme iptal.");}
         return AdminNotice(playerid,"Once ATM duzenleyiciyi bitir veya /atmiptal yaz.");
     }
-    if(GarageEditing(playerid)){if(!strcmp(cmdtext,"/kapiiptal",true)){GarageCancel(playerid);return AdminNotice(playerid,"Kapi duzenleme iptal.");}return AdminNotice(playerid,"Once kapi duzenlemeyi bitir veya /kapiiptal yaz.");}
+    if(GarageEditing(playerid))
+    {
+        if(!strcmp(cmdtext,"/kapiiptal",true))
+        {
+            GarageCancel(playerid);
+            return AdminNotice(playerid,"Kapi duzenleme iptal.");
+        }
+        return AdminNotice(playerid,"Once kapi duzenlemeyi bitir veya /kapiiptal yaz.");
+    }
     if(PhoneFitEditing(playerid))
     {
         if(!strcmp(cmdtext,"/telefonayariptal",true)||gPhoneFitPreview[playerid]){if(PhoneFitCommand(playerid,cmdtext))return 1;}
