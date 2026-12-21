@@ -39,20 +39,11 @@ stock HousePositionValid(world,interior)
     new s=HouseWorldSlot(world);
     return (s>=0 && interior==gHouseInteriorId[gHouse[s][H_PRESET]-1]) ? 1 : 0;
 }
-stock bool:HouseKey(playerid,s)
-{
-    new query[192];
-    mysql_format(gDB,query,sizeof query,"SELECT id FROM house_key_items WHERE house_id=%d AND character_id=%d LIMIT 1",gHouse[s][H_ID],gCharId[playerid]);
-    new Cache:r=mysql_query(gDB,query);
-    new bool:ok=r!=MYSQL_INVALID_CACHE && mysql_errno(gDB)==0 && cache_num_rows()==1;
-    if(r!=MYSQL_INVALID_CACHE) cache_delete(r);
-    return ok;
-}
 stock bool:HouseOwner(playerid,s) { return gHouse[s][H_OWNER]==gCharId[playerid] && gCharId[playerid]>0; }
 stock bool:HouseTenant(playerid,s) { return gHouse[s][H_TENANT]==gCharId[playerid] && gHouse[s][H_UNTIL]>gettime(); }
 stock bool:HouseAccess(playerid,s)
 {
-    return HouseOwner(playerid,s) || HouseTenant(playerid,s) || (gHouse[s][H_OWNER]>0 && HouseKey(playerid,s));
+    return HouseOwner(playerid,s) || HouseTenant(playerid,s);
 }
 stock HouseRestore(playerid,world)
 {
@@ -99,7 +90,12 @@ stock HouseLabelText(s,label[],size)
 }
 public HouseLabelTick()
 {
-    for(new s;s<gHouseCount;s++)if(HouseLabelStatus(s)!=gHouseLabelState[s])HouseRefreshLabel(s);
+    for(new s;s<gHouseCount;s++)if(HouseLabelStatus(s)!=gHouseLabelState[s])
+    {
+        HouseRefreshLabel(s);
+        if(gHouse[s][H_UNTIL]<=gettime())for(new i,limit=PlayerSlotLimit();i<limit;i++)if(IsPlayerConnected(i)&&CharacterReady(i)&&gCharId[i]==gHouse[s][H_TENANT]&&gInvState[i]==INV_OPEN)SavanaCefSnapshot(i);
+    }
+    InvSQL("DELETE k FROM house_key_items k JOIN houses h ON h.id=k.house_id WHERE h.enabled=0 OR h.tenant_id IS NULL OR h.tenant_id<>k.character_id OR h.rent_until<=UNIX_TIMESTAMP()");
     return 1;
 }
 stock HouseStop()
@@ -227,12 +223,17 @@ stock HouseRent(playerid,s,landlord,price)
     if(!HouseOwner(landlord,s)||price<1||price!=gHouse[s][H_RENT]||gHouse[s][H_UNTIL]>gettime()||!AdminIdle(playerid)||!AdminIdle(landlord)||!InvNearPlayer(landlord,playerid)||HouseLocation(playerid)!=s||HouseLocation(landlord)!=s||!gBankReady[playerid]||!gBankReady[landlord])
         return InvNotice(playerid,"Kira teklifi artik gecerli degil.");
     if(!InvSQL("START TRANSACTION"))return InvNotice(playerid,"Veritabani mesgul.");
-    new cash,bank,ownerCash,ownerBank,query[360];
+    new cash,bank,ownerCash,ownerBank,query[360],count=HouseKeyCount(gCharId[playerid]);
+    if(count<0||count>=HOUSE_KEY_LIMIT){InvSQL("ROLLBACK");return InvNotice(playerid,"Anahtar kapasiteniz dolu (5).");}
     if(!MarketWallet(playerid,cash,bank)||bank<price||!MarketWallet(landlord,ownerCash,ownerBank)||ownerBank>BANK_MAX-price)return HouseRentRollback(playerid);
     mysql_format(gDB,query,sizeof query,"UPDATE character_wallets SET bank=bank+%d WHERE character_id=%d AND bank<=%d",price,owner,BANK_MAX-price);
     if(!InvSQL(query,1))return HouseRentRollback(playerid);
     mysql_format(gDB,query,sizeof query,"UPDATE houses SET tenant_id=%d,rent_until=%d WHERE id=%d AND owner_id=%d AND rent=%d AND rent_until<=%d AND enabled=1",gCharId[playerid],until,gHouse[s][H_ID],owner,price,gettime());
-    if(!InvSQL(query,1)||!MarketWriteWallet(playerid,cash,bank-price)||!InvSQL("COMMIT"))return HouseRentRollback(playerid);
+    if(!InvSQL(query,1)||!MarketWriteWallet(playerid,cash,bank-price))return HouseRentRollback(playerid);
+    mysql_format(gDB,query,sizeof query,"DELETE FROM house_key_items WHERE house_id=%d",gHouse[s][H_ID]);
+    if(!InvSQL(query))return HouseRentRollback(playerid);
+    mysql_format(gDB,query,sizeof query,"INSERT INTO house_key_items(house_id,character_id) VALUES(%d,%d)",gHouse[s][H_ID],gCharId[playerid]);
+    if(!InvSQL(query,1)||!InvSQL("COMMIT"))return HouseRentRollback(playerid);
     gHouse[s][H_TENANT]=gCharId[playerid];gHouse[s][H_UNTIL]=until;format(gHouseTenantName[s],25,"%s",gCharName[playerid]);HouseRefreshLabel(s);
     MarketWalletHUD(playerid,cash,bank-price);MarketWalletHUD(landlord,ownerCash,ownerBank+price);
     SendClientMessage(landlord,COLOR_INFO,"Savana | Ev #%d, %s karakterine 7 gunlugune $%d karsiliginda kiralandi.",gHouse[s][H_ID],gCharName[playerid],price);
@@ -301,7 +302,7 @@ stock HouseAction(playerid,action,value)
     }
     if(!HouseOwner(playerid,s))return HouseNotice(playerid,"Ev sahibi gerekli.");
     if(action==11)return HousePark(playerid,s);
-    if(action==14)return HouseDuplicateKey(playerid,s);
+    if(action==14)return HouseNotice(playerid,"Ev anahtari sadece aktif kiraciya verilir.");
     if(action==8)return HouseSell(playerid,s);
     if(action==9 || action==10)return HouseNotice(playerid,"Ev icinde envanteri acin.");
     if(action==5 && value>=0 && value<=BANK_MAX)
@@ -518,54 +519,51 @@ stock InvStorageTransfer(playerid,kind,id,item,amount,direction)
     return 1;
 }
 
-#define HOUSE_KEY_LIMIT (20)
+#define HOUSE_KEY_LIMIT (5)
 #define HOUSE_KEY_PRICE (200)
+// Five shared inventory slots; expired leases never count.
 stock HouseKeyCount(characterid)
 {
-    new query[144];mysql_format(gDB,query,sizeof query,"SELECT COUNT(*) AS total FROM house_key_items WHERE character_id=%d",characterid);
+    new query[400];mysql_format(gDB,query,sizeof query,"SELECT (SELECT COUNT(*) FROM house_key_items k JOIN houses h ON h.id=k.house_id WHERE k.character_id=%d AND h.enabled=1 AND h.tenant_id=k.character_id AND h.rent_until>UNIX_TIMESTAMP())+(SELECT COUNT(*) FROM vehicle_key_items WHERE character_id=%d) AS total",characterid,characterid);
     new Cache:r=mysql_query(gDB,query),count=-1;
-    if(r!=MYSQL_INVALID_CACHE && mysql_errno(gDB)==0 && cache_num_rows()==1)cache_get_value_name_int(0,"total",count);
+    if(r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_num_rows()==1)cache_get_value_name_int(0,"total",count);
     if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
     return count;
 }
-stock HouseDuplicateKey(playerid,s)
-{
-    if(!HouseOwner(playerid,s)||!gBankReady[playerid])return HouseNotice(playerid,"Ev sahibi gerekli.");
-    if(!InvSQL("START TRANSACTION"))return HouseNotice(playerid,"Veritabani mesgul.");
-    new count=HouseKeyCount(gCharId[playerid]),cash,bank,query[240];
-    if(count<0||count>=HOUSE_KEY_LIMIT||!MarketWallet(playerid,cash,bank)||cash<HOUSE_KEY_PRICE)
-    {InvSQL("ROLLBACK");return HouseNotice(playerid,"Anahtar kapasitesi veya nakit yetersiz.");}
-    mysql_format(gDB,query,sizeof query,"INSERT INTO house_key_items(house_id,character_id) SELECT id,%d FROM houses WHERE id=%d AND owner_id=%d AND enabled=1",gCharId[playerid],gHouse[s][H_ID],gCharId[playerid]);
-    if(!InvSQL(query,1)||!MarketWriteWallet(playerid,cash-HOUSE_KEY_PRICE,bank)||!InvSQL("COMMIT"))return HouseRollback(playerid);
-    MarketWalletHUD(playerid,cash-HOUSE_KEY_PRICE,bank);HouseSnapshot(playerid);return HouseNotice(playerid,"Anahtar envanterinize eklendi. $200 nakit odendi.");
-}
 stock HouseInventoryKeys(playerid,data[],size)
 {
-    new query[256],entry[80];
-    mysql_format(gDB,query,sizeof query,"SELECT k.id,k.house_id FROM house_key_items k JOIN houses h ON h.id=k.house_id WHERE k.character_id=%d AND h.enabled=1 AND h.owner_id IS NOT NULL ORDER BY k.id LIMIT 20",gCharId[playerid]);
+    new query[480],entry[120];
+    mysql_format(gDB,query,sizeof query,"SELECT -k.id AS id,k.house_id AS house,0 AS vehicle,0 AS plate FROM house_key_items k JOIN houses h ON h.id=k.house_id WHERE k.character_id=%d AND h.enabled=1 AND h.tenant_id=k.character_id AND h.rent_until>UNIX_TIMESTAMP() UNION ALL SELECT k.id,0,k.vehicle_id,COALESCE(p.plate_number,0) FROM vehicle_key_items k LEFT JOIN vehicle_plates p ON p.vehicle_id=k.vehicle_id WHERE k.character_id=%d ORDER BY id LIMIT 40",gCharId[playerid],gCharId[playerid]);
     new Cache:r=mysql_query(gDB,query);
     strcat(data,",\"keys\":[",size);
-    if(r!=MYSQL_INVALID_CACHE && mysql_errno(gDB)==0)
+    if(r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0)for(new i;i<cache_num_rows();i++)
     {
-        for(new i;i<cache_num_rows();i++)
-        {
-            new id,house;cache_get_value_name_int(i,"id",id);cache_get_value_name_int(i,"house_id",house);
-            format(entry,sizeof entry,"%s{\"id\":%d,\"house\":%d}",i ? "," : "",id,house);strcat(data,entry,size);
-        }
+        new id,house,vehicle,plate;cache_get_value_name_int(i,"id",id);cache_get_value_name_int(i,"house",house);cache_get_value_name_int(i,"vehicle",vehicle);cache_get_value_name_int(i,"plate",plate);
+        format(entry,sizeof entry,"%s{\"id\":%d,\"house\":%d,\"vehicle\":%d,\"plate\":%d}",i?",":"",id,house,vehicle,plate);strcat(data,entry,size);
     }
     if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
     strcat(data,"]",size);return 1;
 }
-stock HouseKeyTransfer(playerid,id,target)
+stock VehicleDuplicateKey(playerid,slot)
+{
+    if(gVehicles[slot][V_OWNER]!=gCharId[playerid]||!gBankReady[playerid])return VehicleNotice(playerid,"Arac sahibi gerekli.");
+    if(!InvSQL("START TRANSACTION"))return VehicleNotice(playerid,"Veritabani mesgul.");
+    new count=HouseKeyCount(gCharId[playerid]),cash,bank,query[240];
+    if(count<0||count>=HOUSE_KEY_LIMIT||!MarketWallet(playerid,cash,bank)||cash<HOUSE_KEY_PRICE)return VehicleAbort(playerid,"Anahtar kapasitesi veya $200 nakit yetersiz.");
+    mysql_format(gDB,query,sizeof query,"INSERT INTO vehicle_key_items(vehicle_id,character_id) SELECT id,%d FROM character_vehicles WHERE id=%d AND owner_character_id=%d",gCharId[playerid],gVehicles[slot][V_DB],gCharId[playerid]);
+    if(!InvSQL(query,1)||!MarketWriteWallet(playerid,cash-HOUSE_KEY_PRICE,bank)||!InvSQL("COMMIT"))return VehicleAbort(playerid,"Anahtar olusturulamadi.");
+    MarketWalletHUD(playerid,cash-HOUSE_KEY_PRICE,bank);VehicleSnapshot(playerid);return VehicleNotice(playerid,"Arac anahtari envantere eklendi. $200 nakit odendi.");
+}
+stock VehicleKeyTransfer(playerid,id,target)
 {
     if(gInvState[playerid]!=INV_OPEN||!InvCanOpen(playerid))return InvClose(playerid);
     if(id<1||gItemAnimTimer[playerid]||!InvNearPlayer(playerid,target)||(gInvState[target]!=INV_CLOSED&&gInvState[target]!=INV_OPEN))return InvNotice(playerid,"Yakin ve uygun oyuncu gerekli.");
     if(!InvSQL("START TRANSACTION"))return InvNotice(playerid,"Veritabani mesgul.");
     new count=HouseKeyCount(gCharId[target]),query[320];
     if(count<0||count>=HOUSE_KEY_LIMIT)return InvStorageResult(playerid,false,"Hedef oyuncunun anahtar alani dolu.");
-    mysql_format(gDB,query,sizeof query,"UPDATE house_key_items k JOIN houses h ON h.id=k.house_id SET k.character_id=%d WHERE k.id=%d AND k.character_id=%d AND h.enabled=1 AND h.owner_id IS NOT NULL",gCharId[target],id,gCharId[playerid]);
+    mysql_format(gDB,query,sizeof query,"UPDATE vehicle_key_items SET character_id=%d WHERE id=%d AND character_id=%d",gCharId[target],id,gCharId[playerid]);
     if(!InvSQL(query,1)||!InvSQL("COMMIT"))return InvStorageResult(playerid,false,"Anahtar verilemedi.");
     if(gInvState[target]==INV_OPEN)SavanaCefSnapshot(target);
-    SendClientMessage(target,COLOR_INFO,"Savana | Ev anahtari aldiniz.");
-    SavanaCefSnapshot(playerid);return InvNotice(playerid,"Ev anahtari oyuncuya verildi.");
+    SendClientMessage(target,COLOR_INFO,"Savana | Arac anahtari aldiniz.");
+    SavanaCefSnapshot(playerid);return InvNotice(playerid,"Arac anahtari oyuncuya verildi.");
 }
