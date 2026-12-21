@@ -6,3 +6,6 @@
 
 .target-heading{font-size:12px;color:#c0bcad;margin-top:12px}#target{display:flex;flex-direction:column;gap:4px;max-height:116px;overflow-y:auto;margin:5px 0}#target button{text-align:left;font-size:12px;padding:7px 9px;overflow-wrap:anywhere}#target button[aria-pressed=true]{background:#494232;border-color:#d2b779;color:#eee1b9}#target p{margin:3px 0}.give button{flex:1}
 
+
+
+#document-list,#key-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#document-list .key-item,#key-list .key-item{min-width:0;flex-direction:column;text-align:center;font-size:10px;padding:5px;white-space:normal;overflow-wrap:anywhere}.key-item.empty{opacity:.38}#document-panel,#key-panel{margin-top:10px}
