@@ -560,7 +560,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 }
 public OnPlayerUpdate(playerid)
 {
-    if(!IsPlayerNPC(playerid)){if(AdminFlyUpdate(playerid))return 1;PhoneFitTick(playerid);AnimUpdate(playerid);}
+    if(!IsPlayerNPC(playerid)){if(AdminFlyUpdate(playerid))return 1;if(VehicleRepairZoneGuard(playerid))return 1;PhoneFitTick(playerid);AnimUpdate(playerid);}
     if (gPositionArmed[playerid]) PositionCapture(playerid);
     return 1;
 }
