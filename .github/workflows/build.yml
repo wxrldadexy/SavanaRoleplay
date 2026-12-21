@@ -1,7 +1,7 @@
 name: Savana v0.40 Pawn build
 on:
   push:
-    branches: [main, v0.9-dev]
+    branches: [main, v0.9-dev, v0.40.1-staging]
     paths:
       - 'gamemodes/**'
       - 'src/**'
@@ -16,7 +16,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: savana-build
+  group: savana-build-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   compile:
@@ -145,7 +145,7 @@ jobs:
           ./build/smoke/LocalTest.ps1 -Mode Smoke
       - uses: actions/upload-artifact@v4
         with:
-          name: SavanaRoleplay-v0.40-LocalTest-Windows
+          name: SavanaRoleplay-${{ github.ref_name }}-LocalTest-Windows
           path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7
