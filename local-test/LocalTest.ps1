@@ -153,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 29) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 30) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -172,6 +172,7 @@ try {
     if ($installedSchema -lt 27) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/027_law.sql') -Raw) }
     if ($installedSchema -lt 28) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/028_beta.sql') -Raw) }
     if ($installedSchema -lt 29) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/029_city.sql') -Raw) }
+    if ($installedSchema -lt 30) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/030_map_atms.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -188,6 +189,9 @@ GRANT SELECT, INSERT, UPDATE ON savana.vehicle_trunk TO 'savana_app'@'localhost'
 GRANT SELECT ON savana.business_stock TO 'savana_app'@'localhost';
 GRANT UPDATE (quantity) ON savana.business_stock TO 'savana_app'@'localhost';
 GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON savana.map_atms TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT ON savana.vehicle_plates TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.map_markers TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_profiles TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.character_medical TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON savana.phone_contacts TO 'savana_app'@'localhost';
@@ -255,6 +259,9 @@ GRANT SELECT, INSERT, UPDATE ON savana.vehicle_trunk TO 'savana_app'@'127.0.0.1'
 GRANT SELECT ON savana.business_stock TO 'savana_app'@'127.0.0.1';
 GRANT UPDATE (quantity) ON savana.business_stock TO 'savana_app'@'127.0.0.1';
 GRANT SELECT ON savana.schema_migrations TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, DELETE ON savana.map_atms TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON savana.vehicle_plates TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.map_markers TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_profiles TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.character_medical TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE, DELETE ON savana.phone_contacts TO 'savana_app'@'127.0.0.1';
@@ -698,4 +705,5 @@ ROLLBACK;
         if (!$dbProcess.WaitForExit(15000)) { Write-Warning 'MariaDB hala acik. Kendi surecinizi kontrol edin; veri guvenligi icin zorla kapatilmadi.' }
     }
 }
+
 
