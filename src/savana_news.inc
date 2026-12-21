@@ -89,6 +89,7 @@ stock NewsReview(playerid,op,id,const hex[])
     if(!ok||category<0||category>=sizeof gNewsCategories||!NewsDecode(body,decoded,sizeof decoded)||fee<0||fee>1000000){InvSQL("ROLLBACK");return SavanaCefNotice(playerid,"Ilan artik beklemiyor.");}
     if(op==2)
     {
+        for(new i,limit=PlayerSlotLimit();i<limit;i++)if(CharacterReady(i)&&gCharId[i]==owner&&gBankPhase[i]!=BANK_CLOSED){InvSQL("ROLLBACK");return SavanaCefNotice(playerid,"Oyuncu banka islemi yapiyor. Tekrar deneyin.");}
         mysql_format(gDB,q,sizeof q,"UPDATE character_wallets SET bank=bank-%d WHERE character_id=%d AND bank>=%d",fee,owner,fee);
         if(!InvSQL(q,1)){InvSQL("ROLLBACK");return SavanaCefNotice(playerid,"Oyuncunun banka bakiyesi yetersiz.");}
         mysql_format(gDB,q,sizeof q,"UPDATE city_budget SET balance=balance+%d,collected=collected+%d,last_source='news_ad',last_actor=%d,last_ref=%d WHERE id=1",fee,fee,owner,id);

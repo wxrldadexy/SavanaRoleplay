@@ -146,7 +146,7 @@ function browserLayout(page) {
         frame.contentWindow.events["savana:binco"](JSON.stringify({cash:2147483647,bank:2147483647,...state}));
         const bounds = el("panel").getBoundingClientRect();
         check(bounds.left > w / 2 && bounds.right <= w && bounds.top >= 0 && bounds.bottom <= h, "panel");
-        check(doc.elementFromPoint(w / 2,h / 2) === el("orbit"), "orbit");
+        check(state.home ? el("orbit").hidden : (!el("orbit").hidden && doc.elementFromPoint(w / 2,h / 2) === el("orbit")), "orbit visibility");
         for (const n of doc.querySelectorAll("main,button,section,header,footer")) {
           check(n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1,
             "overflow " + (n.id || n.textContent.trim()));
