@@ -273,8 +273,8 @@ stock bool:VehicleStationary(slot)
 stock bool:VehicleRepairZoneGuard(playerid)
 {
     if(!CharacterReady(playerid)||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
-    new PLAYER_STATE:state=GetPlayerState(playerid);
-    if(state!=PLAYER_STATE_ONFOOT&&state!=PLAYER_STATE_DRIVER)return false;
+    new PLAYER_STATE:playerState=GetPlayerState(playerid);
+    if(playerState!=PLAYER_STATE_ONFOOT&&playerState!=PLAYER_STATE_DRIVER)return false;
     new now=GetTickCount();
     if(now-gRepairGuardTick[playerid]<150)return false;
     gRepairGuardTick[playerid]=now;
@@ -287,7 +287,7 @@ stock bool:VehicleRepairZoneGuard(playerid)
         new Float:depth=dx*nx+dy*ny,Float:across=dx*ny-dy*nx;
         if(depth>0.4||depth< -7.0||floatabs(across)>(i>=10?3.5:2.3))continue;
         new Float:outX=gRepairDoors[i][0]+nx*5.5,Float:outY=gRepairDoors[i][1]+ny*5.5,Float:outZ=gRepairDoors[i][2]-0.8;
-        if(state==PLAYER_STATE_DRIVER)
+        if(playerState==PLAYER_STATE_DRIVER)
         {
             new vid=GetPlayerVehicleID(playerid);
             if(!IsValidVehicle(vid))return false;
