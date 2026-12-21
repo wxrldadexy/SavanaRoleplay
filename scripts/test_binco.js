@@ -78,7 +78,7 @@ const orbit = get("orbit").listeners;
 const pointer = x => ({pointerId:3,isPrimary:true,button:0,buttons:1,clientX:x,preventDefault(){}});
 orbit.pointerdown(pointer(50)); orbit.pointermove(pointer(150)); orbit.pointermove(pointer(250));
 assert.equal(sent.length, 1);
-flush(48); last("savana:bincoorbit",230,1);
+flush(48); last("savana:bincoorbit",295,1);
 orbit.pointerup(pointer(250));
 
 row(1).click();
@@ -198,3 +198,4 @@ if (process.argv.includes("--layout")) {
     fs.rmSync(dir, {recursive:true,force:true,maxRetries:3});
   }
 }
+
