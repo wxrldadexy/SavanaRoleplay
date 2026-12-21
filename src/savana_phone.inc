@@ -342,7 +342,6 @@ stock bool:PhoneStoreSms(id,peer,const hex[])
     mysql_format(gDB,query,sizeof query,"INSERT INTO phone_messages(sender_id,receiver_id,body_hex,created_at) VALUES(%d,%d,'%e',%d)",id,peer,hex,gettime());
     return InvSQL(query,1);
 }
-forward CityPhoneAds(playerid,op,const body[],const profile[E_PHONE_PROFILE]);
 stock PhoneAction(playerid,action,a,b,revision,const hex[])
 {
     if(!PhoneValid(playerid))return SavanaCefClose(playerid);
@@ -351,7 +350,7 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
     if(revision!=gPhoneRevision[playerid]||action==10)return PhoneSnapshot(playerid);
     new profile[E_PHONE_PROFILE],id=gCharId[playerid];
     // Threads count after marking messages read. Settings re-read after the update, calls use no count.
-    new bool:countUnread=(action>=1 && action<=8 && action!=3)||(action>=18&&action<=20);
+    new bool:countUnread=(action>=1 && action<=8 && action!=3);
     if(!PhoneProfile(id,profile,countUnread))return SavanaCefClose(playerid);
     new number=profile[PH_NUMBER];
     if(action==9)
@@ -371,7 +370,7 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
     if(action>=33&&action<=40){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return PhoneSaleAction(playerid,action,a,b);}
     if(action>=25&&action<=30){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return action<=26?PhoneBillAction(playerid,action,a):PhoneVehicleAction(playerid,action,a);}
     if(!profile[PH_POWERED] || !number)return PhoneNotice(playerid,"Telefon acik ve hat aktif olmali.");
-    if(action>=18&&action<=20)return CityPhoneAds(playerid,action,hex,profile);
+    if(action>=18&&action<=20)return PhoneNotice(playerid,"Sehir ilanlari SNVNEWS tarafindan sohbette yayinlanir.");
     if((action>=15&&action<=17)||action==31||action==32)return TaxiPhoneAction(playerid,action,a,b);
     if(action>=11&&action<=14)return CallAction(playerid,action,a,number,profile[PH_SILENT]);
     if(action==2)PhoneList(playerid,1,0,0,profile[PH_UNREAD]); // Contacts first for thread aliases.

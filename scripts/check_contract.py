@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (36)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (37)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -635,7 +635,7 @@ assert 'if(++gExamPoint[playerid]<sizeof gExamRoute)' in services and "ExamActiv
 assert 'ExamEnd(playerid,false,"")' in game and "ExamEnd(playerid,false" in med
 assert "gDocItem[target]=item" in doc and "savana:licenseshow" in cef
 assert "ServiceAdminCommand(playerid,cmdtext)" in read("src/savana_admin.inc")
-assert "VehicleServiceNear(playerid,slot)" in read("src/savana_vehicle.inc") and "#define VEH_FUEL_PRICE (2)" in read("src/savana_vehicle.inc")
+assert "VehicleRepairPoint(playerid,slot" in read("src/savana_vehicle.inc") and "#define VEH_FUEL_PRICE (2)" in read("src/savana_vehicle.inc")
 assert "VehicleNeedsRepair(slot)" in read("src/savana_vehicle.inc") and "gVehicles[slot][V_FUEL]<=0.0" in read("src/savana_vehicle.inc")
 assert "savana:vehhud" in read("src/savana_hud.inc") and "savana:vehhud" in read("cef/savana/hud.js")
 assert "SERVICE_MODE (12)" in read("src/savana_config.inc") and "savana:serviceaction" in cef
@@ -668,7 +668,7 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (36)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (37)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
 
 # v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.
@@ -709,7 +709,7 @@ assert 'FOR UPDATE' in economy and 'AdminLevel(playerid)<ADMIN_OWNER' in biz
 assert 'EcoBusinessPosition(world,interior,x,y,z)' in read('src/savana_position.inc')
 assert 'savana:adminbusiness' in cef and 'savana:adminbusiness' in read('cef/savana/admin.js')
 assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test and 'PHONE_THREAD_INDEX_OK' in local_test
-assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 36' in local_test
+assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 37' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
 
@@ -733,7 +733,7 @@ assert "FacInviteCurrent" in fac and "revision!=gFacRevision[playerid]||op==0" i
 print("PASS: indexed vehicle lookups, bounded law retries, matched taxi sessions and unchanged fare formula, guarded faction revisions.")
 
 
-assert "VehicleFuelNear(playerid,slot)" in vehicle and "VehicleServiceNear(playerid,slot)" in vehicle
+assert "VehicleFuelNear(playerid,slot)" in vehicle and "VehicleRepairPoint(playerid,slot" in vehicle
 assert '"/aractamir"' in vehicle and "gRepairStations" in vehicle and "public_service_points" in read("src/savana_mapedit.inc")
 assert "VehicleShowroomBuild(playerid)" in vehicle and "VehicleShowroomDestroy(playerid)" in vehicle
 assert 'AdminFlyActive(playerid)' in read("src/savana_position.inc") and "AdminLevel(playerid)<ADMIN_MOD" in read("src/savana_fly.inc")
@@ -831,11 +831,15 @@ sale=read("src/savana_vehicle_market.inc")
 sql36=read("sql/036_transport_market.sql")
 taxi=read("src/savana_taxi.inc")
 assert "uq_sale_bay" in sql36 and "vehicle_sale_history" in sql36 and "036_transport_market.sql" in local_test
-assert "DELETE FROM vehicle_keys" in sale and "DELETE FROM vehicle_key_items" in sale and "owner_character_id=%d,locked=1" in sale
-assert 'GovernmentPost(seller,fee,"vehicle_transfer",id)' in sale and "VehicleMarketDisplay(slot)" in vehicle
+assert "SalePost" in sale and "SaleCancel" in sale and "SaleAccept" not in sale and "SaleExhibit" not in sale
+assert 'GovernmentPost(playerid,SALE_LIST_PRICE,"vehicle_listing",id)' in sale and "VehicleMarketDisplay(slot)" not in vehicle
 assert "character_law l" in billing and "l.jail_until<>0" in billing and "LawResumeTaxes" in read("src/savana_law.inc")
 assert "kind==4" in billing and "debt=debt-%d" in billing and "law_fines WHERE id=LAST_INSERT_ID()" in read("src/savana_beta.inc")
 assert "TaxiMapEmit" in taxi and "TAXI_GPS_ICON (55)" in taxi and 'GovernmentPost(playerid,150,"taxi_ad")' in taxi
 assert "EXAM_FLEET (4)" in services and "ExamBoard(playerid,newstate)" in game
-assert "VehicleRepairHeading(station)" in vehicle and "SetVehicleZAngle(vid,VehicleRepairHeading(station))" in vehicle
-print("PASS: taxi destination and paid advert, pre-parked driving fleet, tax suspension, fine invoices and persistent market transfer source contracts.")
+assert "VehicleRepairHeading(nearest)" in read("src/savana_vehicle_extra.inc") and "SetVehicleZAngle(vid,heading)" in read("src/savana_vehicle_extra.inc")
+assert "037_classifieds_door.sql" in local_test and "entry_custom" in read("sql/037_classifieds_door.sql")
+assert "BincoPreviewReady" in read("src/savana_binco.inc") and "RemovePlayerMapIcon(playerid,51)" in services
+assert "1219.1810" in services and "1219.1810" not in read("src/savana_vehicle.inc")
+assert "SNVNEWS" in read("src/savana_factions.inc") and "0x84C880FF" in read("src/savana_factions.inc")
+print("PASS: taxi destination and paid advert, pre-parked driving fleet, tax suspension, fine invoices and classifieds-only source contracts.")

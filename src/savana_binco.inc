@@ -16,6 +16,7 @@ new gBincoBase[MAX_PLAYERS],gBincoCharacter[MAX_PLAYERS];
 // Bits 0..311 for skins, 312..331 for up to four items per accessory category.
 new gBincoOwned[MAX_PLAYERS][11];
 new bool:gBincoFitting[MAX_PLAYERS],bool:gBincoHome[MAX_PLAYERS];
+new gBincoPending[MAX_PLAYERS],gBincoOpenToken[MAX_PLAYERS];
 new Float:gBincoReturn[MAX_PLAYERS][4],gBincoWorld[MAX_PLAYERS],gBincoInterior[MAX_PLAYERS];
 new gBincoTab[MAX_PLAYERS],gBincoSelection[MAX_PLAYERS],gBincoRevision[MAX_PLAYERS];
 new gBincoAngle[MAX_PLAYERS],gBincoLastOrbit[MAX_PLAYERS],gBincoLastAction[MAX_PLAYERS];
@@ -35,6 +36,8 @@ stock bool:BincoPosition(world,interior,Float:x,Float:y,Float:z)
 }
 stock BincoReset(playerid)
 {
+    if(gBincoPending[playerid])KillTimer(gBincoPending[playerid]);
+    gBincoPending[playerid]=0;gBincoOpenToken[playerid]++;
     gBincoFitting[playerid]=false;
     gBincoCharacter[playerid]=0;
     gBincoBase[playerid]=0;
@@ -325,6 +328,8 @@ stock BincoMove(playerid,world,interior,Float:x,Float:y,Float:z,Float:angle)
 }
 stock BincoRelease(playerid)
 {
+    if(gBincoPending[playerid])KillTimer(gBincoPending[playerid]);
+    gBincoPending[playerid]=0;gBincoOpenToken[playerid]++;
     if(!gBincoFitting[playerid])return 1;
     gBincoFitting[playerid]=false;
     if(!IsPlayerConnected(playerid) || !CharacterReady(playerid) || GetPlayerState(playerid)==PLAYER_STATE_WASTED)return 1;
@@ -374,7 +379,31 @@ stock BincoOpen(playerid,bool:home)
     BincoPreview(playerid,0,gBincoEquipped[playerid][0]);
     SetPlayerCameraPos(playerid,BINCO_DOOR_X,BINCO_RACK_Y-3.25,BINCO_Z+0.28);
     SetPlayerCameraLookAt(playerid,BINCO_DOOR_X,BINCO_RACK_Y,BINCO_Z-0.05);
-    return SavanaCefOpenMode(playerid,BINCO_MODE);
+    gBincoPending[playerid]=SetTimerEx("BincoPreviewReady",600,false,"iiii",playerid,gGeneration[playerid],++gBincoOpenToken[playerid],0);
+    if(!gBincoPending[playerid])return BincoRelease(playerid);
+    return 1;
+}
+forward BincoPreviewReady(playerid,generation,token,attempt);
+public BincoPreviewReady(playerid,generation,token,attempt)
+{
+    if(!IsPlayerConnected(playerid)||gGeneration[playerid]!=generation||gBincoOpenToken[playerid]!=token)return 1;
+    gBincoPending[playerid]=0;
+    if(!gBincoFitting[playerid])return 1;
+    if(gCefOpen[playerid]||MedicalBlocked(playerid)||LawRestricted(playerid)||(gBincoHome[playerid]&&!HouseRestore(playerid,gBincoWorld[playerid])))
+        return BincoRelease(playerid);
+    if(BincoValid(playerid))
+    {
+        printf("[SAVANA][WARDROBE] player=%d home=%d preview ready",playerid,_:gBincoHome[playerid]);
+        return SavanaCefOpenMode(playerid,BINCO_MODE);
+    }
+    if(attempt<4)
+    {
+        gBincoPending[playerid]=SetTimerEx("BincoPreviewReady",400,false,"iiii",playerid,generation,token,attempt+1);
+        if(gBincoPending[playerid])return 1;
+    }
+    printf("[SAVANA][WARDROBE] player=%d state=%d world=%d interior=%d preview failed",playerid,_:GetPlayerState(playerid),GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
+    SendClientMessage(playerid,COLOR_INFO,"Savana | Gardirob onizleme acilamadi. Tekrar deneyin.");
+    return BincoRelease(playerid);
 }
 stock BincoHouse(playerid,s)
 {

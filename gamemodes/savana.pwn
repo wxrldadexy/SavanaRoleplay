@@ -66,7 +66,7 @@ forward bool:WeaponSpendShot(playerid,WEAPON:weaponid);
 forward Float:ExamSpeed(vehicleid);
 forward bool:ServiceValid(playerid);
 forward bool:VehicleNeedsRepair(slot);
-forward bool:VehicleMarketDisplay(slot);
+forward SalePost(playerid,id,price);
 forward bool:VehicleTesting(playerid);
 forward bool:JobActive(playerid);
 forward bool:EcoValid(playerid);
@@ -399,6 +399,7 @@ public OnPlayerText(playerid, text[])
 }
 public OnPlayerCommandText(playerid, cmdtext[])
 {
+    if(gBincoPending[playerid])return 1;
     if(TransitionActive(playerid))return 1;
     if (!SessionReady(playerid)) return 1;
     if(gAdminFly[playerid]){if(AdminFlyCommand(playerid,cmdtext))return 1;return AdminNotice(playerid,"Once /fly kapatin.");}
@@ -487,7 +488,6 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid,COLOR_INFO,"Savana | CEF plugin=%d generation=%d browser=%d hud=%d",_:CEF_PlayerHasPlugin(playerid),gGeneration[playerid],gCefBrowser[playerid],gHudBrowser[playerid]);
         return 1;
     }
-    if (SaleCommand(playerid,cmdtext)) return 1;
     if (VehicleCommand(playerid,cmdtext)) return 1;
     if (BankCommand(playerid, cmdtext)) return 1;
     if (RPChatCommand(playerid, cmdtext)) return 1;
@@ -587,6 +587,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
+    if(gBincoPending[playerid])return 1;
     if(TransitionActive(playerid)||VehicleTimedBusy(playerid)||GarageEditing(playerid))return 1;
     if(gAdminFly[playerid])return 1;
     if (IsPlayerNPC(playerid) || LawRestricted(playerid) || ExamActive(playerid) || AccessoryEditing(playerid) || CallKeys(playerid,newkeys,oldkeys)) return 1;

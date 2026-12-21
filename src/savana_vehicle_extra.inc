@@ -57,23 +57,28 @@ stock VehicleRepairDelayed(playerid,slot)
     new nearest=VehicleRepairPoint(playerid,slot);
     if(nearest<0||!VehicleRepairStopped(slot))return VehicleNotice(playerid,"Tamir noktasina yaklasin ve durun.");
     new vid=gVehicles[slot][V_ID];
-    if(gVehicles[slot][V_ENGINE])
+    new Float:x,Float:y,Float:z,Float:heading=VehicleRepairHeading(nearest);
+    GetVehiclePos(vid,x,y,z);
+    new Float:nx=x-floatsin(heading,degrees),Float:ny=y+floatcos(heading,degrees);
+    for(new other=1;other<MAX_VEHICLES;other++)if(other!=vid&&IsValidVehicle(other)&&GetVehicleVirtualWorld(other)==0)
     {
-        gVehicles[slot][V_ENGINE]=0;VehicleApply(slot);
-        RPChatSend(playerid,RP_ME,"Kontağı kapatarak aracın motorunu durdurur.",true);
-        RPChatSend(playerid,RP_DO,"Aracın motor sesi kesilir.",true);
+        new Float:ox,Float:oy,Float:oz;GetVehiclePos(other,ox,oy,oz);
+        if(floatabs(oz-z)<2.0&&(ox-nx)*(ox-nx)+(oy-ny)*(oy-ny)<9.0)
+            return VehicleNotice(playerid,"Tamir alani dolu.");
     }
-    // Keep the vehicle stopped; apply road-facing orientation only after successful repair.
-    SetVehicleVelocity(vid,0.0,0.0,0.0);
     gVehOpKind[playerid]=2;gVehOpId[playerid]=gVehicles[slot][V_DB];
     TogglePlayerControllable(playerid,false);
+    SetVehicleVelocity(vid,0.0,0.0,0.0);
+    SetVehiclePos(vid,nx,ny,z);SetVehicleZAngle(vid,heading);
+    SetVehicleVelocity(vid,0.0,0.0,0.0);
+    VehicleCapture(slot,false);
     gVehOpTimer[playerid]=SetTimerEx("VehicleTimedEnd",5000,false,"iii",playerid,gGeneration[playerid],++gVehOpToken[playerid]);
     if(!gVehOpTimer[playerid])return VehicleTimedCancel(playerid);
     return VehicleNotice(playerid,"Arac tamir ediliyor (5 saniye).");
 }
 stock VehicleParkPersistent(playerid,slot)
 {
-    if(gVehicles[slot][V_OWNER]!=gCharId[playerid]||VehicleTimedBusy(playerid)||gVehicles[slot][V_CITY_IMPOUND]||gVehicles[slot][V_TAX_SEIZED]||VehicleMarketDisplay(slot))return VehicleNotice(playerid,"Arac sahibi ve bos islem gerekli; sergideki araci once ilandan kaldir.");
+    if(gVehicles[slot][V_OWNER]!=gCharId[playerid]||VehicleTimedBusy(playerid)||gVehicles[slot][V_CITY_IMPOUND]||gVehicles[slot][V_TAX_SEIZED])return VehicleNotice(playerid,"Arac sahibi ve bos islem gerekli.");
     new vid=gVehicles[slot][V_ID],q[192];
     for(new i,limit=PlayerSlotLimit();i<limit;i++)if(i!=playerid&&IsPlayerConnected(i)&&IsPlayerInAnyVehicle(i)&&GetPlayerVehicleID(i)==vid)return VehicleNotice(playerid,"Once yolcular aractan inmeli.");
     VehicleCapture(slot,false);

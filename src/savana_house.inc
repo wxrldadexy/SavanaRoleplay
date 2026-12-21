@@ -8,7 +8,7 @@
 #define HOUSE_MARKER_Z (-0.45)
 #define HOUSE_LABEL_Z (0.30)
 #define HOUSE_LABEL_RANGE (3.5)
-enum E_HOUSE { H_ID,H_ADDRESS,H_PRICE,H_RENT,H_OWNER,H_TENANT,H_UNTIL,H_LOCK,H_PRESET,Float:H_X,Float:H_Y,Float:H_Z,Float:H_A,H_PICKUP,Text3D:H_LABEL }
+enum E_HOUSE { H_ID,H_ADDRESS,H_PRICE,H_RENT,H_OWNER,H_TENANT,H_UNTIL,H_LOCK,H_PRESET,H_ENTRY_CUSTOM,Float:H_ENTRY_X,Float:H_ENTRY_Y,Float:H_ENTRY_Z,Float:H_ENTRY_A,Float:H_X,Float:H_Y,Float:H_Z,Float:H_A,H_PICKUP,Text3D:H_LABEL }
 new gHouse[HOUSE_MAX][E_HOUSE],gHouseCount,gHouseOpen[MAX_PLAYERS];
 new gHouseOwnerName[HOUSE_MAX][25],gHouseTenantName[HOUSE_MAX][25],gHouseLabelState[HOUSE_MAX],gHouseLabelTimer;
 forward HouseLabelTick();
@@ -134,7 +134,7 @@ stock HouseStart()
     for(new i;i<gHouseCount;i++){DestroyPickup(gHouse[i][H_PICKUP]);Delete3DTextLabel(gHouse[i][H_LABEL]);}
     gHouseCount=0;
     if(!DatabaseReady()||!gAddressReady) return 0;
-    new Cache:r=mysql_query(gDB,"SELECT h.id,h.x,h.y,h.z,h.angle,h.price,h.rent,COALESCE(h.owner_id,0) AS owner,COALESCE(h.tenant_id,0) AS tenant,h.rent_until,h.locked,h.preset,COALESCE(c.character_name,'') AS owner_name,COALESCE(t.character_name,'') AS tenant_name FROM houses h LEFT JOIN characters c ON c.id=h.owner_id LEFT JOIN characters t ON t.id=h.tenant_id WHERE h.enabled=1 ORDER BY h.id LIMIT 128");
+    new Cache:r=mysql_query(gDB,"SELECT h.id,h.x,h.y,h.z,h.angle,h.price,h.rent,COALESCE(h.owner_id,0) AS owner,COALESCE(h.tenant_id,0) AS tenant,h.rent_until,h.locked,h.preset,h.entry_custom,h.entry_x,h.entry_y,h.entry_z,h.entry_a,COALESCE(c.character_name,'') AS owner_name,COALESCE(t.character_name,'') AS tenant_name FROM houses h LEFT JOIN characters c ON c.id=h.owner_id LEFT JOIN characters t ON t.id=h.tenant_id WHERE h.enabled=1 ORDER BY h.id LIMIT 128");
     if(r==MYSQL_INVALID_CACHE || mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return 0;}
     new rows=cache_num_rows();
     for(new i;i<rows;i++)
@@ -147,6 +147,8 @@ stock HouseStart()
         cache_get_value_name_int(i,"owner",gHouse[s][H_OWNER]);cache_get_value_name_int(i,"tenant",gHouse[s][H_TENANT]);
         cache_get_value_name(i,"owner_name",gHouseOwnerName[s],25);cache_get_value_name(i,"tenant_name",gHouseTenantName[s],25);
         cache_get_value_name_int(i,"rent_until",gHouse[s][H_UNTIL]);cache_get_value_name_int(i,"locked",gHouse[s][H_LOCK]);cache_get_value_name_int(i,"preset",gHouse[s][H_PRESET]);
+        cache_get_value_name_int(i,"entry_custom",gHouse[s][H_ENTRY_CUSTOM]);
+        cache_get_value_name_float(i,"entry_x",gHouse[s][H_ENTRY_X]);cache_get_value_name_float(i,"entry_y",gHouse[s][H_ENTRY_Y]);cache_get_value_name_float(i,"entry_z",gHouse[s][H_ENTRY_Z]);cache_get_value_name_float(i,"entry_a",gHouse[s][H_ENTRY_A]);
         cache_get_value_name_float(i,"x",gHouse[s][H_X]);cache_get_value_name_float(i,"y",gHouse[s][H_Y]);cache_get_value_name_float(i,"z",gHouse[s][H_Z]);cache_get_value_name_float(i,"angle",gHouse[s][H_A]);
         if(gHouse[s][H_PRESET]<1 || gHouse[s][H_PRESET]>3 || gHouse[s][H_ID]<1 || gHouse[s][H_ID]>1000000) continue;
         gHouseCount++;HouseMarkers(s);
@@ -167,11 +169,19 @@ stock HouseLocation(playerid)
     if(s>=0 && GetPlayerInterior(playerid)==gHouseInteriorId[gHouse[s][H_PRESET]-1]) return s;
     return HouseNear(playerid);
 }
+stock HouseEntry(s,&Float:x,&Float:y,&Float:z,&Float:a)
+{
+    new p=gHouse[s][H_PRESET]-1;
+    x=gHouseInterior[p][0];y=gHouseInterior[p][1];z=gHouseInterior[p][2];a=0.0;
+    if(gHouse[s][H_ENTRY_CUSTOM]){x=gHouse[s][H_ENTRY_X];y=gHouse[s][H_ENTRY_Y];z=gHouse[s][H_ENTRY_Z];a=gHouse[s][H_ENTRY_A];}
+    return 1;
+}
 stock bool:HouseExitNear(playerid,s)
 {
     if(s<0||GetPlayerVirtualWorld(playerid)!=HOUSE_WORLD+gHouse[s][H_ID])return false;
     new p=gHouse[s][H_PRESET]-1;
-    return GetPlayerInterior(playerid)==gHouseInteriorId[p]&&IsPlayerInRangeOfPoint(playerid,2.0,gHouseInterior[p][0],gHouseInterior[p][1],gHouseInterior[p][2]);
+    new Float:x,Float:y,Float:z,Float:a;HouseEntry(s,x,y,z,a);
+    return GetPlayerInterior(playerid)==gHouseInteriorId[p]&&IsPlayerInRangeOfPoint(playerid,2.0,x,y,z);
 }
 stock HouseModalSlot(playerid)
 {
@@ -211,7 +221,7 @@ stock HouseMove(playerid,s,bool:inside)
 {
     if(inside && (gHouse[s][H_LOCK] || !gHouse[s][H_OWNER])){HouseSnapshot(playerid);return HouseNotice(playerid,"Kapi kilitli veya ev satilik.");}
     new Float:x,Float:y,Float:z,Float:a,world,interior;
-    if(inside){new p=gHouse[s][H_PRESET]-1;x=gHouseInterior[p][0];y=gHouseInterior[p][1];z=gHouseInterior[p][2];world=HOUSE_WORLD+gHouse[s][H_ID];interior=gHouseInteriorId[p];}
+    if(inside){new p=gHouse[s][H_PRESET]-1;HouseEntry(s,x,y,z,a);world=HOUSE_WORLD+gHouse[s][H_ID];interior=gHouseInteriorId[p];}
     else{x=gHouse[s][H_X];y=gHouse[s][H_Y];z=gHouse[s][H_Z];a=gHouse[s][H_A];}
     SavanaCefClose(playerid);SetPlayerVirtualWorld(playerid,world);SetPlayerInterior(playerid,interior);SetPlayerPos(playerid,x,y,z);SetPlayerFacingAngle(playerid,a);SetCameraBehindPlayer(playerid);
     PositionRemember(playerid,x,y,z,a,world,interior);PositionSave(playerid);TransitionBegin(playerid);return 1;
@@ -319,6 +329,18 @@ stock HouseAction(playerid,action,value)
         HouseSnapshot(playerid);return HouseNotice(playerid,locked ? "Kapi kilitlendi." : "Kapi kilidi acildi.");
     }
     if(!HouseOwner(playerid,s))return HouseNotice(playerid,"Ev sahibi gerekli.");
+    if(action==16||action==17)
+    {
+        new p=gHouse[s][H_PRESET]-1;
+        if(GetPlayerVirtualWorld(playerid)!=HOUSE_WORLD+gHouse[s][H_ID]||GetPlayerInterior(playerid)!=gHouseInteriorId[p])return HouseNotice(playerid,"Kapı ayarı yalnızca evin içinde yapılır.");
+        new Float:x,Float:y,Float:z,Float:a;
+        GetPlayerPos(playerid,x,y,z);GetPlayerFacingAngle(playerid,a);
+        if(action==16&&(floatabs(x-gHouseInterior[p][0])>8.0||floatabs(y-gHouseInterior[p][1])>8.0||floatabs(z-gHouseInterior[p][2])>2.5))return HouseNotice(playerid,"Orijinal kapı çevresinde güvenli bir nokta seç.");
+        mysql_format(gDB,query,sizeof query,"UPDATE houses SET entry_custom=%d,entry_x=%f,entry_y=%f,entry_z=%f,entry_a=%f WHERE id=%d AND owner_id=%d AND preset=%d",action==16,x,y,z,a,gHouse[s][H_ID],gCharId[playerid],gHouse[s][H_PRESET]);
+        if(!InvSQL(query))return HouseNotice(playerid,"Kapı konumu kaydedilemedi.");
+        gHouse[s][H_ENTRY_CUSTOM]=(action==16);gHouse[s][H_ENTRY_X]=x;gHouse[s][H_ENTRY_Y]=y;gHouse[s][H_ENTRY_Z]=z;gHouse[s][H_ENTRY_A]=a;
+        HouseSnapshot(playerid);return HouseNotice(playerid,action==16?"Kapı giriş ve çıkış konumu kaydedildi.":"Kapı varsayılan konumuna döndü.");
+    }
     if(action==11)return HousePark(playerid,s);
     if(action==14)return HouseNotice(playerid,"Ev anahtari sadece aktif kiraciya verilir.");
     if(action==8)return HouseSell(playerid,s);
@@ -391,7 +413,7 @@ stock HouseAdminCommand(playerid,const cmdtext[])
             if(gHouse[s][H_OWNER]||!AdminTarget(amount))return AdminNotice(playerid,"Sahipsiz ev ve aktif karakter gerekli.");
             mysql_format(gDB,query,sizeof query,"UPDATE houses SET owner_id=%d,locked=1,tax_next_at=UNIX_TIMESTAMP()+86400 WHERE id=%d AND owner_id IS NULL",gCharId[amount],id);
         }
-        else mysql_format(gDB,query,sizeof query,"UPDATE houses SET preset=%d WHERE id=%d",amount,id);
+        else mysql_format(gDB,query,sizeof query,"UPDATE houses SET preset=%d,entry_custom=0 WHERE id=%d",amount,id);
     }
     if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"DB mesgul.");
     if(!InvSQL(query)||!AdminAudit(playerid,playerid,"evduzenle",id)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Ev islemi basarisiz.");

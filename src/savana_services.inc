@@ -10,9 +10,9 @@
 #define AMMU_Z (1001.52)
 #define AMMU_COUNTER_Y (-29.0)
 #define BAT_PRICE (150)
-#define EXAM_X (1481.0)
-#define EXAM_Y (-1740.0)
-#define EXAM_Z (13.55)
+#define EXAM_X (1219.1810)
+#define EXAM_Y (-1812.0679)
+#define EXAM_Z (16.5938)
 #define WEAPON_SHOP_X (1368.0)
 #define WEAPON_SHOP_Y (-1278.0)
 #define WEAPON_SHOP_Z (13.55)
@@ -27,13 +27,13 @@ new gExamFleet[EXAM_FLEET];
 new gExamVehicle[MAX_PLAYERS],gExamPoint[MAX_PLAYERS],gExamUntil[MAX_PLAYERS],gExamFast[MAX_PLAYERS],gExamGeneration[MAX_PLAYERS];
 // Public Los Santos streets; return to the course on the final checkpoint.
 // Coordinates use road-level Z and require a live route driving check before production.
-#define EXAM_CAR_X (1485.0)
-#define EXAM_CAR_Y (-1719.0)
+#define EXAM_CAR_X (1210.0)
+#define EXAM_CAR_Y (-1827.0)
 #define EXAM_CAR_Z (13.5)
 new const Float:gExamRoute[][3]={
-    {1544.0,-1720.0,13.5},{1552.0,-1675.0,13.5},{1552.0,-1605.0,13.5},
-    {1482.0,-1598.0,13.5},{1364.0,-1598.0,13.5},{1358.0,-1667.0,13.5},
-    {1358.0,-1719.0,13.5},{1420.0,-1719.0,13.5},{1485.0,-1719.0,13.5}
+    {1210.0,-1846.0,13.5},{1289.0,-1846.0,13.5},{1350.0,-1846.0,13.5},
+    {1358.0,-1719.0,13.5},{1358.0,-1667.0,13.5},{1260.0,-1667.0,13.5},
+    {1198.0,-1709.0,13.5},{1198.0,-1818.0,13.5},{1210.0,-1827.0,13.5}
 };
 stock bool:ExamActive(playerid){return gExamUntil[playerid]>0;}
 stock bool:ExamDriving(playerid){return gExamStarted[playerid];}
@@ -44,7 +44,7 @@ stock ExamFleetReset(index)
 {
     if(index<0||index>=EXAM_FLEET)return 0;
     new vid=gExamFleet[index];if(IsValidVehicle(vid))DestroyVehicle(vid);
-    gExamFleet[index]=CreateVehicle(401,EXAM_CAR_X+float(index)*5.0,EXAM_CAR_Y,EXAM_CAR_Z,270.0,1,1,-1);
+    gExamFleet[index]=CreateVehicle(401,EXAM_CAR_X+float(index)*5.0,EXAM_CAR_Y,EXAM_CAR_Z,0.0,1,1,-1);
     if(!IsValidVehicle(gExamFleet[index])){gExamFleet[index]=0;return 0;}
     SetVehicleParamsEx(gExamFleet[index],0,0,0,0,0,0,0);return 1;
 }
@@ -319,7 +319,7 @@ stock ServiceStart()
 }
 stock ServiceIcons(playerid)
 {
-    SetPlayerMapIcon(playerid,51,EXAM_X,EXAM_Y,EXAM_Z,29,0,MAPICON_LOCAL);
+    RemovePlayerMapIcon(playerid,51);
     return 1;
 }
 stock ServicePlayerCommand(playerid,const cmdtext[])
@@ -348,7 +348,7 @@ stock ServiceAdminCommand(playerid,const cmdtext[])
     if(op==27||op==28)
     {
         if(!AdminEnd(cmdtext,pos))return AdminNotice(playerid,"Gecersiz parametre.");
-        if(op==27)return AdminMove(playerid,playerid,EXAM_X,EXAM_Y,EXAM_Z,0.0,"kursgoto");
+        if(op==27)return AdminMove(playerid,playerid,EXAM_X,EXAM_Y,EXAM_Z,357.4323,"kursgoto");
         return AdminMove(playerid,playerid,WEAPON_SHOP_X,WEAPON_SHOP_Y,WEAPON_SHOP_Z,0.0,"silahgoto");
     }
     if(!AdminArg(cmdtext,pos,arg,sizeof arg))return AdminNotice(playerid,"Oyuncu ID girin.");

@@ -102,7 +102,7 @@ console.log("PASS: single UTF-8 encoding, duplicate suppression, live drafts, hi
 get("home-button").onclick();apps[5].onclick();
 assert.deepEqual(sent.at(-1),["savana:phoneaction",15,0,0,1,""]);
 event("taxi",0,"",0);assert.equal(get("taxi-request").hidden,false);
-get("taxi-map").getBoundingClientRect=()=>({left:0,top:0,width:100,height:100});get("taxi-map").onclick({clientX:60,clientY:70});get("taxi-request").onclick();const taxiSent=sent.length;
+get("taxi-map").getBoundingClientRect=()=>({left:0,top:0,width:100,height:100});get("taxi-map").oncontextmenu({clientX:60,clientY:70,preventDefault(){}});get("taxi-map").oncontextmenu({clientX:60,clientY:70,preventDefault(){}});assert.equal(get("taxi-map-dest").hidden,true);get("taxi-map").oncontextmenu({clientX:60,clientY:70,preventDefault(){}});get("taxi-request").onclick();const taxiSent=sent.length;
 assert.deepEqual(sent.at(-1),["savana:phoneaction",16,600,-1200,1,""]);
 get("taxi-request").onclick();assert.equal(sent.length,taxiSent);
 event("taxi",1,"",0);assert.equal(get("taxi-request").hidden,true);
@@ -111,15 +111,6 @@ event("taxi",3,"Kayra Test",25);assert.match(get("taxi-fare").textContent,/25/);
 get("taxi-cancel").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",17,0,0,1,""]);
 event("taxi",0,"",0);assert.equal(get("taxi-cancel").hidden,true);
 console.log("PASS: taxi request deduplication, dispatch states, fare and cancellation.");
-get("home-button").onclick();apps[6].onclick();
-assert.deepEqual(sent.at(-1),["savana:phoneaction",18,0,0,1,""]);
-event("adsstart",1);event("adrow",5000001,1,"54657374");event("adrow",5000002,0,"c3876167");event("adsend",1);
-assert.equal(get("ad-list").children.length,2);assert.equal(get("ad-delete").hidden,false);
-get("ad-delete").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",20,0,0,1,""]);
-event("adsstart",1);event("adsend",1);assert.equal(get("ad-delete").hidden,true);
-get("ad-body").value="Çay";submit("ad-form");assert.deepEqual(sent.at(-1),["savana:phoneaction",19,0,0,1,"c3876179"]);
-event("adsstart",1);event("adsend",1);
-console.log("PASS: city ads, own listing, removal and UTF-8 publishing.");
 // GPS works directly on the powered handset, even without an active SIM.
 state(0);get("home-button").onclick();apps[7].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",24,0,0,1,""]);
 event("propertygps",0,0,"","",0);const gpsBefore=sent.length;
@@ -137,8 +128,8 @@ state(5000001);get("home-button").onclick();apps[8].onclick();assert.deepEqual(s
 event("billsstart",1);event("billrow",10,4,22,123456,400,0,0,"Trafik ihlali","Test Memur");event("billsend",1);
 const bill=get("bills-list").children[0];assert.match(bill.children[0].textContent,/Trafik/);assert.match(bill.children[1].textContent,/Test Memur/);bill.children[2].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",26,10,0,1,""]);event("billsstart",1);event("billrow",10,4,22,123456,400,0,123457,"Trafik ihlali","Test Memur");event("billsend",1);assert.equal(get("bill-total").textContent,"$0");
 get("home-button").onclick();apps[9].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",27,0,0,1,""]);event("myvehicles",JSON.stringify([{id:5,name:"Sultan",plate:12345,fuel:90,km:15,parked:0,blocked:0,tax:0}]));
-const own=get("my-vehicle-list").children[0];own.children[2].value="9000";own.children[3].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",34,5,9000,1,""]);event("myvehicles","[]");
-get("home-button").onclick();apps[10].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",33,0,0,1,""]);event("salestart",1);event("salerow",5,"Sultan",12345,9000,15,100,0,0,"Test Satici",1,1);event("saleoffer",5,9000);event("saleend",1);
-assert.match(get("sale-list").children[0].children[0].textContent,/SVN12345/);get("sale-offer").children[1].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",38,0,0,1,""]);event("salestart",1);event("saleoffer",0,0);event("saleend",1);
-console.log("PASS: police fine rows and payment, second-hand listing and offer confirmation.");
+const own=get("my-vehicle-list").children[0];assert.equal(own.children.length,2);
+get("home-button").onclick();apps[10].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",33,0,0,1,""]);event("salestart",1);event("salerow",5,"Sultan",12345,9000,15,100,0,0,"Test_Satici",0,5000002);event("saleend",1);
+const listing=get("sale-list").children[0];assert.match(listing.children[0].textContent,/SVN12345/);assert.match(listing.children[0].children[0].textContent,/Test Satici/);listing.children[2].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",12,5000002,0,1,""]);
+console.log("PASS: police fine rows and payment, classifieds contact without transfer.");
 state(5000001,0);assert.equal(get("off").hidden,false);get("power-on").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",9,2,1,1,""]);get("close").onclick();assert.deepEqual(sent.at(-1),["savana:close",1]);console.log("PASS: phone bridge, Unicode text, validation and power.");

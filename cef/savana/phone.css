@@ -210,3 +210,8 @@ footer{height:1.8rem;display:flex;align-items:center;justify-content:center;posi
 .map-region{position:absolute;border:1px solid rgba(166,183,150,.23);background:rgba(103,113,81,.12);pointer-events:none;color:#bdc4b3;font-size:6px;overflow:hidden;z-index:0;line-height:1}
 .map-dot{position:absolute;z-index:3;transform:translate(-50%,-50%);width:9px;height:9px;border:1px solid #131915;border-radius:50%;pointer-events:none}.map-dot.self{background:#eee}.map-dot.car{background:#ffcb58}.map-dot.dest{background:#d57560;width:12px;height:12px}.map-dot[hidden]{display:none}
 #taxi-map-label{font-size:10px;color:var(--muted);display:block}
+
+/* Zoomable taxi map; pin sizes remain readable at all zoom levels. */
+#taxi-map-content{position:absolute;inset:0;transform-origin:0 0;--taxi-inverse:1}
+#taxi-map-content .map-dot{transform:translate(-50%,-50%) scale(var(--taxi-inverse))}
+.taxi-map{touch-action:none;cursor:grab}.taxi-map:active{cursor:grabbing}
