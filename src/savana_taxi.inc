@@ -4,7 +4,7 @@
 new gTaxiRequest[MAX_PLAYERS],gTaxiRequesterGen[MAX_PLAYERS],gTaxiDriver[MAX_PLAYERS],gTaxiCustomer[MAX_PLAYERS];
 new gTaxiStarted[MAX_PLAYERS],gTaxiWait[MAX_PLAYERS],gTaxiMetres[MAX_PLAYERS],gTaxiCap[MAX_PLAYERS],gTaxiFare[MAX_PLAYERS],gTaxiPickupTick[MAX_PLAYERS],gTaxiSampleAt[MAX_PLAYERS];
 new Float:gTaxiLast[MAX_PLAYERS][3],Float:gTaxiDistance[MAX_PLAYERS];
-#define TAXI_GPS_ICON (59)
+#define TAXI_GPS_ICON (55)
 new gTaxiDestX[MAX_PLAYERS],gTaxiDestY[MAX_PLAYERS],gTaxiDestinationActive[MAX_PLAYERS],gTaxiMapAt[MAX_PLAYERS];
 new gTaxiHudFare[MAX_PLAYERS],gTaxiHudState[MAX_PLAYERS],gTaxiHudBrowser[MAX_PLAYERS];
 stock bool:TaxiOnDuty(playerid)

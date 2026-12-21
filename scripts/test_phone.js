@@ -11,7 +11,7 @@ let encodes=0,decodes=0;
 class TestEncoder extends TextEncoder{encode(s){encodes++;return super.encode(s)}}
 class TestDecoder extends TextDecoder{decode(bytes){decodes++;return super.decode(bytes)}}
 function get(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)}
-const apps=["contacts","messages","bank","settings","calls","taxi","ads","gps"].map(app=>({...element(),dataset:{app}}));
+const apps=["contacts","messages","bank","settings","calls","taxi","ads","gps","bills","vehicles","sales"].map(app=>({...element(),dataset:{app}}));
 let queries=0;const document={getElementById:get,createElement:element,querySelectorAll:s=>{queries++;return s==="[data-app]"?apps:[]},addEventListener:(name,fn)=>keys[name]=fn};
 const timers=new Map();let timerId=0;
 const cef={on:(n,f)=>handlers[n]=f,emit:(...a)=>sent.push(a)};
@@ -133,4 +133,12 @@ get("gps-stop").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",23,
 event("propertygps",0,0,"","",0);assert.equal(get("gps-active").hidden,true);
 get("gps-number").value="9999";submit("gps-form");event("propertygps",9999,0,"","",0);assert.match(get("gps-result").children[0].textContent,/bulunamadı/);
 console.log("PASS: phone-only GPS search, bounds, server result, selection and cancellation.");
+state(5000001);get("home-button").onclick();apps[8].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",25,0,0,1,""]);
+event("billsstart",1);event("billrow",10,4,22,123456,400,0,0,"Trafik ihlali","Test Memur");event("billsend",1);
+const bill=get("bills-list").children[0];assert.match(bill.children[0].textContent,/Trafik/);assert.match(bill.children[1].textContent,/Test Memur/);bill.children[2].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",26,10,0,1,""]);event("billsstart",1);event("billrow",10,4,22,123456,400,0,123457,"Trafik ihlali","Test Memur");event("billsend",1);assert.equal(get("bill-total").textContent,"$0");
+get("home-button").onclick();apps[9].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",27,0,0,1,""]);event("myvehicles",JSON.stringify([{id:5,name:"Sultan",plate:12345,fuel:90,km:15,parked:0,blocked:0,tax:0}]));
+const own=get("my-vehicle-list").children[0];own.children[2].value="9000";own.children[3].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",34,5,9000,1,""]);event("myvehicles","[]");
+get("home-button").onclick();apps[10].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",33,0,0,1,""]);event("salestart",1);event("salerow",5,"Sultan",12345,9000,15,100,0,0,"Test Satici",1,1);event("saleoffer",5,9000);event("saleend",1);
+assert.match(get("sale-list").children[0].children[0].textContent,/SVN12345/);get("sale-offer").children[1].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",38,0,0,1,""]);event("salestart",1);event("saleoffer",0,0);event("saleend",1);
+console.log("PASS: police fine rows and payment, second-hand listing and offer confirmation.");
 state(5000001,0);assert.equal(get("off").hidden,false);get("power-on").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",9,2,1,1,""]);get("close").onclick();assert.deepEqual(sent.at(-1),["savana:close",1]);console.log("PASS: phone bridge, Unicode text, validation and power.");

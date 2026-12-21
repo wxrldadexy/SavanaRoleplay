@@ -688,6 +688,26 @@ UPDATE character_vehicles SET city_impound=0 WHERE id=@cityv;
 SELECT IF((SELECT COUNT(*) FROM city_impounds WHERE vehicle_id=@cityv AND active=1)=0 AND (SELECT city_impound FROM character_vehicles WHERE id=@cityv)=0,'CITY_RELEASE_OK','CITY_RELEASE_FAIL');
 ROLLBACK TO SAVEPOINT city_test;
 SELECT IF((SELECT balance FROM city_budget WHERE id=1)=@citybase AND (SELECT treasury FROM city_factions WHERE faction_id=1)=@citytreasury AND (SELECT COUNT(*) FROM character_vehicles WHERE id=@cityv)=0 AND (SELECT COUNT(*) FROM city_ads WHERE character_id=@r)=0 AND (SELECT COUNT(*) FROM city_whitelist_review WHERE account_id=@a)=0,'CITY_ROLLBACK_OK','CITY_ROLLBACK_FAIL');
+SAVEPOINT sale_test;
+INSERT INTO character_vehicles(owner_character_id,model,color1,color2,x,y,z,angle) VALUES(@c,401,0,0,548,-1282,17.2,0);
+SET @salev=LAST_INSERT_ID();
+SET @site=(SELECT MIN(id) FROM vehicle_market_sites);
+INSERT INTO vehicle_sale_listings(vehicle_id,seller_id,price,expires_at,market_id,bay) VALUES(@salev,@c,1000,UNIX_TIMESTAMP()+604800,@site,1);
+INSERT INTO vehicle_keys(vehicle_id,character_id) VALUES(@salev,@r);
+INSERT INTO vehicle_key_items(vehicle_id,character_id) VALUES(@salev,@r);
+UPDATE character_vehicles SET owner_character_id=@r WHERE id=@salev AND owner_character_id=@c;
+DELETE FROM vehicle_keys WHERE vehicle_id=@salev;
+DELETE FROM vehicle_key_items WHERE vehicle_id=@salev;
+DELETE FROM vehicle_sale_listings WHERE vehicle_id=@salev;
+INSERT INTO vehicle_sale_history(vehicle_id,seller_id,buyer_id,price,fee,sold_at) VALUES(@salev,@c,@r,1000,20,UNIX_TIMESTAMP());
+INSERT INTO character_bills(kind,asset_id,payer_id,amount,due_at,reason,officer_id) VALUES(4,987654,@r,400,UNIX_TIMESTAMP(),'Smoke',@c);
+SET @bill=LAST_INSERT_ID();
+INSERT INTO city_traffic(character_id,debt) VALUES(@r,400);
+UPDATE city_traffic SET debt=debt-400 WHERE character_id=@r AND debt>=400;
+UPDATE character_bills SET paid_at=UNIX_TIMESTAMP() WHERE id=@bill AND paid_at=0;
+SELECT IF((SELECT owner_character_id FROM character_vehicles WHERE id=@salev)=@r AND (SELECT COUNT(*) FROM vehicle_keys WHERE vehicle_id=@salev)=0 AND (SELECT COUNT(*) FROM vehicle_key_items WHERE vehicle_id=@salev)=0 AND (SELECT COUNT(*) FROM vehicle_sale_listings WHERE vehicle_id=@salev)=0 AND (SELECT COUNT(*) FROM vehicle_sale_history WHERE vehicle_id=@salev AND fee=20)=1 AND (SELECT paid_at>0 FROM character_bills WHERE id=@bill)=1 AND (SELECT debt FROM city_traffic WHERE character_id=@r)=0,'SALE_SQL_OK','SALE_SQL_FAIL');
+ROLLBACK TO SAVEPOINT sale_test;
+SELECT IF((SELECT COUNT(*) FROM vehicle_sale_history WHERE vehicle_id=@salev)=0 AND (SELECT COUNT(*) FROM character_vehicles WHERE id=@salev)=0 AND (SELECT COUNT(*) FROM character_bills WHERE id=@bill)=0,'SALE_ROLLBACK_OK','SALE_ROLLBACK_FAIL');
 ROLLBACK;
 '@
         $smokeResults = Invoke-Sql $invSmoke
@@ -695,7 +715,7 @@ ROLLBACK;
             if ($smokeResults -notcontains $marker) { throw "Binco SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: Binco wallet audit, duplicate rejection, wardrobe isolation, accessory edits and rollback.'
-        foreach ($marker in @('PHONEFIT_SQL_OK','PHONEFIT_ROLLBACK_OK','SERVICE_SQL_OK','SERVICE_ROLLBACK_OK','ECONOMY_SQL_OK','ECONOMY_ROLLBACK_OK','DYNAMIC_BIZ_OK','DYNAMIC_BIZ_ARCHIVE_OK','PHONE_THREAD_INDEX_OK','V23_SQL_OK','V23_ROLLBACK_OK','BETA_SQL_OK','BETA_ROLLBACK_OK','CITY_SQL_OK','CITY_RELEASE_OK','CITY_ROLLBACK_OK','GOV_SQL_OK','GOV_ROLLBACK_OK')) {
+        foreach ($marker in @('PHONEFIT_SQL_OK','PHONEFIT_ROLLBACK_OK','SERVICE_SQL_OK','SERVICE_ROLLBACK_OK','ECONOMY_SQL_OK','ECONOMY_ROLLBACK_OK','DYNAMIC_BIZ_OK','DYNAMIC_BIZ_ARCHIVE_OK','PHONE_THREAD_INDEX_OK','V23_SQL_OK','V23_ROLLBACK_OK','BETA_SQL_OK','BETA_ROLLBACK_OK','CITY_SQL_OK','CITY_RELEASE_OK','CITY_ROLLBACK_OK','GOV_SQL_OK','GOV_ROLLBACK_OK','SALE_SQL_OK','SALE_ROLLBACK_OK')) {
             if ($smokeResults -notcontains $marker) { throw "Phone prop SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: phone pose, economy, dynamic business creation/edit/archive and rollback.'

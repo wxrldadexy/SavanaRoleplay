@@ -3,6 +3,7 @@ ALTER TABLE character_bills ADD COLUMN IF NOT EXISTS reason VARCHAR(96) NOT NULL
  ADD COLUMN IF NOT EXISTS officer_id INT NOT NULL DEFAULT 0;
 INSERT INTO character_bills(kind,asset_id,payer_id,due_at,amount,reason)
  SELECT 4,0,character_id,UNIX_TIMESTAMP(),debt,'Eski trafik borcu' FROM city_traffic WHERE debt>0
+ AND NOT EXISTS (SELECT 1 FROM character_bills b WHERE b.kind=4 AND b.asset_id=0 AND b.payer_id=city_traffic.character_id)
  AND NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version=36);
 CREATE TABLE IF NOT EXISTS vehicle_market_sites (
  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,x DOUBLE NOT NULL,y DOUBLE NOT NULL,z DOUBLE NOT NULL,heading DOUBLE NOT NULL

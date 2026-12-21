@@ -835,7 +835,7 @@ assert "DELETE FROM vehicle_keys" in sale and "DELETE FROM vehicle_key_items" in
 assert 'GovernmentPost(seller,fee,"vehicle_transfer",id)' in sale and "VehicleMarketDisplay(slot)" in vehicle
 assert "character_law l" in billing and "l.jail_until<>0" in billing and "LawResumeTaxes" in read("src/savana_law.inc")
 assert "kind==4" in billing and "debt=debt-%d" in billing and "law_fines WHERE id=LAST_INSERT_ID()" in read("src/savana_beta.inc")
-assert "TaxiMapEmit" in taxi and "TAXI_GPS_ICON (59)" in taxi and 'GovernmentPost(playerid,150,"taxi_ad")' in taxi
+assert "TaxiMapEmit" in taxi and "TAXI_GPS_ICON (55)" in taxi and 'GovernmentPost(playerid,150,"taxi_ad")' in taxi
 assert "EXAM_FLEET (4)" in services and "ExamBoard(playerid,newstate)" in game
 assert "VehicleRepairHeading(station)" in vehicle and "SetVehicleZAngle(vid,VehicleRepairHeading(station))" in vehicle
 print("PASS: taxi destination and paid advert, pre-parked driving fleet, tax suspension, fine invoices and persistent market transfer source contracts.")

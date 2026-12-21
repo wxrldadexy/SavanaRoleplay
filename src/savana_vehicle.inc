@@ -844,6 +844,7 @@ stock VehicleControl(playerid,action,item,amount,revision)
     }
     else if (action==2)
     {
+        if(VehicleMarketDisplay(slot)){VehicleSnapshot(playerid);return VehicleNotice(playerid,"Sergideki aracin kilidi degistirilemez.");}
         VehicleCapture(slot,false);
         new old=gVehicles[slot][V_LOCK];gVehicles[slot][V_LOCK]=!old;
         if (!VehicleWrite(slot)) {gVehicles[slot][V_LOCK]=old;VehicleSnapshot(playerid);return VehicleNotice(playerid,"Kilit kaydedilemedi.");}

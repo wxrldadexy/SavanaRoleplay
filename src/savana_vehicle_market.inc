@@ -47,9 +47,9 @@ public SaleTick()
 }
 stock SaleStart(){if(!SaleLoadSites())return 0;SaleTick();gSaleTimer=SetTimer("SaleTick",30000,true);return gSaleTimer!=0;}
 stock SaleStop(){if(gSaleTimer)KillTimer(gSaleTimer);gSaleTimer=0;return 1;}
-stock SaleNote(playerid,const message[]){if(gCefMode[playerid]==9&&gCefOpen[playerid])PhoneNotice(playerid,message);SendClientMessage(playerid,COLOR_INFO,message);return 1;}
+stock SaleNote(playerid,const message[]){if(gCefMode[playerid]==9&&gCefOpen[playerid])PhoneNotice(playerid,message);SendClientMessage(playerid,COLOR_INFO,"%s",message);return 1;}
 stock bool:SalePerson(playerid){return playerid>=0&&playerid<MAX_PLAYERS&&IsPlayerConnected(playerid)&&CharacterReady(playerid)&&!MedicalBlocked(playerid)&&!LawRestricted(playerid)&&!ExamActive(playerid)&&!JobActive(playerid)&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT&&GetPlayerVirtualWorld(playerid)==0&&GetPlayerInterior(playerid)==0;}
-stock bool:SaleCar(s){return s>=0&&!gVehicles[s][V_TAX_SEIZED]&&!gVehicles[s][V_CITY_IMPOUND]&&!gVehicles[s][V_PARKED]&&IsValidVehicle(gVehicles[s][V_ID])&&VehicleStationary(s)&&!gVehicles[s][V_ENGINE]&&CityEmptyVehicle(s);}
+stock bool:SaleCar(s){return s>=0&&!gVehicles[s][V_TAX_SEIZED]&&!gVehicles[s][V_CITY_IMPOUND]&&!gVehicles[s][V_PARKED]&&IsValidVehicle(gVehicles[s][V_ID])&&GetVehicleVirtualWorld(gVehicles[s][V_ID])==0&&VehicleStationary(s)&&!gVehicles[s][V_ENGINE]&&CityEmptyVehicle(s);}
 stock SaleList(playerid)
 {
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:salestart",CEF_INT(1));
@@ -94,7 +94,7 @@ stock SaleExhibit(playerid,id)
         new Float:bx=gSaleSite[i][0]+floatcos(gSaleSite[i][3],degrees)*(5.0+5.0*b),Float:by=gSaleSite[i][1]+floatsin(gSaleSite[i][3],degrees)*(5.0+5.0*b);
         if(floatsqroot((x-bx)*(x-bx)+(y-by)*(y-by)+(z-gSaleSite[i][2])*(z-gSaleSite[i][2]))>2.5)continue;
         mysql_format(gDB,q,sizeof q,"UPDATE vehicle_sale_listings SET market_id=%d,bay=%d WHERE vehicle_id=%d AND seller_id=%d AND market_id IS NULL AND expires_at>UNIX_TIMESTAMP()",gSaleSiteId[i],b+1,id,gCharId[playerid]);
-        gVehicles[s][V_LOCK]=1;VehicleApply(s);VehicleCapture(s,false);VehicleSave(s);
+        VehicleCapture(s,false);gVehicles[s][V_LOCK]=1;VehicleApply(s);if(!VehicleWrite(s))return SaleNote(playerid,"Arac konumu kaydedilemedi.");gVehicles[s][V_DIRTY]=false;
         if(!InvSQL(q,1))return SaleNote(playerid,"Sergi alani dolu veya ilan sona erdi.");
         SaleTick();return SaleNote(playerid,"Aracin fiziksel pazarda sergileniyor. Ilani kaldirinca kullanabilirsin.");
     }
@@ -102,7 +102,7 @@ stock SaleExhibit(playerid,id)
 }
 stock SaleOffer(playerid,id,target)
 {
-    new s=VehicleById(id);if(target==playerid||!SalePerson(playerid)||!SalePerson(target)||!SaleCar(s)||!VehicleNearSlot(playerid,s)||!VehicleNearSlot(target,s)||!InvNearPlayer(playerid,target)||gVehicles[s][V_OWNER]!=gCharId[playerid]||gSaleUntil[s]<=gettime()||gSalePrice[s]<100)return SaleNote(playerid,"Alici ve satici, ilanli bos aracin yaninda olmali.");
+    new s=VehicleById(id);if(target==playerid||!SalePerson(playerid)||!SalePerson(target)||gAccountId[target]==gAccountId[playerid]||!SaleCar(s)||!VehicleNearSlot(playerid,s)||!VehicleNearSlot(target,s)||!InvNearPlayer(playerid,target)||gVehicles[s][V_OWNER]!=gCharId[playerid]||gSaleUntil[s]<=gettime()||gSalePrice[s]<100)return SaleNote(playerid,"Alici ve satici, ilanli bos aracin yaninda olmali.");
     gSaleOffer[target]=id;gSaleOfferSeller[target]=playerid;gSaleOfferGen[target]=gGeneration[playerid];gSaleOfferBuyerGen[target]=gGeneration[target];gSaleOfferPrice[target]=gSalePrice[s];gSaleOfferTime[target]=gettime()+60;
     SendClientMessage(target,COLOR_INFO,"Savana | Arac satis teklifi: $%d. 60 sn icinde /aracsatinal veya /aracsatreddet.",gSalePrice[s]);return SaleNote(playerid,"Satis teklifi gonderildi.");
 }
