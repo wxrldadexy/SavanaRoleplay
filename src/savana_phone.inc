@@ -41,10 +41,11 @@ stock PhonePropBone(bool:atEar)
 {
     return atEar ? 6 : 5;
 }
+new gPhoneReadMs;
 stock bool:PhoneReadPose(playerid)
 {
     // Play once, then hold the final frame until PhoneRelease / PhoneFitCancel.
-    return ApplyAnimation(playerid,"CLOTHES","CLO_Pose_Watch",4.1,false,false,false,true,0,SYNC_ALL);
+    return ApplyAnimation(playerid,"CLOTHES","CLO_Pose_Watch",4.1,false,false,false,true,gPhoneReadMs,SYNC_ALL);
 }
 stock bool:PhonePropSet(playerid,bool:atEar=false,bool:forceStock=false)
 {
@@ -399,3 +400,4 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
     if(action==6)return PhoneList(playerid,3,a,0,profile[PH_UNREAD],peer);
     return PhoneList(playerid,7,0,0,profile[PH_UNREAD]);
 }
+
