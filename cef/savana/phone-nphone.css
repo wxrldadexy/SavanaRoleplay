@@ -403,3 +403,67 @@ html[data-cef-view="phone"] #phone.light {
 #phone.light #calls .call-heading label.call-link{color:#178451}
 #phone #call-history .row button{color:#42c98a;background:var(--np-soft);font-size:10px}
 #phone.light #call-history .row button{color:#178451}
+
+/* nPhone settings: profile-led layout with CSS-only subpages and the original CEF actions. */
+#phone #settings{padding:0 3px 6px}
+#phone #settings .settings-view-control{position:absolute!important;opacity:0;pointer-events:none;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;clip-path:inset(50%);border:0!important}
+#phone #settings .settings-back{display:none;color:var(--np-action);font-size:12px;font-weight:650;padding:6px 0 8px;cursor:pointer;gap:0}
+#phone #settings #settings-identity.setting{display:flex;flex-direction:column;align-items:center;position:relative;justify-content:flex-start;gap:0;margin:0 0 12px!important;border:0!important;border-radius:0!important;background:transparent!important;padding:0!important;overflow:hidden;min-height:0!important;max-height:none!important;height:auto!important}
+#phone #settings .settings-cover{height:77px;width:100%;border-radius:10px;background:var(--np-wall);background-size:cover;background-position:center 35%;position:relative;flex:none}
+#phone #settings .settings-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,#07071133,#11111c12)}
+#phone #settings .settings-avatar{z-index:1;position:relative;width:73px;height:73px;margin-top:-36px;border-radius:50%;display:grid;place-items:center;background:#747b89;color:#edf0f4;border:5px solid var(--np-page);box-shadow:inset 0 0 0 2px #e2bfc9;flex:none}
+#phone #settings .settings-avatar svg{width:37px;height:37px}
+#phone #settings .settings-identity-caption{width:100%;display:flex;flex-direction:column;align-items:center;position:relative;padding:3px 24px 8px;gap:2px}
+#phone #settings .settings-identity-caption strong{color:var(--np-text);font-size:18px;font-weight:650;letter-spacing:-.025em;text-align:center}
+#phone #settings #number{font-variant-numeric:tabular-nums;color:var(--np-secondary);font-size:12px;font-weight:550;line-height:1.4}
+#phone #settings .settings-profile-open{display:grid;place-items:center;position:absolute;right:1px;top:7px;width:30px;height:32px;cursor:pointer;color:var(--np-secondary)}
+#phone #settings .settings-profile-open svg,#phone #settings .settings-wall-open>svg{width:15px;height:15px;flex:none}
+#phone #settings .settings-group-heading{font-size:11px;color:var(--np-secondary);font-weight:600;margin:10px 0 6px;padding:0 2px;line-height:1.3;letter-spacing:0}
+#phone #settings .settings-power-heading{margin-top:14px}
+#phone #settings .setting:not(#settings-identity),#phone #settings .settings-service-row{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;min-height:43px!important;gap:6px;border:0!important;border-top:1px solid var(--np-divider)!important;border-radius:0!important;padding:8px 3px!important;margin:0!important;background:transparent!important;color:var(--np-text);font-size:12px;line-height:1.2;width:100%;box-sizing:border-box}
+#phone #settings .settings-lead{display:flex;align-items:center;min-width:0;gap:8px;color:var(--np-text);font-weight:550;flex:1}
+#phone #settings .settings-icon{display:grid;place-items:center;width:25px;height:25px;flex:none;border-radius:6px;color:#f9fafb;background:#536c91}
+#phone #settings .settings-icon svg{width:16px;height:16px}
+#phone #settings .settings-icon.sim{background:#39946f}#phone #settings .settings-icon.plane{background:#4666d6}#phone #settings .settings-icon.silent{background:#d18b42}#phone #settings .settings-icon.theme{background:#774cc9}#phone #settings .settings-icon.wall{background:#3979bf}#phone #settings .settings-icon.power{background:#b94d59}
+#phone #settings #active-line{font-size:11px;color:var(--np-secondary);font-weight:600}
+#phone #settings .settings-switch,#phone #settings .settings-switch.on{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:none;min-width:0;width:auto;min-height:30px;background:transparent!important;border:0!important;color:var(--np-secondary)!important;font-size:10px!important;padding:4px 0 4px 2px!important;cursor:pointer;border-radius:0}
+#phone #settings .settings-switch::after,#phone #settings .settings-static-switch{content:"";width:33px;height:19px;border-radius:12px;flex:none;display:block;background:radial-gradient(circle at 9px 50%,#fff 0 6px,transparent 6.5px),#53565f;transition:background .18s ease}
+#phone #settings #silent.on::after,#phone:not(.light) #settings #theme::after{background:radial-gradient(circle at 24px 50%,#fff 0 6px,transparent 6.5px),#31a970}
+#phone #settings .settings-unavailable{display:flex;align-items:center;gap:6px;font-size:10px;flex:none;color:var(--np-secondary);opacity:.65}
+#phone #settings .settings-wall-open{cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;color:var(--np-secondary);gap:6px}
+#phone #settings #power-off{display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left;color:#ea7780!important;background:transparent!important;border:0!important;border-top:1px solid var(--np-divider)!important;border-radius:0;padding:8px 3px!important;margin:0!important;font-size:12px!important;font-weight:650;min-height:0!important;width:100%}
+#phone #settings .settings-profile-only,#phone #settings .settings-wall-detail{display:none}
+#phone #settings-view-profile:checked~.settings-back,#phone #settings-view-wall:checked~.settings-back{display:flex}
+#phone #settings-view-profile:checked~.settings-profile-only{display:block}
+#phone #settings-view-profile:checked~.settings-home-only,#phone #settings-view-wall:checked~.settings-home-only,#phone #settings-view-profile:checked~#settings-silent,#phone #settings-view-profile:checked~#settings-theme,#phone #settings-view-profile:checked~#settings-wall,#phone #settings-view-wall:checked~#settings-identity,#phone #settings-view-wall:checked~#settings-line,#phone #settings-view-wall:checked~#settings-silent,#phone #settings-view-wall:checked~#settings-theme{display:none!important}
+#phone #settings-view-profile:checked~#settings-identity .settings-profile-open{display:none}
+#phone #settings-view-wall:checked~#settings-wall{display:block!important;border:0!important;padding:0!important}
+#phone #settings-view-wall:checked~#settings-wall .settings-wall-open{display:none}
+#phone #settings-view-wall:checked~#settings-wall .settings-wall-detail{display:flex;flex-direction:column;gap:10px;animation:np-call-tab-in .22s ease-out}
+#phone #settings .settings-wall-title{font-size:17px;color:var(--np-text);font-weight:650;margin:0 0 2px}
+#phone #settings .settings-wall-current{height:145px;width:83px;align-self:center;border:2px solid #cf8968;border-radius:13px;background:var(--np-wall);background-size:cover;background-position:center;display:flex;justify-content:center;padding-top:16px;box-shadow:0 3px 12px #0004;overflow:hidden}
+#phone #settings .settings-wall-current span{font-size:8px;font-weight:650;color:white;text-shadow:0 1px 3px #000;white-space:nowrap}
+#phone #settings .settings-wall-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#phone #settings .settings-wall-option{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;text-align:center}
+#phone #settings .settings-wall-option i{display:block;width:46px;height:72px;border:2px solid var(--np-divider);border-radius:9px;background-size:cover;background-position:center}
+#phone #settings .opt0 i{background-image:var(--np-wall-0)}#phone #settings .opt1 i{background-image:var(--np-wall-1)}#phone #settings .opt2 i{background-image:var(--np-wall-2)}
+#phone.wall0 #settings .opt0 i,#phone.wall1 #settings .opt1 i,#phone.wall2 #settings .opt2 i{border-color:#39b77d;box-shadow:0 0 0 1px #39b77d}
+#phone #settings .settings-wall-option small{font-size:10px;color:var(--np-secondary);white-space:nowrap}
+#phone #settings .settings-wall-select{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--np-divider);gap:4px;padding:8px 1px 0}
+#phone #settings .settings-wall-select span{color:var(--np-text);font-size:11px}
+#phone #settings #wall{padding:5px 8px;background:var(--np-soft);border-radius:7px;color:var(--np-action);font-size:11px;min-height:30px;white-space:nowrap}
+#phone #settings .settings-wall-detail p{margin:0;font-size:10px;text-align:center}
+#phone #settings .settings-back:focus-visible,#phone #settings .settings-profile-open:focus-visible,#phone #settings .settings-wall-open:focus-visible{outline:2px solid var(--np-action)}
+@media(max-height:700px){#phone #settings .settings-cover{height:62px}#phone #settings .settings-avatar{width:63px;height:63px;margin-top:-31px}#phone #settings .settings-identity-caption strong{font-size:16px}#phone #settings #settings-identity.setting{margin-bottom:8px!important}#phone #settings .setting:not(#settings-identity),#phone #settings .settings-service-row{min-height:39px!important;padding:6px 3px!important}#phone #settings .settings-group-heading{margin-top:8px}#phone #settings .settings-wall-current{height:118px;width:70px}#phone #settings .settings-wall-option i{height:58px;width:38px}}
+
+/* Keep all settings, including power, reachable on the standard handset. */
+#phone #settings #settings-identity.setting{margin-bottom:8px!important}
+#phone #settings .settings-cover{height:68px}
+#phone #settings .settings-avatar{width:67px;height:67px;margin-top:-33px}
+#phone #settings .settings-identity-caption{padding-bottom:5px}
+#phone #settings .settings-group-heading{margin-top:8px;margin-bottom:5px}
+#phone #settings .settings-power-heading{margin-top:10px}
+#phone #settings .setting:not(#settings-identity),#phone #settings .settings-service-row{min-height:41px!important;padding-block:7px!important}
+#phone #settings .settings-number-label{display:none;font-size:10px;color:var(--np-secondary)}
+#phone #settings-view-profile:checked~#settings-identity .settings-number-label{display:block;margin-top:3px}
+@media(max-height:700px){#phone #settings .settings-cover{height:59px}#phone #settings .settings-avatar{width:60px;height:60px;margin-top:-30px}#phone #settings .setting:not(#settings-identity),#phone #settings .settings-service-row{min-height:38px!important;padding-block:5px!important}}
