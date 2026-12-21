@@ -121,6 +121,9 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_vehicle_extra>
 #include <savana_garage_edit>
 #include <savana_vehicle_market>
+#include <savana_news>
+#include <savana_tolls>
+#include <savana_help>
 
 // Reserve bounded headroom for CEF string events and nested SQL/list callbacks.
 #pragma dynamic 32768
@@ -156,6 +159,8 @@ public OnGameModeInit()
     printf("[SAVANA] BETA ready=%d",BetaStart());
     printf("[SAVANA] CITY ready=%d",CityStart());
     printf("[SAVANA] AUTO MARKET ready=%d",SaleStart());
+    printf("[SAVANA] NEWS ready=%d",NewsLoad());
+    printf("[SAVANA] TOLLS ready=%d",TollStart());
     PhonePropStart();
     printf("[SAVANA] PHONEFIT ready=%d",PhoneFitLoad());
     printf("[SAVANA] PHONE ready=%d",DatabaseReady());
@@ -173,7 +178,7 @@ public OnGameModeExit()
     MedicalStop();
     DocumentStop();
     HouseStop();
-    SaleStop();BillingStop();VehicleStop();
+    TollStop();SaleStop();BillingStop();VehicleStop();
     PositionStop();
     MarketStop();
     NeedsStop();
@@ -222,7 +227,7 @@ public OnPlayerConnect(playerid)
     MedicalReset(playerid);
     HouseOfferReset(playerid);
     TransitionStop(playerid,false);VehicleTimedCancel(playerid,false);
-    RPChatReset(playerid);
+    RPChatReset(playerid);gTollPendingId[playerid]=0;gTollPendingVehicle[playerid]=0;gTollPendingFee[playerid]=0;
     CallReset(playerid);gCallLast[playerid]=0;
     gPhoneCustomReady[playerid]=false;
     PhoneReset(playerid);
@@ -252,7 +257,7 @@ public OnPlayerFinishedDownloading(playerid, virtualworld)
 public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
-    AdminFlyStop(playerid,false);BankAtmEditCancel(playerid);GarageCancel(playerid);PropertyGpsReset(playerid);
+    RPChatReset(playerid);AdminFlyStop(playerid,false);BankAtmEditCancel(playerid);GarageCancel(playerid);PropertyGpsReset(playerid);
     printf("[SAVANA][SESSION] disconnect player=%d reason=%d gen=%d char=%d med=%d pending=%d",playerid,reason,gGeneration[playerid],gCharId[playerid],gMedCode[playerid],_:gMedRespawnPending[playerid]);
     TransitionStop(playerid,false);VehicleTimedCancel(playerid,false);
     CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
@@ -384,6 +389,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 }
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(TollDialog(playerid,dialogid,response))return 1;
     if(VehicleFuelDialog(playerid,dialogid,response,listitem))return 1;
     if(MapEditDialog(playerid,dialogid,response,listitem))return 1;
     if(BankAtmAdminDialog(playerid,dialogid,response))return 1;
@@ -452,6 +458,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if(!strcmp(cmdtext,"/admin",true)&&AdminLevel(playerid)>0)return AdminCommand(playerid,cmdtext);
         SendClientMessage(playerid,COLOR_ERROR,"Savana | Yarali veya tedavideyken bu islemi yapamazsin.");return 1;
     }
+    if(NewsCommand(playerid,cmdtext)||TollCommand(playerid,cmdtext)||HelpCommand(playerid,cmdtext))return 1;
     if (CityCommand(playerid,cmdtext))return 1;
     if (FacCommand(playerid,cmdtext))return 1;
     if (EcoCommand(playerid,cmdtext)) return 1;
@@ -575,7 +582,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
     VehiclePlayerState(playerid,newstate,oldstate);
     CallPoseUpdate(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) AccessoryCancelEdit(playerid);
-    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==ANIM_MODE || gCefMode[playerid]==BINCO_MODE || gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9 || gCefMode[playerid]==SERVICE_MODE || gCefMode[playerid]==ECO_MODE || gCefMode[playerid]==FAC_MODE || gCefMode[playerid]==BETA_MODE || gCefMode[playerid]==CITY_MODE)) SavanaCefClose(playerid);
+    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==NEWS_MODE || gCefMode[playerid]==ANIM_MODE || gCefMode[playerid]==BINCO_MODE || gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9 || gCefMode[playerid]==SERVICE_MODE || gCefMode[playerid]==ECO_MODE || gCefMode[playerid]==FAC_MODE || gCefMode[playerid]==BETA_MODE || gCefMode[playerid]==CITY_MODE)) SavanaCefClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT && gMarketBiz[playerid]) MarketClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) ItemAnimStop(playerid,false);
     if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);
@@ -595,6 +602,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     if ((newkeys & KEY_YES) && !(oldkeys & KEY_YES))
     {
         if(gCefOpen[playerid] || MedicalBlocked(playerid)||MedicalInteract(playerid))return 1;
+        if(TollInteract(playerid)||NewsInteract(playerid))return 1;
         if(JobActive(playerid))return EcoJobKey(playerid);
         if(BetaWorkshopNear(playerid))return BetaOpen(playerid,1);
         if (EcoInteract(playerid)) return 1;
@@ -650,4 +658,14 @@ public OnPlayerEditObject(playerid, playerobject, objectid, EDIT_RESPONSE:respon
 {
     if(GarageEditing(playerid))return GarageEdited(playerid,playerobject,objectid,response,fX,fY,fZ,fRotX,fRotY,fRotZ);
     return BankAtmEdited(playerid,playerobject,objectid,response,fX,fY,fZ,fRotZ);
+}
+
+public RPChatAnimate(playerid)
+{
+    if(!gRPAnimStyle[playerid]||!AdminIdle(playerid)||TransitionActive(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||GetPlayerSpecialAction(playerid)!=SPECIAL_ACTION_NONE)return 0;
+    new Float:x,Float:y,Float:z;GetPlayerVelocity(playerid,x,y,z);if(x*x+y*y+z*z>0.001)return 0;
+    if(gRPAnimStyle[playerid]==1)ApplyAnimation(playerid,"PED","IDLE_CHAT",4.1,false,false,false,false,1800);
+    else if(gRPAnimStyle[playerid]==2)ApplyAnimation(playerid,"GANGS","prtial_gngtlkA",4.1,false,false,false,false,1800);
+    else ApplyAnimation(playerid,"GANGS","prtial_gngtlkB",4.1,false,false,false,false,1800);
+    return 1;
 }

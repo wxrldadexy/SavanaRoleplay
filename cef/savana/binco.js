@@ -15,7 +15,7 @@
   let actionTimer, readyTimer;
   const enabled = () => !!data && !pending && !closed;
   const orbit = createGalleryOrbit($("orbit"), enabled, angle => {
-    bridge.emit("savana:bincoorbit", angle, data.rev);
+    if(!data.home)bridge.emit("savana:bincoorbit", angle, data.rev);
   });
   orbit.sync(0);
 
@@ -86,6 +86,7 @@
     const list = $("list");
     const {category, items, selected, home} = data;
     $("brand").textContent = home ? "GARDIROP" : "BINCO";
+    $("orbit").hidden=!!home;
     $("category").textContent = groups[category];
     $("count").textContent = items.length + " parça";
     $("empty").hidden = !!items.length;
@@ -189,3 +190,4 @@
   readyTimer = setInterval(handshake, 1000);
   handshake();
 })();
+

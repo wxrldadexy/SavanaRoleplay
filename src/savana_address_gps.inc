@@ -90,3 +90,42 @@ stock PropertyGpsUpdate(playerid)
     }
     return 1;
 }
+
+stock TaxiSearchRow(playerid,const name[],const zone[],code,Float:x,Float:y)
+{
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:taxiresult",CEF_STR(name),CEF_STR(zone),CEF_INT(code),CEF_INT(floatround(x)),CEF_INT(floatround(y)));
+    return 1;
+}
+stock TaxiSearch(playerid,const hex[])
+{
+    if(!PhoneHex(hex,96)||strlen(hex)<2)return PhoneNotice(playerid,"Gecerli arama metni gir.");
+    new query[49];for(new i;i<strlen(hex)/2;i++)
+    {
+        new a=hex[i*2],b=hex[i*2+1];
+        a=(a>='a')?a-'a'+10:(a>='A')?a-'A'+10:a-'0';
+        b=(b>='a')?b-'a'+10:(b>='A')?b-'A'+10:b-'0';
+        query[i]=a*16+b;if(query[i]<32||query[i]>126)return PhoneNotice(playerid,"Gecerli arama metni gir.");
+    }
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:taxisearchstart",CEF_INT(1));
+    new code=0,bool:numeric=true;
+    for(new i;query[i];i++){if(query[i]<'0'||query[i]>'9'){numeric=false;break;}code=code*10+query[i]-'0';if(code>ADDRESS_MAX){numeric=false;break;}}
+    new Float:v[3],label[48],zone[32],count;
+    if(numeric)
+    {
+        if(AddressResolve(code,v,label,sizeof label)){AddressZone(v[0],v[1],zone,sizeof zone);TaxiSearchRow(playerid,label,zone,code,v[0],v[1]);}
+    }
+    else
+    {
+        if(strfind("hastane all saints hospital",query,true)!=-1){TaxiSearchRow(playerid,"Hastane","Los Santos",0,gMedMarker[0],gMedMarker[1]);count++;}
+        if(strfind("polis karakol police lspd",query,true)!=-1){TaxiSearchRow(playerid,"Polis Departmani","Pershing Square",0,LAW_X,LAW_Y);count++;}
+        if(strfind("ehliyet surucu kursu",query,true)!=-1){TaxiSearchRow(playerid,"Ehliyet Kursu","Conference Center",0,EXAM_X,EXAM_Y);count++;}
+        for(new k=1;k<=ADDRESS_MAX&&count<25;k++)if(gAddressKind[k]&&gAddressKind[k]!=ADDRESS_HOUSE&&AddressResolve(k,v,label,sizeof label))
+        {
+            AddressZone(v[0],v[1],zone,sizeof zone);
+            if(strfind(label,query,true)<0&&strfind(zone,query,true)<0)continue;
+            TaxiSearchRow(playerid,label,zone,k,v[0],v[1]);count++;
+        }
+    }
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:taxisearchend",CEF_INT(1));
+    return 1;
+}

@@ -366,6 +366,7 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
         if(a==1)CallSilentSet(playerid,b);
         return PhoneSnapshot(playerid);
     }
+    if(action==41){if(!profile[PH_POWERED]||!number)return PhoneNotice(playerid,"Telefon hatti gerekli.");return TaxiSearch(playerid,hex);}
     if(action>=21&&action<=24){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return PhoneGpsAction(playerid,action,a);}
     if(action>=33&&action<=40){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return PhoneSaleAction(playerid,action,a,b);}
     if(action>=25&&action<=30){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return action<=26?PhoneBillAction(playerid,action,a):PhoneVehicleAction(playerid,action,a);}

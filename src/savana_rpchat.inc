@@ -1,13 +1,30 @@
 // Local, character-only roleplay communication. No global broadcast.
 #define RP_CHAT_MAX (100)
 #define RP_CHAT_COOLDOWN (850)
-enum E_RP_CHAT { RP_IC, RP_ME, RP_DO, RP_OOC, RP_SHOUT, RP_WHISPER }
-new const gRPCommands[][] = {"/me", "/do", "/b", "/s", "/w"};
+enum E_RP_CHAT { RP_IC, RP_ME, RP_DO, RP_OOC, RP_SHOUT, RP_WHISPER, RP_LOW, RP_MELOW, RP_DOLOW, RP_TARGET, RP_TARGETLOW, RP_TARGETSHOUT, RP_AME, RP_ADO, RP_SME, RP_SDO }
+new const gRPCommands[][] = {"/me", "/do", "/b", "/s", "/w", "/l", "/melow", "/dolow"};
 new gRPLastChat[MAX_PLAYERS];
 new bool:gRPHasChat[MAX_PLAYERS];
+new gRPAnimStyle[MAX_PLAYERS],gRPSceneTimer[MAX_PLAYERS],Text3D:gRPSceneLabel[MAX_PLAYERS],bool:gRPSceneActive[MAX_PLAYERS];
+forward RPSceneExpire(playerid,generation);
+stock RPSceneClear(playerid)
+{
+    if(gRPSceneTimer[playerid])KillTimer(gRPSceneTimer[playerid]);
+    gRPSceneTimer[playerid]=0;
+    if(gRPSceneActive[playerid])Delete3DTextLabel(gRPSceneLabel[playerid]);
+    gRPSceneActive[playerid]=false;
+    return 1;
+}
+public RPSceneExpire(playerid,generation)
+{
+    if(gGeneration[playerid]==generation){gRPSceneTimer[playerid]=0;RPSceneClear(playerid);}
+    return 1;
+}
+forward RPChatAnimate(playerid);
 
 stock RPChatReset(playerid)
 {
+    RPSceneClear(playerid);gRPAnimStyle[playerid]=0;
     gRPLastChat[playerid] = 0;
     gRPHasChat[playerid] = false;
 }
@@ -60,7 +77,7 @@ stock RPChatTurkish(text[])
     }
     text[write] = EOS;
 }
-stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false)
+stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false,target=INVALID_PLAYER_ID,duration=5)
 {
     if (!CharacterReady(playerid)) return 1;
     if (!automatic && gMuteUntil[playerid]>gettime()) { SendClientMessage(playerid,COLOR_ERROR,"Savana | Sohbet cezaniz devam ediyor."); return 1; }
@@ -102,6 +119,17 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false
     new Float:radius = 20.0;
     CharDisplayName(gCharName[playerid], name, sizeof name);
     if(kind==RP_IC && CallTalk(playerid,name,clean))return 1;
+    if(kind==RP_TARGET||kind==RP_TARGETLOW||kind==RP_TARGETSHOUT)
+    {
+        radius=kind==RP_TARGETLOW?10.0:kind==RP_TARGETSHOUT?40.0:20.0;
+        new Float:tx,Float:ty,Float:tz;
+        if(target<0||target>=MAX_PLAYERS||target==playerid||!IsPlayerConnected(target)||!CharacterReady(target)||GetPlayerVirtualWorld(target)!=GetPlayerVirtualWorld(playerid)||GetPlayerInterior(target)!=GetPlayerInterior(playerid))return SendClientMessage(playerid,COLOR_ERROR,"Savana | Hedef oyuncu yakinda degil.");
+        GetPlayerPos(target,tx,ty,tz);
+        if(!IsPlayerInRangeOfPoint(playerid,radius,tx,ty,tz))return SendClientMessage(playerid,COLOR_ERROR,"Savana | Hedef oyuncu yakinda degil.");
+        new recipient[25];CharDisplayName(gCharName[target],recipient,sizeof recipient);
+        if(strlen(clean)>80)clean[80]=EOS;
+        format(line,sizeof line,"%s (%s%s): %s",name,kind==RP_TARGETLOW?"kisik sesle ":kind==RP_TARGETSHOUT?"bagirarak ":"",recipient,clean);
+    }
     switch (kind)
     {
         case RP_IC: format(line, sizeof line, "%s: %s", name, clean);
@@ -109,8 +137,19 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false
         case RP_DO: { colour = 0x92D39AFF; format(line, sizeof line, "* %s (( %s ))", clean, name); }
         case RP_OOC: { colour = 0xB0B0B0FF; format(line, sizeof line, "(( %s: %s ))", name, clean); }
         case RP_SHOUT: { radius = 40.0; format(line, sizeof line, "%s bagirir: %s", name, clean); }
+        case RP_LOW: { radius=10.0;colour=0xD5D5D5FF;format(line,sizeof line,"%s kisik sesle: %s",name,clean); }
+        case RP_MELOW: { radius=5.0;colour=0xC3A2E8FF;format(line,sizeof line,"* %s %s",name,clean); }
+        case RP_DOLOW: { radius=5.0;colour=0x92D39AFF;format(line,sizeof line,"* %s (( %s ))",clean,name); }
+        case RP_AME,RP_SME: { colour=0xC3A2E8FF;format(line,sizeof line,"* %s",clean); }
+        case RP_ADO,RP_SDO: { colour=0x92D39AFF;format(line,sizeof line,"* %s",clean); }
         case RP_WHISPER: { radius = 5.0; colour = 0xD5D5D5FF; format(line, sizeof line, "%s fisildar: %s", name, clean); }
     }
+    if(kind==RP_AME||kind==RP_ADO||kind==RP_SME||kind==RP_SDO)
+    {
+        SetPlayerChatBubble(playerid,line,colour,15.0,duration*1000);
+        return 1;
+    }
+    if(kind==RP_IC||kind==RP_LOW||kind==RP_SHOUT||kind==RP_WHISPER||kind==RP_TARGET||kind==RP_TARGETLOW||kind==RP_TARGETSHOUT)RPChatAnimate(playerid);
     new Float:x, Float:y, Float:z;
     GetPlayerPos(playerid, x, y, z);
     new world = GetPlayerVirtualWorld(playerid), interior = GetPlayerInterior(playerid);
@@ -131,6 +170,57 @@ stock RPChatCommand(playerid, const cmdtext[])
         SendClientMessage(playerid, COLOR_INFO, "Savana | IC: normal sohbet (20m), /me eylem, /do durum, /b yerel OOC (20m).");
         SendClientMessage(playerid, COLOR_INFO, "Savana | /s mesaj (bagirma: 40m), /w mesaj (fisildama: 5m).");
         return 1;
+    }
+    if(!strcmp(cmdtext,"/ccmy",true))
+    {
+        for(new i;i<45;i++)SendClientMessage(playerid,-1," ");
+        return 1;
+    }
+    new cursor,command[24],arg[12],type=-1;
+    if(!AdminArg(cmdtext,cursor,command,sizeof command))return 0;
+    if(!strcmp(command,"/to",true))type=_:RP_TARGET;
+    else if(!strcmp(command,"/lto",true))type=_:RP_TARGETLOW;
+    else if(!strcmp(command,"/sto",true))type=_:RP_TARGETSHOUT;
+    else if(!strcmp(command,"/sme",true))type=_:RP_SME;
+    else if(!strcmp(command,"/sdo",true))type=_:RP_SDO;
+    else if(!strcmp(command,"/ame",true)||!strcmp(command,"/ado",true))
+    {
+        while(cmdtext[cursor]==' ')cursor++;
+        return RPChatSend(playerid,!strcmp(command,"/ame",true)?RP_AME:RP_ADO,cmdtext[cursor]);
+    }
+    else if(!strcmp(command,"/sohbetanim",true))
+    {
+        if(!AdminArg(cmdtext,cursor,arg,sizeof arg)||!AdminEnd(cmdtext,cursor))return SendClientMessage(playerid,COLOR_INFO,"/sohbetanim 0 (kapali), 1 (normal), 2/3 (el hareketli)");
+        new style=AdminNumber(arg,3);if(style<0)return SendClientMessage(playerid,COLOR_ERROR,"Savana | Secim 0-3 olmali.");
+        gRPAnimStyle[playerid]=style;return SendClientMessage(playerid,COLOR_INFO,"Savana | Sohbet animasyonu: %d",style);
+    }
+    else if(!strcmp(command,"/senaryo",true))
+    {
+        if(gMuteUntil[playerid]>gettime())return SendClientMessage(playerid,COLOR_ERROR,"Savana | Sohbet cezaniz devam ediyor.");
+        while(cmdtext[cursor]==' ')cursor++;
+        if(!strcmp(cmdtext[cursor],"sil",true))return RPSceneClear(playerid);
+        new len=strlen(cmdtext[cursor]);if(len<3||len>100)return SendClientMessage(playerid,COLOR_ERROR,"/senaryo [3-100 karakter] veya /senaryo sil");
+        if(gRPSceneActive[playerid])return SendClientMessage(playerid,COLOR_ERROR,"Savana | Once /senaryo sil kullanin.");
+        new clean[101],n;for(new i=cursor;cmdtext[i];i++)if(cmdtext[i]>=32&&cmdtext[i]!='{'&&cmdtext[i]!='}')clean[n++]=cmdtext[i];
+        clean[n]=EOS;RPChatTurkish(clean);if(n<3)return 1;
+        new Float:x,Float:y,Float:z;GetPlayerPos(playerid,x,y,z);
+        gRPSceneLabel[playerid]=Create3DTextLabel(clean,0x92D39AFF,x,y,z+0.8,12.0,GetPlayerVirtualWorld(playerid),true);
+        if(gRPSceneLabel[playerid]==Text3D:0xFFFF)return 1;
+        gRPSceneActive[playerid]=true;gRPSceneTimer[playerid]=SetTimerEx("RPSceneExpire",120000,false,"ii",playerid,gGeneration[playerid]);
+        return SendClientMessage(playerid,COLOR_INFO,"Savana | Senaryo yazisi 2 dakika boyunca gorunecek.");
+    }
+    if(type>=0)
+    {
+        if(!AdminArg(cmdtext,cursor,arg,sizeof arg))return SendClientMessage(playerid,COLOR_ERROR,"Kullanim: %s [ID veya saniye] [mesaj]",command);
+        new num=AdminNumber(arg,(type==_:RP_SME||type==_:RP_SDO)?60:MAX_PLAYERS-1);
+        while(cmdtext[cursor]==' ')cursor++;
+        if(type==_:RP_SME||type==_:RP_SDO)
+        {
+            if(num<1)return SendClientMessage(playerid,COLOR_ERROR,"Savana | Sure 1-60 saniye olmali.");
+            return RPChatSend(playerid,E_RP_CHAT:type,cmdtext[cursor],false,INVALID_PLAYER_ID,num);
+        }
+        if(num<0)return SendClientMessage(playerid,COLOR_ERROR,"Savana | Oyuncu ID hatali.");
+        return RPChatSend(playerid,E_RP_CHAT:type,cmdtext[cursor],false,num);
     }
     for (new i = 0; i < sizeof gRPCommands; i++)
     {

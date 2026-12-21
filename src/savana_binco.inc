@@ -132,7 +132,7 @@ stock bool:BincoValid(playerid)
     return gBincoFitting[playerid] && gBincoCharacter[playerid]==gCharId[playerid] && gCharId[playerid]>0
         && InvCanOpen(playerid) && gBankReady[playerid] && gBankPhase[playerid]==BANK_CLOSED
         && gInvState[playerid]==INV_CLOSED && !gVehicleMode[playerid] && !gMarketBiz[playerid]
-        && GetPlayerVirtualWorld(playerid)==BINCO_PREVIEW+playerid && GetPlayerInterior(playerid)==BINCO_INTERIOR;
+        && (gBincoHome[playerid]?(GetPlayerVirtualWorld(playerid)==gBincoWorld[playerid]&&GetPlayerInterior(playerid)==gBincoInterior[playerid]&&HouseRestore(playerid,gBincoWorld[playerid])):(GetPlayerVirtualWorld(playerid)==BINCO_PREVIEW+playerid&&GetPlayerInterior(playerid)==BINCO_INTERIOR));
 }
 stock BincoSnapshot(playerid)
 {
@@ -183,11 +183,12 @@ stock BincoPreview(playerid,category,model)
         SetPlayerSkin(playerid,model);
         AccessoriesRefresh(playerid);
     }
+    if(gBincoHome[playerid])return 1;
     return BincoFace(playerid);
 }
 stock BincoOrbit(playerid,heading,revision)
 {
-    if(heading<0 || heading>359 || revision!=gBincoRevision[playerid])return 1;
+    if(gBincoHome[playerid]||heading<0 || heading>359 || revision!=gBincoRevision[playerid])return 1;
     new now=GetTickCount();
     if(now-gBincoLastOrbit[playerid]<35 && gBincoLastOrbit[playerid])return 1;
     gBincoLastOrbit[playerid]=now;
@@ -284,7 +285,7 @@ stock BincoAction(playerid,action,category,model,revision)
     if(action==1)
     {
         new old=gBincoTab[playerid];
-        BincoPreview(playerid,old,gBincoEquipped[playerid][old]);
+        if(!gBincoHome[playerid])BincoPreview(playerid,old,gBincoEquipped[playerid][old]);
         gBincoTab[playerid]=category;
         gBincoSelection[playerid]=gBincoEquipped[playerid][category];
         return BincoSnapshot(playerid);
@@ -294,7 +295,7 @@ stock BincoAction(playerid,action,category,model,revision)
     if(idx<0 || (gBincoHome[playerid] && !BincoOwns(playerid,idx)))return BincoSnapshot(playerid);
     if(action==2)
     {
-        if(!BincoPreview(playerid,category,model))return BincoNotice(playerid,"Onizleme acilamadi.");
+        if(!gBincoHome[playerid]&&!BincoPreview(playerid,category,model))return BincoNotice(playerid,"Onizleme acilamadi.");
         gBincoSelection[playerid]=model;
         return BincoSnapshot(playerid);
     }
@@ -342,8 +343,7 @@ stock BincoRelease(playerid)
     }
     if(GetPlayerSkin(playerid)!=gActiveSkin[playerid])SetPlayerSkin(playerid,gActiveSkin[playerid]);
     AccessoriesRefresh(playerid);
-    SetCameraBehindPlayer(playerid);
-    if(!MedicalBlocked(playerid))TogglePlayerControllable(playerid,true);
+    if(!gBincoHome[playerid]){SetCameraBehindPlayer(playerid);if(!MedicalBlocked(playerid))TogglePlayerControllable(playerid,true);}
     return 1;
 }
 stock BincoOpen(playerid,bool:home)
@@ -372,6 +372,7 @@ stock BincoOpen(playerid,bool:home)
     gBincoAngle[playerid]=0;
     gBincoTab[playerid]=0;
     gBincoSelection[playerid]=gBincoEquipped[playerid][0];
+    if(home)return SavanaCefOpenMode(playerid,BINCO_MODE);
     TogglePlayerControllable(playerid,false);
     SetPlayerVirtualWorld(playerid,BINCO_PREVIEW+playerid);
     SetPlayerInterior(playerid,BINCO_INTERIOR);

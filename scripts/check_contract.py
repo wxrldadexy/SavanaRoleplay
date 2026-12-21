@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (37)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (38)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -668,7 +668,7 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (37)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (38)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
 
 # v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.
@@ -709,7 +709,7 @@ assert 'FOR UPDATE' in economy and 'AdminLevel(playerid)<ADMIN_OWNER' in biz
 assert 'EcoBusinessPosition(world,interior,x,y,z)' in read('src/savana_position.inc')
 assert 'savana:adminbusiness' in cef and 'savana:adminbusiness' in read('cef/savana/admin.js')
 assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test and 'PHONE_THREAD_INDEX_OK' in local_test
-assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 37' in local_test
+assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 38' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
 
@@ -841,5 +841,5 @@ assert "VehicleRepairHeading(nearest)" in read("src/savana_vehicle_extra.inc") a
 assert "037_classifieds_door.sql" in local_test and "entry_custom" in read("sql/037_classifieds_door.sql")
 assert "BincoPreviewReady" in read("src/savana_binco.inc") and "RemovePlayerMapIcon(playerid,51)" in services
 assert "1219.1810" in services and "1219.1810" not in read("src/savana_vehicle.inc")
-assert "SNVNEWS" in read("src/savana_factions.inc") and "0x84C880FF" in read("src/savana_factions.inc")
+assert "SNVNEWS" in read("src/savana_news.inc") and "0x84C880FF" in read("src/savana_news.inc")
 print("PASS: taxi destination and paid advert, pre-parked driving fleet, tax suspension, fine invoices and classifieds-only source contracts.")

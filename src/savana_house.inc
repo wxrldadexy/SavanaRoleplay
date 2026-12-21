@@ -294,7 +294,7 @@ stock HouseRentalCommand(playerid,const cmdtext[])
 }
 stock HouseAction(playerid,action,value)
 {
-    new s=HouseModalSlot(playerid),query[256];
+    new s=HouseModalSlot(playerid),query[512];
     if(s<0)return SavanaCefClose(playerid);
     if(action==15)return BincoHouse(playerid,s);
     if(action==1)
@@ -335,11 +335,17 @@ stock HouseAction(playerid,action,value)
         if(GetPlayerVirtualWorld(playerid)!=HOUSE_WORLD+gHouse[s][H_ID]||GetPlayerInterior(playerid)!=gHouseInteriorId[p])return HouseNotice(playerid,"Kapı ayarı yalnızca evin içinde yapılır.");
         new Float:x,Float:y,Float:z,Float:a;
         GetPlayerPos(playerid,x,y,z);GetPlayerFacingAngle(playerid,a);
-        if(action==16&&(floatabs(x-gHouseInterior[p][0])>8.0||floatabs(y-gHouseInterior[p][1])>8.0||floatabs(z-gHouseInterior[p][2])>2.5))return HouseNotice(playerid,"Orijinal kapı çevresinde güvenli bir nokta seç.");
+        if(action==16&&!HousePositionCoordinates(GetPlayerVirtualWorld(playerid),x,y,z))return HouseNotice(playerid,"Evin icindeki gecerli bir zeminde durun.");
         mysql_format(gDB,query,sizeof query,"UPDATE houses SET entry_custom=%d,entry_x=%f,entry_y=%f,entry_z=%f,entry_a=%f WHERE id=%d AND owner_id=%d AND preset=%d",action==16,x,y,z,a,gHouse[s][H_ID],gCharId[playerid],gHouse[s][H_PRESET]);
-        if(!InvSQL(query))return HouseNotice(playerid,"Kapı konumu kaydedilemedi.");
-        gHouse[s][H_ENTRY_CUSTOM]=(action==16);gHouse[s][H_ENTRY_X]=x;gHouse[s][H_ENTRY_Y]=y;gHouse[s][H_ENTRY_Z]=z;gHouse[s][H_ENTRY_A]=a;
-        HouseSnapshot(playerid);return HouseNotice(playerid,action==16?"Kapı giriş ve çıkış konumu kaydedildi.":"Kapı varsayılan konumuna döndü.");
+        if(!InvSQL(query))return HouseNotice(playerid,"Kapi konumu kaydedilemedi.");
+        mysql_format(gDB,query,sizeof query,"SELECT entry_custom,entry_x,entry_y,entry_z,entry_a FROM houses WHERE id=%d AND owner_id=%d AND preset=%d",gHouse[s][H_ID],gCharId[playerid],gHouse[s][H_PRESET]);
+        new Cache:r=mysql_query(gDB,query);
+        if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)||cache_num_rows()!=1){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return HouseNotice(playerid,"Kapi kaydi dogrulanamadi.");}
+        cache_get_value_name_int(0,"entry_custom",gHouse[s][H_ENTRY_CUSTOM]);
+        cache_get_value_name_float(0,"entry_x",gHouse[s][H_ENTRY_X]);cache_get_value_name_float(0,"entry_y",gHouse[s][H_ENTRY_Y]);cache_get_value_name_float(0,"entry_z",gHouse[s][H_ENTRY_Z]);cache_get_value_name_float(0,"entry_a",gHouse[s][H_ENTRY_A]);cache_delete(r);
+        if(gHouse[s][H_ENTRY_CUSTOM]!=(action==16))return HouseNotice(playerid,"Kapi kaydi dogrulanamadi.");
+        printf("[SAVANA][HOUSE DOOR] id=%d custom=%d xyz=%.3f %.3f %.3f",gHouse[s][H_ID],gHouse[s][H_ENTRY_CUSTOM],gHouse[s][H_ENTRY_X],gHouse[s][H_ENTRY_Y],gHouse[s][H_ENTRY_Z]);
+        HouseSnapshot(playerid);return HouseNotice(playerid,action==16?"Kapi giris ve cikis konumu kaydedildi.":"Kapi varsayilan konumuna dondu.");
     }
     if(action==11)return HousePark(playerid,s);
     if(action==14)return HouseNotice(playerid,"Ev anahtari sadece aktif kiraciya verilir.");

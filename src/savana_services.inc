@@ -28,12 +28,12 @@ new gExamVehicle[MAX_PLAYERS],gExamPoint[MAX_PLAYERS],gExamUntil[MAX_PLAYERS],gE
 // Public Los Santos streets; return to the course on the final checkpoint.
 // Coordinates use road-level Z and require a live route driving check before production.
 #define EXAM_CAR_X (1210.0)
-#define EXAM_CAR_Y (-1827.0)
+#define EXAM_CAR_Y (-1828.5)
 #define EXAM_CAR_Z (13.5)
 new const Float:gExamRoute[][3]={
     {1210.0,-1846.0,13.5},{1289.0,-1846.0,13.5},{1350.0,-1846.0,13.5},
     {1358.0,-1719.0,13.5},{1358.0,-1667.0,13.5},{1260.0,-1667.0,13.5},
-    {1198.0,-1709.0,13.5},{1198.0,-1818.0,13.5},{1210.0,-1827.0,13.5}
+    {1198.0,-1709.0,13.5},{1198.0,-1818.0,13.5},{1210.0,-1828.5,13.5}
 };
 stock bool:ExamActive(playerid){return gExamUntil[playerid]>0;}
 stock bool:ExamDriving(playerid){return gExamStarted[playerid];}
@@ -313,8 +313,8 @@ stock ServiceStart()
 {
     if(!DatabaseReady())return 0;
     for(new i;i<EXAM_FLEET;i++)if(!ExamFleetReset(i))return 0;
-    CreatePickup(1239,1,EXAM_X,EXAM_Y,EXAM_Z,0);
-    Create3DTextLabel("Savana | Surucu kursu - Y",0xD2B578FF,EXAM_X,EXAM_Y,EXAM_Z+0.5,12.0,0);
+    CreatePickup(1581,1,EXAM_X,EXAM_Y,EXAM_Z,0);
+    Create3DTextLabel("Ehliyet Kursu | Y",0xD2B578FF,EXAM_X,EXAM_Y,EXAM_Z+0.5,12.0,0);
     return 1;
 }
 stock ServiceIcons(playerid)

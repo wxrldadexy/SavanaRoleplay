@@ -108,23 +108,10 @@ stock FacChange(actor,target,faction,rank,bool:admin)
     if(!InvSQL(q,1)||!FacAudit(actor,target,faction,rank?"rank":"remove",rank)||!InvSQL("COMMIT"))return FacRollback(actor);
     FacChanged(target);FacNotice(target,"Birlik uyeligin guncellendi.");return FacNotice(actor,"Birlik islemi tamamlandi.");
 }
-new gNewsLastAd;
 stock FacCommand(playerid,const cmdtext[])
 {
     new cursor,cmd[24],a[24],b[24],c[24],name[97],op;
     if(!AdminArg(cmdtext,cursor,cmd,sizeof cmd))return 0;
-    if(!strcmp(cmd,"/snvhaber",true))
-    {
-        if(!CharacterReady(playerid)||MedicalBlocked(playerid)||LawRestricted(playerid)||gMuteUntil[playerid]>gettime()||gMuteUntil[playerid]<0||gFacRank[playerid]<2||strcmp(gFacName[playerid],"SNVNEWS",true))return FacNotice(playerid,"SNVNEWS yayin yetkisi gerekli.");
-        while(cmdtext[cursor]==' ')cursor++;
-        if(!cmdtext[cursor]||strlen(cmdtext[cursor])>100)return FacNotice(playerid,"/snvhaber mesaj (en fazla 100 bayt)");
-        if(gettime()-gNewsLastAd<60)return FacNotice(playerid,"Yeni reklam icin 60 saniye bekleyin.");
-        new message[112],line[144];format(message,sizeof message,"%s",cmdtext[cursor]);
-        for(new i;message[i];i++)if(message[i]<32||message[i]=='{'||message[i]=='}')return FacNotice(playerid,"Gecersiz reklam metni.");
-        if(!FacAudit(playerid,playerid,gFacId[playerid],"news_ad"))return FacNotice(playerid,"Yayin kaydedilemedi.");
-        RPChatTurkish(message);format(line,sizeof line,"[SNVNEWS] %s",message);SendClientMessageToAll(0x84C880FF,"%s",line);gNewsLastAd=gettime();
-        return FacNotice(playerid,"Reklam yayinlandi.");
-    }
     if(!strcmp(cmd,"/birlik",true))return FacOpen(playerid);
     else if(!strcmp(cmd,"/birlikkabul",true))return FacJoin(playerid);
     else if(!strcmp(cmd,"/birlikred",true)){FacInviteClear(playerid);return FacNotice(playerid,"Davet reddedildi.");}
