@@ -38,7 +38,7 @@ stock PositionRemember(playerid,Float:x,Float:y,Float:z,Float:a,world,interior)
 }
 stock PositionCapture(playerid,bool:force=false)
 {
-    if (!gPositionArmed[playerid] || ExamActive(playerid) || gVehicleMode[playerid]==4 || SavanaCefIsMode(playerid,BINCO_MODE)) return 1;
+    if (!gPositionArmed[playerid] || ExamActive(playerid) || VehicleTesting(playerid) || gVehicleMode[playerid]==4 || SavanaCefIsMode(playerid,BINCO_MODE)) return 1;
     new now=GetTickCount();
     if (!force && now-gPositionLast[playerid] < 1000) return 1;
     // Rate-limit failed captures as well: an invalid/private world must not trigger
@@ -135,3 +135,4 @@ stock PositionStop()
     for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
         if (gPositionArmed[i] && IsPlayerConnected(i) && !IsPlayerNPC(i)) { PositionCapture(i,true);PositionSave(i); }
 }
+
