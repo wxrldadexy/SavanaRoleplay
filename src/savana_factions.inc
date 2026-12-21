@@ -236,3 +236,12 @@ public SavanaCefFactionAdminOpen(playerid,browserid,version)
     if(version!=1||!SavanaCefValid(playerid,browserid)||gCefMode[playerid]!=6||!gCefPage[playerid]||AdminLevel(playerid)!=ADMIN_OWNER)return 1;
     SavanaCefClose(playerid);return FacOpen(playerid);
 }
+
+
+stock DocumentBadge(playerid)
+{
+    if(!CharacterReady(playerid)||!gFacId[playerid]||!gFacRank[playerid])return 0;
+    if(gFacKind[playerid]==FAC_POLICE)return 10;
+    if(gFacKind[playerid]==1&&BetaMedicalMember(playerid))return 11;
+    return 0;
+}
