@@ -30,10 +30,11 @@ function createGalleryOrbit(surface,enabled,send){
    if(e.pointerId!==pointer||pointer===null)return;
    if(!enabled()||!(e.buttons&1)){finish(e);return}
    const delta=e.clientX-previousX;previousX=e.clientX;
-   heading=((heading-delta*0.65)%360+360)%360;queue();
+   heading=((heading-delta*0.325)%360+360)%360;queue();
  });
  surface.addEventListener("pointerup",finish);
  surface.addEventListener("pointercancel",finish);
  surface.addEventListener("lostpointercapture",finish);
  return {cancel,sync(value){cancel();if(Number.isInteger(value)&&value>=0&&value<360){heading=value;lastSent=value}}};
 }
+
