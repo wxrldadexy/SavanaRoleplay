@@ -479,3 +479,48 @@ stock AdminModeration(playerid,const cmdtext[],const command[],cursor)
     else{gMuteUntil[target]=expiry;SendClientMessage(target,COLOR_ERROR,op==4 ? "Savana | Sohbet cezaniz basladi." : "Savana | Sohbet cezaniz kaldirildi.");}
     return AdminNotice(playerid,"Ceza islemi kaydedildi.");
 }
+
+
+
+#define ATM_DELETE_DIALOG (4932)
+new gAtmDeleteId[MAX_PLAYERS],gAtmDeleteGen[MAX_PLAYERS];
+stock BankAtmAdmin(playerid,const cmdtext[])
+{
+    new bool:add=!strcmp(cmdtext,"/atmekle",true);
+    if(!add&&strcmp(cmdtext,"/atmsil",true))return 0;
+    if(AdminLevel(playerid)<ADMIN_MOD||!AdminIdle(playerid)||!gBankAtmReady||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return AdminNotice(playerid,"ATM icin yetki ve uygun dis mekan gerekli.");
+    if(!add)
+    {
+        new slot=BankAtmNearest(playerid,3.0);
+        if(slot<0)return AdminNotice(playerid,"Silinecek ATM bulunamadi.");
+        gAtmDeleteId[playerid]=gBankAtm[slot][ATM_ID];gAtmDeleteGen[playerid]=gGeneration[playerid];
+        return ShowPlayerDialog(playerid,ATM_DELETE_DIALOG,DIALOG_STYLE_MSGBOX,"Savana | ATM sil","Yakindaki ATM kalici olarak silinsin mi?","Sil","Iptal");
+    }
+    new slot=BankAtmFree();
+    if(slot<0||BankAtmNearest(playerid,3.0)>=0)return AdminNotice(playerid,"ATM kapasitesi dolu veya yakinda ATM var.");
+    new Float:x,Float:y,Float:z,Float:a,query[256],detail[128];
+    GetPlayerPos(playerid,x,y,z);GetPlayerFacingAngle(playerid,a);
+    if(!PositionValid(x,y,z,a,0,0))return AdminNotice(playerid,"Gecersiz konum.");
+    if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"Veritabani mesgul.");
+    mysql_format(gDB,query,sizeof query,"INSERT INTO map_atms(x,y,z,angle) VALUES(%f,%f,%f,%f)",x,y,z,a);
+    new Cache:r=mysql_query(gDB,query),id;
+    if(r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_affected_rows()==1)id=cache_insert_id();
+    if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
+    if(id<=0||!BankAtmCreate(slot,id,x,y,z,a))return AdminRollback(playerid,"ATM olusturulamadi.");
+    format(detail,sizeof detail,"%.3f %.3f %.3f %.3f",x,y,z,a);
+    if(!AdminAudit(playerid,playerid,"atmekle",id,0,detail)||!InvSQL("COMMIT")){BankAtmDestroy(slot);return AdminRollback(playerid,"ATM kaydedilemedi.");}
+    return AdminNotice(playerid,"ATM kalici olarak eklendi.");
+}
+stock BankAtmAdminDialog(playerid,dialogid,response)
+{
+    if(dialogid!=ATM_DELETE_DIALOG)return 0;
+    new id=gAtmDeleteId[playerid],generation=gAtmDeleteGen[playerid];gAtmDeleteId[playerid]=0;
+    if(!response||id<=0||generation!=gGeneration[playerid]||AdminLevel(playerid)<ADMIN_MOD||!AdminIdle(playerid))return 1;
+    new slot=BankAtmNearest(playerid,3.0);
+    if(slot<0||gBankAtm[slot][ATM_ID]!=id)return AdminNotice(playerid,"ATM konumu degisti; tekrar /atmsil.");
+    if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"Veritabani mesgul.");
+    new query[96];mysql_format(gDB,query,sizeof query,"DELETE FROM map_atms WHERE id=%d",id);
+    if(!InvSQL(query,1)||!AdminAudit(playerid,playerid,"atmsil",id)||!InvSQL("COMMIT"))return AdminRollback(playerid,"ATM silinemedi.");
+    BankAtmDestroy(slot);
+    return AdminNotice(playerid,"ATM silindi.");
+}
