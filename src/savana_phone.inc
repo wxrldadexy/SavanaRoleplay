@@ -201,10 +201,11 @@ stock PhoneCameraAction(playerid,action,mode,angle)
     if(GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||MedicalBlocked(playerid)||LawRestricted(playerid)||TransitionActive(playerid))return PhoneNotice(playerid,"Kamera icin yaya ve uygun durumda olmalisin.");
     if(action==58)
     {
-        if(!gPhoneCamera[playerid]||gPhoneCameraTimer[playerid])return PhoneNotice(playerid,"Once kadraji ayarla.");
-        gPhoneCameraTimer[playerid]=SetTimerEx("PhoneCameraRestore",8000,false,"iii",playerid,gGeneration[playerid],gCefBrowser[playerid]);
+        if(!gPhoneCamera[playerid]||gPhoneCameraTimer[playerid]||mode<0||mode>1)return PhoneNotice(playerid,"Once kadraji ayarla.");
+        new seconds=mode?4:8;
+        gPhoneCameraTimer[playerid]=SetTimerEx("PhoneCameraRestore",seconds*1000,false,"iii",playerid,gGeneration[playerid],gCefBrowser[playerid]);
         if(!gPhoneCameraTimer[playerid]){PhoneCameraEnd(playerid);return PhoneNotice(playerid,"Kamera hazirlanamadi.");}
-        CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:cameracapture",CEF_INT(8));
+        CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:cameracapture",CEF_INT(seconds));
         CEF_FocusBrowser(playerid,gCefBrowser[playerid],false);return 1;
     }
     if(action!=56||mode<0||mode>1||angle< -60||angle>60||gPhoneCameraTimer[playerid])return PhoneNotice(playerid,"Gecersiz kamera ayari.");

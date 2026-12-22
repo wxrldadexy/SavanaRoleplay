@@ -2,7 +2,7 @@ const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("nod
 const nodes=new Map(),handlers={},sent=[],keys={};
 function element(){
  let hidden=false,textContent="";
- return {hiddenWrites:0,textWrites:0,get hidden(){return hidden},set hidden(v){this.hiddenWrites++;hidden=!!v},get textContent(){return textContent},set textContent(v){this.textWrites++;textContent=String(v)},value:"",children:[],classList:{toggle(){}},
+ return {hiddenWrites:0,textWrites:0,get hidden(){return hidden},set hidden(v){this.hiddenWrites++;hidden=!!v},get textContent(){return textContent},set textContent(v){this.textWrites++;textContent=String(v)},value:"",style:{},children:[],classList:{toggle(){}},
   clientHeight:100,scrollTop:0,get scrollHeight(){return this.children.length*20},
   append(...x){this.children.push(...x)},prepend(...x){this.children.unshift(...x)},
   replacements:0,replaceChildren(...x){this.replacements++;this.children=x}}
@@ -11,11 +11,14 @@ let encodes=0,decodes=0;
 class TestEncoder extends TextEncoder{encode(s){encodes++;return super.encode(s)}}
 class TestDecoder extends TextDecoder{decode(bytes){decodes++;return super.decode(bytes)}}
 function get(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)}
-const apps=["contacts","messages","bank","settings","calls","taxi","ads","gps","bills","vehicles","sales","twitter"].map(app=>({...element(),dataset:{app}}));
-let queries=0;const document={getElementById:get,createElement:element,querySelectorAll:s=>{queries++;return s==="[data-app]"?apps:[]},addEventListener:(name,fn)=>keys[name]=fn};
+const apps=["contacts","messages","bank","settings","calls","taxi","ads","gps","bills","vehicles","sales","twitter","camera","photos"].map(app=>({...element(),dataset:{app}}));
+let queries=0;const document={getElementById:get,createElement:tag=>{const n=element();if(tag==="canvas"){n.getContext=()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}});n.toDataURL=()=>"data:image/jpeg;base64,VEVTVA==";}return n;},querySelectorAll:s=>{queries++;return s==="[data-app]"?apps:[]},addEventListener:(name,fn)=>keys[name]=fn};
 const timers=new Map();let timerId=0;
-const cef={on:(n,f)=>handlers[n]=f,emit:(...a)=>sent.push(a)};
-vm.runInNewContext(fs.readFileSync("cef/savana/phone.js","utf8"),{document,window:{cef},TextEncoder:TestEncoder,TextDecoder:TestDecoder,setInterval:()=>1,clearInterval(){},setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id},clearTimeout(id){timers.delete(id)}});
+const galleryStore=new Map(),localStorage={getItem:key=>galleryStore.get(key)||null,setItem:(key,value)=>galleryStore.set(key,value)};
+let screenStart=0,screenStop=0,screenCallback;
+const screen={start(cb,w,h,fps){screenStart++;screenCallback=cb;assert.ok(w<=640&&h<=640);assert.equal(fps,1);return true},stop(){screenStop++;}};
+const cef={on:(n,f)=>handlers[n]=f,emit:(...a)=>sent.push(a),screen};
+vm.runInNewContext(fs.readFileSync("cef/savana/phone.js","utf8"),{document,window:{cef,innerWidth:1920,innerHeight:1080},localStorage,ArrayBuffer,TextEncoder:TestEncoder,TextDecoder:TestDecoder,setInterval:()=>1,clearInterval(){},setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id},clearTimeout(id){timers.delete(id)}});
 const state=(n,p=1)=>handlers["savana:phone"](n,0,p,0,0,500,0,1);
 const event=(name,...args)=>handlers["savana:"+name](...args);
 const submit=id=>get(id).onsubmit({preventDefault(){}});
@@ -150,5 +153,24 @@ console.log("PASS: persistent favorites protocol, contact search, missed calls, 
 // Independent Twitter identity and follow protocol.
 get("social-my").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",49,0,0,1,""]);event("socialprofile",7,"Test_Oyuncu","sv7","",2,0,1,3,0,1,0);event("socialstart",0,0,0,0);event("socialend",0,0,0);assert.equal(get("twitter-profile").hidden,false);get("social-handle-input").value="deneme";get("social-handle-save").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",50,1,0,1,"64656e656d65"]);event("socialprofile",7,"Test_Oyuncu","deneme","",2,0,1,3,0,1,0);event("socialstart",0,0,0,0);event("socialend",0,0,0);get("back").onclick();event("socialstart",0,0,0,0);event("socialend",0,0,0);get("social-find").onclick();get("social-search").value="den";get("social-search-btn").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",52,0,0,1,"64656e"]);event("socialpeoplestart",52);event("socialperson",8,"Deniz Kaya","den",1);event("socialpeopleend",52);assert.equal(get("social-people-list").children.length,1);get("social-people-list").children[0].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",49,8,0,1,""]);console.log("PASS: Twitter profile, username editing and user search.");
 
-state(5000001,0);assert.equal(get("off").hidden,false);get("power-on").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",9,2,1,1,""]);get("close").onclick();assert.deepEqual(sent.at(-1),["savana:close",1]);console.log("PASS: phone bridge, Unicode text, validation and power.");
+// Explicit user shutter, single validated frame, local-only storage and teardown.
+const runTimer=ms=>{const e=[...timers].find(([,t])=>t.ms===ms);assert.ok(e,"Expected timer "+ms);timers.delete(e[0]);e[1].fn();};
+state(5000001);get("home-button").onclick();apps[12].onclick();
+event("cameracapture",4);assert.equal(screenStart,0);assert.notEqual(get("phone").style.visibility,"hidden");
+get("camera-angle").value="0";get("camera-front").onclick();assert.equal(sent.at(-1)[1],56);event("notice","Kadraj");
+get("camera-shutter").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",58,1,0,1,""]);event("cameracapture",4);event("cameracapture",4);assert.equal(get("phone").style.visibility,"hidden");runTimer(300);assert.equal(screenStart,1);
+const frame={format:"RGBA",width:2,height:2,data:new ArrayBuffer(16)};
+const sentBeforeFrame=sent.length;screenCallback(frame);screenCallback(frame);runTimer(0);assert.equal(screenStop,1);assert.equal(sent.length,sentBeforeFrame);
+event("camerarestore",1);assert.equal(get("phone").style.visibility,"");assert.equal(get("photo-grid").children.length,1);
+assert.equal(JSON.parse(galleryStore.get("savana-local-gallery-5000001")).length,1);
+// Invalid frame (wrong byte count) never creates a second photo.
+get("home-button").onclick();apps[12].onclick();get("camera-rear").onclick();event("notice","Kadraj");get("camera-shutter").onclick();event("cameracapture",4);runTimer(300);screenCallback({...frame,data:new ArrayBuffer(1)});runTimer(0);event("camerarestore",1);assert.equal(JSON.parse(galleryStore.get("savana-local-gallery-5000001")).length,1);
+// A missing-frame timeout stops capture; late callbacks cannot alter the gallery.
+get("camera-rear").onclick();event("notice","Kadraj");get("camera-shutter").onclick();event("cameracapture",4);runTimer(300);runTimer(1800);screenCallback(frame);event("camerarestore",1);assert.equal(screenStop,3);assert.equal(JSON.parse(galleryStore.get("savana-local-gallery-5000001")).length,1);
+// Older clients retain manual F8 and must never start a stream.
+delete cef.screen;get("camera-rear").onclick();event("notice","Kadraj");let shotCount=sent.length;get("camera-shutter").onclick();assert.equal(sent.length,shotCount);get("camera-manual").onclick();assert.equal(sent.at(-1)[2],0);event("cameracapture",8);event("camerarestore",1);assert.equal(screenStart,3);cef.screen=screen;
+console.log("PASS: explicit one-shot game-frame gallery, no network payload, malformed frame, timeout and F8 fallback.");
+state(5000001,0);assert.equal(get("off").hidden,false);get("power-on").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",9,2,1,1,""]);
+state(5000001);apps[12].onclick();get("camera-rear").onclick();event("notice","Kadraj");get("camera-shutter").onclick();event("cameracapture",4);runTimer(300);
+get("close").onclick();assert.deepEqual(sent.at(-1),["savana:close",1]);assert.equal(screenStop,4);screenCallback(frame);assert.equal(JSON.parse(galleryStore.get("savana-local-gallery-5000001")).length,1);console.log("PASS: phone bridge, Unicode text, validation and power.");
 

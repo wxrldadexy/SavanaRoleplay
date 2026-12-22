@@ -1,3 +1,10 @@
+## v0.43 — Telefon kamerası (staging)
+
+- omp-cef v1.4.2 kaynak kodu yerleşik oyun karesi yakalama API'sini içerir. Savana fotoğrafı yalnızca oyuncunun açık deklanşör işlemi ve sunucunun kadraj onayıyla alır; tek kareyi cihazdaki galeriye kaydeder. Süre aşımı, telefon kapanışı ve sayfadan çıkış aboneliği sonlandırır. 
+- Ön/arka kamera kullanılır; manuel F8 seçeneği korunur. Otomatik çekim 4 saniyede, manuel 8 saniyede kadrajı geri yükler. SA-MP istemcisinde gerçek görüntü kalitesi henüz doğrulanmamıştır.
+- Fotoğraflar yerel galeride (en fazla 12) saklanır. Sunucuya gönderilmez; ortak medya paylaşımı ayrıca yetkilendirilmiş medya sunucusu gerektirir. Şema 42 değişmedi.
+- Yeni Actions çıktısı: SavanaRoleplay-v0.43-Windows.
+
 ## v0.42 — Özel iş yeri temizliği
 
 - Özel iş yerlerinde ürün stoklama, tedarik, ürün fiyatlandırma, satış ve eski devlete geri satış işlemleri kaldırıldı. Mülk satın alma, kilit, giriş noktası, $100–$500 giriş ücreti, 5 dakika tekrar giriş ve kasa çekme korunur.

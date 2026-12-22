@@ -879,3 +879,14 @@ assert "bizitem" not in read("cef/savana/admin.html") and "bizitem" not in read(
 assert "business_stock" in read("src/savana_market.inc")
 assert "MarketWallet" in economy and "business_sale" in economy and "business_admissions" in biz
 print("PASS: removed private product operations; kept admissions, property purchase, government market and wallet contracts.")
+
+# v0.43: locally stored, user-initiated photos; the server only acknowledges framing.
+camera_js = read("cef/savana/phone.js")
+camera_html = read("cef/savana/phone.html")
+assert "mode?4:8" in phone and "seconds*1000" in phone
+assert "cameraRequest" in camera_js and "requestCameraShot(false)" in camera_js
+assert "cameraStopTimer=setTimeout(stopCameraStream,0)" in camera_js
+assert "saveLocalPhoto(canvas.toDataURL" in camera_js and "data.byteLength!==width*height*4" in camera_js
+assert 'id="camera-manual"' in camera_html and "Fotoğraflar sunucuya gönderilmez." in camera_html
+assert "name: SavanaRoleplay-v0.43-Windows" in read(".github/workflows/build.yml")
+print("PASS: local one-shot phone camera, timeout and teardown, manual fallback and version-labelled package.")
