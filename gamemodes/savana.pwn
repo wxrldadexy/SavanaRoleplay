@@ -16,6 +16,7 @@ forward bool:AmmuPosition(world,interior,Float:x,Float:y,Float:z);
 forward bool:TransitionActive(playerid);
 forward bool:TransitionDamage(playerid,issuerid,Float:amount);
 forward bool:BillingRestricted(kind,id,owner);
+forward bool:LockpickValid(playerid);
 forward bool:LawOnDuty(playerid);
 forward LawDutyOff(playerid);
 forward LawUncuff(playerid);
