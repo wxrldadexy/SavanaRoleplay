@@ -9,6 +9,10 @@ new bool:gGpsMapUnknownZ[MAX_PLAYERS];
 // IDs 0..31 are reserved for cosmetic route dots. Other systems retain 37/51/55/58/59/60+.
 #define GPS_ROUTE_DOTS (32)
 new gGpsRouteToken[MAX_PLAYERS],gGpsRouteCount[MAX_PLAYERS],gGpsRouteLast[MAX_PLAYERS];
+stock bool:PropertyGpsCheckpointAllowed(playerid)
+{
+    return !JobActive(playerid)&&!ExamActive(playerid)&&!BetaMedicalDuty(playerid)&&GetPlayerInterior(playerid)==0&&GetPlayerVirtualWorld(playerid)==0;
+}
 stock GpsRouteClear(playerid)
 {
     if(IsPlayerConnected(playerid))for(new i;i<gGpsRouteCount[playerid];i++)RemovePlayerMapIcon(playerid,i);
@@ -95,10 +99,6 @@ stock PropertyGpsStop(playerid)
         if(gPhoneGpsCheckpoint[playerid])DisablePlayerCheckpoint(playerid);
     }
     gVehicleGps[playerid]=0;gPropertyGps[playerid]=0;gPhoneGpsCheckpoint[playerid]=false;gGpsMapUnknownZ[playerid]=false;return 1;
-}
-stock bool:PropertyGpsCheckpointAllowed(playerid)
-{
-    return !JobActive(playerid)&&!ExamActive(playerid)&&!BetaMedicalDuty(playerid)&&GetPlayerInterior(playerid)==0&&GetPlayerVirtualWorld(playerid)==0;
 }
 stock PropertyGpsShowCheckpoint(playerid)
 {
