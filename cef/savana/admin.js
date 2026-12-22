@@ -12,10 +12,10 @@ function tab(name){for(const id of ["playersection","housesection","businesssect
 let bizPending=0;
 function bizSend(op){
  if(!bridge||level!==2||!loaded)return;
- const id=Number($("bizid").value),v=Number($("bizvalue").value),item=Number($("bizitem").value),preset=Number($("bizpreset").value),name=$("bizname").value.trim();
- if(!Number.isInteger(id)||id<0||id>1000000||!Number.isInteger(v)||v<0||v>1000000||![1,2,3].includes(item)||![0,1,2,3].includes(preset)||name.length>40||((op===5||name)&&!(/^[A-Za-z0-9 _-]{3,40}$/.test(name)))){$("notice").textContent="Geçersiz değer veya isim.";return;}
+ const id=Number($("bizid").value),v=Number($("bizvalue").value),preset=Number($("bizpreset").value),name=$("bizname").value.trim();
+ if(!Number.isInteger(id)||id<0||id>1000000||!Number.isInteger(v)||v<0||v>1000000||![0,1,2,3].includes(preset)||name.length>40||((op===5||name)&&!(/^[A-Za-z0-9 _-]{3,40}$/.test(name)))){$("notice").textContent="Geçersiz değer veya isim.";return;}
  if(op===10&&(v<1||v>16)){$("notice").textContent="Liste sayfası 1–16 olmalı.";return;}
- loaded=false;bridge.emit("savana:adminbusiness",op,id,v,item,preset,name);
+ loaded=false;bridge.emit("savana:adminbusiness",op,id,v,preset,name);
 }
 document.querySelectorAll("[data-biz]").forEach(b=>b.onclick=()=>{let op=Number(b.dataset.biz);if(op===7||op===9){bizPending=op;$("bizconfirm").hidden=false}else bizSend(op)});
 $("bizyes").onclick=()=>{if(bizPending)bizSend(bizPending);bizPending=0;$("bizconfirm").hidden=true};

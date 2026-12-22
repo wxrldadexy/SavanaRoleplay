@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id),money=n=>"$"+Number(n).toLocaleString("tr-TR");
 const jobs=[["Kamyon şoförlüğü",306,"Yük taşıma"],["Çöp toplayıcılığı",252,"Toplama rotası"],["Kargo dağıtımı",216,"Teslimat rotası"],["Otobüs şoförlüğü",270,"Hat durakları"],["Balıkçılık",162,"İskele noktaları"],["Taksicilik",0,"Gerçek oyuncu çağrıları"]];
-const items=["Su","Hamburger","Bandaj"];let bridge=null,data=null,bound=false,busy=true,closed=false,retry=0,timeout=0;
+let bridge=null,data=null,bound=false,busy=true,closed=false,retry=0,timeout=0;
 function text(id,v){$(id).textContent=String(v)}
 function wait(value){busy=value;clearTimeout(timeout);if(value)timeout=setTimeout(()=>{busy=false;text("notice","Yanıt alınamadı. Menüyü yeniden aç.");render()},8000);}
 function send(action,amount=0){if(!bridge||!data||busy||closed||!Number.isInteger(amount)||amount<0||amount>1000000)return;wait(true);render();bridge.emit("savana:economyaction",action,amount,data.rev)}

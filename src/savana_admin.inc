@@ -189,7 +189,7 @@ stock AdminCommand(playerid,const cmdtext[])
             AdminNotice(playerid,"/ruhsatver ID | /ruhsatal ID | /ehliyetver ID | /ehliyetal ID | /kursgoto");
             AdminNotice(playerid,"/yakitayarla ID 0-100 | hedef surucu, arac duruyor");
             AdminNotice(playerid,"/isyeriolustur /isyeriliste /isyerigoto /isyeriduzenle /isyeribilgi");
-            AdminNotice(playerid,"/isyerifiyat /isyeriisim /isyeritur /isyeriinterior /isyerisahip /isyerikonum /isyerisil");
+            AdminNotice(playerid,"/isyerifiyat /isyeriisim /isyeriinterior /isyerisahip /isyerikonum /isyerisil");
         }
         return 1;
     }

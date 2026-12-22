@@ -153,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 41) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 42) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -184,6 +184,7 @@ try {
     if ($installedSchema -lt 39) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/039_vehicle_safety_wounds.sql') -Raw) }
     if ($installedSchema -lt 40) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/040_phone_social.sql') -Raw) }
     if ($installedSchema -lt 41) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/041_property_social.sql') -Raw) }
+    if ($installedSchema -lt 42) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/042_private_business_cleanup.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -443,17 +444,17 @@ INSERT INTO economy_ledger(character_id,kind,reference_id,gross,tax) VALUES(@c,2
 UPDATE character_economy SET jobs_done=jobs_done+1 WHERE character_id=@c;
 UPDATE character_wallets SET bank=bank+306 WHERE character_id=@c;
 INSERT INTO economy_ledger(character_id,kind,reference_id,gross,tax) VALUES(@c,1,1,340,34);
-UPDATE private_businesses SET owner_character_id=@c,stock=10,price=15 WHERE id=1 AND owner_character_id IS NULL;
-UPDATE private_businesses SET stock=stock-2,cash=cash+29 WHERE id=1 AND stock>=2;
-SELECT IF((SELECT active_seconds FROM character_economy WHERE character_id=@c)=0 AND (SELECT paydays FROM character_economy WHERE character_id=@c)=1 AND (SELECT jobs_done FROM character_economy WHERE character_id=@c)=1 AND (SELECT bank FROM character_wallets WHERE character_id=@c)=1626 AND (SELECT SUM(tax) FROM economy_ledger WHERE character_id=@c)=64 AND (SELECT stock FROM private_businesses WHERE id=1)=8 AND (SELECT cash FROM private_businesses WHERE id=1)=29,'ECONOMY_SQL_OK','ECONOMY_SQL_FAIL');
-INSERT INTO private_businesses(id,price,sale_price) VALUES(500000,12,25000);
-INSERT INTO business_locations(id,name,item_type,preset,x,y,z,angle) VALUES(500000,'Smoke Market',1,1,123.5,456.5,12.5,90);
+UPDATE private_businesses SET owner_character_id=@c,entry_fee=100,locked=0 WHERE id=1 AND owner_character_id IS NULL;
+UPDATE private_businesses SET cash=cash+100 WHERE id=1 AND owner_character_id=@c;
+SELECT IF((SELECT active_seconds FROM character_economy WHERE character_id=@c)=0 AND (SELECT paydays FROM character_economy WHERE character_id=@c)=1 AND (SELECT jobs_done FROM character_economy WHERE character_id=@c)=1 AND (SELECT bank FROM character_wallets WHERE character_id=@c)=1626 AND (SELECT SUM(tax) FROM economy_ledger WHERE character_id=@c)=64 AND (SELECT cash FROM private_businesses WHERE id=1)=100,'ECONOMY_SQL_OK','ECONOMY_SQL_FAIL');
+INSERT INTO private_businesses(id,sale_price) VALUES(500000,25000);
+INSERT INTO business_locations(id,name,preset,x,y,z,angle) VALUES(500000,'Smoke Market',1,123.5,456.5,12.5,90);
 UPDATE business_locations SET name='Smoke Market Edited',preset=2,x=125.5 WHERE id=500000 AND enabled=1;
-SELECT IF((SELECT COUNT(*) FROM business_locations WHERE id BETWEEN 1 AND 3 AND enabled=1)=3 AND (SELECT COUNT(*) FROM business_locations l JOIN private_businesses p ON p.id=l.id WHERE l.id=500000 AND l.name='Smoke Market Edited' AND l.preset=2 AND p.sale_price=25000)=1 AND (SELECT stock FROM private_businesses WHERE id=1)=8,'DYNAMIC_BIZ_OK','DYNAMIC_BIZ_FAIL');
+SELECT IF((SELECT COUNT(*) FROM business_locations WHERE id BETWEEN 1 AND 3 AND enabled=1)=3 AND (SELECT COUNT(*) FROM business_locations l JOIN private_businesses p ON p.id=l.id WHERE l.id=500000 AND l.name='Smoke Market Edited' AND l.preset=2 AND p.sale_price=25000)=1 AND (SELECT cash FROM private_businesses WHERE id=1)=100,'DYNAMIC_BIZ_OK','DYNAMIC_BIZ_FAIL');
 UPDATE business_locations SET enabled=0 WHERE id=500000 AND enabled=1;
 SELECT IF((SELECT COUNT(*) FROM business_locations WHERE id=500000 AND enabled=1)=0 AND (SELECT COUNT(*) FROM private_businesses WHERE id=500000)=1,'DYNAMIC_BIZ_ARCHIVE_OK','DYNAMIC_BIZ_ARCHIVE_FAIL');
 ROLLBACK TO SAVEPOINT economy_test;
-SELECT IF((SELECT COUNT(*) FROM character_economy WHERE character_id=@c)=0 AND (SELECT COUNT(*) FROM economy_ledger WHERE character_id=@c)=0 AND (SELECT bank FROM character_wallets WHERE character_id=@c)=1050 AND (SELECT owner_character_id IS NULL FROM private_businesses WHERE id=1)=1 AND (SELECT stock FROM private_businesses WHERE id=1)=0,'ECONOMY_ROLLBACK_OK','ECONOMY_ROLLBACK_FAIL');
+SELECT IF((SELECT COUNT(*) FROM character_economy WHERE character_id=@c)=0 AND (SELECT COUNT(*) FROM economy_ledger WHERE character_id=@c)=0 AND (SELECT bank FROM character_wallets WHERE character_id=@c)=1050 AND (SELECT owner_character_id IS NULL FROM private_businesses WHERE id=1)=1 AND (SELECT cash FROM private_businesses WHERE id=1)=0,'ECONOMY_ROLLBACK_OK','ECONOMY_ROLLBACK_FAIL');
 
 INSERT INTO ground_inventory(item_id,quantity,world_id,interior_id,x,y,z) VALUES (1,2,0,0,1480,-1770,19);
 SET @g=LAST_INSERT_ID();

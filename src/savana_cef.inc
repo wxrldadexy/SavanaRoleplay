@@ -49,7 +49,7 @@ stock SavanaCefInit()
     CEF_AddResource("savana014");
     CEF_RegisterEvent("savana:animaction","SavanaCefAnimAction",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:animsearch","SavanaCefAnimSearch",Argument_Integer,Argument_Integer,Argument_String);
-    CEF_RegisterEvent("savana:adminbusiness","SavanaCefAdminBizEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_String);
+    CEF_RegisterEvent("savana:adminbusiness","SavanaCefAdminBizEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_String);
     CEF_RegisterEvent("savana:adminhouse","SavanaCefAdminHouseEvent",Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:bincoaction","SavanaCefBincoAction",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:bincoorbit","SavanaCefBincoOrbit",Argument_Integer,Argument_Integer);

@@ -46,6 +46,9 @@ enum E_VEH_DATA {
     V_CITY_WHEEL,V_CITY_IMPOUND,V_PARKED,V_TAX_SEIZED, bool:V_DIRTY
 }
 new gVehicles[VEH_LIMIT][E_VEH_DATA];
+new gVehOpTimer[MAX_PLAYERS],gVehOpToken[MAX_PLAYERS],gVehOpKind[MAX_PLAYERS],gVehOpId[MAX_PLAYERS];
+stock bool:VehicleTimedBusy(playerid){return gVehOpKind[playerid]!=0;}
+
 new gVehRuntimeSlot[MAX_VEHICLES+1]; // slot + 1, zero means unmanaged
 new gVehTimer,gVehTicks,gVehSafetyTimer;
 new gVehFlashTimer[VEH_LIMIT],gVehFlashToken[VEH_LIMIT],gVehFlashSteps[VEH_LIMIT];
@@ -964,7 +967,7 @@ stock VehicleSystemSell(playerid,slot)
     mysql_format(gDB,q,sizeof q,"DELETE FROM vehicle_sale_listings WHERE vehicle_id=%d",id);if(!InvSQL(q)||!GovernmentPost(playerid,-price,"vehicle_buyback",id)||!MarketWriteWallet(playerid,cash,bank+price)||!InvSQL("COMMIT"))return VehicleAbort(playerid,"Satis tamamlanamadi; devlet kasasini kontrol edin.");
     MarketWalletHUD(playerid,cash,bank+price);VehicleClose(playerid);VehicleFlashCancel(slot);
     RemovePlayerFromVehicle(playerid);gVehRuntimeSlot[vid]=0;DestroyVehicle(vid);
-    for(new i;i<sizeof gVehicles[];i++)gVehicles[slot][i]=0;
+    for(new i;i<sizeof gVehicles[];i++)gVehicles[slot][E_VEH_DATA:i]=0;
     SaleTick();
     SendClientMessage(playerid,COLOR_INFO,"Savana | Aracin sisteme satildi. Bankana $%d yatirildi.",price);
     return 1;

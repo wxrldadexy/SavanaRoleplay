@@ -1,7 +1,5 @@
 // Persistent owner parking and timed, session-bound vehicle operations.
-new gVehOpTimer[MAX_PLAYERS],gVehOpToken[MAX_PLAYERS],gVehOpKind[MAX_PLAYERS],gVehOpId[MAX_PLAYERS];
 new gVehicleGps[MAX_PLAYERS];
-stock bool:VehicleTimedBusy(playerid){return gVehOpKind[playerid]!=0;}
 stock VehicleTimedCancel(playerid,bool:release=true)
 {
     if(gVehOpTimer[playerid])KillTimer(gVehOpTimer[playerid]);gVehOpTimer[playerid]=0;

@@ -1,3 +1,12 @@
+## v0.42 — Özel iş yeri temizliği
+
+- Özel iş yerlerinde ürün stoklama, tedarik, ürün fiyatlandırma, satış ve eski devlete geri satış işlemleri kaldırıldı. Mülk satın alma, kilit, giriş noktası, $100–$500 giriş ücreti, 5 dakika tekrar giriş ve kasa çekme korunur.
+- Yeni oluşturma komutu: `/isyeriolustur 25000 3 Savana Lounge` (fiyat, interior, isim). Ürün türü parametresi ve `/isyeritur` kaldırıldı.
+- Devlet marketleri, ürün stokları ve alışveriş işlemleri değişmedi. Şema 42 eski ürün alanlarını sadece tarihsel veri olarak muhafaza eder; uygulama bunları okumaz/yazmaz. Güncellemeden önce MariaDB yedeği alın.
+- v0.41 derlemesindeki dört Pawn uyarısı için kaynak düzeltmeleri; derleme uyarı kontrolü korunur.
+
+Aşağıdaki eski sürüm notları tarihsel bilgidir; özel iş yeri stok ve satış açıklamaları artık geçerli değildir.
+
 # Savana Roleplay • v0.40-dev
 Orijinal Los Santos hard roleplay gamemode temeli. Günümüz, Türkçe, whitelist.
 Bu geliştirme sürümüdür; üretim ortamına hazır olduğu iddia edilmez.
