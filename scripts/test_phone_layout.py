@@ -59,7 +59,7 @@ settings = dom.ids["settings"]
 rows = [node for node in settings["children"] if node["tag"] == "div" and node["attrs"].get("class") == "setting"]
 assert any(row["attrs"].get("id")=="settings-identity" for row in rows)
 assert "settings-performance" not in dom.ids
-for item in ["settings-avatar","settings-line","airplane","silent","theme","wall-0","wall-1","wall-2","power-off"]:
+for item in ["settings-avatar","settings-line","airplane","silent","theme","wall-open","wall-0","wall-1","wall-2","power-off"]:
     assert item in dom.ids, item
 bank = dom.ids["bank"]
 stage = next(c for c in bank["children"] if c["attrs"].get("class") == "bank-stage")
@@ -67,7 +67,7 @@ assert any(c["attrs"].get("id")=="bills" for c in stage["children"])
 nav = next(c for c in bank["children"] if c["attrs"].get("class") == "bank-tabs")
 assert [c["attrs"].get("for") for c in nav["children"]] == ["bank-view-home","bank-view-transfer","bank-view-history","bank-view-bills"]
 assert "bank-view-bills" in dom.ids
-print("PASS: inline settings, embedded continuous wallpapers, teal light/dark palette, stable four-tab banking.")
+print("PASS: settings with a separate wallpaper page, embedded continuous wallpapers, teal light/dark palette, stable four-tab banking.")
 
 # Run real desktop/compact viewport geometry if Chromium is installed on the build host.
 candidates = [shutil.which("chromium"), shutil.which("google-chrome"), shutil.which("chrome"), shutil.which("msedge")]
@@ -97,8 +97,11 @@ script = """
  try {
    view('settings');el('number').textContent='5284106';el('active-line').textContent='Aktif';
    el('silent').textContent='Kapalı';el('theme').textContent='Koyu';el('wall').textContent='Gece';
-   for(const id of ['settings-avatar','wall-0','wall-1','wall-2','power-off'])accessible(el('settings'),el(id));
+   for(const id of ['settings-avatar','wall-open','power-off'])accessible(el('settings'),el(id));
+   el('settings').classList.add('wallpaper-detail-open');el('settings-wall').hidden=false;el('wall-open').hidden=true;
+   for(const id of ['wall-0','wall-1','wall-2'])accessible(el('settings'),el(id));
    for(const id of ['wall-0','wall-1','wall-2'])check(getComputedStyle(el(id).querySelector('i')).backgroundImage.startsWith('url("data:image/webp;base64,'),'wallpaper missing '+id);
+   el('settings').classList.remove('wallpaper-detail-open');el('settings-wall').hidden=true;el('wall-open').hidden=false;
    accessible(el('settings'),el('power-off'));
    view('bank');el('bank-view-bills').checked=true;const bankNav=el('bank').querySelector('.bank-tabs');check(getComputedStyle(el('bills')).display!=='none','bills absent');check(bankNav.getBoundingClientRect().height>0,'bank nav hidden');
    view('gps');el('gps-active').hidden=false;el('gps-active-label').textContent='Aktif hedef #2344';
