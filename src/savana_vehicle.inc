@@ -601,7 +601,7 @@ stock VehiclePreviewPose(playerid)
     new PlayerText:td=gVehModelPreview[playerid];
     PlayerTextDrawSetPreviewModel(playerid,td,gVehModels[gVehSelected[playerid]]);
     PlayerTextDrawSetPreviewRot(playerid,td,-12.0,0.0,float(gVehOrbit[playerid]),1.0);
-    PlayerTextDrawSetPreviewVehCol(playerid,td,gVehColor[playerid],gVehColor[playerid]);
+    PlayerTextDrawSetPreviewVehicleColours(playerid,td,gVehColor[playerid],gVehColor[playerid]);
     PlayerTextDrawShow(playerid,td);
     return 1;
 }
@@ -671,9 +671,9 @@ stock VehiclePreviewViewport(playerid,x,y,w,h,revision)
     gVehModelPreview[playerid]=td;gVehModelPreviewReady[playerid]=true;
     PlayerTextDrawFont(playerid,td,TEXT_DRAW_FONT_MODEL_PREVIEW);
     PlayerTextDrawTextSize(playerid,td,float(w),float(h));
-    PlayerTextDrawColor(playerid,td,0xFFFFFFFF);
-    PlayerTextDrawBackgroundColor(playerid,td,0x283035FF);
-    PlayerTextDrawBoxColor(playerid,td,0x283035FF);
+    PlayerTextDrawColour(playerid,td,0xFFFFFFFF);
+    PlayerTextDrawBackgroundColour(playerid,td,0x283035FF);
+    PlayerTextDrawBoxColour(playerid,td,0x283035FF);
     PlayerTextDrawUseBox(playerid,td,true);
     return VehiclePreviewPose(playerid);
 }
