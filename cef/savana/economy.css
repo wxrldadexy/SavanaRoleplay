@@ -14,3 +14,13 @@ body.business-view main.business-panel{width:min(345px,38vw);min-width:min(250px
 .business-panel h1{font-size:20px}.business-panel .stats{margin:10px 0;gap:6px}.business-panel .stats article{padding:9px}
 .business-panel button,.business-panel input{padding:8px 9px}
 @media(max-width:900px),(max-height:700px){body.business-view main.business-panel{width:clamp(250px,38vw,345px);max-width:88vw;padding:12px}}
+
+/* Inline business-name confirmation; editable inputs must retain their caret. */
+#new-price::-webkit-inner-spin-button,#new-price::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#new-price{appearance:textfield;-moz-appearance:textfield}
+.business-panel #business #manage input{user-select:text;-webkit-user-select:text;caret-color:#f5e8c6}
+.business-panel #business .biz-name-field{display:flex;align-items:stretch;gap:4px;margin:5px 0 6px}
+.business-panel #business #manage .biz-name-field input{flex:1;min-width:0;width:auto}
+.business-panel #business .biz-name-field #biz-rename{display:grid;place-items:center;flex:0 0 34px;width:34px;margin:0;padding:0;color:#9ed8b1}
+.business-panel #business .biz-name-field #biz-rename:hover:not(:disabled){background:#324a35}
+.business-panel #business input:focus{outline:1px solid #c4aa76;outline-offset:0}

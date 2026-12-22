@@ -64,7 +64,7 @@ stock SavanaCefPrewarm(playerid)
 {
     if(!CharacterReady(playerid)||gCefOpen[playerid]||gCefPool[playerid]||!gCefReady[playerid]||!CEF_PlayerHasPlugin(playerid))return 1;
     gCefPool[playerid]=SavanaCefNextId(playerid);gCefPoolReady[playerid]=false;
-    CEF_CreateBrowser(playerid,gCefPool[playerid],"http://cef/savana048/menu-idle.html",false,true);
+    CEF_CreateBrowser(playerid,gCefPool[playerid],"http://cef/savana049/menu-idle.html",false,true);
     return 1;
 }
 public SavanaCefPoolReady(playerid,browserid,version)
@@ -76,7 +76,7 @@ public SavanaCefPoolReady(playerid,browserid,version)
 }
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana048");
+    CEF_AddResource("savana049");
     CEF_RegisterEvent("savana:poolready","SavanaCefPoolReady",Argument_Integer);
     CEF_RegisterEvent("savana:cameramove","SavanaCefCameraMove",Argument_Integer);
     CEF_RegisterEvent("savana:animaction","SavanaCefAnimAction",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
@@ -101,6 +101,7 @@ stock SavanaCefInit()
     CEF_RegisterEvent("savana:betaadmin","SavanaCefBetaAdminOpen",Argument_Integer);
     CEF_RegisterEvent("savana:economyaction","SavanaCefEcoEvent",Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:bizrename","SavanaCefBizRename",Argument_Integer,Argument_String);
+    CEF_RegisterEvent("savana:bizfocus","SavanaCefBizFocus",Argument_Integer);
     CEF_RegisterEvent("savana:serviceaction","SavanaCefServiceEvent",Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:keygive","SavanaCefKeyEvent",Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:refresh","SavanaCefRefreshEvent",Argument_Integer);
@@ -146,7 +147,7 @@ stock SavanaCefClose(playerid)
             SavanaCefPoolDrop(playerid);
             gCefPool[playerid]=gCefBrowser[playerid];gCefPoolReady[playerid]=false;
             CEF_SetBrowserVisible(playerid,gCefPool[playerid],false);
-            CEF_LoadUrl(playerid,gCefPool[playerid],"http://cef/savana048/menu-idle.html");
+            CEF_LoadUrl(playerid,gCefPool[playerid],"http://cef/savana049/menu-idle.html");
         }
         else CEF_DestroyBrowser(playerid,gCefBrowser[playerid]);
     }
@@ -311,23 +312,23 @@ stock SavanaCefTryCreate(playerid)
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
     new url[96];
-    if(gCefMode[playerid]==HELP_MODE)format(url,sizeof url,"%s","http://cef/savana048/help.html");
-    else if(gCefMode[playerid]==NEWS_MODE)format(url,sizeof url,"%s","http://cef/savana048/news.html");
-    else if (gCefMode[playerid] == CITY_MODE) format(url,sizeof url,"%s","http://cef/savana048/city.html");
-    else if (gCefMode[playerid] == BETA_MODE) format(url,sizeof url,"%s","http://cef/savana048/beta.html");
-    else if (gCefMode[playerid] == FAC_MODE) format(url,sizeof url,"%s","http://cef/savana048/faction.html");
-    else if (gCefMode[playerid] == ECO_MODE) format(url,sizeof url,"%s","http://cef/savana048/economy.html");
-    else if (gCefMode[playerid] == SERVICE_MODE) format(url,sizeof url,"%s","http://cef/savana048/service.html");
-    else if (gCefMode[playerid] == ANIM_MODE) format(url,sizeof url,"%s","http://cef/savana048/anim.html");
-    else if (gCefMode[playerid] == BINCO_MODE) format(url,sizeof url,"%s","http://cef/savana048/binco.html");
-    else if (gCefMode[playerid] == 9) format(url,sizeof url,"%s","http://cef/savana048/phone.html");
-    else if (gCefMode[playerid] == 8) format(url,sizeof url,"%s","http://cef/savana048/document.html");
-    else if (gCefMode[playerid] == 7) format(url,sizeof url,"%s","http://cef/savana048/house.html");
-    else if (gCefMode[playerid] == 6) format(url,sizeof url,"%s","http://cef/savana048/admin.html");
-    else if (gCefMode[playerid]==BUYBACK_MODE)format(url,sizeof url,"%s","http://cef/savana048/buyback.html");
-    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) format(url,sizeof url,"%s",gCefMode[playerid]==4 ? "http://cef/savana048/gallery.html" : "http://cef/savana048/vehicle.html");
-    else if (gCefMode[playerid] == 3) format(url,sizeof url,"%s","http://cef/savana048/market.html");
-    else format(url,sizeof url,"%s",gCefMode[playerid] == 1 ? "http://cef/savana048/index.html" : "http://cef/savana048/bank.html");
+    if(gCefMode[playerid]==HELP_MODE)format(url,sizeof url,"%s","http://cef/savana049/help.html");
+    else if(gCefMode[playerid]==NEWS_MODE)format(url,sizeof url,"%s","http://cef/savana049/news.html");
+    else if (gCefMode[playerid] == CITY_MODE) format(url,sizeof url,"%s","http://cef/savana049/city.html");
+    else if (gCefMode[playerid] == BETA_MODE) format(url,sizeof url,"%s","http://cef/savana049/beta.html");
+    else if (gCefMode[playerid] == FAC_MODE) format(url,sizeof url,"%s","http://cef/savana049/faction.html");
+    else if (gCefMode[playerid] == ECO_MODE) format(url,sizeof url,"%s","http://cef/savana049/economy.html");
+    else if (gCefMode[playerid] == SERVICE_MODE) format(url,sizeof url,"%s","http://cef/savana049/service.html");
+    else if (gCefMode[playerid] == ANIM_MODE) format(url,sizeof url,"%s","http://cef/savana049/anim.html");
+    else if (gCefMode[playerid] == BINCO_MODE) format(url,sizeof url,"%s","http://cef/savana049/binco.html");
+    else if (gCefMode[playerid] == 9) format(url,sizeof url,"%s","http://cef/savana049/phone.html");
+    else if (gCefMode[playerid] == 8) format(url,sizeof url,"%s","http://cef/savana049/document.html");
+    else if (gCefMode[playerid] == 7) format(url,sizeof url,"%s","http://cef/savana049/house.html");
+    else if (gCefMode[playerid] == 6) format(url,sizeof url,"%s","http://cef/savana049/admin.html");
+    else if (gCefMode[playerid]==BUYBACK_MODE)format(url,sizeof url,"%s","http://cef/savana049/buyback.html");
+    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) format(url,sizeof url,"%s",gCefMode[playerid]==4 ? "http://cef/savana049/gallery.html" : "http://cef/savana049/vehicle.html");
+    else if (gCefMode[playerid] == 3) format(url,sizeof url,"%s","http://cef/savana049/market.html");
+    else format(url,sizeof url,"%s",gCefMode[playerid] == 1 ? "http://cef/savana049/index.html" : "http://cef/savana049/bank.html");
     if(gCefReused[playerid])
     {
         gCefCreated[playerid]=true;

@@ -373,6 +373,15 @@ public SavanaCefEcoEvent(playerid,browserid,action,amount,revision)
     if(gEcoMenu[playerid]>=3)return EcoBizAction(playerid,action,amount);
     return EcoSnapshot(playerid);
 }
+forward SavanaCefBizFocus(playerid,browserid,revision);
+public SavanaCefBizFocus(playerid,browserid,revision)
+{
+    if(!SavanaCefValid(playerid,browserid)||gCefMode[playerid]!=ECO_MODE||!gCefPage[playerid])return 1;
+    new b=gEcoMenu[playerid]-3;
+    if(revision!=gEcoRevision[playerid]||!EcoBizSlot(b)||!EcoBizInside(playerid,b)||gEcoBiz[b][EB_OWNER]!=gCharId[playerid])return 1;
+    CEF_FocusBrowser(playerid,browserid,true);
+    return 1;
+}
 forward SavanaCefBizRename(playerid,browserid,revision,const name[]);
 public SavanaCefBizRename(playerid,browserid,revision,const name[])
 {

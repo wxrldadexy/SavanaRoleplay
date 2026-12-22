@@ -142,3 +142,61 @@ html[data-ui-quality="normal"] #phone.phone-leave{animation-duration:.17s}
 #phone #message-form{display:flex;align-items:center;gap:4px}
 #phone #message-form #message-body{flex:1;min-width:0}
 #phone #message-form button{flex:none;padding:4px}
+
+/* v0.49: approved V7 visual layout, connected to the live phone's existing data and actions. */
+#phone{--sv49-teal:#007d73;--sv49-blue:#1d9be6;--sv49-safe:22px}
+#phone.app-open .screen{position:relative;display:flex;flex-direction:column;background:var(--np-page)}
+#phone.app-open #app{flex:1 1 0;min-height:0;padding:0;background:var(--np-page);overflow:hidden}
+#phone.app-open footer{position:absolute;bottom:0;left:0;right:0;height:var(--sv49-safe)!important;pointer-events:none;background:transparent!important;z-index:50}
+#phone footer #home-button{pointer-events:auto}
+#phone.app-open #app>.sub{flex:1 1 0;min-height:0;padding-bottom:var(--sv49-safe)}
+#phone.app-open #app>#calls,#phone.app-open #app>#bank,#phone.app-open #app>#photos,#phone.app-open #app>#thread{padding:0;overflow:hidden}
+#phone #call-tabs,#phone #bank .bank-tabs,#phone #photo-nav{margin:0;padding:6px 7px calc(var(--sv49-safe) + 5px);background:var(--np-page);gap:0;border-top:1px solid var(--np-divider)}
+#phone #photo-nav button,#phone #bank .bank-tabs label,#phone #bank .bank-tabs button{height:48px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px;padding:4px 0;color:var(--np-secondary);background:transparent;border:0}
+#phone #photo-nav button svg,#phone #bank .bank-tabs svg{width:22px;height:22px;flex:none}
+#phone #photo-nav button.active{color:var(--sv49-blue);font-weight:650}
+#phone #photo-nav button span{font-size:10px}
+#phone #bank-view-home:checked~.bank-tabs label[for="bank-view-home"],#phone #bank-view-transfer:checked~.bank-tabs label[for="bank-view-transfer"],#phone #bank-view-history:checked~.bank-tabs label[for="bank-view-history"]{color:var(--np-action);font-weight:650}
+#phone #photos .photo-toolbar{flex:none;margin:0;padding:6px 10px 4px}
+#phone .photo-tabs{border-radius:24px;padding:3px;gap:2px;background:var(--np-card)}
+#phone .photo-tabs button{border-radius:20px;padding:7px 0;font-size:12px;font-weight:600}
+#phone .photo-tabs button.active{color:var(--np-text);background:#777b80;box-shadow:none}
+#phone.light .photo-tabs button.active{color:#fff}
+#phone #photos #photo-content{padding:0 5px 6px}
+#phone #photo-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#phone #photo-grid .photo-card{border-radius:5px;border:1px solid var(--np-divider)}
+#phone #thread-call{display:grid;place-items:center;width:34px;height:34px;flex:none;padding:0;color:var(--np-action);background:transparent}
+#phone #thread-call svg{width:19px;height:19px}
+#phone.thread-open #app>header{margin:0;padding:0 11px 5px;min-height:45px;display:grid;grid-template-columns:34px minmax(0,1fr) 34px}
+#phone.thread-open #app>header h1{font-size:16px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;text-align:center}
+#phone #thread .conversation{display:block;position:static;min-height:0;padding:0 12px;margin:0;background:transparent;border:0}
+#phone #thread .conversation::before,#phone #thread .bubble::before{display:none;content:none}
+#phone #thread #message-list{padding:14px 12px 8px;gap:6px}
+#phone #thread .bubble{max-width:86%;min-width:26%;padding:7px 10px;border-radius:11px 11px 11px 4px;font-size:15px;line-height:1.35}
+#phone #thread .bubble.mine,#phone.light #thread .bubble.mine{background:var(--sv49-teal);border-radius:11px 11px 4px 11px}
+#phone #thread #message-form{flex:none;display:flex;align-items:center;gap:8px;padding:10px 10px calc(var(--sv49-safe) + 10px);background:#152825;border-top:1px solid var(--np-divider)}
+#phone.light #thread #message-form{background:#e6f3f1}
+#phone #thread #message-body{flex:1;min-width:0;min-height:34px;height:34px;resize:none;background:transparent;border:0;padding:7px 0;font-size:16px;line-height:1.25}
+#phone #thread #message-form button{padding:0!important;display:grid;place-items:center}
+#phone #thread #message-form #message-photo,#phone #thread #message-form #message-location{width:22px;min-width:22px;height:34px;background:transparent;border:0;color:var(--np-action);border-radius:0}
+#phone #thread #message-form .message-send{width:34px;height:34px;min-width:34px;border-radius:50%;background:var(--sv49-teal);color:white}
+#phone #twitter .twitter-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:none;border-bottom:1px solid var(--np-divider);gap:0}
+#phone #twitter .twitter-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 2px;border:0;border-radius:0;background:transparent;color:var(--np-secondary);font-size:11px;font-weight:600;border-bottom:2px solid transparent}
+#phone #twitter .twitter-tabs button svg{width:21px;height:21px}
+#phone #twitter .twitter-tabs button.active{border-bottom-color:var(--sv49-blue);color:var(--sv49-blue)}
+#phone #twitter .twitter-content{font-size:15px;line-height:1.45;margin:7px 0 8px 43px}
+#phone #twitter .twitter-actions{margin-left:43px;gap:12px}
+#phone #twitter .twitter-tweet>.shared-photo{max-width:calc(100% - 43px);margin-left:43px}
+#phone #twitter .twitter-fab{right:10px;bottom:calc(var(--sv49-safe) + 9px);width:45px;height:45px;background:var(--sv49-blue)}
+#phone #twitter .social-empty{padding:24px 5px;text-align:center;color:var(--np-secondary)}
+#phone #twitter #social-trends{padding:12px 4px}
+#phone #twitter .social-trends .social-token{display:block;border-bottom:1px solid var(--np-divider);padding:10px 4px;font-size:14px}
+#phone #twitter .twitter-more{width:max-content;max-width:70%;margin:3px auto 8px}
+#phone #twitter .twitter-profile[hidden],#phone #twitter .social-toolbar[hidden],#phone #thread-call[hidden]{display:none!important}
+
+#phone #messages #thread-search{display:block;flex:none;width:100%;margin:6px 0 8px;border:0;border-radius:9px;padding:10px 12px;background:var(--np-card);color:var(--np-text);font-size:13px}
+#phone #messages #thread-list .row>div{font-size:14px}
+#phone #messages #thread-list .row small{font-size:11px}
+#phone #twitter #social-trends:not([hidden]){display:flex;flex-direction:column;gap:0}
+#phone #twitter #social-trends strong{flex-basis:auto}
+#phone #twitter #social-trends .social-token{flex:none;align-self:stretch}
