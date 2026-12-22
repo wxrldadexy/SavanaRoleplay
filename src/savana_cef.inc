@@ -22,6 +22,7 @@ forward SavanaCefRefreshEvent(playerid, browserid, version);
 forward SavanaCefNearbyEvent(playerid,browserid,version);
 forward SavanaCefBankEvent(playerid, browserid, operation, amount);
 
+forward SavanaCefPhoneMedia(playerid,browserid,op,a,b,c,const value[]);
 forward SavanaCefPhoneEvent(playerid,browserid,action,a,b,revision,const hex[]);
 forward SavanaCefPhoneShopEvent(playerid,browserid,product,payment,revision);
 forward SavanaCefMarketEvent(playerid,browserid,payment,water,food,bandage,revision);
@@ -64,7 +65,7 @@ stock SavanaCefPrewarm(playerid)
 {
     if(!CharacterReady(playerid)||gCefOpen[playerid]||gCefPool[playerid]||!gCefReady[playerid]||!CEF_PlayerHasPlugin(playerid))return 1;
     gCefPool[playerid]=SavanaCefNextId(playerid);gCefPoolReady[playerid]=false;
-    CEF_CreateBrowser(playerid,gCefPool[playerid],"http://cef/savana051/menu-idle.html",false,true);
+    CEF_CreateBrowser(playerid,gCefPool[playerid],"http://cef/savana052/menu-idle.html",false,true);
     return 1;
 }
 public SavanaCefPoolReady(playerid,browserid,version)
@@ -76,7 +77,7 @@ public SavanaCefPoolReady(playerid,browserid,version)
 }
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana051");
+    CEF_AddResource("savana052");
     CEF_RegisterEvent("savana:poolready","SavanaCefPoolReady",Argument_Integer);
     CEF_RegisterEvent("savana:cameramove","SavanaCefCameraMove",Argument_Integer);
     CEF_RegisterEvent("savana:animaction","SavanaCefAnimAction",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
@@ -108,6 +109,7 @@ stock SavanaCefInit()
     CEF_RegisterEvent("savana:keygive","SavanaCefKeyEvent",Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:refresh","SavanaCefRefreshEvent",Argument_Integer);
     CEF_RegisterEvent("savana:nearby","SavanaCefNearbyEvent",Argument_Integer);
+    CEF_RegisterEvent("savana:media","SavanaCefPhoneMedia",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_String);
     CEF_RegisterEvent("savana:phoneaction","SavanaCefPhoneEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_String);
     CEF_RegisterEvent("savana:phonebuy","SavanaCefPhoneShopEvent",Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:marketbuy","SavanaCefMarketEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
@@ -154,7 +156,7 @@ stock SavanaCefClose(playerid)
             SavanaCefPoolDrop(playerid);
             gCefPool[playerid]=gCefBrowser[playerid];gCefPoolReady[playerid]=false;
             CEF_SetBrowserVisible(playerid,gCefPool[playerid],false);
-            CEF_LoadUrl(playerid,gCefPool[playerid],"http://cef/savana051/menu-idle.html");
+            CEF_LoadUrl(playerid,gCefPool[playerid],"http://cef/savana052/menu-idle.html");
         }
         else CEF_DestroyBrowser(playerid,gCefBrowser[playerid]);
     }
@@ -279,7 +281,7 @@ stock SavanaCefOpenMode(playerid,mode)
     if(gCefInitState[playerid]==-1)return SavanaCefFail(playerid,1);
     gCefFailure[playerid] = 0;
     gCefOpenTick[playerid]=GetTickCount();gCefReused[playerid]=false;
-    if(gCefPool[playerid]&&gCefPoolReady[playerid]&&mode!=9&&mode!=7&&mode!=ECO_MODE&&mode!=LOCKPICK_MODE)
+    if(gCefPool[playerid]&&gCefPoolReady[playerid]&&mode!=9&&mode!=7&&mode!=5&&mode!=ECO_MODE&&mode!=LOCKPICK_MODE)
     {
         gCefBrowser[playerid]=gCefPool[playerid];gCefPool[playerid]=0;gCefPoolReady[playerid]=false;gCefReused[playerid]=true;
     }
@@ -321,24 +323,24 @@ stock SavanaCefTryCreate(playerid)
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
     new url[96];
-    if(gCefMode[playerid]==LOCKPICK_MODE)format(url,sizeof url,"%s","http://cef/savana051/lockpick.html");
-    else if(gCefMode[playerid]==HELP_MODE)format(url,sizeof url,"%s","http://cef/savana051/help.html");
-    else if(gCefMode[playerid]==NEWS_MODE)format(url,sizeof url,"%s","http://cef/savana051/news.html");
-    else if (gCefMode[playerid] == CITY_MODE) format(url,sizeof url,"%s","http://cef/savana051/city.html");
-    else if (gCefMode[playerid] == BETA_MODE) format(url,sizeof url,"%s","http://cef/savana051/beta.html");
-    else if (gCefMode[playerid] == FAC_MODE) format(url,sizeof url,"%s","http://cef/savana051/faction.html");
-    else if (gCefMode[playerid] == ECO_MODE) format(url,sizeof url,"%s","http://cef/savana051/economy.html");
-    else if (gCefMode[playerid] == SERVICE_MODE) format(url,sizeof url,"%s","http://cef/savana051/service.html");
-    else if (gCefMode[playerid] == ANIM_MODE) format(url,sizeof url,"%s","http://cef/savana051/anim.html");
-    else if (gCefMode[playerid] == BINCO_MODE) format(url,sizeof url,"%s","http://cef/savana051/binco.html");
-    else if (gCefMode[playerid] == 9) format(url,sizeof url,"%s","http://cef/savana051/phone.html");
-    else if (gCefMode[playerid] == 8) format(url,sizeof url,"%s","http://cef/savana051/document.html");
-    else if (gCefMode[playerid] == 7) format(url,sizeof url,"%s","http://cef/savana051/house.html");
-    else if (gCefMode[playerid] == 6) format(url,sizeof url,"%s","http://cef/savana051/admin.html");
-    else if (gCefMode[playerid]==BUYBACK_MODE)format(url,sizeof url,"%s","http://cef/savana051/buyback.html");
-    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) format(url,sizeof url,"%s",gCefMode[playerid]==4 ? "http://cef/savana051/gallery.html" : "http://cef/savana051/vehicle.html");
-    else if (gCefMode[playerid] == 3) format(url,sizeof url,"%s","http://cef/savana051/market.html");
-    else format(url,sizeof url,"%s",gCefMode[playerid] == 1 ? "http://cef/savana051/index.html" : "http://cef/savana051/bank.html");
+    if(gCefMode[playerid]==LOCKPICK_MODE)format(url,sizeof url,"%s","http://cef/savana052/lockpick.html");
+    else if(gCefMode[playerid]==HELP_MODE)format(url,sizeof url,"%s","http://cef/savana052/help.html");
+    else if(gCefMode[playerid]==NEWS_MODE)format(url,sizeof url,"%s","http://cef/savana052/news.html");
+    else if (gCefMode[playerid] == CITY_MODE) format(url,sizeof url,"%s","http://cef/savana052/city.html");
+    else if (gCefMode[playerid] == BETA_MODE) format(url,sizeof url,"%s","http://cef/savana052/beta.html");
+    else if (gCefMode[playerid] == FAC_MODE) format(url,sizeof url,"%s","http://cef/savana052/faction.html");
+    else if (gCefMode[playerid] == ECO_MODE) format(url,sizeof url,"%s","http://cef/savana052/economy.html");
+    else if (gCefMode[playerid] == SERVICE_MODE) format(url,sizeof url,"%s","http://cef/savana052/service.html");
+    else if (gCefMode[playerid] == ANIM_MODE) format(url,sizeof url,"%s","http://cef/savana052/anim.html");
+    else if (gCefMode[playerid] == BINCO_MODE) format(url,sizeof url,"%s","http://cef/savana052/binco.html");
+    else if (gCefMode[playerid] == 9) format(url,sizeof url,"%s","http://cef/savana052/phone.html");
+    else if (gCefMode[playerid] == 8) format(url,sizeof url,"%s","http://cef/savana052/document.html");
+    else if (gCefMode[playerid] == 7) format(url,sizeof url,"%s","http://cef/savana052/house.html");
+    else if (gCefMode[playerid] == 6) format(url,sizeof url,"%s","http://cef/savana052/admin.html");
+    else if (gCefMode[playerid]==BUYBACK_MODE)format(url,sizeof url,"%s","http://cef/savana052/buyback.html");
+    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) format(url,sizeof url,"%s",gCefMode[playerid]==4 ? "http://cef/savana052/gallery.html" : "http://cef/savana052/vehicle.html");
+    else if (gCefMode[playerid] == 3) format(url,sizeof url,"%s","http://cef/savana052/market.html");
+    else format(url,sizeof url,"%s",gCefMode[playerid] == 1 ? "http://cef/savana052/index.html" : "http://cef/savana052/bank.html");
     if(gCefReused[playerid])
     {
         gCefCreated[playerid]=true;
@@ -602,6 +604,11 @@ public SavanaCefCameraMove(playerid,browserid,direction)
 {
     if(!SavanaCefValid(playerid,browserid)||!gCefPage[playerid]||gCefMode[playerid]!=9)return 1;
     return PhoneCameraMove(playerid,direction);
+}
+public SavanaCefPhoneMedia(playerid,browserid,op,a,b,c,const value[])
+{
+    if(!SavanaCefValid(playerid,browserid)||!gCefPage[playerid]||gCefMode[playerid]!=9)return 1;
+    return PhoneMediaEvent(playerid,op,a,b,c,value);
 }
 public SavanaCefPhoneEvent(playerid,browserid,action,a,b,revision,const hex[])
 {

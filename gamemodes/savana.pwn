@@ -137,7 +137,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.51");
+    SetGameModeText("Savana Roleplay v0.52");
     SavanaTextLoad();
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
@@ -175,7 +175,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.51 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.52 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -610,6 +610,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
+    if(gPhoneCameraKeysMode[playerid]&&(newkeys & KEY_YES)&&!(oldkeys & KEY_YES))return PhoneCameraKeyboard(playerid,false);
     if(MedicalCarryKeys(playerid,newkeys))return 1;
     if(gBincoPending[playerid])return 1;
     if(TransitionActive(playerid)||VehicleTimedBusy(playerid)||GarageEditing(playerid))return 1;

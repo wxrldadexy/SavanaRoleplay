@@ -153,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 46) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 47) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -189,6 +189,7 @@ try {
     if ($installedSchema -lt 44) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/044_fixed_shop_exits.sql') -Raw) }
     if ($installedSchema -lt 45) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/045_government_opening_grant.sql') -Raw) }
     if ($installedSchema -lt 46) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/046_lockpick.sql') -Raw) }
+    if ($installedSchema -lt 47) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/047_phone_hd_media.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -802,7 +803,7 @@ ROLLBACK;
         $ready = $false
         for ($i=0; $i -lt 40; $i++) {
             $output = Get-Content $stdout -Raw -ErrorAction SilentlyContinue
-            if ($output -and $output.Contains('[SAVANA] CORE v0.51 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] ADDRESS ready=1') -and $output.Contains('[SAVANA] MAPEDIT ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] ANIM ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] BILLING ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] SERVICES ready=1') -and $output.Contains('[SAVANA] ECONOMY ready=1') -and $output.Contains('[SAVANA] LAW ready=1') -and $output.Contains('[SAVANA] BETA ready=1') -and $output.Contains('[SAVANA] CITY ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] PHONEFIT ready=1') -and $output.Contains('[SAVANA][PHONEFIT] loaded=2/2') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana051' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
+            if ($output -and $output.Contains('[SAVANA] CORE v0.52 | DB ready=1') -and $output.Contains('[SAVANA] NPC ready=1') -and $output.Contains('[SAVANA] ATM ready=1') -and $output.Contains('[SAVANA] ADDRESS ready=1') -and $output.Contains('[SAVANA] MAPEDIT ready=1') -and $output.Contains('[SAVANA] MARKET ready=1') -and $output.Contains('[SAVANA] BINCO ready=1') -and $output.Contains('[SAVANA] ANIM ready=1') -and $output.Contains('[SAVANA] POSITION ready=1') -and $output.Contains('[SAVANA] VEHICLES ready=1') -and $output.Contains('[SAVANA] ADMIN ready=1') -and $output.Contains('[SAVANA] HOUSES ready=1') -and $output.Contains('[SAVANA] BILLING ready=1') -and $output.Contains('[SAVANA] DOCUMENTS ready=1') -and $output.Contains('[SAVANA] SERVICES ready=1') -and $output.Contains('[SAVANA] ECONOMY ready=1') -and $output.Contains('[SAVANA] LAW ready=1') -and $output.Contains('[SAVANA] BETA ready=1') -and $output.Contains('[SAVANA] CITY ready=1') -and $output.Contains('[SAVANA] PHONE ready=1') -and $output.Contains('[SAVANA] PHONEFIT ready=1') -and $output.Contains('[SAVANA][PHONEFIT] loaded=2/2') -and $output.Contains('[SAVANA] MEDICAL ready=1') -and $output.Contains('[SAVANA] CALLS ready=1') -and $output.Contains('[SAVANA] Vanilla interior markers disabled=1') -and $output.Contains('[SAVANA] GROUND disabled=1') -and $output.Contains('[SAVANA] NEEDS ready=1') -and $output.Contains("Resource 'savana051' successfully packed") -and $output.Contains('[CEF] Network Server started successfully')) { $ready = $true; break }
             if ($serverProcess.HasExited) { break }
             Start-Sleep -Seconds 1
         }

@@ -8,6 +8,10 @@ stock bool:SavanaInputAllowed(playerid,field)
         new s=HouseModalSlot(playerid);
         return gCefMode[playerid]==7&&s>=0&&HouseOwner(playerid,s)&&GetPlayerVirtualWorld(playerid)==HOUSE_WORLD+gHouse[s][H_ID];
     }
+    if(field==4){
+        new slot=gVehManaged[playerid];
+        return gCefMode[playerid]==5&&VehicleModalValid(playerid,5)&&slot>=0&&slot<VEH_LIMIT&&gVehicles[slot][V_OWNER]==gCharId[playerid]&&GetPlayerState(playerid)==PLAYER_STATE_DRIVER&&GetPlayerVehicleID(playerid)==gVehicles[slot][V_ID];
+    }
     if(field!=1&&field!=2)return false;
     new b=gEcoMenu[playerid]-3;
     return gCefMode[playerid]==ECO_MODE&&EcoBizSlot(b)&&EcoBizInside(playerid,b)&&gEcoBiz[b][EB_OWNER]==gCharId[playerid];
@@ -18,7 +22,7 @@ public SavanaCefEditInput(playerid,browserid,field)
     gCefEditField[playerid]=field;gCefEditBrowser[playerid]=browserid;
     CEF_FocusBrowser(playerid,browserid,false);
     CEF_SetBrowserVisible(playerid,browserid,false);
-    ShowPlayerDialog(playerid,SAVANA_INPUT_DIALOG,DIALOG_STYLE_INPUT,field==1?"Is yeri adi":field==2?"Giris ucreti":"Gunluk kira",field==1?"Yeni is yeri adini yazin.":field==2?"100 - 500 dolar arasinda tutar girin.":"0 - 1000000 dolar arasinda tutar girin.","Tamam","Iptal");
+    ShowPlayerDialog(playerid,SAVANA_INPUT_DIALOG,DIALOG_STYLE_INPUT,field==1?"Is yeri adi":field==2?"Giris ucreti":field==4?"Arac satis fiyati":"Gunluk kira",field==1?"Yeni is yeri adini yazin.":field==2?"100 - 500 dolar arasinda tutar girin.":field==4?"100 - 1000000 dolar arasinda tutar girin.":"0 - 1000000 dolar arasinda tutar girin.","Tamam","Iptal");
     return 1;
 }
 stock SavanaCefInputDialog(playerid,dialogid,response,const inputtext[])
@@ -32,7 +36,7 @@ stock SavanaCefInputDialog(playerid,dialogid,response,const inputtext[])
     if(field!=1)
     {
         new value=AdminNumber(inputtext,field==2?500:1000000);
-        if(value<0||(field==2&&value<100))return SavanaCefNotice(playerid,"Gecersiz tutar.");
+        if(value<0||((field==2||field==4)&&value<100))return SavanaCefNotice(playerid,"Gecersiz tutar.");
     }
     CEF_EmitEvent(playerid,browserid,"savana:inputdraft",CEF_INT(field),CEF_STR(inputtext));
     return 1;

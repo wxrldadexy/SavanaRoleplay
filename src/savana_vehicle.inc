@@ -586,11 +586,39 @@ stock VehicleReturn(playerid)
     SetCameraBehindPlayer(playerid);TogglePlayerControllable(playerid,true);
     return 1;
 }
-new gVehNativePreview[MAX_PLAYERS];
+new gVehNativePreview[MAX_PLAYERS],gVehPreviewPanels[MAX_PLAYERS][17];
+stock VehiclePreviewPanelsRelease(playerid)
+{
+    for(new i;i<17;i++)if(gVehPreviewPanels[playerid][i]){DestroyPlayerObject(playerid,gVehPreviewPanels[playerid][i]-1);gVehPreviewPanels[playerid][i]=0;}
+    return 1;
+}
+stock VehiclePreviewPanel(playerid,index,Float:x,Float:y,Float:z,Float:ry,Float:rz,colour)
+{
+    new objectid=CreatePlayerObject(playerid,19377,x,y,z,0.0,ry,rz,60.0);
+    if(objectid==INVALID_OBJECT_ID)return 0;
+    gVehPreviewPanels[playerid][index]=objectid+1;
+    SetPlayerObjectMaterial(playerid,objectid,0,-1,"none","none",colour);return 1;
+}
+stock VehiclePreviewPanels(playerid)
+{
+    if(gVehPreviewPanels[playerid][0])return 1;
+    new index;
+    for(new x=-1;x<=1;x++)for(new y=-1;y<=1;y++)
+        VehiclePreviewPanel(playerid,index++,VEH_DELIVERY_X+float(x)*9.5,VEH_DELIVERY_Y+float(y)*9.5,VEH_DELIVERY_Z-0.92,90.0,0.0,0xFF343A3B);
+    for(new i=-1;i<=0;i++)
+    {
+        new Float:o=float(i)*10.0+5.0;
+        VehiclePreviewPanel(playerid,index++,VEH_DELIVERY_X+o,VEH_DELIVERY_Y-10.0,VEH_DELIVERY_Z+3.8,0.0,90.0,0xFF3E4546);
+        VehiclePreviewPanel(playerid,index++,VEH_DELIVERY_X+o,VEH_DELIVERY_Y+10.0,VEH_DELIVERY_Z+3.8,0.0,90.0,0xFF3E4546);
+        VehiclePreviewPanel(playerid,index++,VEH_DELIVERY_X-10.0,VEH_DELIVERY_Y+o,VEH_DELIVERY_Z+3.8,0.0,0.0,0xFF3E4546);
+        VehiclePreviewPanel(playerid,index++,VEH_DELIVERY_X+10.0,VEH_DELIVERY_Y+o,VEH_DELIVERY_Z+3.8,0.0,0.0,0xFF3E4546);
+    }
+    return 1;
+}
 stock VehiclePreviewRelease(playerid)
 {
     new vid=gVehNativePreview[playerid];
-    gVehNativePreview[playerid]=0;
+    VehiclePreviewPanelsRelease(playerid);gVehNativePreview[playerid]=0;
     if(vid&&IsValidVehicle(vid))DestroyVehicle(vid);
     if(vid&&IsPlayerConnected(playerid)&&GetPlayerVirtualWorld(playerid)==VEH_TEST_WORLD+playerid)
     {
@@ -614,7 +642,7 @@ stock bool:VehiclePreviewCreate(playerid,cat,color)
     SetVehicleParamsEx(vid,0,0,0,1,0,0,0);
     new old=gVehNativePreview[playerid];gVehNativePreview[playerid]=vid;
     if(old&&IsValidVehicle(old))DestroyVehicle(old);
-    SetPlayerVirtualWorld(playerid,VEH_TEST_WORLD+playerid);TogglePlayerControllable(playerid,false);
+    SetPlayerVirtualWorld(playerid,VEH_TEST_WORLD+playerid);TogglePlayerControllable(playerid,false);VehiclePreviewPanels(playerid);
     VehiclePreviewPose(playerid);return true;
 }
 stock VehicleClose(playerid,bool:returnPlayer=true)

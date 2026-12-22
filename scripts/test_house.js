@@ -51,3 +51,8 @@ assert.equal(buttons.find(b=>b.dataset.action==="3").disabled,true);
 events["savana:house"](JSON.stringify({id:1,price:5000,owned:1,owner:1,inside:1,access:1,exitNear:1,rent:900}));
 assert.equal(buttons.find(b=>b.dataset.action==="3").disabled,false);
 assert.equal(nodes.get("house-interior-rent").hidden,false);nodes.get("rent").value="900";buttons.find(b=>b.dataset.action==="5").onclick();assert.deepEqual(sent.at(-1),["savana:houseaction",5,900]);console.log("PASS: rental price inside only; exit requires doorway proximity.");
+
+const reset=buttons.find(b=>b.dataset.action==="18");
+snap(1);assert.equal(reset.hidden,true);let beforeReset=sent.length;reset.onclick();assert.equal(sent.length,beforeReset);
+events["savana:house"](JSON.stringify({id:1,price:5000,owned:1,owner:1,inside:1,access:1,rent:900}));assert.equal(reset.hidden,false);reset.onclick();nodes.get("yes").onclick();assert.deepEqual(sent.at(-1),["savana:houseaction",18,0]);
+console.log("PASS: key reset only inside owned house.");

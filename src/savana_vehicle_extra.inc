@@ -1,5 +1,4 @@
 // Persistent owner parking and timed, session-bound vehicle operations.
-new gVehicleGps[MAX_PLAYERS];
 stock VehicleTimedCancel(playerid,bool:release=true)
 {
     if(gVehOpTimer[playerid])KillTimer(gVehOpTimer[playerid]);gVehOpTimer[playerid]=0;
@@ -134,14 +133,13 @@ stock PhoneVehicleAction(playerid,action,id)
 {
     new slot=VehicleById(id);
     if(action==27)return PhoneVehicleList(playerid);
-    if(action==30){RemovePlayerMapIcon(playerid,54);gVehicleGps[playerid]=0;return PhoneVehicleList(playerid);}
+    if(action==30){PropertyGpsStop(playerid);return PhoneVehicleList(playerid);}
     if(slot<0||gVehicles[slot][V_OWNER]!=gCharId[playerid]){PhoneVehicleList(playerid);return PhoneNotice(playerid,"Arac bulunamadi.");}
     if(action==28)VehicleUnpark(playerid,slot);
     if(action==29)
     {
-        VehicleCapture(slot,false);RemovePlayerMapIcon(playerid,54);
-        SetPlayerMapIcon(playerid,54,gVehicles[slot][V_X],gVehicles[slot][V_Y],gVehicles[slot][V_Z],0,0x71E4D3FF,MAPICON_GLOBAL);
-        gVehicleGps[playerid]=id;PhoneNotice(playerid,"Arac konumu haritada isaretlendi.");
+        if(!PhoneGpsVehicleMark(playerid,slot)){PhoneVehicleList(playerid);return PhoneNotice(playerid,"Aktif gorev veya ic mekanda arac GPS kullanilamaz.");}
+        PhoneNotice(playerid,"Arac konumu haritada isaretlendi.");
     }
     return PhoneVehicleList(playerid);
 }

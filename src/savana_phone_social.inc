@@ -98,15 +98,15 @@ stock SocialEmitTweet(playerid,index)
     cache_get_value_name_int(index,"likes",likes);cache_get_value_name_int(index,"liked",liked);cache_get_value_name_int(index,"comments",comments);
     cache_get_value_name_int(index,"avatar",avatar);cache_get_value_name(index,"body_hex",body,sizeof body);cache_get_value_name(index,"character_name",name,sizeof name);
     cache_get_value_name(index,"handle",handle,sizeof handle);cache_get_value_name_int(index,"verified",verified);cache_get_value_name(index,"profile_photo",photo,sizeof photo);if(!PhonePhotoValid(photo))photo[0]=EOS;
-    new image[PHONE_PHOTO_LIMIT+1];cache_get_value_name(index,"image_b64",image,sizeof image);if(!PhonePhotoValid(image))image[0]=EOS;
-    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:socialtweet",CEF_INT(tid),CEF_STR(name),CEF_STR(body),CEF_INT(media),CEF_INT(stamp),CEF_INT(likes),CEF_INT(liked),CEF_INT(comments),CEF_INT(author==gCharId[playerid]),CEF_INT(avatar),CEF_INT(author),CEF_STR(handle),CEF_INT(verified),CEF_STR(photo),CEF_STR(image));
+    new image[PHONE_PHOTO_LIMIT+1],hd;cache_get_value_name_int(index,"hd",hd);cache_get_value_name(index,"image_b64",image,sizeof image);if(!PhonePhotoValid(image))image[0]=EOS;
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:socialtweet",CEF_INT(tid),CEF_STR(name),CEF_STR(body),CEF_INT(media),CEF_INT(stamp),CEF_INT(likes),CEF_INT(liked),CEF_INT(comments),CEF_INT(author==gCharId[playerid]),CEF_INT(avatar),CEF_INT(author),CEF_STR(handle),CEF_INT(verified),CEF_STR(photo),CEF_STR(image),CEF_INT(hd));
     return 1;
 }
 stock SocialList(playerid,postid,before=0,authorFilter=0)
 {
     if(postid<0||before<0)return PhoneNotice(playerid,"Gecersiz sayfa.");
     new query[2000],id=gCharId[playerid],browserid=gCefBrowser[playerid],admin=AdminLevel(playerid)>0;
-    mysql_format(gDB,query,sizeof query,"SELECT t.id,t.author_id,t.body_hex,t.media,t.image_b64,t.created_at,c.character_name,0 AS avatar,p.profile_photo,CASE WHEN EXISTS(SELECT 1 FROM characters d WHERE d.id<c.id AND REPLACE(d.character_name,'_','')=REPLACE(c.character_name,'_','')) THEN CONCAT(REPLACE(c.character_name,'_',''),c.id) ELSE REPLACE(c.character_name,'_','') END AS handle,p.social_verified AS verified,(SELECT COUNT(*) FROM phone_tweet_likes l WHERE l.tweet_id=t.id) AS likes,EXISTS(SELECT 1 FROM phone_tweet_likes l WHERE l.tweet_id=t.id AND l.character_id=%d) AS liked,(SELECT COUNT(*) FROM phone_tweet_comments m WHERE m.tweet_id=t.id AND m.hidden_at=0) AS comments FROM phone_tweets t JOIN characters c ON c.id=t.author_id JOIN phone_profiles p ON p.character_id=t.author_id WHERE t.hidden_at=0 AND (%d=0 OR t.author_id=%d) AND (%d=0 OR t.id=%d) AND (%d=0 OR t.id<%d OR %d<>0) ORDER BY t.id DESC LIMIT %d",id,authorFilter,authorFilter,postid,postid,before,before,postid,postid?1:SOCIAL_PAGE_SIZE);
+    mysql_format(gDB,query,sizeof query,"SELECT t.id,t.author_id,t.body_hex,t.media,t.image_b64,(LENGTH(t.image_hd)>0) AS hd,t.created_at,c.character_name,0 AS avatar,p.profile_photo,CASE WHEN EXISTS(SELECT 1 FROM characters d WHERE d.id<c.id AND REPLACE(d.character_name,'_','')=REPLACE(c.character_name,'_','')) THEN CONCAT(REPLACE(c.character_name,'_',''),c.id) ELSE REPLACE(c.character_name,'_','') END AS handle,p.social_verified AS verified,(SELECT COUNT(*) FROM phone_tweet_likes l WHERE l.tweet_id=t.id) AS likes,EXISTS(SELECT 1 FROM phone_tweet_likes l WHERE l.tweet_id=t.id AND l.character_id=%d) AS liked,(SELECT COUNT(*) FROM phone_tweet_comments m WHERE m.tweet_id=t.id AND m.hidden_at=0) AS comments FROM phone_tweets t JOIN characters c ON c.id=t.author_id JOIN phone_profiles p ON p.character_id=t.author_id WHERE t.hidden_at=0 AND (%d=0 OR t.author_id=%d) AND (%d=0 OR t.id=%d) AND (%d=0 OR t.id<%d OR %d<>0) ORDER BY t.id DESC LIMIT %d",id,authorFilter,authorFilter,postid,postid,before,before,postid,postid?1:SOCIAL_PAGE_SIZE);
     new Cache:r=mysql_query(gDB,query);
     if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return PhoneNotice(playerid,"Tweetler okunamadi.");}
     new rows=cache_num_rows();
@@ -152,8 +152,9 @@ stock SocialWritePhoto(playerid,const payload[])
     new hex[SOCIAL_HEX_LIMIT+1],photo[PHONE_PHOTO_LIMIT+1];
     strmid(hex,payload,0,split,sizeof hex);strmid(photo,payload,split+1,len,sizeof photo);
     if((strlen(hex)&&!SocialText(hex))||!strlen(photo)||!PhonePhotoValid(photo))return PhoneNotice(playerid,"Gecersiz fotograf.");
-    new q[4700],id=gCharId[playerid],now=gettime();
-    mysql_format(gDB,q,sizeof q,"INSERT INTO phone_tweets(author_id,body_hex,media,image_b64,created_at) SELECT %d,'%e',0,'%e',%d FROM DUAL WHERE NOT EXISTS(SELECT 1 FROM phone_tweets WHERE author_id=%d AND created_at>%d)",id,hex,photo,now,id,now-SOCIAL_POST_DELAY);
+    static q[PHONE_MEDIA_LIMIT+4700];new id=gCharId[playerid],now=gettime();
+    if(gMediaCommit>=0)mysql_format(gDB,q,sizeof q,"INSERT INTO phone_tweets(author_id,body_hex,media,image_b64,image_hd,created_at) SELECT %d,'%e',0,'%e','%s',%d FROM DUAL WHERE NOT EXISTS(SELECT 1 FROM phone_tweets WHERE author_id=%d AND created_at>%d)",id,hex,photo,gMediaData[gMediaCommit],now,id,now-SOCIAL_POST_DELAY);
+    else mysql_format(gDB,q,sizeof q,"INSERT INTO phone_tweets(author_id,body_hex,media,image_b64,created_at) SELECT %d,'%e',0,'%e',%d FROM DUAL WHERE NOT EXISTS(SELECT 1 FROM phone_tweets WHERE author_id=%d AND created_at>%d)",id,hex,photo,now,id,now-SOCIAL_POST_DELAY);
     new Cache:r=mysql_query(gDB,q),postid;
     if(r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_affected_rows()==1)postid=cache_insert_id();
     if(r!=MYSQL_INVALID_CACHE)cache_delete(r);

@@ -332,6 +332,7 @@ stock HouseAction(playerid,action,value)
     if(!HouseOwner(playerid,s))return HouseNotice(playerid,"Ev sahibi gerekli.");
     if(action==18)
     {
+        if(GetPlayerVirtualWorld(playerid)!=HOUSE_WORLD+gHouse[s][H_ID])return HouseNotice(playerid,"Anahtarlar yalnizca evin icinde yenilenebilir.");
         if(!InvSQL("START TRANSACTION"))return HouseNotice(playerid,"Veritabani mesgul.");
         mysql_format(gDB,query,sizeof query,"DELETE FROM house_key_items WHERE house_id=%d",gHouse[s][H_ID]);
         if(!InvSQL(query))return HouseKeyResetAbort(playerid);

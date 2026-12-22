@@ -203,7 +203,7 @@ stock ExamCheckpoint(playerid)
 {
     new p=gExamPoint[playerid];
     if(p<0||p>=sizeof gExamRoute)return 0;
-    SetPlayerCheckpoint(playerid,gExamRoute[p][0],gExamRoute[p][1],gExamRoute[p][2],5.0);
+    PropertyGpsStop(playerid);SetPlayerCheckpoint(playerid,gExamRoute[p][0],gExamRoute[p][1],gExamRoute[p][2],5.0);
     return 1;
 }
 stock bool:ExamValid(playerid)
@@ -239,7 +239,7 @@ stock ExamStart(playerid)
     PositionCapture(playerid,true);PositionSave(playerid);
     WeaponHolster(playerid);SavanaCefClose(playerid);MarketWalletHUD(playerid,cash-EXAM_PRICE,bank);
     gExamVehicle[playerid]=0;gExamPoint[playerid]=0;gExamUntil[playerid]=gettime()+120;gExamStarted[playerid]=false;gExamFast[playerid]=0;gExamGeneration[playerid]=gGeneration[playerid];
-    SetPlayerCheckpoint(playerid,EXAM_CAR_X,EXAM_CAR_Y,EXAM_CAR_Z,3.0);
+    PropertyGpsStop(playerid);SetPlayerCheckpoint(playerid,EXAM_CAR_X,EXAM_CAR_Y,EXAM_CAR_Z,3.0);
     return ServiceNotice(playerid,"Sinav araci kurs yakininda. 120 saniye icinde bos araca bin. /sinaviptal");
 }
 stock ExamBoard(playerid,PLAYER_STATE:nextState)

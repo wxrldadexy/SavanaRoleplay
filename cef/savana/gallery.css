@@ -115,3 +115,6 @@ body{background:transparent}.showroom{min-height:0}.details{overflow:auto}.paint
 .header,.catalogue,.details,.showroom footer{background:#1c2021f5}
 #game-scene{display:none!important}
 .viewer:after{box-shadow:none}
+
+/* Real game model remains visible in the viewport; all surrounding surfaces are solid. */
+.gallery .header,.gallery .catalogue,.gallery .details,.gallery .showroom footer{background:#1c2021!important;backdrop-filter:none!important}

@@ -151,7 +151,7 @@ stock TaxiAccept(driver,p)
     if(!TaxiOnDuty(driver)||gTaxiCustomer[driver]||p==driver||!TaxiClient(p)||!gTaxiRequest[p]||gTaxiRequest[p]<=gettime()||gTaxiDriver[p]||gTaxiRequesterGen[p]!=gGeneration[p]||gAccountId[p]==gAccountId[driver]||GetPlayerState(p)!=PLAYER_STATE_ONFOOT)return TaxiNotify(driver,"Taksi | Cagri artik musait degil.");
     gTaxiDriver[p]=driver+1;gTaxiCustomer[driver]=p+1;gTaxiRequest[p]=gettime()+300;
     GetPlayerPos(p,gTaxiLast[driver][0],gTaxiLast[driver][1],gTaxiLast[driver][2]);
-    SetPlayerCheckpoint(driver,gTaxiLast[driver][0],gTaxiLast[driver][1],gTaxiLast[driver][2],5.0);
+    PropertyGpsStop(driver);SetPlayerCheckpoint(driver,gTaxiLast[driver][0],gTaxiLast[driver][1],gTaxiLast[driver][2],5.0);
     gTaxiPickupTick[driver]=gettime()+5;
     SendClientMessage(p,COLOR_INFO,"Taksi | %s cagrini kabul etti. Arac: Taxi.",gCharName[driver]);
     TaxiPhoneSnapshot(p);TaxiHud(driver);return TaxiNotify(driver,"Taksi | Musteri haritada isaretlendi.");
@@ -211,7 +211,7 @@ stock TaxiTick(playerid,now)
                 if(floatabs(x-gTaxiLast[playerid][0])>2.0||floatabs(y-gTaxiLast[playerid][1])>2.0||floatabs(z-gTaxiLast[playerid][2])>2.0)
                 {
                     gTaxiLast[playerid][0]=x;gTaxiLast[playerid][1]=y;gTaxiLast[playerid][2]=z;
-                    SetPlayerCheckpoint(playerid,x,y,z,5.0);
+                    PropertyGpsStop(playerid);SetPlayerCheckpoint(playerid,x,y,z,5.0);
                 }
                 gTaxiPickupTick[playerid]=now+5;
             }

@@ -250,7 +250,7 @@ stock BetaEMS(playerid,op,target)
     {
         if(!gMedRequest[target]||gMedRequest[target]<=gettime()||gMedAssigned[target]||gMedicPatient[playerid]||GetPlayerVirtualWorld(target)!=0||GetPlayerInterior(target)!=0||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return BetaNotice(playerid,"Cagri artik musait degil.");
         gMedicPatient[playerid]=target+1;gMedicPatientGen[playerid]=gGeneration[target];gMedAssigned[target]=playerid+1;gMedAssignGen[target]=gGeneration[playerid];
-        new Float:x,Float:y,Float:z;GetPlayerPos(target,x,y,z);SetPlayerCheckpoint(playerid,x,y,z,3.0);
+        new Float:x,Float:y,Float:z;GetPlayerPos(target,x,y,z);PropertyGpsStop(playerid);SetPlayerCheckpoint(playerid,x,y,z,3.0);
         BetaNotice(target,"Saglik ekibi cagrini kabul etti.");return BetaNotice(playerid,"Yarali haritada isaretlendi.");
     }
     if(!BetaMedicNear(playerid,target)||gMedRespawnPending[target]||gMedicPatient[playerid]!=target+1||gMedicPatientGen[playerid]!=gGeneration[target]||gMedAssigned[target]!=playerid+1||gMedAssignGen[target]!=gGeneration[playerid])return BetaNotice(playerid,"Kabul ettigin yaralinin yaninda olmalisin.");

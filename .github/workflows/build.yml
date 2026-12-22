@@ -1,7 +1,7 @@
 name: Savana Pawn build
 on:
   push:
-    branches: [main, v0.9-dev, v0.40.1-staging, v0.40.2-staging, v0.40.3-staging, v0.40.4-staging, v0.40.5-staging, v0.40.6-staging, v0.40.7-staging, v0.40.8-staging, v0.40.9-staging, v0.40.10-staging, v0.40.11-staging, v0.40.12-staging, v0.40.13-staging, nphone-2023-preview, v0.48-staging, v0.49-staging, v0.50-staging, v0.51-staging]
+    branches: [main, v0.9-dev, v0.40.1-staging, v0.40.2-staging, v0.40.3-staging, v0.40.4-staging, v0.40.5-staging, v0.40.6-staging, v0.40.7-staging, v0.40.8-staging, v0.40.9-staging, v0.40.10-staging, v0.40.11-staging, v0.40.12-staging, v0.40.13-staging, nphone-2023-preview, v0.48-staging, v0.49-staging, v0.50-staging, v0.51-staging, v0.52-staging]
     paths:
       - 'gamemodes/**'
       - 'src/**'
@@ -13,6 +13,12 @@ on:
       - 'config.example.json'
       - '.github/workflows/build.yml'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Full tested server package or quick upgrade files
+        type: choice
+        default: full
+        options: [full, quick]
 permissions:
   contents: read
 concurrency:
@@ -96,7 +102,14 @@ jobs:
           node scripts/test_gallery_orbit.js
           node scripts/test_gallery_v44.js
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
+      - name: Cache pinned build dependencies
+        id: toolchain-cache
+        uses: actions/cache@v4
+        with:
+          path: deps
+          key: ${{ runner.os }}-savana-omp-1.5.8.3079-mysql-R41-4-bcrypt-2.2.3-cef-1.4.2-v1
       - name: Fetch official pinned toolchain and includes
+        if: steps.toolchain-cache.outputs.cache-hit != 'true' 
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -132,6 +145,7 @@ jobs:
       - name: Compile Pawn gamemode
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Path build -Force | Out-Null
           $compiler = Get-ChildItem deps/omp -Recurse -Filter pawncc.exe | Select-Object -First 1
           $include = Join-Path $compiler.Directory.FullName 'include'
           $out = Join-Path $PWD 'build/savana.amx'
@@ -143,18 +157,39 @@ jobs:
           if (($compilerLog | Out-String) -match '(?i)warning\s+\d+:') { throw 'Pawn compilation produced warnings' }
           Get-Item $out | Format-List Name,Length
       - name: Assemble Windows local test package
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'quick'
         shell: pwsh
         run: ./scripts/pack_local.ps1
       - name: Boot local open.mp and portable database
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'quick'
         shell: pwsh
         run: |
           Copy-Item build/SavanaRoleplay-LocalTest build/smoke -Recurse
           ./build/smoke/LocalTest.ps1 -Mode Smoke
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'quick'
         with:
-          name: SavanaRoleplay-v0.51-Windows
+          name: SavanaRoleplay-v0.52-Windows
           path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7
 
 
+
+      - name: Assemble quick upgrade files (existing v0.51 installation)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'quick'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path build/patch/server/gamemodes,build/patch/server/scriptfiles/cef,build/patch/sql -Force | Out-Null
+          Copy-Item build/savana.amx build/patch/server/gamemodes/
+          Copy-Item cef/savana build/patch/server/scriptfiles/cef/savana052 -Recurse
+          Copy-Item sql/*.sql build/patch/sql/
+          Copy-Item local-test/LocalTest.ps1 build/patch/
+          Copy-Item docs/v0.52-staging.md build/patch/
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'quick'
+        with:
+          name: SavanaRoleplay-v0.52-QuickPatch
+          path: build/patch
+          if-no-files-found: error
+          retention-days: 7

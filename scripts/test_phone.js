@@ -18,7 +18,8 @@ const galleryStore=new Map(),localStorage={getItem:key=>galleryStore.get(key)||n
 let screenStart=0,screenStop=0,screenCallback;
 const screen={start(cb,w,h,fps){screenStart++;screenCallback=cb;assert.ok(w<=640&&h<=640);assert.equal(fps,1);return true},stop(){screenStop++;}};
 const cef={on:(n,f)=>handlers[n]=f,emit:(...a)=>sent.push(a),screen};
-vm.runInNewContext(fs.readFileSync("cef/savana/phone.js","utf8"),{document,window:{cef,innerWidth:1920,innerHeight:1080},localStorage,ArrayBuffer,TextEncoder:TestEncoder,TextDecoder:TestDecoder,setInterval:()=>1,clearInterval(){},setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id},clearTimeout(id){timers.delete(id)}});
+const phoneContext=vm.createContext({document,window:{cef,innerWidth:1920,innerHeight:1080},localStorage,ArrayBuffer,TextEncoder:TestEncoder,TextDecoder:TestDecoder,setInterval:()=>1,clearInterval(){},setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id},clearTimeout(id){timers.delete(id)}});
+vm.runInContext(fs.readFileSync("cef/savana/phone.js","utf8"),phoneContext);
 const state=(n,p=1)=>handlers["savana:phone"](n,0,p,0,0,500,0,1);
 const event=(name,...args)=>handlers["savana:"+name](...args);
 const submit=id=>get(id).onsubmit({preventDefault(){}});
@@ -186,6 +187,21 @@ get("camera-rear").onclick();event("notice","Kadraj");get("camera-shutter").oncl
 // Older clients without the explicit screen capture API must not start a stream.
 delete cef.screen;get("camera-rear").onclick();event("notice","Kadraj");let shotCount=sent.length;get("camera-shutter").onclick();assert.equal(sent.length,shotCount);assert.match(get("notice").textContent,/CEF istemcisi/);assert.equal(screenStart,3);cef.screen=screen;
 console.log("PASS: explicit one-shot game-frame gallery, no network payload, malformed frame, timeout and unsupported-client guard.");
+// HD transfer chunks, exact offsets, completion and server response sequence.
+state(5000001);
+const hd="/9j/"+"A".repeat(2044);
+assert.equal(vm.runInContext('sendSharedMedia(60,5000002,"/9j/"+"B".repeat(28),'+JSON.stringify(hd)+')',phoneContext),true);
+assert.deepEqual(sent.at(-1),["savana:media",0,60,5000002,1,""]);
+event("mediaack",0);assert.equal(sent.at(-1)[1],1);assert.equal(sent.at(-1)[5].length,1024);
+event("mediaack",1024);assert.equal(sent.at(-1)[2],1024);assert.equal(sent.at(-1)[5].length,1024);
+event("mediaack",2048);assert.deepEqual(sent.at(-1),["savana:media",2,60,5000002,1,"/9j/"+"B".repeat(28)]);
+event("notice","sent");
+vm.runInContext('queueSharedMedia(1,42,document.getElementById("hd-test"))',phoneContext);
+assert.deepEqual(sent.at(-1),["savana:media",3,1,42,0,""]);
+event("mediapiece",1,42,0,2048,hd.slice(0,1024));runTimer(40);
+assert.deepEqual(sent.at(-1),["savana:media",3,1,42,1024,""]);
+event("mediapiece",1,42,1024,2048,hd.slice(1024));assert.equal(get("hd-test").src,"data:image/jpeg;base64,"+hd);
+console.log("PASS: bounded HD upload and download chunks, offset validation, full image reconstruction.");
 state(5000001,0);assert.equal(get("off").hidden,false);get("power-on").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",9,2,1,1,""]);
 state(5000001);apps[12].onclick();event("notice","Kadraj");get("camera-rear").onclick();event("notice","Kadraj");get("camera-shutter").onclick();event("cameracapture",4);runTimer(300);
 get("close").onclick();assert.notDeepEqual(sent.at(-1),["savana:close",1]);runTimer(180);assert.deepEqual(sent.at(-1),["savana:close",1]);assert.equal(screenStop,4);screenCallback(frame);assert.equal(JSON.parse(galleryStore.get("savana-local-gallery-5000001")).length,1);assert.ok(JSON.parse(galleryStore.get("savana-local-gallery-5000001"))[0].at>0);console.log("PASS: phone bridge, Unicode text, validation and power.");
