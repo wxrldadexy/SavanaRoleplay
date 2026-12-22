@@ -36,11 +36,11 @@ stock PropertyGpsStop(playerid)
     if(gPropertyGps[playerid]&&IsPlayerConnected(playerid))RemovePlayerMapIcon(playerid,PROPERTY_GPS_ICON);
     gPropertyGps[playerid]=0;return 1;
 }
-stock bool:PropertyGpsShared(playerid,Float:x,Float:y,Float:z)
+stock PropertyGpsShared(playerid,Float:x,Float:y,Float:z)
 {
     PropertyGpsStop(playerid);
-    if(!SetPlayerMapIcon(playerid,PROPERTY_GPS_ICON,x,y,z,0,0x71E4D3FF,MAPICON_GLOBAL))return false;
-    gPropertyGps[playerid]=-1;gPropertyGpsPos[playerid][0]=x;gPropertyGpsPos[playerid][1]=y;gPropertyGpsPos[playerid][2]=z;return true;
+    if(!SetPlayerMapIcon(playerid,PROPERTY_GPS_ICON,x,y,z,0,0x71E4D3FF,MAPICON_GLOBAL))return 0;
+    gPropertyGps[playerid]=-1;gPropertyGpsPos[playerid][0]=x;gPropertyGpsPos[playerid][1]=y;gPropertyGpsPos[playerid][2]=z;return 1;
 }
 stock PropertyGpsReset(playerid)
 {

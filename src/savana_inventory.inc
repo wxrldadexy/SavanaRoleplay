@@ -38,9 +38,9 @@ stock bool:InvCanOpen(playerid)
 }
 stock bool:InvCanOpenPersonal(playerid)
 {
-    new state=GetPlayerState(playerid);
+    new PLAYER_STATE:playerState=GetPlayerState(playerid);
     return CharacterReady(playerid)&&!MedicalBlocked(playerid)&&!LawRestricted(playerid)&&!ExamActive(playerid)&&
-        (state==PLAYER_STATE_ONFOOT||state==PLAYER_STATE_DRIVER||state==PLAYER_STATE_PASSENGER);
+        (playerState==PLAYER_STATE_ONFOOT||playerState==PLAYER_STATE_DRIVER||playerState==PLAYER_STATE_PASSENGER);
 }
 stock bool:InvMatches(playerid, generation, charid, token, E_INV_STATE:expected)
 {
