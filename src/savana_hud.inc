@@ -79,9 +79,15 @@ stock HudVehicle(playerid)
     {
         vals[0]=2;vals[1]=floatround(ExamSpeed(GetPlayerVehicleID(playerid)));vals[2]=80;
     }
-    if(vals[0]){new Float:x,Float:y,Float:z,Float:a;GetPlayerPos(playerid,x,y,z);GetVehicleZAngle(GetPlayerVehicleID(playerid),a);vals[4]=floatround(a);
+    if(vals[0])
+    {
+        new Float:x,Float:y,Float:z,Float:a;
+        GetPlayerPos(playerid,x,y,z);
+        GetVehicleZAngle(GetPlayerVehicleID(playerid),a);
+        vals[4]=floatround(a);
         if(gHudVehicleKnown[playerid]&&gHudVehicleLast[playerid][0]&&gHudZoneX[playerid]==x&&gHudZoneY[playerid]==y)format(zone,sizeof zone,"%s",gHudVehicleZone[playerid]);
-        else {AddressZone(x,y,zone,sizeof zone);gHudZoneX[playerid]=x;gHudZoneY[playerid]=y;}}
+        else {AddressZone(x,y,zone,sizeof zone);gHudZoneX[playerid]=x;gHudZoneY[playerid]=y;}
+    }
     new bool:changed=!gHudVehicleKnown[playerid]||strcmp(zone,gHudVehicleZone[playerid],false)!=0;
     format(gHudVehicleZone[playerid],32,"%s",zone);
     for(new i;!changed&&i<sizeof vals;i++)changed=vals[i]!=gHudVehicleLast[playerid][i];

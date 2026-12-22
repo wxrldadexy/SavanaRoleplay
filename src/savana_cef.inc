@@ -577,7 +577,7 @@ public SavanaCefHouseEvent(playerid,browserid,action,value)
 
 public SavanaCefCameraMove(playerid,browserid,direction)
 {
-    if(!SavanaCefValid(playerid,browserid)||!gCefPage[playerid]||gCefMode[playerid]!=PHONE_MODE)return 1;
+    if(!SavanaCefValid(playerid,browserid)||!gCefPage[playerid]||gCefMode[playerid]!=9)return 1;
     return PhoneCameraMove(playerid,direction);
 }
 public SavanaCefPhoneEvent(playerid,browserid,action,a,b,revision,const hex[])
