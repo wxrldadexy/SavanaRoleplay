@@ -116,7 +116,7 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana053/index.html" in cef and "http://cef/savana053/bank.html" in cef
+assert "http://cef/savana054/index.html" in cef and "http://cef/savana054/bank.html" in cef
 assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
 assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
 assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
@@ -153,7 +153,7 @@ assert "gNeedsReady[playerid] && CharacterReady(playerid) && gNeedsCharacter[pla
 assert "gNeedsDirty[i] && --gNeedsSaveTicks[i] <= 0" in needs
 assert "FOR UPDATE" in needs and "NeedsWrite(playerid,hunger,thirst)" in needs
 assert inv.index("NeedsStageConsume") < inv.index('InvSQL("COMMIT")',inv.index("NeedsStageConsume")) < inv.index("NeedsCommitConsume")
-assert '"http://cef/savana053/hud.html",false,false' in hud
+assert '"http://cef/savana054/hud.html",false,false' in hud
 assert "CEF_FocusBrowser" not in hud
 assert "HUD_COMPONENT_HEALTH" in hud and "HUD_COMPONENT_ARMOUR" in hud
 assert "HUD_COMPONENT_MONEY" not in hud and "HUD_COMPONENT_RADAR" not in hud
@@ -189,7 +189,7 @@ market=read("src/savana_market.inc")
 assert "FOR UPDATE" in market and 'InvSQL("START TRANSACTION")' in market and 'InvSQL("COMMIT")' in market and 'InvSQL("ROLLBACK")' in market
 assert "MarketWriteWallet" in market and "InvAdjust" in market and "INV_CAPACITY" in market and "revision != gMarketRevision[playerid]" in market
 assert "MARKET_SMOKE_OK" in read("local-test/LocalTest.ps1") and "sql/007_market.sql" in read("local-test/LocalTest.ps1")
-assert "http://cef/savana053/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
+assert "http://cef/savana054/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
 assert "RPChatTurkish(clean)" in read("src/savana_rpchat.inc")
 print("PASS: market transaction, CEF and Turkish chat source contracts.")
 
@@ -208,7 +208,7 @@ veh=read("src/savana_vehicle.inc")
 assert "character_vehicles" in read("sql/009_vehicles.sql") and "vehicle_keys" in read("sql/009_vehicles.sql") and "vehicle_trunk" in read("sql/009_vehicles.sql")
 assert "MarketWriteWallet" in veh and 'InvSQL("START TRANSACTION")' in veh and 'InvSQL("COMMIT")' in veh and 'InvSQL("ROLLBACK")' in veh
 assert "VehicleHasKey" in veh and "RemovePlayerFromVehicle" in veh and "VehicleSave" in veh and "VehicleTestTimeout" in veh
-assert "http://cef/savana053/gallery.html" in cef and "http://cef/savana053/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
+assert "http://cef/savana054/gallery.html" in cef and "http://cef/savana054/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
 assert "VehicleGallery" in veh and "VehicleTrunkMove" in veh and "InvAdjust" in veh
 print("PASS: vehicle ownership, atomic purchase/trunk, temporary test drive and gallery contracts.")
 
@@ -225,7 +225,10 @@ print("Admin contract OK")
 vehicle = read("src/savana_vehicle.inc")
 gallery_entry=vehicle.split("stock VehicleGallery(playerid)",1)[1].split("\nstock ",1)[0]
 assert not any(x in gallery_entry for x in ("SetPlayerPos","SetPlayerVirtualWorld","SetPlayerCamera","SetPlayerTime","VehicleShowroom"))
-assert "VehiclePreviewCreate" in gallery_entry and "CreateVehicle(gVehModels[cat]" in vehicle and "gallery-render.js" not in read("cef/savana/gallery.html")
+assert "VehiclePreviewRelease" in gallery_entry and "PlayerTextDrawSetPreviewModel" in vehicle and "gallery-render.js" not in read("cef/savana/gallery.html")
+assert "VehiclePreviewViewport" in vehicle and "savana:vehviewport" in cef and "native-model" in read("cef/savana/gallery.html")
+preview=vehicle.split("// A player textdraw",1)[1].split("stock VehicleClose",1)[0]
+assert not any(x in preview for x in ("CreateVehicle(","CreatePlayerObject(","SetPlayerPos(","SetPlayerVirtualWorld(","SetPlayerCamera"))
 assert "VehicleOrbit(playerid,heading,revision)" in vehicle and "heading<0 || heading>359" in vehicle
 assert "savana:vehorbit" in cef and "SavanaCefVehicleOrbitEvent" in cef
 assert "gCefMode[playerid]!=4" in cef and "gVehOrbitTick[playerid]<40" in vehicle
@@ -354,7 +357,7 @@ assert "DocumentAbort(playerid)" in game and "DocumentStart()" in game
 assert "DocumentSeed(charid)" in chars and "DocumentSeed(gCharId[playerid])" in game
 assert "DocumentCommand(playerid,cmdtext)" in game
 assert "savana:docshow" in cef and 'bridge.emit("savana:docshow",target)' in read("cef/savana/inventory.js")
-assert "http://cef/savana053/document.html" in cef
+assert "http://cef/savana054/document.html" in cef
 assert "ui_guard.js" in read("cef/savana/document.html") and "ui_guard.css" in read("cef/savana/document.html")
 print("PASS: server-owned identity, recipient-only presentation, lifecycle and document protection.")
 
@@ -479,8 +482,8 @@ print("PASS: open trunk candidates, live access checks, phone ownership and unre
 binco = read("src/savana_binco.inc")
 binco_js = read("cef/savana/binco.js")
 assert "#define BINCO_MODE (10)" in read("src/savana_config.inc")
-assert 'CEF_AddResource("savana053")' in cef and "scriptfiles/cef/savana053" in read("scripts/pack_local.ps1")
-assert "http://cef/savana053/binco.html" in cef and "BINCO_MODE" in cef
+assert 'CEF_AddResource("savana054")' in cef and "scriptfiles/cef/savana054" in read("scripts/pack_local.ps1")
+assert "http://cef/savana054/binco.html" in cef and "BINCO_MODE" in cef
 for event in ("savana:bincoaction", "savana:bincoorbit"):
     assert f'CEF_RegisterEvent("{event}"' in cef and f'bridge.emit("{event}"' in binco_js, event
 assert '"savana:binco"' in binco and 'bridge.on("savana:binco"' in binco_js
@@ -894,7 +897,7 @@ assert "cameraRequest" in camera_js and "requestCameraShot(false)" in camera_js
 assert "cameraStopTimer=setTimeout(stopCameraStream,0)" in camera_js
 assert "saveLocalPhoto(canvas.toDataURL" in camera_js and "data.byteLength!==width*height*4" in camera_js
 assert 'id="camera-manual"' not in camera_html and "Çekim yalnızca bu cihazdaki galeriye kaydedilir." in camera_html
-assert "SavanaRoleplay-v0.53-Windows" in read(".github/workflows/build.yml")
+assert "SavanaRoleplay-v0.54-Windows" in read(".github/workflows/build.yml")
 print("PASS: local one-shot phone camera, timeout and teardown, no gallery import and version-labelled package.")
 
 # v0.45 call card and bounded phone-close animation.
@@ -930,7 +933,7 @@ assert "ms=%d reused=%d" in cef and "initial snapshot ms=%d" in cef
 print("PASS: v0.48 fixed exits, warm browser lifecycle, camera movement, no import, profile editor icon; manual quality setting removed.")
 
 assert "SavanaTextLoad();" in game and "marker_yazilari.ini" in read("src/savana_texts.inc")
-assert "savana053/buyback.html" in cef and "19627" in read("src/savana_mapedit.inc")
+assert "savana054/buyback.html" in cef and "19627" in read("src/savana_mapedit.inc")
 assert "1000000" in read("sql/045_government_opening_grant.sql") and "version=45" in read("sql/045_government_opening_grant.sql")
 assert "PropertyGpsShared" in read("src/savana_phone.inc") and "image_b64" in read("src/savana_phone_social.inc")
 print("PASS: native dealership preview, buyback, opening grant, editable text and shared phone media source contracts.")
@@ -953,7 +956,7 @@ assert "m.sender_id=%d OR m.receiver_id=%d" in media and "t.hidden_at=0" in medi
 assert "047_phone_hd_media.sql" in local_test and "image_hd MEDIUMTEXT" in read("sql/047_phone_hd_media.sql")
 assert "sendSharedMedia" in camera_js and "mediaPiece" in camera_js and "PhoneCameraKeyboard" in phone
 assert "field==4" in read("src/savana_ui_input.inc") and "savana:inputdraft" in read("cef/savana/vehicle.js")
-assert "VehiclePreviewPanelsRelease" in vehicle and "gVehicleGps[playerid]=0" in gps
+assert "VehiclePreviewRelease" in vehicle and "gVehicleGps[playerid]=0" in gps
 assert "bill-amount" in camera_js and "camera-key-mode" in camera_html
 print("PASS: v0.53 HD transfer, GPS ownership, native input fallback, powered screen, solid gallery and cached build.")
 
@@ -967,3 +970,10 @@ assert "CEF_STR(zone));" in read("src/savana_phone.inc")
 assert "message-location-name" in read("cef/savana/phone.js")
 assert "grid-template-columns:34px minmax(0,1fr) 34px" in read("cef/savana/phone-v44.css")
 print("PASS: v0.53 location zone, centered title, target-only badge cleanup and door reset removal.")
+
+# GPS pending fix: all three route types use one red icon and checkpoint lifecycle.
+assert "PROPERTY_GPS_COLOUR (0xFF3030FF)" in gps and "0x338DFFFF" not in gps
+assert "PropertyGpsStart(playerid,-2" in gps and "PropertyGpsStart(playerid,-1" in gps and "PropertyGpsStart(playerid,code" in gps
+assert "PropertyGpsShowCheckpoint(playerid)" in gps and "PropertyGpsEnter(playerid)" in game
+assert "PropertyGpsUpdate(playerid,true)" in gps and "IsPlayerInRangeOfPoint(playerid,PROPERTY_GPS_RADIUS" in gps
+print("PASS: red phone GPS target, shared checkpoint creation and arrival validation.")

@@ -37,7 +37,7 @@ function nearestPaint(hex){
 function renderPaint(){
  if(!gallery)return;
  const selected=pendingPaint??color,hex=palette[selected]||"#000000";
- window.SavanaGallery3D?.set(model,hex,heading);
+ $("angle").textContent=heading+"°";
  const button=$("custom-paint");button.classList.toggle("active",customPaint);
  button.style.background=customPaint?hex:"";button.disabled=busy;
  $("paint-sample").style.background=hex;
@@ -59,7 +59,7 @@ function stagePaint(hex,fromSlider=false){
  renderGallery();
 }
 function commitPaint(){if(pendingPaint===null||busy)return;const id=pendingPaint;pendingPaint=null;emit("savana:vehselect",model,id);}
-function turnPreview(delta){if(!loaded||busy)return;heading=delta===null?125:(heading+delta+360)%360;orbit.sync(heading);window.SavanaGallery3D?.turn(heading);bridge.emit("savana:vehorbit",heading,revision);}
+function turnPreview(delta){if(!loaded||busy)return;heading=delta===null?125:(heading+delta+360)%360;orbit.sync(heading);$("angle").textContent=heading+"°";bridge.emit("savana:vehorbit",heading,revision);}
 let managePage="main";
 function showManagePage(page){managePage=page;document.querySelectorAll("[data-page]").forEach(p=>p.hidden=p.dataset.page!==page);document.activeElement?.blur()}
 function renderManage(){
@@ -78,9 +78,22 @@ function renderManage(){
 
 }
 function render(){if(gallery)renderGallery();else renderManage()}
-function snapshot(raw){try{const d=JSON.parse(raw);if(d.mode!==(gallery?4:5)||!Number.isInteger(d.revision))return;if(gallery&&(!Number.isInteger(d.selected)||d.selected<0||d.selected>=catalogue.length||!Number.isInteger(d.color)||d.color<0||d.color>255||!Number.isInteger(d.heading)))return;data=d;revision=d.revision;if(gallery){model=d.selected;color=d.color;if(!customPaint||!Number.isInteger(color))customPaint=!colors.includes(color);pendingPaint=null;heading=d.heading;if(orbit)orbit.sync(heading)}loaded=true;busy=false;clearInterval(retry);$("notice").textContent="";render()}catch{$("notice").textContent="Veri okunamadı."}}
+let viewportKey="",viewportTimer;
+function reportViewport(){
+ if(!gallery||!bridge||!loaded)return;
+ const hole=$("native-model");if(!hole||typeof hole.getBoundingClientRect!=="function")return;
+ const r=hole.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight;
+ if(!vw||!vh)return;
+ const x=Math.round(r.left*640/vw),y=Math.round(r.top*448/vh);
+ const w=Math.round(r.right*640/vw)-x,h=Math.round(r.bottom*448/vh)-y;
+ if(x<0||y<0||w<24||h<24||x+w>640||y+h>448)return;
+ const key=[x,y,w,h].join(",");if(key===viewportKey)return;
+ viewportKey=key;bridge.emit("savana:vehviewport",x,y,w,h,revision);
+}
+if(gallery&&typeof window.addEventListener==="function")window.addEventListener("resize",()=>{clearTimeout(viewportTimer);viewportTimer=setTimeout(reportViewport,100)});
+function snapshot(raw){try{const d=JSON.parse(raw);if(d.mode!==(gallery?4:5)||!Number.isInteger(d.revision))return;if(gallery&&(!Number.isInteger(d.selected)||d.selected<0||d.selected>=catalogue.length||!Number.isInteger(d.color)||d.color<0||d.color>255||!Number.isInteger(d.heading)))return;data=d;revision=d.revision;if(gallery){model=d.selected;color=d.color;if(!customPaint||!Number.isInteger(color))customPaint=!colors.includes(color);pendingPaint=null;heading=d.heading;if(orbit)orbit.sync(heading)}loaded=true;busy=false;clearInterval(retry);$("notice").textContent="";render();if(gallery)reportViewport()}catch{$("notice").textContent="Veri okunamadı."}}
 document.addEventListener("contextmenu",e=>e.preventDefault(),true);document.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close()}});$("close").onclick=close;
-if(gallery){orbit=createGalleryOrbit($("orbit"),()=>!!bridge&&loaded&&!busy,(angle)=>{heading=angle;window.SavanaGallery3D?.turn(angle);bridge.emit("savana:vehorbit",angle,revision)});document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{category=Number(b.dataset.cat);document.querySelectorAll("[data-cat]").forEach(c=>c.classList.toggle("active",c===b));render()});$("cashpay").onclick=()=>{payment=0;render()};$("cardpay").onclick=()=>{payment=1;render()};$("buy").onclick=()=>emit("savana:vehbuy",payment);$("test").onclick=()=>emit("savana:vehtest")}else {const toggle=$("listing-toggle");$("listing-price").onclick=()=>{if(bridge&&loaded&&!busy&&data.owner&&!data.outside&&data.seat===0)bridge.emit("savana:editinput",4)};$("listing-price").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();document.querySelector("[data-action='14']").click()}};toggle.onclick=()=>{$("listing-entry").hidden=!$("listing-entry").hidden};document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{const a=Number(b.dataset.action);if(a===15){if(!b.dataset.confirmed){b.dataset.confirmed="1";b.textContent="Anahtar sıfırlamayı onayla";return}delete b.dataset.confirmed;b.textContent="Kilit / anahtarları sıfırla";}const amount=a===14?Number($("listing-price").value):1;if(a===14&&(!Number.isInteger(amount)||amount<100||amount>1000000)){$("notice").textContent="$100–$1.000.000 arası fiyat gir.";return}emit("savana:vehcontrol",a,Number(b.dataset.item||0),amount)});document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{if(!busy)showManagePage(b.dataset.view)});document.addEventListener("keydown",e=>{if(busy||!loaded||!["ArrowUp","ArrowDown"].includes(e.key)||e.target.tagName==="INPUT")return;const buttons=Array.from(document.querySelectorAll("[data-page='"+managePage+"'] button:not(:disabled):not([hidden])"));if(!buttons.length)return;e.preventDefault();const i=buttons.indexOf(document.activeElement);buttons[(i<0?(e.key==="ArrowDown"?0:buttons.length-1):(i+(e.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length)].focus()})}
+if(gallery){orbit=createGalleryOrbit($("orbit"),()=>!!bridge&&loaded&&!busy,(angle)=>{heading=angle;$("angle").textContent=angle+"°";bridge.emit("savana:vehorbit",angle,revision)});document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{category=Number(b.dataset.cat);document.querySelectorAll("[data-cat]").forEach(c=>c.classList.toggle("active",c===b));render()});$("cashpay").onclick=()=>{payment=0;render()};$("cardpay").onclick=()=>{payment=1;render()};$("buy").onclick=()=>emit("savana:vehbuy",payment);$("test").onclick=()=>emit("savana:vehtest")}else {const toggle=$("listing-toggle");$("listing-price").onclick=()=>{if(bridge&&loaded&&!busy&&data.owner&&!data.outside&&data.seat===0)bridge.emit("savana:editinput",4)};$("listing-price").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();document.querySelector("[data-action='14']").click()}};toggle.onclick=()=>{$("listing-entry").hidden=!$("listing-entry").hidden};document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{const a=Number(b.dataset.action);if(a===15){if(!b.dataset.confirmed){b.dataset.confirmed="1";b.textContent="Anahtar sıfırlamayı onayla";return}delete b.dataset.confirmed;b.textContent="Kilit / anahtarları sıfırla";}const amount=a===14?Number($("listing-price").value):1;if(a===14&&(!Number.isInteger(amount)||amount<100||amount>1000000)){$("notice").textContent="$100–$1.000.000 arası fiyat gir.";return}emit("savana:vehcontrol",a,Number(b.dataset.item||0),amount)});document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{if(!busy)showManagePage(b.dataset.view)});document.addEventListener("keydown",e=>{if(busy||!loaded||!["ArrowUp","ArrowDown"].includes(e.key)||e.target.tagName==="INPUT")return;const buttons=Array.from(document.querySelectorAll("[data-page='"+managePage+"'] button:not(:disabled):not([hidden])"));if(!buttons.length)return;e.preventDefault();const i=buttons.indexOf(document.activeElement);buttons[(i<0?(e.key==="ArrowDown"?0:buttons.length-1):(i+(e.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length)].focus()})}
 if(gallery){
  $("custom-paint").onclick=()=>{if(!$("paint-editor").hidden)commitPaint();openPaint($("paint-editor").hidden)};
  $("paint-close").onclick=$("paint-done").onclick=()=>{commitPaint();openPaint(false)};
