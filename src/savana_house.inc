@@ -364,7 +364,7 @@ stock HouseAction(playerid,action,value)
     if(action==14)return HouseNotice(playerid,"Ev anahtari sadece aktif kiraciya verilir.");
     if(action==8)return HouseSell(playerid,s);
     if(action==9 || action==10)return HouseNotice(playerid,"Ev icinde envanteri acin.");
-    if(action==5 && HouseNear(playerid)!=s)return HouseNotice(playerid,"Kira ayari sadece evin disinda yapilir.");
+    if(action==5 && GetPlayerVirtualWorld(playerid)!=HOUSE_WORLD+gHouse[s][H_ID])return HouseNotice(playerid,"Kira ayari sadece evin icinde yapilir.");
     if(action==5 && value>=0 && value<=BANK_MAX)
     {
         mysql_format(gDB,query,sizeof query,"UPDATE houses SET rent=%d WHERE id=%d AND owner_id=%d",value,gHouse[s][H_ID],gCharId[playerid]);

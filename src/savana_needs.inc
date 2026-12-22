@@ -7,9 +7,16 @@
 #define NEED_FOOD_GAIN (25)
 #define NEED_WATER_GAIN (30)
 #define NEED_SAVE_TICKS (30)
+// HUD-only breath reserve; per-second rates, no native health or movement changes.
+#define NEED_BREATH_FULL (100)
+#define NEED_BREATH_RUN (3)
+#define NEED_BREATH_SWIM (4)
+#define NEED_BREATH_DIVE (8)
+#define NEED_BREATH_REGEN (7)
 new bool:gNeedsReady[MAX_PLAYERS], bool:gNeedsDirty[MAX_PLAYERS];
 new gNeedsCharacter[MAX_PLAYERS], gNeedsHunger[MAX_PLAYERS], gNeedsThirst[MAX_PLAYERS];
 new gNeedsSaveTicks[MAX_PLAYERS], gNeedsTimer;
+new gNeedsBreath[MAX_PLAYERS];
 forward NeedsTick();
 
 stock bool:NeedsActive(playerid)
@@ -51,6 +58,7 @@ stock NeedsReset(playerid)
     gNeedsCharacter[playerid] = 0;
     gNeedsHunger[playerid] = 0;
     gNeedsThirst[playerid] = 0;
+    gNeedsBreath[playerid] = NEED_BREATH_FULL;
     gNeedsSaveTicks[playerid] = 0;
 }
 stock NeedsLoad(playerid)
@@ -132,6 +140,39 @@ stock NeedsStop()
     gNeedsTimer = 0;
     for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++) if (gNeedsReady[i]) NeedsReset(i);
 }
+// Swimming animations include idle treading water. Never infer water from Z height:
+// many bridges, interiors and low-lying streets are below the water-level coordinate.
+stock NeedsBreathDelta(playerid)
+{
+    if (MedicalIsDown(playerid) || TransitionActive(playerid) || AdminFlyActive(playerid)) return 0;
+    if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return NEED_BREATH_REGEN;
+    new index = GetPlayerAnimationIndex(playerid);
+    new library[32], anim[32];
+    if (!index || !GetAnimationName(index,library,sizeof library,anim,sizeof anim)) return NEED_BREATH_REGEN;
+    if (!strcmp(library,"SWIM",true) || !strcmp(anim,"SWIM_TREAD",true))
+    {
+        if (!strcmp(anim,"SWIM_JUMPOUT",true)) return NEED_BREATH_REGEN;
+        if (!strcmp(anim,"SWIM_UNDER",true) || !strcmp(anim,"SWIM_DIVE_UNDER",true) || !strcmp(anim,"SWIM_GLIDE",true)) return -NEED_BREATH_DIVE;
+        return -NEED_BREATH_SWIM;
+    }
+    // Check actual horizontal motion as well as the locomotion animation.
+    // Pressing the sprint key while stationary does not consume breath.
+    if ((strfind(anim,"RUN_",true)==0 && strfind(anim,"RUN_STOP",true)!=0) ||
+        strfind(anim,"SPRINT_",true)==0 || !strcmp(anim,"SWAT_RUN",true))
+    {
+        new Float:vx, Float:vy, Float:vz;
+        GetPlayerVelocity(playerid,vx,vy,vz);
+        if (vx*vx+vy*vy > 0.0004) return -NEED_BREATH_RUN;
+    }
+    return NEED_BREATH_REGEN;
+}
+stock NeedsBreathTick(playerid)
+{
+    new value = gNeedsBreath[playerid] + NeedsBreathDelta(playerid);
+    if (value < 0) value = 0;
+    if (value > NEED_BREATH_FULL) value = NEED_BREATH_FULL;
+    gNeedsBreath[playerid] = value;
+}
 public NeedsTick()
 {
     if (!DatabaseReady()) return 1;
@@ -149,7 +190,9 @@ public NeedsTick()
         }
         // Keep retrying a failed write even when the last counter reaches zero.
         if (gNeedsDirty[i] && --gNeedsSaveTicks[i] <= 0) NeedsSave(i);
+        NeedsBreathTick(i);
         HudTick(i,hp);
     }
     return 1;
 }
+

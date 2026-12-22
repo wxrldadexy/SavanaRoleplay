@@ -79,6 +79,45 @@ stock RPChatTurkish(text[])
     }
     text[write] = EOS;
 }
+stock RPChatLetterCase(c,bool:upper)
+{
+    if(upper)
+    {
+        switch(c)
+        {
+            case 'i':return 0xDD;
+            case 0xFD:return 'I';
+            case 0xE7,0xF0,0xF6,0xFE,0xFC:return c-32;
+        }
+        if(c>='a'&&c<='z')return c-32;
+    }
+    else
+    {
+        switch(c)
+        {
+            case 'I':return 0xFD;
+            case 0xDD:return 'i';
+            case 0xC7,0xD0,0xD6,0xDE,0xDC:return c+32;
+        }
+        if(c>='A'&&c<='Z')return c+32;
+    }
+    return c;
+}
+stock RPChatFormat(E_RP_CHAT:kind,text[],capacity)
+{
+    new bool:spoken=kind==RP_IC||kind==RP_SHOUT||kind==RP_WHISPER||kind==RP_LOW||kind==RP_TARGET||kind==RP_TARGETLOW||kind==RP_TARGETSHOUT;
+    new bool:action=kind==RP_ME||kind==RP_MELOW||kind==RP_AME||kind==RP_SME;
+    if(!spoken&&!action)return 1; // /do and OOC remain byte-for-byte unchanged after sanitation.
+    new start,len=strlen(text);
+    while(start<len&&text[start]==' ')start++;
+    if(start==len)return 1;
+    if(start){for(new i;i<=len-start;i++)text[i]=text[i+start];len-=start;}
+    while(len>0&&text[len-1]==' ')text[--len]=EOS;
+    text[0]=RPChatLetterCase(text[0],spoken);
+    if(spoken&&len>0&&len<capacity-1&&text[len-1]!='.'&&text[len-1]!='!'&&text[len-1]!='?')
+    {text[len++]='.';text[len]=EOS;}
+    return 1;
+}
 stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false,target=INVALID_PLAYER_ID,duration=5)
 {
     if (!CharacterReady(playerid)) return 1;
@@ -89,7 +128,7 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false
         SendClientMessage(playerid, COLOR_ERROR, "Savana | Mesaj en fazla 100 karakter olabilir.");
         return 1;
     }
-    new clean[RP_CHAT_MAX+1], n, bool:nonspace;
+    new clean[RP_CHAT_MAX+2], n, bool:nonspace;
     for (new i = 0; i < length; i++)
     {
         // Keep legacy client Turkish bytes, but reject control and colour markup.
@@ -104,6 +143,7 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false
         SendClientMessage(playerid, COLOR_ERROR, "Savana | Mesajinizi yazin.");
         return 1;
     }
+    RPChatFormat(kind,clean,sizeof clean);
     // Only fixed, server-generated item emotes bypass manual chat cooldown.
     if (automatic && kind != RP_ME && kind != RP_DO) return 1;
     if (!automatic && gRPHasChat[playerid] && GetTickCount()-gRPLastChat[playerid] < RP_CHAT_COOLDOWN)
@@ -129,7 +169,7 @@ stock RPChatSend(playerid, E_RP_CHAT:kind, const input[], bool:automatic = false
         GetPlayerPos(target,tx,ty,tz);
         if(!IsPlayerInRangeOfPoint(playerid,radius,tx,ty,tz))return SendClientMessage(playerid,COLOR_ERROR,"Savana | Hedef oyuncu yakinda degil.");
         new recipient[25];CharDisplayName(gCharName[target],recipient,sizeof recipient);
-        if(strlen(clean)>80)clean[80]=EOS;
+        if(strlen(clean)>80){clean[79]=EOS;RPChatFormat(kind,clean,sizeof clean);}
         format(line,sizeof line,"%s (%s%s): %s",name,kind==RP_TARGETLOW?"kisik sesle ":kind==RP_TARGETSHOUT?"bagirarak ":"",recipient,clean);
     }
     switch (kind)

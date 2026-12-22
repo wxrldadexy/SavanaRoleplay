@@ -8,7 +8,7 @@ new gBincoEquipped[MAX_PLAYERS][6];
 #define BINCO_INTERIOR (15)
 #define BINCO_DOOR_X (207.6698)
 #define BINCO_DOOR_Y (-110.6303)
-#define BINCO_ENTRY_Y (-108.9)
+#define BINCO_ENTRY_Y (BINCO_DOOR_Y+1.30)
 #define BINCO_Z (1005.1328)
 #define BINCO_RACK_Y (-100.4053)
 #define BINCO_RACK_X (207.6252)

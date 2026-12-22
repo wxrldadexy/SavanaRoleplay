@@ -50,4 +50,4 @@ const door=buttons.find(b=>b.dataset.action==="16");assert.equal(door.hidden,fal
 assert.equal(buttons.find(b=>b.dataset.action==="3").disabled,true);
 events["savana:house"](JSON.stringify({id:1,price:5000,owned:1,owner:1,inside:1,access:1,exitNear:1,rent:900}));
 assert.equal(buttons.find(b=>b.dataset.action==="3").disabled,false);
-console.log("PASS: rental controls outside only; exit requires doorway proximity.");
+assert.equal(nodes.get("house-interior-rent").hidden,false);nodes.get("rent").value="900";buttons.find(b=>b.dataset.action==="5").onclick();assert.deepEqual(sent.at(-1),["savana:houseaction",5,900]);console.log("PASS: rental price inside only; exit requires doorway proximity.");

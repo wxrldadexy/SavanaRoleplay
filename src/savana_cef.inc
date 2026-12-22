@@ -46,7 +46,7 @@ stock SavanaCefIsMode(playerid,mode)
 }
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana014");
+    CEF_AddResource("savana044");
     CEF_RegisterEvent("savana:animaction","SavanaCefAnimAction",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:animsearch","SavanaCefAnimSearch",Argument_Integer,Argument_Integer,Argument_String);
     CEF_RegisterEvent("savana:adminbusiness","SavanaCefAdminBizEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer,Argument_String);
@@ -259,22 +259,22 @@ stock SavanaCefTryCreate(playerid)
     if (!SavanaCefValid(playerid,gCefBrowser[playerid])) return SavanaCefEnd(playerid);
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
-    if(gCefMode[playerid]==HELP_MODE)CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/help.html",true,true);
-    else if(gCefMode[playerid]==NEWS_MODE)CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/news.html",true,true);
-    else if (gCefMode[playerid] == CITY_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/city.html",true,true);
-    else if (gCefMode[playerid] == BETA_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/beta.html",true,true);
-    else if (gCefMode[playerid] == FAC_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/faction.html",true,true);
-    else if (gCefMode[playerid] == ECO_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/economy.html",true,true);
-    else if (gCefMode[playerid] == SERVICE_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/service.html",true,true);
-    else if (gCefMode[playerid] == ANIM_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/anim.html",true,true);
-    else if (gCefMode[playerid] == BINCO_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/binco.html",true,true);
-    else if (gCefMode[playerid] == 9) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/phone.html",true,true);
-    else if (gCefMode[playerid] == 8) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/document.html",true,true);
-    else if (gCefMode[playerid] == 7) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/house.html",true,true);
-    else if (gCefMode[playerid] == 6) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/admin.html",true,true);
-    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid]==4 ? "http://cef/savana014/gallery.html" : "http://cef/savana014/vehicle.html",true,true);
-    else if (gCefMode[playerid] == 3) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana014/market.html",true,true);
-    else CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana014/index.html" : "http://cef/savana014/bank.html",true,true);
+    if(gCefMode[playerid]==HELP_MODE)CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/help.html",true,true);
+    else if(gCefMode[playerid]==NEWS_MODE)CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/news.html",true,true);
+    else if (gCefMode[playerid] == CITY_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/city.html",true,true);
+    else if (gCefMode[playerid] == BETA_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/beta.html",true,true);
+    else if (gCefMode[playerid] == FAC_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/faction.html",true,true);
+    else if (gCefMode[playerid] == ECO_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/economy.html",true,true);
+    else if (gCefMode[playerid] == SERVICE_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/service.html",true,true);
+    else if (gCefMode[playerid] == ANIM_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/anim.html",true,true);
+    else if (gCefMode[playerid] == BINCO_MODE) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/binco.html",true,true);
+    else if (gCefMode[playerid] == 9) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/phone.html",true,true);
+    else if (gCefMode[playerid] == 8) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/document.html",true,true);
+    else if (gCefMode[playerid] == 7) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/house.html",true,true);
+    else if (gCefMode[playerid] == 6) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/admin.html",true,true);
+    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid]==4 ? "http://cef/savana044/gallery.html" : "http://cef/savana044/vehicle.html",true,true);
+    else if (gCefMode[playerid] == 3) CEF_CreateBrowser(playerid,gCefBrowser[playerid],"http://cef/savana044/market.html",true,true);
+    else CEF_CreateBrowser(playerid,gCefBrowser[playerid],gCefMode[playerid] == 1 ? "http://cef/savana044/index.html" : "http://cef/savana044/bank.html",true,true);
     return 1;
 }
 stock SavanaCefRecover(playerid)

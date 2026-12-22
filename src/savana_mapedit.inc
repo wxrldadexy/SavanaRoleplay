@@ -1,6 +1,6 @@
 // Public service registry. Legacy market and Binco world IDs remain retired.
 #define MAPEDIT_DIALOG (4933)
-#define MAPEDIT_DELETE_DIALOG (4934)
+#define MAPEDIT_DELETE_DIALOG (4935)
 #define MAPEDIT_ICON_COUNT (40)
 #define MAPEDIT_LIST_LIMIT (PUBLIC_ACTIVE_LIMIT+2)
 new bool:gMapEditReady;

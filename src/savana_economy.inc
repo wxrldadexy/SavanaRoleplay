@@ -214,7 +214,7 @@ stock EcoBizAction(playerid,action,amount)
             }
         }
         if(!InvSQL(change))return EcoNotice(playerid,"Ayar kaydedilemedi.");
-        if(action==11){gEcoBiz[b][EB_LOCK]=!gEcoBiz[b][EB_LOCK];EcoBizLabel(b);}
+        if(action==11){gEcoBiz[b][EB_LOCK]=!gEcoBiz[b][EB_LOCK];EcoBizLabel(b);RPChatSend(playerid,RP_ME,gEcoBiz[b][EB_LOCK]?"anahtarını kullanarak iş yerinin kapısını kilitler.":"anahtarını kullanarak iş yerinin kapısının kilidini açar.",true);}
         else gEcoBiz[b][EB_FEE]=amount;
         EcoBizRefreshViewers(b,playerid);return EcoSnapshot(playerid);
     }

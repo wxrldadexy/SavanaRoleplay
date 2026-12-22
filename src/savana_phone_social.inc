@@ -217,9 +217,7 @@ stock SocialAction(playerid,action,a,b,const hex[])
     if(action==49)return SocialProfile(playerid,a);
     if(action==50)
     {
-        if(a==1){new handle[25];if(!SocialHandle(hex,handle,sizeof handle))return PhoneNotice(playerid,"Kullanici adi 3-20 harf/rakam/_ olmali; sv ile baslayan otomatik numaralar rezerve.");mysql_format(gDB,q,sizeof q,"UPDATE phone_profiles SET social_handle='%e' WHERE character_id=%d",handle,id);}
-        else if(a==2){if(strlen(hex)&&!SocialText(hex))return PhoneNotice(playerid,"Gecersiz biyografi.");mysql_format(gDB,q,sizeof q,"UPDATE phone_profiles SET social_bio='%e' WHERE character_id=%d",hex,id);}
-        else if(a==3&&b>=0&&b<=3)mysql_format(gDB,q,sizeof q,"UPDATE phone_profiles SET social_avatar=%d WHERE character_id=%d",b,id);
+        if(a==3&&b>=0&&b<=3)mysql_format(gDB,q,sizeof q,"UPDATE phone_profiles SET social_avatar=%d WHERE character_id=%d",b,id);
         else return PhoneNotice(playerid,"Gecersiz profil ayari.");
         if(!InvSQL(q))return PhoneNotice(playerid,"Profil kaydedilemedi; kullanici adi alinmis olabilir.");
         return SocialProfile(playerid,id);
@@ -231,7 +229,8 @@ stock SocialAction(playerid,action,a,b,const hex[])
         else mysql_format(gDB,q,sizeof q,"DELETE FROM phone_social_follows WHERE follower=%d AND followed=%d",id,a);
         if(!InvSQL(q))return PhoneNotice(playerid,"Takip kaydedilemedi.");return SocialProfile(playerid,a);
     }
-    if(action>=52&&action<=54)return SocialPeople(playerid,action,a,hex);
+    if(action==52)return PhoneNotice(playerid,"Profil arama kapali.");
+    if(action==53||action==54)return SocialPeople(playerid,action,a,hex);
     if(action==55)
     {
         if(AdminLevel(playerid)<ADMIN_OWNER||a<=0||b<0||b>1)return PhoneNotice(playerid,"Yetki gerekli.");

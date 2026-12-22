@@ -8,14 +8,15 @@ function stat(id,value){
   const n=number(value),node=$(id),label=node.querySelector("b"),text=String(n);
   if(label.textContent===text)return;
   label.textContent=text;
+  node.style.setProperty("--level",text+"%");
+  node.setAttribute("aria-valuenow",text);
   // No armour is normal rather than a critical survival warning.
   node.classList.toggle("critical",id!=="armour"&&n<=20);
   node.classList.toggle("warning",id!=="armour"&&n>20&&n<=40);
 }
-function update(name,id,hour,minute,health,armour,hunger,thirst){
-  setText("name",name);setText("player-id","ID "+String(id));
+function update(name,id,hour,minute,health,armour,hunger,thirst,breath=100){
   setText("clock",String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0"));
-  stat("health",health);stat("armour",armour);stat("hunger",hunger);stat("thirst",thirst);
+  stat("health",health);stat("armour",armour);stat("hunger",hunger);stat("thirst",thirst);stat("breath",breath);
   setHidden("hud",modal);if(!received){received=true;clearInterval(retry);}
 }
 document.addEventListener("contextmenu",e=>e.preventDefault(),{capture:true});

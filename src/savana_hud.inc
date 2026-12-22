@@ -6,7 +6,7 @@
 new bool:gHudRequested[MAX_PLAYERS], bool:gHudPage[MAX_PLAYERS], bool:gHudDisabled[MAX_PLAYERS];
 new bool:gHudModalKnown[MAX_PLAYERS], bool:gHudModalHidden[MAX_PLAYERS], bool:gHudModalVisible[MAX_PLAYERS];
 new bool:gHudSnapshotKnown[MAX_PLAYERS];
-new gHudLastSnapshot[MAX_PLAYERS][7];
+new gHudLastSnapshot[MAX_PLAYERS][8];
 new gHudVehicleLast[MAX_PLAYERS][5],gHudVehicleZone[MAX_PLAYERS][32];
 new bool:gHudVehicleKnown[MAX_PLAYERS];
 new gHudBrowser[MAX_PLAYERS], gHudPending[MAX_PLAYERS], gHudRetry[MAX_PLAYERS], gHudFailures[MAX_PLAYERS];
@@ -96,14 +96,14 @@ stock HudPublish(playerid,Float:hp)
     if (health > 100) health = 100;
     if (shield < 0) shield = 0;
     if (shield > 100) shield = 100;
-    new vals[7];vals[0]=gCharId[playerid];vals[1]=hour;vals[2]=minute;vals[3]=health;vals[4]=shield;vals[5]=NeedsPercent(gNeedsHunger[playerid],NEED_HUNGER_STEP);vals[6]=NeedsPercent(gNeedsThirst[playerid],NEED_THIRST_STEP);
+    new vals[8];vals[0]=gCharId[playerid];vals[1]=hour;vals[2]=minute;vals[3]=health;vals[4]=shield;vals[5]=NeedsPercent(gNeedsHunger[playerid],NEED_HUNGER_STEP);vals[6]=NeedsPercent(gNeedsThirst[playerid],NEED_THIRST_STEP);vals[7]=gNeedsBreath[playerid];
     new bool:changed=!gHudSnapshotKnown[playerid];
     for(new i;!changed && i<sizeof vals;i++)changed=vals[i]!=gHudLastSnapshot[playerid][i];
     if(!changed)return 1;
     CharDisplayName(gCharName[playerid],name,sizeof name);
     for(new i;i<sizeof vals;i++)gHudLastSnapshot[playerid][i]=vals[i];
     gHudSnapshotKnown[playerid]=true;
-    CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:hud",CEF_STR(name),CEF_INT(playerid),CEF_INT(hour),CEF_INT(minute),CEF_INT(health),CEF_INT(shield),CEF_INT(vals[5]),CEF_INT(vals[6]));
+    CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:hud",CEF_STR(name),CEF_INT(playerid),CEF_INT(hour),CEF_INT(minute),CEF_INT(health),CEF_INT(shield),CEF_INT(vals[5]),CEF_INT(vals[6]),CEF_INT(vals[7]));
     return 1;
 }
 stock HudFail(playerid)
@@ -137,7 +137,7 @@ stock HudTick(playerid,Float:health=-1.0)
     gHudRequested[playerid] = true;
     gHudPending[playerid] = HUD_PENDING_TICKS;
     // First boolean is input focus, not visibility. HUD must never capture game input.
-    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana014/hud.html",false,false);
+    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana044/hud.html",false,false);
     CEF_SetBrowserLayer(playerid,gHudBrowser[playerid],-10);
     return 1;
 }

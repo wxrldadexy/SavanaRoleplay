@@ -5,7 +5,7 @@
 #define MARKET_INTERIOR (17)
 #define MARKET_EXIT_X (-25.9309)
 #define MARKET_EXIT_Y (-187.3453)
-#define MARKET_ENTRY_Y (-185.7)
+#define MARKET_ENTRY_Y (MARKET_EXIT_Y+1.30)
 #define MARKET_FLOOR_Z (1003.5469)
 #define gMarketPos gPublicPos[0]
 new gMarketNames[MARKET_COUNT][48];

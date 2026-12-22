@@ -3,24 +3,30 @@ const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("nod
 const nodes=new Map();
 let textWrites=0,hiddenWrites=0;
 function tracked(hidden=true){let value="",visibleState=hidden;return {get textContent(){return value},set textContent(v){textWrites++;value=String(v)},get hidden(){return visibleState},set hidden(v){hiddenWrites++;visibleState=!!v}}}
-function node(id){if(!nodes.has(id)){const classes=new Set(),b=tracked(),n=tracked();n.querySelector=()=>b;n.classList={toggle:(k,v)=>v?classes.add(k):classes.delete(k),contains:k=>classes.has(k)};nodes.set(id,n)}return nodes.get(id)}
+function node(id){if(!nodes.has(id)){const classes=new Set(),b=tracked(),n=tracked();n.querySelector=()=>b;n.style={setProperty(k,v){this[k]=v}};n.setAttribute=(k,v)=>n[k]=v;n.classList={toggle:(k,v)=>v?classes.add(k):classes.delete(k),contains:k=>classes.has(k)};nodes.set(id,n)}return nodes.get(id)}
 const callbacks={},emitted=[];let cleared=false;
 vm.runInNewContext(fs.readFileSync("cef/savana/hud.js","utf8"),{document:{getElementById:node,addEventListener(){}},window:{cef:{on:(k,fn)=>callbacks[k]=fn,emit:(...args)=>emitted.push(args)}},TextDecoder,setInterval:()=>1,clearInterval:()=>cleared=true});
 assert.deepEqual(emitted[0],["savana:hudready",1]);
 assert.equal(node("hud").hidden,true);
 callbacks["savana:hud"]("Bugra Akbas",7,4,9,105,0,18,-4);
-assert.equal(node("hud").hidden,false);assert.equal(node("name").textContent,"Bugra Akbas");
-assert.equal(node("player-id").textContent,"ID 7");assert.equal(node("clock").textContent,"04:09");
-assert.equal(node("health").querySelector("b").textContent,"100");
-assert.equal(node("thirst").querySelector("b").textContent,"0");
+assert.equal(node("hud").hidden,false);assert.equal(nodes.has("name"),false);assert.equal(nodes.has("player-id"),false);assert.equal(node("clock").textContent,"04:09");
+const hudHtml=fs.readFileSync("cef/savana/hud.html","utf8");assert.ok(!/id="(?:name|player-id)"/.test(hudHtml));
+assert.equal(node("health").querySelector("b").textContent,"100");assert.equal(node("health").style["--level"],"100%");assert.equal(node("health")["aria-valuenow"],"100");assert.equal(node("armour").style["--level"],"0%");
+assert.equal(node("thirst").querySelector("b").textContent,"0");assert.equal(node("breath").style["--level"],"100%");
 assert.equal(node("armour").classList.contains("critical"),false);
 assert.equal(node("hunger").classList.contains("critical"),true);
 assert.equal(cleared,true);
 callbacks["savana:hud"]("Bugra Akbas",7,4,10,60,20,35,100);
 assert.equal(node("hunger").classList.contains("critical"),false);
 assert.equal(node("hunger").classList.contains("warning"),true);
-assert.equal(node("thirst").classList.contains("critical"),false);
-console.log("PASS: HUD handshake, formatting, bounds, warning state.");
+assert.equal(node("thirst").classList.contains("critical"),false);assert.equal(node("health").style["--level"],"60%");assert.equal(node("armour").style["--level"],"20%");assert.equal(node("hunger").style["--level"],"35%");assert.equal(node("thirst").style["--level"],"100%");
+callbacks["savana:hud"]("Bugra Akbas",7,4,10,60,20,35,100,52);
+assert.equal(node("breath").style["--level"],"52%");
+callbacks["savana:hud"]("Bugra Akbas",7,4,10,60,20,35,100,-8);
+assert.equal(node("breath").style["--level"],"0%");assert.equal(node("breath").classList.contains("critical"),true);
+callbacks["savana:hud"]("Bugra Akbas",7,4,10,60,20,35,100,140);
+assert.equal(node("breath").style["--level"],"100%");assert.equal(node("breath").classList.contains("critical"),false);
+console.log("PASS: HUD handshake, formatting, bounds, breath drain/recovery display and warning state.");
 
 callbacks["savana:call"](2,5632411,30);assert.equal(node("call-banner").hidden,false);assert.match(node("call-detail").textContent,/Y Yanıtla/);callbacks["savana:hudmodal"](1);assert.equal(node("hud").hidden,true);assert.equal(node("call-banner").hidden,false);callbacks["savana:call"](3,5632411,65,Buffer.from("Çağrı Şahin","utf8").toString("hex"));assert.equal(node("call-number").textContent,"Çağrı Şahin");assert.equal(node("call-duration").textContent,"01:05");assert.equal(node("call-detail").textContent,"N Kapat");assert.equal(node("call-banner").classList.contains("connected"),true);callbacks["savana:call"](3,5632411,66,"");assert.equal(node("call-number").textContent,"5632411");callbacks["savana:call"](0,0,0);assert.equal(node("call-banner").hidden,true);console.log("PASS: call notification, contact alias, N hangup and elapsed timer.");
 

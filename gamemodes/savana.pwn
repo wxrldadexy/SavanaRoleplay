@@ -393,6 +393,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     if(TollDialog(playerid,dialogid,response))return 1;
     if(VehicleFuelDialog(playerid,dialogid,response,listitem))return 1;
+    if(VehicleSellDialog(playerid,dialogid,response))return 1;
     if(MapEditDialog(playerid,dialogid,response,listitem))return 1;
     if(BankAtmAdminDialog(playerid,dialogid,response))return 1;
     if(PhoneFitDialog(playerid,dialogid,response,listitem))return 1;
@@ -654,7 +655,6 @@ public OnVehicleDeath(vehicleid,killerid)
     for (new i, slotLimit = PlayerSlotLimit(); i < slotLimit; i++)
     {
         if (gVehTest[i]==vehicleid) return VehicleTestEnd(i,IsPlayerConnected(i) && GetPlayerState(i)!=PLAYER_STATE_WASTED);
-        if (gVehPreview[i]==vehicleid && gVehicleMode[i]==4) return VehicleClose(i);
     }
     return VehicleDeath(vehicleid);
 }

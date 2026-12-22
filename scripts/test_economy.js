@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const nodes=new Map(),events={},sent=[],listeners={};
-function element(){return {hidden:true,disabled:false,value:"1",textContent:"",children:[],append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x}}}
+function element(){return {classList:{toggle(){}},hidden:true,disabled:false,value:"1",textContent:"",children:[],append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x}}}
 function get(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)}
 const document={getElementById:get,createElement:element,addEventListener:(n,f)=>listeners[n]=f,activeElement:null};
 vm.runInNewContext(fs.readFileSync("cef/savana/economy.js","utf8"),{document,window:{cef:{on:(n,f)=>events[n]=f,emit:(...a)=>sent.push(a)}},setInterval:()=>1,clearInterval(){},setTimeout:()=>1,clearTimeout(){}});
