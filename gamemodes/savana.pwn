@@ -126,6 +126,8 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_news>
 #include <savana_tolls>
 #include <savana_help>
+#include <savana_ui_input>
+#include <savana_lockpick>
 
 // Reserve bounded headroom for CEF string events and nested SQL/list callbacks.
 #pragma dynamic 32768
@@ -134,7 +136,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.50");
+    SetGameModeText("Savana Roleplay v0.51");
     SavanaTextLoad();
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
@@ -172,7 +174,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.50 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.51 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -393,6 +395,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 }
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(SavanaCefInputDialog(playerid,dialogid,response,inputtext))return 1;
     if(TollDialog(playerid,dialogid,response))return 1;
     if(VehicleFuelDialog(playerid,dialogid,response,listitem))return 1;
     if(VehicleSellDialog(playerid,dialogid,response))return 1;
@@ -594,7 +597,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
     VehiclePlayerState(playerid,newstate,oldstate);
     CallPoseUpdate(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) AccessoryCancelEdit(playerid);
-    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==NEWS_MODE || gCefMode[playerid]==ANIM_MODE || gCefMode[playerid]==BINCO_MODE || gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9 || gCefMode[playerid]==SERVICE_MODE || gCefMode[playerid]==ECO_MODE || gCefMode[playerid]==FAC_MODE || gCefMode[playerid]==BETA_MODE || gCefMode[playerid]==CITY_MODE)) SavanaCefClose(playerid);
+    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==LOCKPICK_MODE || gCefMode[playerid]==NEWS_MODE || gCefMode[playerid]==ANIM_MODE || gCefMode[playerid]==BINCO_MODE || gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9 || gCefMode[playerid]==SERVICE_MODE || gCefMode[playerid]==ECO_MODE || gCefMode[playerid]==FAC_MODE || gCefMode[playerid]==BETA_MODE || gCefMode[playerid]==CITY_MODE)) SavanaCefClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT && gMarketBiz[playerid]) MarketClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) ItemAnimStop(playerid,false);
     if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);
@@ -628,7 +631,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 public OnPlayerUpdate(playerid)
 {
     if(GetPlayerState(playerid)==PLAYER_STATE_DRIVER)VehicleSafetyCheck(GetPlayerVehicleID(playerid));
-    if(!IsPlayerNPC(playerid)){if(AdminFlyUpdate(playerid))return 1;if(VehicleRepairZoneGuard(playerid))return 1;PhoneFitTick(playerid);AnimUpdate(playerid);MapEditTick(playerid);BankAtmEditTick(playerid);GarageTick(playerid);PropertyGpsUpdate(playerid);}
+    if(!IsPlayerNPC(playerid)){LockpickTick(playerid);PhoneCameraNativeKeys(playerid);if(AdminFlyUpdate(playerid))return 1;if(VehicleRepairZoneGuard(playerid))return 1;PhoneFitTick(playerid);AnimUpdate(playerid);MapEditTick(playerid);BankAtmEditTick(playerid);GarageTick(playerid);PropertyGpsUpdate(playerid);}
     if (gPositionArmed[playerid]) PositionCapture(playerid);
     return 1;
 }

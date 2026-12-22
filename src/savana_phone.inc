@@ -263,6 +263,7 @@ stock PhoneCameraAction(playerid,action,mode,angle)
         gPhoneCamera[playerid]=true;PhoneCameraHud(playerid,false);TogglePlayerControllable(playerid,false);
     }
     gPhoneCameraMode[playerid]=mode;gPhoneCameraZoom[playerid]=angle;PhoneCameraPose(playerid);
+    CEF_FocusBrowser(playerid,gCefBrowser[playerid],true);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:cameraready",CEF_INT(1));return 1;
 }
 stock PhoneRelease(playerid)
@@ -474,14 +475,15 @@ stock PhonePeekNotify(playerid,kind,const sender[],const textHex[],attachment=0,
     CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:phonepeek",CEF_INT(kind),CEF_STR(sender),CEF_STR(textHex),CEF_INT(attachment),CEF_STR(aliasHex));
     return 1;
 }
-stock PhoneAlert(charid,bool:money=false,senderNumber=0,playerid=INVALID_PLAYER_ID,const bodyHex[]="",attachment=0)
+stock PhoneAlert(charid,bool:money=false,senderNumber=0,playerid=INVALID_PLAYER_ID,const bodyHex[]="",attachment=0,transferAmount=0)
 {
     if(playerid==INVALID_PLAYER_ID)playerid=PhoneOnline(charid);
     if(playerid==INVALID_PLAYER_ID || gCharId[playerid]!=charid)return 1;
     new profile[E_PHONE_PROFILE];
     new bool:visible=gCefMode[playerid]==PHONE_MODE && gCefPage[playerid];
     if(!PhoneProfile(charid,profile,visible)||!profile[PH_NUMBER]||!profile[PH_POWERED]||profile[PH_AIRPLANE])return 1;
-    if(!money)PhoneVibrate(playerid,profile[PH_SILENT]);
+    if(!money||transferAmount>0)PhoneVibrate(playerid,profile[PH_SILENT]);
+    if(money&&transferAmount>0&&!visible){new amountText[24];format(amountText,sizeof amountText,"$%d",transferAmount);PhonePeekNotify(playerid,4,amountText,"");}
     if(!profile[PH_SILENT])SendClientMessage(playerid,COLOR_INFO,money?"Savana Mobil | Banka hesabiniza transfer geldi.":"Savana Mobil | Yeni SMS aldiniz.");
     if(!money&&!visible&&!gCefOpen[playerid]&&gHudPage[playerid])
     {
@@ -498,7 +500,7 @@ stock PhoneAlert(charid,bool:money=false,senderNumber=0,playerid=INVALID_PLAYER_
     }
     if(visible)
     {
-        CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:phalert",CEF_INT(profile[PH_UNREAD]),CEF_INT(_:money),CEF_INT(gBankBalance[playerid]),CEF_INT(profile[PH_SILENT]),CEF_INT(senderNumber));
+        CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:phalert",CEF_INT(profile[PH_UNREAD]),CEF_INT(_:money),CEF_INT(gBankBalance[playerid]),CEF_INT(profile[PH_SILENT]),CEF_INT(senderNumber),CEF_INT(transferAmount));
     }
     return 1;
 }
@@ -530,7 +532,7 @@ stock PhoneTransfer(playerid,other,amount)
     if(!ok || !InvSQL(query,1) || !InvSQL("COMMIT")){InvSQL("ROLLBACK");return PhoneNotice(playerid,"Transfer tamamlanamadi.");}
     MarketWalletHUD(playerid,cash,bank-amount);
     if(online!=INVALID_PLAYER_ID && gBankReady[online]){MarketWalletHUD(online,otherCash,otherBank+amount);if(gBankPhase[online]==BANK_MENU)SavanaCefBankSnapshot(online);}
-    if(online!=INVALID_PLAYER_ID)PhoneAlert(other,true,0,online);
+    if(online!=INVALID_PLAYER_ID)PhoneAlert(other,true,0,online,"",0,amount);
     return PhoneNotice(playerid,"Transfer tamamlandi.");
 }
 // The long SMS query must leave the stack before snapshots and list serialization.
@@ -672,3 +674,13 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
     return PhoneList(playerid,7,0,0,profile[PH_UNREAD]);
 }
 
+
+stock PhoneCameraNativeKeys(playerid)
+{
+    if(!gPhoneCamera[playerid]||gPhoneCameraTimer[playerid]||gCefMode[playerid]!=PHONE_MODE)return 1;
+    new KEY:keys,updown,leftright;
+    GetPlayerKeys(playerid,keys,updown,leftright);
+    if(updown<0)PhoneCameraMove(playerid,1);else if(updown>0)PhoneCameraMove(playerid,2);
+    else if(leftright<0)PhoneCameraMove(playerid,3);else if(leftright>0)PhoneCameraMove(playerid,4);
+    return 1;
+}

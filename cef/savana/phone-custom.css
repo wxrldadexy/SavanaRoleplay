@@ -2,3 +2,13 @@
 #phone #gps-active{translate:0 16px!important}
 @supports not (translate:0px){#phone #gps-active{transform:translate(0,16px)!important}}
 #phone #gps{padding-bottom:16px}
+
+#phone #settings #settings-wall[hidden],#phone #settings #wall-open[hidden]{display:none!important}
+#phone #settings.wallpaper-detail-open>:not(#settings-wall){display:none!important}
+#phone #settings #wall-open{width:100%;cursor:pointer;text-align:left}
+#phone #settings.wallpaper-detail-open .settings-wall-option i{width:66px;height:112px}
+#phone .message .shared-photo,#phone .bubble .shared-photo{width:100%;max-width:100%;min-width:0;max-height:290px;object-fit:contain;cursor:zoom-in}
+#phone #twitter .twitter-tweet>.shared-photo{width:calc(100% - 43px);max-width:calc(100% - 43px);max-height:300px;object-fit:contain;cursor:zoom-in}
+#phone .shared-photo{cursor:zoom-in}
+#phone .shared-photo-viewer{position:absolute;z-index:500;inset:0;background:#090a0cf2;display:grid;place-items:center;cursor:zoom-out;padding:12px}
+#phone .shared-photo-viewer img{width:100%;max-height:92%;object-fit:contain}

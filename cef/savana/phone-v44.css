@@ -233,3 +233,6 @@ html[data-cef-view="phone"] #phone.light{--np-action:#007d73;--np-action-bg:#007
 #phone #bank .bank-bills-pane .row{flex-wrap:wrap;gap:7px}
 #phone #bank .bank-bills-pane .row button{color:var(--np-action)}
 #phone #bank .bank-bills-pane .row p{width:100%;margin:0;font-size:11px;color:var(--np-secondary)}
+
+#phone #thread .bubble.has-photo{width:86%;max-width:86%}#phone #thread .bubble.has-photo .shared-photo{width:100%;max-width:100%;height:auto}#phone #twitter .twitter-tweet>.shared-photo{width:calc(100% - 43px);height:auto}
+#camera-controls:focus{outline:none}.camera-fallback{position:absolute;bottom:6vh;right:4vw;display:flex;gap:4px}.camera-fallback button{width:32px;height:32px;border:1px solid #ffffff3b;border-radius:6px;background:#17191699;color:white;font-size:19px;cursor:pointer;text-shadow:0 1px 2px #000}

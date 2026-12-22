@@ -88,6 +88,7 @@ stock AdminItem(const item[])
     if (!strcmp(item,"su",true) || !strcmp(item,"1")) return 0;
     if (!strcmp(item,"hamburger",true) || !strcmp(item,"2")) return 1;
     if (!strcmp(item,"bandaj",true) || !strcmp(item,"3")) return 2;
+    if (!strcmp(item,"maymuncuk",true))return _:INV_LOCKPICK;
     return -1;
 }
 stock AdminRollback(playerid,const message[])
@@ -113,7 +114,7 @@ stock AdminMoney(playerid,target,amount,bool:toBank)
 stock AdminGiveItem(playerid,target,item,amount)
 {
     if (!AdminIdle(target)) return AdminNotice(playerid,"Hedefin menuleri kapali olmali.");
-    if (item<0 || item>=3 || amount<1 || amount>100) return AdminNotice(playerid,"Sadece su, hamburger ve bandaj; 1-100 adet.");
+    if (item<0 || (item>=3&&item!=_:INV_LOCKPICK) || amount<1 || amount>100) return AdminNotice(playerid,"Su, hamburger, bandaj veya maymuncuk; 1-100 adet.");
     if (!InvSQL("START TRANSACTION")) return AdminNotice(playerid,"Veritabani mesgul.");
     if (!InvSeedSync(target) || !InvReadRows(target,true)) return AdminRollback(playerid,"Envanter okunamadi.");
     if (gInvQuantity[target][item]+amount>100 || InvWeight(target)+amount*gInvGrams[item]>INV_CAPACITY) return AdminRollback(playerid,"Envanter kapasitesi yetersiz.");

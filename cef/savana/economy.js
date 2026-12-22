@@ -65,11 +65,11 @@ $("biz-name").oninput=()=>{nameDirty=true};
 $("new-price").oninput=()=>{priceDirty=true};
 for(const [field,button] of [["biz-name","biz-rename"],["new-price","set-price"],["withdraw-amount","withdraw"]]){
  const node=$(field);node.onfocus=requestEditFocus;
- node.onpointerdown=requestEditFocus;
+ node.ondblclick=()=>{if(canEdit()&&field!=="withdraw-amount")bridge.emit("savana:editinput",field==="biz-name"?1:2)};
  node.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$(button).onclick()}};
 }
 $("close").onclick=close;$("refresh").onclick=()=>send(8);$("buy-business").onclick=()=>send(2);$("withdraw").onclick=()=>send(5,input("withdraw-amount"));$("enter-business").onclick=()=>send(9);$("exit-business").onclick=()=>send(10);$("biz-lock").onclick=()=>send(11);$("biz-door").onclick=()=>send(13);$("biz-operations").onclick=()=>{bizPage="operations";render();requestEditFocus()};$("biz-back").onclick=()=>{bizPage="main";render()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close()}});document.addEventListener("contextmenu",e=>e.preventDefault(),true);
-function handshake(){if(data||closed)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;bridge=b;if(!bound){b.on("savana:economy",update);b.on("savana:notice",m=>{pendingEdit=null;wait(false);text("notice",m);render()});b.on("cef:escape_menu",v=>{if(v)close()});bound=true}b.emit("savana:ready",1)}
+function handshake(){if(data||closed)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;bridge=b;if(!bound){b.on("savana:economy",update);b.on("savana:inputdraft",(field,value)=>{if(field===1){$("biz-name").value=value;nameDirty=true}else if(field===2){$("new-price").value=value;priceDirty=true}});b.on("savana:notice",m=>{pendingEdit=null;wait(false);text("notice",m);render()});b.on("cef:escape_menu",v=>{if(v)close()});bound=true}b.emit("savana:ready",1)}
 $("panel").hidden=true;retry=setInterval(handshake,1000);handshake();
 

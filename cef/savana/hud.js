@@ -46,15 +46,16 @@ function showPeek(kind,sender,body,duration=""){
  clearTimeout(peekHideTimer);peekHideTimer=0;
  if(newlyVisible){panel.classList.toggle("peek-shown",false);panel.classList.toggle("peek-leaving",false);setHidden("phone-peek",false);}
  peekKind=kind;panel.classList.toggle("incoming",kind===3);panel.classList.toggle("twitter",kind===2);
- setText("peek-type",kind===3?"Gelen arama":kind===2?"Twitter · Etiketlendin":"Mesajlar · Yeni SMS");
- setText("peek-icon",kind===3?"☎":kind===2?"@":"✉");setText("peek-sender",sender);
+ setText("peek-type",kind===3?"Gelen arama":kind===2?"Twitter · Etiketlendin":kind===4?"Savana Bank":"Mesajlar · Yeni SMS");
+ setText("peek-icon",kind===3?"☎":kind===2?"@":kind===4?"$":"✉");setText("peek-sender",sender);
  setText("peek-body",body);setText("peek-duration",duration);setHidden("peek-actions",kind!==3);
  panel.classList.toggle("peek-shown",true);
  clearTimeout(peekExpireTimer);peekExpireTimer=0;
  if(kind!==3)peekExpireTimer=setTimeout(()=>hidePeek(),5000);
 }
 function phonePeek(kind,sender,hex,attachment=0,aliasHex=""){
- if(phoneOpen||modal||incomingCall||![1,2].includes(kind))return;
+ if(phoneOpen||modal||incomingCall||![1,2,4].includes(kind))return;
+ if(kind===4){showPeek(4,String(sender).slice(0,24),"Hesabınıza para girişi yapıldı.");return;}
  let body=typeof hex==="string"&&hex.length<=2240?callAliasLong(hex):"";
  if(body)body=Array.from(body.replace(/\s+/g," ").trim()).slice(0,160).join("");
  if(!body)body=kind===2?"Senden bahsetti.":attachment===1?"Bir fotoğraf gönderdi.":attachment===2?"Bir konum gönderdi.":"Yeni SMS aldın.";
@@ -82,7 +83,7 @@ function modalState(hidden,handset=0){phoneOpen=!!handset;if(phoneOpen)hidePeek(
 let phoneAudio=null,phoneTone=null;
 function stopPhoneRing(source){if(phoneTone&&phoneTone.kind===1&&phoneTone.source===source){try{phoneTone.gain.disconnect()}catch{}phoneTone=null}}
 function phoneSound(source,kind,volume){
- if(!Number.isInteger(source)||![1,2].includes(kind)||!Number.isFinite(volume)||volume<=0)return;
+ if(!Number.isInteger(source)||![1,2,4].includes(kind)||!Number.isFinite(volume)||volume<=0)return;
  try{
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
   if(!phoneAudio)phoneAudio=new Context();const ctx=phoneAudio;if(ctx.state==="suspended")ctx.resume().catch(()=>{});
