@@ -7,7 +7,7 @@ new bool:gHudRequested[MAX_PLAYERS], bool:gHudPage[MAX_PLAYERS], bool:gHudDisabl
 new bool:gHudModalKnown[MAX_PLAYERS], bool:gHudModalHidden[MAX_PLAYERS], bool:gHudModalVisible[MAX_PLAYERS];
 new bool:gHudSnapshotKnown[MAX_PLAYERS];
 new gHudLastSnapshot[MAX_PLAYERS][7];
-new gHudVehicleLast[MAX_PLAYERS][4];
+new gHudVehicleLast[MAX_PLAYERS][5],gHudVehicleZone[MAX_PLAYERS][32];
 new bool:gHudVehicleKnown[MAX_PLAYERS];
 new gHudBrowser[MAX_PLAYERS], gHudPending[MAX_PLAYERS], gHudRetry[MAX_PLAYERS], gHudFailures[MAX_PLAYERS];
 forward SavanaHudReadyEvent(playerid,browserid,version);
@@ -66,7 +66,7 @@ stock HudSnapshot(playerid)
 }
 stock HudVehicle(playerid)
 {
-    new vals[4],slot=-1;
+    new vals[5],slot=-1,zone[32];
     if(GetPlayerState(playerid)==PLAYER_STATE_DRIVER)slot=gVehDriverSlot[playerid];
     if(slot>=0&&slot<VEH_LIMIT&&gVehicles[slot][V_ID]==GetPlayerVehicleID(playerid))
     {
@@ -77,11 +77,13 @@ stock HudVehicle(playerid)
     {
         vals[0]=2;vals[1]=floatround(ExamSpeed(GetPlayerVehicleID(playerid)));vals[2]=80;
     }
-    new bool:changed=!gHudVehicleKnown[playerid];
+    if(vals[0]){new Float:x,Float:y,Float:z,Float:a;GetPlayerPos(playerid,x,y,z);GetVehicleZAngle(GetPlayerVehicleID(playerid),a);vals[4]=floatround(a);AddressZone(x,y,zone,sizeof zone);}
+    new bool:changed=!gHudVehicleKnown[playerid]||strcmp(zone,gHudVehicleZone[playerid],false)!=0;
+    format(gHudVehicleZone[playerid],32,"%s",zone);
     for(new i;!changed&&i<sizeof vals;i++)changed=vals[i]!=gHudVehicleLast[playerid][i];
     if(!changed)return 1;
     gHudVehicleKnown[playerid]=true;for(new i;i<sizeof vals;i++)gHudVehicleLast[playerid][i]=vals[i];
-    CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:vehhud",CEF_INT(vals[0]),CEF_INT(vals[1]),CEF_INT(vals[2]),CEF_INT(vals[3]));return 1;
+    CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:vehhud",CEF_INT(vals[0]),CEF_INT(vals[1]),CEF_INT(vals[2]),CEF_INT(vals[3]),CEF_INT(vals[4]),CEF_STR(zone));return 1;
 }
 stock HudPublish(playerid,Float:hp)
 {

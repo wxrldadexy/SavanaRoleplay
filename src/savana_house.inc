@@ -292,6 +292,7 @@ stock HouseRentalCommand(playerid,const cmdtext[])
     if(!accept){SendClientMessage(landlord,COLOR_INFO,"Savana | Kira teklifi reddedildi.");return InvNotice(playerid,"Kira teklifi reddedildi.");}
     return HouseRent(playerid,s,landlord,price);
 }
+stock HouseKeyResetAbort(playerid){InvSQL("ROLLBACK");HouseSnapshot(playerid);return HouseNotice(playerid,"Kilit sifirlanamadi.");}
 stock HouseAction(playerid,action,value)
 {
     new s=HouseModalSlot(playerid),query[512];
@@ -329,6 +330,18 @@ stock HouseAction(playerid,action,value)
         HouseSnapshot(playerid);return HouseNotice(playerid,locked ? "Kapi kilitlendi." : "Kapi kilidi acildi.");
     }
     if(!HouseOwner(playerid,s))return HouseNotice(playerid,"Ev sahibi gerekli.");
+    if(action==18)
+    {
+        if(!InvSQL("START TRANSACTION"))return HouseNotice(playerid,"Veritabani mesgul.");
+        mysql_format(gDB,query,sizeof query,"DELETE FROM house_key_items WHERE house_id=%d",gHouse[s][H_ID]);
+        if(!InvSQL(query))return HouseKeyResetAbort(playerid);
+        mysql_format(gDB,query,sizeof query,"DELETE FROM house_keys WHERE house_id=%d",gHouse[s][H_ID]);
+        if(!InvSQL(query))return HouseKeyResetAbort(playerid);
+        mysql_format(gDB,query,sizeof query,"INSERT INTO house_key_items(house_id,character_id) SELECT id,tenant_id FROM houses WHERE id=%d AND tenant_id IS NOT NULL AND tenant_id>0 AND rent_until>UNIX_TIMESTAMP()",gHouse[s][H_ID]);
+        if(!InvSQL(query)||!InvSQL("COMMIT"))return HouseKeyResetAbort(playerid);
+        for(new p,limit=PlayerSlotLimit();p<limit;p++)if(IsPlayerConnected(p)&&gInvState[p]==INV_OPEN)SavanaCefSnapshot(p);
+        HouseSnapshot(playerid);return HouseNotice(playerid,"Kilit anahtarlari yenilendi. Aktif kiraciya yeni anahtar verildi.");
+    }
     if(action==16||action==17)
     {
         new p=gHouse[s][H_PRESET]-1;

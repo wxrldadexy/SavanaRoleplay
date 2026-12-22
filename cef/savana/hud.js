@@ -39,7 +39,7 @@ function call(mode,n,seconds,hex){
  setText("call-duration",active?String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"):elapsed+" sn");
  setText("call-detail",mode===2?"Y Yanıtla · N Reddet":active?"N Kapat":"N İptal");
 }
-function vehicle(mode,speed,fuel,health){vehicleMode=Number(mode)||0;setHidden("vehicle-hud",modal||!vehicleMode);setText("speed",String(Math.max(0,Number(speed)||0)));setHidden("vehicle-stats",vehicleMode!==1);setHidden("exam-hud",vehicleMode!==2);setText("vehicle-fuel",number(fuel)+"%");setText("vehicle-health",number(health)+"%")}
+function vehicle(mode,speed,fuel,health,heading=0,zone=""){setText("vehicle-compass",["N","NW","W","SW","S","SE","E","NE"][Math.round(((Number(heading)||0)%360+360)%360/45)%8]);setText("vehicle-zone",String(zone||""));vehicleMode=Number(mode)||0;setHidden("vehicle-hud",modal||!vehicleMode);setText("speed",String(Math.max(0,Number(speed)||0)));setHidden("vehicle-stats",vehicleMode!==1);setHidden("exam-hud",vehicleMode!==2);setText("vehicle-fuel",number(fuel)+"%");setText("vehicle-health",number(health)+"%")}
 function taxiMeter(mode,fare){taxiMode=Number(mode)||0;setHidden("taximeter",modal||!taxiMode);setText("taxi-meter-value",mode===3?"$"+Math.max(0,Number(fare)||0):mode===2?"Müşteri alınıyor":"Çağrı bekleniyor")}
 function modalState(hidden){setHidden("taximeter",!!hidden||!taxiMode);modal=!!hidden;setHidden("hud",modal||!received);setHidden("rpchat",modal);setHidden("vehicle-hud",modal||!vehicleMode)}
 function handshake(){

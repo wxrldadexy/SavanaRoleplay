@@ -6,11 +6,15 @@ new gBincoEquipped[MAX_PLAYERS][6];
 #define BINCO_WORLD (3000)
 #define BINCO_PREVIEW (7000)
 #define BINCO_INTERIOR (15)
-#define BINCO_DOOR_X (207.74)
-#define BINCO_DOOR_Y (-109.02)
-#define BINCO_ENTRY_Y (-107.8)
-#define BINCO_Z (1005.13)
-#define BINCO_RACK_Y (-104.70)
+#define BINCO_DOOR_X (207.6698)
+#define BINCO_DOOR_Y (-110.6303)
+#define BINCO_ENTRY_Y (-108.9)
+#define BINCO_Z (1005.1328)
+#define BINCO_RACK_Y (-100.4053)
+#define BINCO_RACK_X (207.6252)
+#define BINCO_FIT_X (216.9605)
+#define BINCO_FIT_Y (-100.2985)
+#define BINCO_FIT_Z (1005.2578)
 #define gBincoDoors gPublicPos[1]
 new gBincoBase[MAX_PLAYERS],gBincoCharacter[MAX_PLAYERS];
 // Bits 0..311 for skins, 312..331 for up to four items per accessory category.
@@ -362,7 +366,7 @@ stock BincoOpen(playerid,bool:home)
         if(!HouseRestore(playerid,gBincoWorld[playerid]))return HouseNotice(playerid,"Gardiroba erisim yok.");
     }
     else if(!BincoWorld(gBincoWorld[playerid],gBincoInterior[playerid]) ||
-        !IsPlayerInRangeOfPoint(playerid,2.0,BINCO_DOOR_X,BINCO_RACK_Y,BINCO_Z))return 1;
+        !IsPlayerInRangeOfPoint(playerid,2.0,BINCO_RACK_X,BINCO_RACK_Y,BINCO_FIT_Z))return 1;
     if(home)SavanaCefClose(playerid);
     GetPlayerPos(playerid,gBincoReturn[playerid][0],gBincoReturn[playerid][1],gBincoReturn[playerid][2]);
     GetPlayerFacingAngle(playerid,gBincoReturn[playerid][3]);
@@ -376,10 +380,10 @@ stock BincoOpen(playerid,bool:home)
     TogglePlayerControllable(playerid,false);
     SetPlayerVirtualWorld(playerid,BINCO_PREVIEW+playerid);
     SetPlayerInterior(playerid,BINCO_INTERIOR);
-    SetPlayerPos(playerid,BINCO_DOOR_X,BINCO_RACK_Y,BINCO_Z);
+    SetPlayerPos(playerid,BINCO_FIT_X,BINCO_FIT_Y,BINCO_FIT_Z);
     BincoPreview(playerid,0,gBincoEquipped[playerid][0]);
-    SetPlayerCameraPos(playerid,BINCO_DOOR_X,BINCO_RACK_Y-3.25,BINCO_Z+0.28);
-    SetPlayerCameraLookAt(playerid,BINCO_DOOR_X,BINCO_RACK_Y,BINCO_Z-0.05);
+    SetPlayerCameraPos(playerid,BINCO_FIT_X-3.25,BINCO_FIT_Y,BINCO_FIT_Z+0.28);
+    SetPlayerCameraLookAt(playerid,BINCO_FIT_X,BINCO_FIT_Y,BINCO_FIT_Z-0.05);
     gBincoPending[playerid]=SetTimerEx("BincoPreviewReady",600,false,"iiii",playerid,gGeneration[playerid],++gBincoOpenToken[playerid],0);
     if(!gBincoPending[playerid])return BincoRelease(playerid);
     return 1;
@@ -431,13 +435,13 @@ stock BincoInteract(playerid)
         new i=world-BINCO_WORLD-1;
         if(IsPlayerInRangeOfPoint(playerid,2.0,BINCO_DOOR_X,BINCO_DOOR_Y,BINCO_Z))
             {BincoMove(playerid,0,0,gBincoDoors[i][0],gBincoDoors[i][1],gBincoDoors[i][2],180.0);return TransitionBegin(playerid);}
-        if(IsPlayerInRangeOfPoint(playerid,2.0,BINCO_DOOR_X,BINCO_RACK_Y,BINCO_Z))return BincoOpen(playerid,false);
+        if(IsPlayerInRangeOfPoint(playerid,2.0,BINCO_RACK_X,BINCO_RACK_Y,BINCO_FIT_Z))return BincoOpen(playerid,false);
         return 1;
     }
     if(world!=0 || interior!=0)return 0;
     for(new i;i<PUBLIC_SLOT_LIMIT;i++)
         if(PublicPointActive(1,i)&&IsPlayerInRangeOfPoint(playerid,2.2,gBincoDoors[i][0],gBincoDoors[i][1],gBincoDoors[i][2]))
-            {BincoMove(playerid,BINCO_WORLD+1+i,BINCO_INTERIOR,BINCO_DOOR_X,BINCO_ENTRY_Y,BINCO_Z,0.0);return TransitionBegin(playerid);}
+            {BincoMove(playerid,BINCO_WORLD+1+i,BINCO_INTERIOR,BINCO_DOOR_X,BINCO_ENTRY_Y,BINCO_Z,1.6453);return TransitionBegin(playerid);}
     return 0;
 }
 

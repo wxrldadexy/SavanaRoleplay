@@ -153,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 40) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 41) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -183,6 +183,7 @@ try {
     if ($installedSchema -lt 38) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/038_news_tolls.sql') -Raw) }
     if ($installedSchema -lt 39) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/039_vehicle_safety_wounds.sql') -Raw) }
     if ($installedSchema -lt 40) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/040_phone_social.sql') -Raw) }
+    if ($installedSchema -lt 41) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/041_property_social.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -214,6 +215,8 @@ GRANT SELECT, INSERT, UPDATE ON savana.news_points TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.news_requests TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.toll_points TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_profiles TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON savana.phone_social_follows TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.business_admissions TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_tweets TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, DELETE ON savana.phone_tweet_likes TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_tweet_comments TO 'savana_app'@'localhost';
@@ -303,6 +306,8 @@ GRANT SELECT, INSERT, UPDATE ON savana.news_points TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.news_requests TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.toll_points TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_profiles TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, DELETE ON savana.phone_social_follows TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.business_admissions TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_tweets TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, DELETE ON savana.phone_tweet_likes TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_tweet_comments TO 'savana_app'@'127.0.0.1';

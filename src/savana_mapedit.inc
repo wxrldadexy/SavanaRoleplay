@@ -75,7 +75,9 @@ stock bool:MapEditMakeExterior(kind,index,const Float:v[3],&pickup,&label,code=0
     {
         case 0:format(title,sizeof title,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}Devlet Marketi\nSahip: Devlet\n{86C79A}Acik | Y ile gir",zone,code);
         case 1:format(title,sizeof title,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}BINCO\nSahip: Devlet\n{86C79A}Acik | Y ile gir",zone,code);
-        case 2:format(title,sizeof title,"Benzin pompasi #%d | /benzinal",index+1);
+        case 2:{format(title,sizeof title,"Benzin pompasi #%d | /benzinal",index+1);
+            new Text3D:l=Create3DTextLabel(title,colour,v[0],v[1],v[2]+1.55,7.0,0);
+            if(l==Text3D:INVALID_3DTEXT_ID)return false;pickup=0;label=_:l+1;return true;}
         case 3:{format(title,sizeof title,"Savana | LSPD\n/gorev");colour=COLOR_INFO;z=v[2];distance=10.0;}
         case 4:{format(title,sizeof title,"All Saints General Hospital\nY - Tedavi ($3000 / 5 dk)");model=1240;z=v[2];height=v[2]+0.7;distance=12.0;}
         case 6:format(title,sizeof title,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}Ammu-Nation\nSahip: Devlet\n{86C79A}Acik | Y ile gir",zone,code);
@@ -99,10 +101,10 @@ stock bool:MapEditMakeInterior(kind,index,code=0)
     if(kind==1)
     {
         new world=BINCO_WORLD+index+1;
-        if(!MapEditMakeVisual(1275,BINCO_DOOR_X,BINCO_RACK_Y,BINCO_Z-0.5,BINCO_Z+0.4,"Y - Kiyafet ve aksesuar",0xF3BB63FF,9.0,world,gPointInsidePickup[kind][index][1],gPointInsideLabel[kind][index][1]))
+        if(!MapEditMakeVisual(1275,BINCO_RACK_X,BINCO_RACK_Y,BINCO_FIT_Z-0.5,BINCO_FIT_Z+0.4,"Y - Kiyafet ve aksesuar",0xF3BB63FF,9.0,world,gPointInsidePickup[kind][index][1],gPointInsideLabel[kind][index][1]))
         {MapEditClearInterior(kind,index);return false;}
     }
-    if(kind==6)return MapEditMakeVisual(1239,AMMU_X,AMMU_COUNTER_Y,AMMU_Z-0.5,AMMU_Z+0.5,"Y - Alisveris",0xD2B578FF,5.0,AMMU_WORLD+index+1,gPointInsidePickup[kind][index][1],gPointInsideLabel[kind][index][1]);
+    if(kind==6)return MapEditMakeVisual(1239,AMMU_COUNTER_X,AMMU_COUNTER_Y,AMMU_Z-0.5,AMMU_Z+0.5,"Y - Alisveris",0xD2B578FF,5.0,AMMU_WORLD+index+1,gPointInsidePickup[kind][index][1],gPointInsideLabel[kind][index][1]);
     return true;
 }
 stock MapEditSwapExterior(kind,index,pickup,label)
@@ -382,7 +384,7 @@ stock MapEditCommand(playerid,const cmdtext[])
             if(!MapEditAdmin(playerid))return AdminNotice(playerid,"Yetki ve uygun dis mekan gerekli.");
             return MapEditList(playerid,kind);
         }
-        if(!strcmp(cmdtext,gMapEditDelete[kind],true))
+        if(!strcmp(cmdtext,gMapEditDelete[kind],true)||(kind==2&&!strcmp(cmdtext,"/benzilsil",true)))
         {
             if(!MapEditAdmin(playerid))return AdminNotice(playerid,"Yetki ve uygun dis mekan gerekli.");
             new index=MapEditNearest(playerid,kind,4.0);

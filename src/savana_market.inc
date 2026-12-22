@@ -3,9 +3,9 @@
 #define MARKET_ITEMS (3)
 #define MARKET_WORLD (2000)
 #define MARKET_INTERIOR (17)
-#define MARKET_EXIT_X (-25.7220)
-#define MARKET_EXIT_Y (-187.8216)
-#define MARKET_ENTRY_Y (-185.8)
+#define MARKET_EXIT_X (-25.9309)
+#define MARKET_EXIT_Y (-187.3453)
+#define MARKET_ENTRY_Y (-185.7)
 #define MARKET_FLOOR_Z (1003.5469)
 #define gMarketPos gPublicPos[0]
 new gMarketNames[MARKET_COUNT][48];
@@ -202,7 +202,7 @@ stock MarketInteract(playerid)
         SetPlayerVirtualWorld(playerid,MARKET_WORLD+biz);
         SetPlayerInterior(playerid,MARKET_INTERIOR);
         SetPlayerPos(playerid,MARKET_EXIT_X,MARKET_ENTRY_Y,MARKET_FLOOR_Z);
-        SetPlayerFacingAngle(playerid,0.0);
+        SetPlayerFacingAngle(playerid,2.3430);
         new Float:a;GetPlayerFacingAngle(playerid,a);
         PositionRemember(playerid,MARKET_EXIT_X,MARKET_ENTRY_Y,MARKET_FLOOR_Z,a,MARKET_WORLD+biz,MARKET_INTERIOR);
         SetCameraBehindPlayer(playerid);TransitionBegin(playerid);

@@ -4,7 +4,7 @@
 #define ECO_BIZ_ID_MAX (1000000)
 #define ECO_BIZ_WORLD (2000000)
 #define ECO_BIZ_NEAR (3.0)
-enum E_ECO_BIZ { EB_ID,EB_ADDRESS,EB_ITEM,EB_PRESET,EB_OWNER,EB_CASH,EB_STOCK,EB_PRICE,EB_SALE,Float:EB_X,Float:EB_Y,Float:EB_Z,Float:EB_A,EB_PICKUP,Text3D:EB_LABEL,EB_EXIT_PICKUP,Text3D:EB_EXIT_LABEL }
+enum E_ECO_BIZ { EB_ID,EB_ADDRESS,EB_ITEM,EB_PRESET,EB_OWNER,EB_CASH,EB_STOCK,EB_PRICE,EB_SALE,Float:EB_X,Float:EB_Y,Float:EB_Z,Float:EB_A,EB_PICKUP,Text3D:EB_LABEL,EB_EXIT_PICKUP,Text3D:EB_EXIT_LABEL,EB_LOCK,EB_FEE,EB_CUSTOM,Float:EB_ENTRY_X,Float:EB_ENTRY_Y,Float:EB_ENTRY_Z,Float:EB_ENTRY_A }
 new gEcoBiz[ECO_BIZ_MAX][E_ECO_BIZ],gEcoBizName[ECO_BIZ_MAX][41],gEcoBizOwner[ECO_BIZ_MAX][25],gEcoBizCount,gEcoBizNextId;
 new const gEcoBizCost[3]={6,10,18};
 // Existing server interiors: market, Binco room, and small office/room.
@@ -24,6 +24,20 @@ stock bool:EcoBusinessPosition(world,interior,Float:x,Float:y,Float:z)
     if(!EcoBizSlot(b))return false;
     new p=gEcoBiz[b][EB_PRESET];
     return p>0&&interior==gEcoBizInterior[p]&&floatabs(x-gEcoBizDoor[p][0])<45.0&&floatabs(y-gEcoBizDoor[p][1])<45.0&&floatabs(z-gEcoBizDoor[p][2])<8.0;
+}
+stock EcoBizDoorPoint(b,Float:out[4])
+{
+    new p=gEcoBiz[b][EB_PRESET];
+    out[0]=gEcoBiz[b][EB_CUSTOM]?gEcoBiz[b][EB_ENTRY_X]:gEcoBizDoor[p][0];
+    out[1]=gEcoBiz[b][EB_CUSTOM]?gEcoBiz[b][EB_ENTRY_Y]:gEcoBizDoor[p][1];
+    out[2]=gEcoBiz[b][EB_CUSTOM]?gEcoBiz[b][EB_ENTRY_Z]:gEcoBizDoor[p][2];
+    out[3]=gEcoBiz[b][EB_CUSTOM]?gEcoBiz[b][EB_ENTRY_A]:0.0;
+    return 1;
+}
+stock bool:EcoBizExitNear(playerid,b)
+{
+    if(!EcoBizInside(playerid,b))return false;
+    new Float:v[4];EcoBizDoorPoint(b,v);return IsPlayerInRangeOfPoint(playerid,2.0,v[0],v[1],v[2]);
 }
 stock bool:EcoBizInside(playerid,b)
 {
@@ -65,16 +79,16 @@ stock EcoBizLabel(b)
     AddressZone(gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],zone,sizeof zone);
     CharDisplayName(gEcoBizOwner[b],owner,sizeof owner);
     if(gEcoBiz[b][EB_OWNER])
-        format(line,sizeof line,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}%s\nMulk degeri: $%s\nSahip: %s\n{86C79A}Is yeri | Y",zone,gEcoBiz[b][EB_ADDRESS],gEcoBizName[b],price,owner);
+        format(line,sizeof line,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}%s\nMulk degeri: $%s\nSahip: %s\n%s",zone,gEcoBiz[b][EB_ADDRESS],gEcoBizName[b],price,owner,gEcoBiz[b][EB_LOCK]?"{D4A7A0}Kilitli":"{86C79A}Acik | Y");
     else format(line,sizeof line,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}%s\nMulk degeri: $%s\nSahip: Devlet\n{86C79A}Satilik | Y",zone,gEcoBiz[b][EB_ADDRESS],gEcoBizName[b],price);
     Update3DTextLabelText(gEcoBiz[b][EB_LABEL],0xD0B16EFF,line);
-    new model=gEcoBiz[b][EB_OWNER]?1239:19470;
+    new model=gEcoBiz[b][EB_OWNER]?(gEcoBiz[b][EB_LOCK]?HOUSE_MARKER_RED:HOUSE_MARKER_GREEN):19470;
     if(GetPickupModel(gEcoBiz[b][EB_PICKUP])!=model)SetPickupModel(gEcoBiz[b][EB_PICKUP],model);
     return 1;
 }
 stock EcoBizMarkers(b)
 {
-    gEcoBiz[b][EB_PICKUP]=CreatePickup(gEcoBiz[b][EB_OWNER]?1239:19470,1,gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],gEcoBiz[b][EB_Z]-0.45,0);
+    gEcoBiz[b][EB_PICKUP]=CreatePickup(gEcoBiz[b][EB_OWNER]?(gEcoBiz[b][EB_LOCK]?HOUSE_MARKER_RED:HOUSE_MARKER_GREEN):19470,1,gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],gEcoBiz[b][EB_Z]-0.45,0);
     gEcoBiz[b][EB_LABEL]=Create3DTextLabel("Savana",0xD0B16EFF,gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],gEcoBiz[b][EB_Z]+0.3,3.5,0,true);
     return EcoBizLabel(b);
 }
@@ -89,7 +103,7 @@ stock EcoBizLoad()
     new Cache:r=mysql_query(gDB,"SELECT COALESCE(MAX(id),0) AS last_id FROM private_businesses");
     if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return 0;}
     cache_get_value_name_int(0,"last_id",gEcoBizNextId);cache_delete(r);gEcoBizNextId++;
-    r=mysql_query(gDB,"SELECT l.id,l.name,l.item_type,l.preset,l.x,l.y,l.z,l.angle,COALESCE(p.owner_character_id,0) AS owner,COALESCE(c.character_name,'') AS owner_name,p.cash,p.stock,p.price,p.sale_price FROM business_locations l JOIN private_businesses p ON p.id=l.id LEFT JOIN characters c ON c.id=p.owner_character_id WHERE l.enabled=1 ORDER BY l.id LIMIT 129");
+    r=mysql_query(gDB,"SELECT l.id,l.name,l.item_type,l.preset,l.x,l.y,l.z,l.angle,COALESCE(p.owner_character_id,0) AS owner,COALESCE(c.character_name,'') AS owner_name,p.cash,p.stock,p.price,p.sale_price,p.locked,p.entry_fee,p.entry_custom,p.entry_x,p.entry_y,p.entry_z,p.entry_a FROM business_locations l JOIN private_businesses p ON p.id=l.id LEFT JOIN characters c ON c.id=p.owner_character_id WHERE l.enabled=1 ORDER BY l.id LIMIT 129");
     if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return 0;}
     new count=cache_num_rows();
     if(count>ECO_BIZ_MAX){cache_delete(r);return 0;}
@@ -103,6 +117,8 @@ stock EcoBizLoad()
         cache_get_value_name_float(b,"x",gEcoBiz[b][EB_X]);cache_get_value_name_float(b,"y",gEcoBiz[b][EB_Y]);cache_get_value_name_float(b,"z",gEcoBiz[b][EB_Z]);cache_get_value_name_float(b,"angle",gEcoBiz[b][EB_A]);
         cache_get_value_name_int(b,"owner",gEcoBiz[b][EB_OWNER]);cache_get_value_name(b,"owner_name",gEcoBizOwner[b],25);
         cache_get_value_name_int(b,"cash",gEcoBiz[b][EB_CASH]);cache_get_value_name_int(b,"stock",gEcoBiz[b][EB_STOCK]);cache_get_value_name_int(b,"price",gEcoBiz[b][EB_PRICE]);cache_get_value_name_int(b,"sale_price",gEcoBiz[b][EB_SALE]);
+        cache_get_value_name_int(b,"locked",gEcoBiz[b][EB_LOCK]);cache_get_value_name_int(b,"entry_fee",gEcoBiz[b][EB_FEE]);cache_get_value_name_int(b,"entry_custom",gEcoBiz[b][EB_CUSTOM]);
+        cache_get_value_name_float(b,"entry_x",gEcoBiz[b][EB_ENTRY_X]);cache_get_value_name_float(b,"entry_y",gEcoBiz[b][EB_ENTRY_Y]);cache_get_value_name_float(b,"entry_z",gEcoBiz[b][EB_ENTRY_Z]);cache_get_value_name_float(b,"entry_a",gEcoBiz[b][EB_ENTRY_A]);
         if(!gEcoBiz[b][EB_ADDRESS]||gEcoBiz[b][EB_ID]<1||gEcoBiz[b][EB_ID]>ECO_BIZ_ID_MAX||gEcoBiz[b][EB_ITEM]<0||gEcoBiz[b][EB_ITEM]>2||gEcoBiz[b][EB_PRESET]<0||gEcoBiz[b][EB_PRESET]>3||!EcoBizNameValid(gEcoBizName[b])||!PositionValid(gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],gEcoBiz[b][EB_Z],gEcoBiz[b][EB_A],0,0))
         {
             cache_delete(r);for(new i;i<count;i++)gEcoBiz[i][EB_ID]=0;return 0;
@@ -113,6 +129,23 @@ stock EcoBizLoad()
     for(new b;b<count;b++)EcoBizMarkers(b);
     return 1;
 }
+stock EcoBizAdmission(playerid,b)
+{
+    new id=gEcoBiz[b][EB_ID],cid=gCharId[playerid],owner=gEcoBiz[b][EB_OWNER],fee=gEcoBiz[b][EB_FEE],q[420],cash,bank;
+    if(fee<100||fee>500||!InvSQL("START TRANSACTION"))return 0;
+    mysql_format(gDB,q,sizeof q,"SELECT paid_at FROM business_admissions WHERE business_id=%d AND character_id=%d AND owner_id=%d AND paid_at>UNIX_TIMESTAMP()-300 FOR UPDATE",id,cid,owner);
+    new Cache:r=mysql_query(gDB,q);new valid=r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0,freeEntry;
+    if(valid)freeEntry=cache_num_rows()>0;
+    if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
+    if(!valid){InvSQL("ROLLBACK");return 0;}
+    if(freeEntry){InvSQL("ROLLBACK");return 1;}
+    if(!MarketWallet(playerid,cash,bank)||bank<fee||gEcoBiz[b][EB_CASH]>BANK_MAX-fee){InvSQL("ROLLBACK");EcoNotice(playerid,"Giris ucreti icin banka bakiyesi veya is yeri kasasi yetersiz.");return 0;}
+    mysql_format(gDB,q,sizeof q,"UPDATE private_businesses SET cash=cash+%d WHERE id=%d AND owner_character_id=%d AND locked=0 AND entry_fee=%d AND cash<=%d",fee,id,owner,fee,BANK_MAX-fee);
+    if(!InvSQL(q,1)||!MarketWriteWallet(playerid,cash,bank-fee)){InvSQL("ROLLBACK");return 0;}
+    mysql_format(gDB,q,sizeof q,"INSERT INTO business_admissions(business_id,character_id,paid_at,owner_id) VALUES(%d,%d,UNIX_TIMESTAMP(),%d) ON DUPLICATE KEY UPDATE paid_at=VALUES(paid_at),owner_id=VALUES(owner_id)",id,cid,owner);
+    if(!InvSQL(q)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return 0;}
+    gEcoBiz[b][EB_CASH]+=fee;MarketWalletHUD(playerid,cash,bank-fee);EcoBizRefreshViewers(b,playerid);return 1;
+}
 stock EcoBizMove(playerid,b,bool:inside)
 {
     if(!EcoBizSlot(b)||!InvCanOpen(playerid))return 0;
@@ -120,10 +153,13 @@ stock EcoBizMove(playerid,b,bool:inside)
     new Float:x=gEcoBiz[b][EB_X],Float:y=gEcoBiz[b][EB_Y],Float:z=gEcoBiz[b][EB_Z],Float:a=gEcoBiz[b][EB_A];
     if(inside)
     {
-        if(!p||!gEcoBiz[b][EB_OWNER]||EcoBizInside(playerid,b))return 0;
-        world=ECO_BIZ_WORLD+gEcoBiz[b][EB_ID];interior=gEcoBizInterior[p];x=gEcoBizDoor[p][0];y=gEcoBizDoor[p][1];z=gEcoBizDoor[p][2];a=0.0;
+        if(!p||!gEcoBiz[b][EB_OWNER]||EcoBizInside(playerid,b)||EcoBizNear(playerid)!=b)return 0;
+        if(gEcoBiz[b][EB_LOCK]){EcoNotice(playerid,"Is yeri kilitli.");return 0;}
+        if(gEcoBiz[b][EB_OWNER]!=gCharId[playerid]&&!EcoBizAdmission(playerid,b))return 0;
+        new Float:v[4];EcoBizDoorPoint(b,v);
+        world=ECO_BIZ_WORLD+gEcoBiz[b][EB_ID];interior=gEcoBizInterior[p];x=v[0];y=v[1];z=v[2];a=v[3];
     }
-    else if(!EcoBizInside(playerid,b)||!IsPlayerInRangeOfPoint(playerid,2.0,gEcoBizDoor[p][0],gEcoBizDoor[p][1],gEcoBizDoor[p][2]))return 0;
+    else if(!EcoBizExitNear(playerid,b)){EcoNotice(playerid,"Cikmak icin kapiya yaklasin.");return 0;}
     SavanaCefClose(playerid);
     SetPlayerVirtualWorld(playerid,world);SetPlayerInterior(playerid,interior);SetPlayerPos(playerid,x,y,z);SetPlayerFacingAngle(playerid,a);SetCameraBehindPlayer(playerid);TransitionBegin(playerid);
     PositionRemember(playerid,x,y,z,a,world,interior);
@@ -159,6 +195,7 @@ stock EcoBizAdminCreate(playerid,price,item,preset,const name[])
     if(b<0)return AdminNotice(playerid,"Is yeri kapasitesi dolu.");
     new Float:x,Float:y,Float:z,Float:a;GetPlayerPos(playerid,x,y,z);GetPlayerFacingAngle(playerid,a);
     if(!PositionValid(x,y,z,a,0,0))return AdminNotice(playerid,"Konum gecersiz.");
+    if(!preset)preset=3;
     new id=gEcoBizNextId,q[384];
     if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"DB mesgul.");
     mysql_format(gDB,q,sizeof q,"INSERT INTO private_businesses(id,price,sale_price) VALUES(%d,%d,%d)",id,gEcoBizCost[item]*2,price);
@@ -169,7 +206,7 @@ stock EcoBizAdminCreate(playerid,price,item,preset,const name[])
     if(!code||!AdminAudit(playerid,playerid,"isyeriolustur",id,item+1,name)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Is yeri olusturulamadi veya mulk numarasi kalmadi.");
     AddressCommitted(code,ADDRESS_BUSINESS,id);
     gEcoBizNextId++;gEcoBizCount++;
-    gEcoBiz[b][EB_ID]=id;gEcoBiz[b][EB_ADDRESS]=code;gEcoBiz[b][EB_ITEM]=item;gEcoBiz[b][EB_PRESET]=preset;gEcoBiz[b][EB_OWNER]=0;gEcoBiz[b][EB_CASH]=0;gEcoBiz[b][EB_STOCK]=0;gEcoBiz[b][EB_PRICE]=gEcoBizCost[item]*2;gEcoBiz[b][EB_SALE]=price;
+    gEcoBiz[b][EB_ID]=id;gEcoBiz[b][EB_ADDRESS]=code;gEcoBiz[b][EB_ITEM]=item;gEcoBiz[b][EB_PRESET]=preset;gEcoBiz[b][EB_OWNER]=0;gEcoBiz[b][EB_LOCK]=0;gEcoBiz[b][EB_FEE]=100;gEcoBiz[b][EB_CUSTOM]=0;gEcoBiz[b][EB_CASH]=0;gEcoBiz[b][EB_STOCK]=0;gEcoBiz[b][EB_PRICE]=gEcoBizCost[item]*2;gEcoBiz[b][EB_SALE]=price;
     gEcoBiz[b][EB_X]=x;gEcoBiz[b][EB_Y]=y;gEcoBiz[b][EB_Z]=z;gEcoBiz[b][EB_A]=a;format(gEcoBizName[b],41,"%s",name);gEcoBizOwner[b][0]=EOS;
     EcoBizMarkers(b);SendClientMessage(playerid,COLOR_INFO,"Savana | Is yeri ID %d | Mulk #%d",id,code);return 1;
 }
@@ -186,7 +223,7 @@ stock EcoBizAdminEdit(playerid,b,op,value,const name[]="")
         }
         case 4:
         {
-            if(value<0||value>3||value==gEcoBiz[b][EB_PRESET]||gEcoBiz[b][EB_OWNER]||EcoBizOccupied(b))return AdminNotice(playerid,"Bos ve sahipsiz is yeri, interior 0-3 gerekli.");
+            if(value<1||value>3||value==gEcoBiz[b][EB_PRESET]||gEcoBiz[b][EB_OWNER]||EcoBizOccupied(b))return AdminNotice(playerid,"Bos ve sahipsiz is yeri, interior 1-3 gerekli.");
             mysql_format(gDB,q,sizeof q,"UPDATE business_locations SET preset=%d WHERE id=%d AND enabled=1",value,id);format(action,sizeof action,"isyeriinterior");
         }
         case 5:

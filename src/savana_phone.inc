@@ -175,8 +175,57 @@ stock PhoneValid(playerid)
 {
     return ((InvCanOpen(playerid)||TaxiPhoneInCar(playerid)) && gInvState[playerid]==INV_CLOSED && gBankReady[playerid] && gBankPhase[playerid]==BANK_CLOSED && !gVehicleMode[playerid] && !gMarketBiz[playerid] && !gItemAnimTimer[playerid]) ? 1 : 0;
 }
+new bool:gPhoneCamera[MAX_PLAYERS],gPhoneCameraTimer[MAX_PLAYERS];
+forward PhoneCameraRestore(playerid,generation,browserid);
+stock PhoneCameraEnd(playerid)
+{
+    if(gPhoneCameraTimer[playerid])KillTimer(gPhoneCameraTimer[playerid]);gPhoneCameraTimer[playerid]=0;
+    if(gPhoneCamera[playerid]&&IsPlayerConnected(playerid))
+    {
+        SetCameraBehindPlayer(playerid);
+        if(!MedicalBlocked(playerid)&&!LawRestricted(playerid)&&!TransitionActive(playerid)&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)TogglePlayerControllable(playerid,true);
+    }
+    gPhoneCamera[playerid]=false;return 1;
+}
+public PhoneCameraRestore(playerid,generation,browserid)
+{
+    gPhoneCameraTimer[playerid]=0;
+    if(!SessionMatches(playerid,generation,AUTH_READY)||gCefMode[playerid]!=PHONE_MODE||gCefBrowser[playerid]!=browserid)return 1;
+    PhoneCameraEnd(playerid);
+    CEF_FocusBrowser(playerid,browserid,true);
+    CEF_EmitEvent(playerid,browserid,"savana:camerarestore",CEF_INT(1));return 1;
+}
+stock PhoneCameraAction(playerid,action,mode,angle)
+{
+    if(action==57){PhoneCameraEnd(playerid);return PhoneNotice(playerid,"Kamera kapatildi.");}
+    if(GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||MedicalBlocked(playerid)||LawRestricted(playerid)||TransitionActive(playerid))return PhoneNotice(playerid,"Kamera icin yaya ve uygun durumda olmalisin.");
+    if(action==58)
+    {
+        if(!gPhoneCamera[playerid]||gPhoneCameraTimer[playerid])return PhoneNotice(playerid,"Once kadraji ayarla.");
+        gPhoneCameraTimer[playerid]=SetTimerEx("PhoneCameraRestore",8000,false,"iii",playerid,gGeneration[playerid],gCefBrowser[playerid]);
+        if(!gPhoneCameraTimer[playerid]){PhoneCameraEnd(playerid);return PhoneNotice(playerid,"Kamera hazirlanamadi.");}
+        CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:cameracapture",CEF_INT(8));
+        CEF_FocusBrowser(playerid,gCefBrowser[playerid],false);return 1;
+    }
+    if(action!=56||mode<0||mode>1||angle< -60||angle>60||gPhoneCameraTimer[playerid])return PhoneNotice(playerid,"Gecersiz kamera ayari.");
+    new Float:x,Float:y,Float:z,Float:a;GetPlayerPos(playerid,x,y,z);GetPlayerFacingAngle(playerid,a);a+=float(angle);
+    new Float:dx=-floatsin(a,degrees),Float:dy=floatcos(a,degrees);
+    gPhoneCamera[playerid]=true;TogglePlayerControllable(playerid,false);
+    if(mode)
+    {
+        SetPlayerCameraPos(playerid,x+dx*1.8,y+dy*1.8,z+0.85);
+        SetPlayerCameraLookAt(playerid,x,y,z+0.7);
+    }
+    else
+    {
+        SetPlayerCameraPos(playerid,x+dx*0.65,y+dy*0.65,z+0.72);
+        SetPlayerCameraLookAt(playerid,x+dx*12.0,y+dy*12.0,z+0.72);
+    }
+    return PhoneNotice(playerid,"Kamera kadraji ayarlandi.");
+}
 stock PhoneRelease(playerid)
 {
+    PhoneCameraEnd(playerid);
     if(IsPlayerConnected(playerid))
     {
         if(gPhoneAttached[playerid])RemovePlayerAttachedObject(playerid,PHONE_ANIM_SLOT);
@@ -372,13 +421,14 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
         if(a==1)CallSilentSet(playerid,b);
         return PhoneSnapshot(playerid);
     }
+    if(action>=56&&action<=58){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return PhoneCameraAction(playerid,action,a,b);}
     if(profile[PH_AIRPLANE])return PhoneNotice(playerid,"Ucak modu acik. Ayarlardan kapatin.");
     if(action==41){if(!profile[PH_POWERED]||!number)return PhoneNotice(playerid,"Telefon hatti gerekli.");return TaxiSearch(playerid,hex);}
     if(action>=21&&action<=24){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return PhoneGpsAction(playerid,action,a);}
     if(action>=33&&action<=40){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return PhoneSaleAction(playerid,action,a,b);}
     if(action>=25&&action<=30){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return action<=26?PhoneBillAction(playerid,action,a):PhoneVehicleAction(playerid,action,a);}
     if(!profile[PH_POWERED] || (!number&&action!=7))return PhoneNotice(playerid,"Telefon acik ve hat aktif olmali.");
-    if(action>=43&&action<=48)
+    if(action>=43&&action<=55)
     {
         if(action>=45){new t=GetTickCount();if(gPhoneLastAction[playerid]&&t-gPhoneLastAction[playerid]<800)return PhoneNotice(playerid,"Biraz bekleyip tekrar deneyin.");gPhoneLastAction[playerid]=t;}
         return SocialAction(playerid,action,a,b,hex);

@@ -24,15 +24,14 @@ stock bool:BankAtmCreate(slot,id,Float:x,Float:y,Float:z,Float:a)
 {
     new objectid=CreateObject(19324,x,y,z,0.0,0.0,a,80.0);
     if(objectid==INVALID_OBJECT_ID)return false;
-    new Text3D:label=Create3DTextLabel("Savana Bank\n/atm - /banka",0xD8B474FF,x,y,z+1.6,15.0,0,false);
-    if(label==Text3D:INVALID_3DTEXT_ID){DestroyObject(objectid);return false;}
+    new Text3D:label=Text3D:INVALID_3DTEXT_ID;
     gBankAtm[slot][ATM_ID]=id;gBankAtm[slot][ATM_X]=x;gBankAtm[slot][ATM_Y]=y;gBankAtm[slot][ATM_Z]=z;gBankAtm[slot][ATM_A]=a;gBankAtm[slot][ATM_OBJECT]=objectid;gBankAtm[slot][ATM_LABEL]=label;
     return true;
 }
 stock BankAtmDestroy(slot)
 {
     if(!gBankAtm[slot][ATM_ID])return 1;
-    DestroyObject(gBankAtm[slot][ATM_OBJECT]);Delete3DTextLabel(gBankAtm[slot][ATM_LABEL]);gBankAtm[slot][ATM_ID]=0;
+    DestroyObject(gBankAtm[slot][ATM_OBJECT]);gBankAtm[slot][ATM_ID]=0;
     return 1;
 }
 stock BankSetup()

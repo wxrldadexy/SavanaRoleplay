@@ -628,3 +628,27 @@ html[data-cef-view="phone"] #phone.light {
 /* The collapsed composer must be removed from layout and focus in both legacy CEF
    and modern Chromium, not merely clipped by the native details implementation. */
 #phone #messages .message-new:not([open]) > :not(summary){display:none!important}
+
+/* All app content stays above the home indicator; only the inner pane scrolls. */
+#phone #refresh,#phone footer #close{display:none!important}
+#phone footer{position:relative;flex-shrink:0;z-index:2}
+#phone #app,#phone .sub,#phone .twitter-pane{min-height:0;min-width:0;max-width:100%;box-sizing:border-box}
+#phone #app{overflow:hidden}
+#phone .sub{overflow-y:auto;overflow-x:hidden;padding-bottom:12px;scrollbar-width:none}
+#phone .sub::-webkit-scrollbar,#phone .twitter-feed-scroll::-webkit-scrollbar{display:none}
+#phone #thread{overflow:hidden}
+#phone #thread .compose{flex-shrink:0}
+#phone #thread #message-list{min-height:0;flex:1 1 auto;overflow:auto}
+#phone #twitter-profile,#phone #twitter-people{display:flex;flex-direction:column;gap:10px;overflow:auto;padding:8px}
+#phone #twitter-profile[hidden],#phone #twitter-people[hidden]{display:none!important}
+#phone .social-toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#phone #social-profile-info{text-align:center;overflow-wrap:anywhere}
+#phone #social-edit{display:grid;gap:6px}
+#phone #social-edit[hidden]{display:none}
+#phone #social-people-list{display:grid;gap:5px}
+#phone #social-search{min-width:0;flex:1}
+#phone #photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#phone .photo-card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
+#phone .tile.camera,#phone .tile.photos{display:grid;place-items:center;background:#667b81;color:white;font-size:24px}
+
+#phone .social-verified{color:#1688dd;font-weight:bold;margin-left:4px}

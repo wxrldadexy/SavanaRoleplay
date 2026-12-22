@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (40)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (41)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -424,7 +424,7 @@ assert 'gMedCode[i]==MED_CK||gMedRespawnPending[i]' in med
 assert 'if(!initial&&gMedCode[playerid]&&gMedCode[playerid]!=MED_CK)' in game and 'if(initial&&!gMedCode[playerid])' in game
 assert 'MedicalDown(playerid,_:reason)' in game and '[SAVANA][SESSION] disconnect' in game
 assert 'bankPending=true;scheduleLive()' in read('cef/savana/phone.js') and 'if(!send(7))' in read('cef/savana/phone.js')
-assert '<div id="actions" hidden>' in read('cef/savana/house.html') and '$("actions").hidden=false' in read('cef/savana/house.js')
+assert '<div id="actions" hidden>' in read('cef/savana/house.html') and '$("actions").hidden=housePage==="operations"' in read('cef/savana/house.js')
 assert 'savana:banktransfer' not in cef and 'savana:banktransfer' not in read('cef/savana/bank.js')
 assert 'atm-transfer' not in read('cef/savana/bank.html')
 assert 'HouseRentalCommand(playerid,cmdtext)' in game and 'HouseOfferReset(playerid)' in game
@@ -668,7 +668,7 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (40)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (41)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
 
 # v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.
@@ -709,7 +709,7 @@ assert 'FOR UPDATE' in economy and 'AdminLevel(playerid)<ADMIN_OWNER' in biz
 assert 'EcoBusinessPosition(world,interior,x,y,z)' in read('src/savana_position.inc')
 assert 'savana:adminbusiness' in cef and 'savana:adminbusiness' in read('cef/savana/admin.js')
 assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test and 'PHONE_THREAD_INDEX_OK' in local_test
-assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 40' in local_test
+assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 41' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
 
@@ -856,3 +856,14 @@ assert "SPECIAL_ACTION_CARRY" in safety_medical and "gMedCarryGeneration" in saf
 assert "CreateObject(3465" in safety_fuel and "RemoveBuildingForPlayer(playerid,1676" in safety_fuel and "RemoveBuildingForPlayer(playerid,1686" in safety_fuel
 assert "039_vehicle_safety_wounds.sql" in local_test and "VEHICLE_SAFETY_OK" in local_test and "MEDICAL_WOUND_OK" in local_test
 print("PASS: vehicle health reserve, lock flash, persistent wound and guarded carry contracts.")
+
+# v0.41: additive property and social state.
+upgrade=read("sql/041_property_social.sql")
+assert "entry_fee BETWEEN 100 AND 500" in upgrade and "business_admissions" in upgrade
+assert "paid_at>UNIX_TIMESTAMP()-300" in biz and "cash=cash+%d" in biz
+assert "action!=2&&action!=5" in economy and "EcoBizExitNear(playerid,b)" in economy
+assert "uq_social_handle" in upgrade and "phone_social_follows" in upgrade
+assert "SocialProfile" in read("src/savana_phone_social.inc") and "AdminLevel(playerid)<ADMIN_OWNER" in read("src/savana_phone_social.inc")
+assert "PhoneCameraEnd(playerid)" in phone and "PhoneCameraRestore" in phone
+assert "retired=1" in vehicle_opt and "v.retired=0" in vehicle_opt
+print("PASS: paid business access, independent Twitter profile, safe camera return and archived vehicle sale source checks.")

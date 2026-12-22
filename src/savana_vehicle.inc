@@ -4,6 +4,9 @@
 #define VEH_CATALOGUE (6)
 #define VEH_SHOW_WORLD (4000)
 #define VEH_TEST_WORLD (5000)
+#define VEH_BUYBACK_X (545.9221)
+#define VEH_BUYBACK_Y (-1292.5021)
+#define VEH_BUYBACK_Z (17.2422)
 #define VEH_DEALER_X (539.0)
 #define VEH_DEALER_Y (-1292.5)
 #define VEH_DEALER_Z (17.2)
@@ -11,9 +14,10 @@
 #define VEH_DELIVERY_Y (-1282.0)
 #define VEH_DELIVERY_Z (17.2)
 // Private, player-object showroom well above the physical map; never a saved player location.
-#define VEH_PREVIEW_X (1900.0)
-#define VEH_PREVIEW_Y (-2490.0)
-#define VEH_PREVIEW_Z (850.0)
+#define VEH_PREVIEW_X (gVehPreviewOrigin[playerid][0])
+#define VEH_PREVIEW_Y (gVehPreviewOrigin[playerid][1])
+#define VEH_PREVIEW_Z (gVehPreviewOrigin[playerid][2])
+new Float:gVehPreviewOrigin[MAX_PLAYERS][3];
 #define VEH_PREVIEW_ANGLE (155.0)
 #define VEH_ORBIT_INITIAL (125)
 #define VEH_FUEL_X (1942.3)
@@ -393,7 +397,7 @@ stock VehicleStart()
     gVehReady=false;
     if (!DatabaseReady()) return 0;
     ManualVehicleEngineAndLights();
-    new Cache:result=mysql_query(gDB,"SELECT v.*, COALESCE(p.plate_number,0) AS plate_number,COALESCE(v.roleplay_health,v.health) AS rp_health FROM character_vehicles v LEFT JOIN vehicle_plates p ON p.vehicle_id=v.id ORDER BY v.id LIMIT 301");
+    new Cache:result=mysql_query(gDB,"SELECT v.*, COALESCE(p.plate_number,0) AS plate_number,COALESCE(v.roleplay_health,v.health) AS rp_health FROM character_vehicles v LEFT JOIN vehicle_plates p ON p.vehicle_id=v.id WHERE v.retired=0 ORDER BY v.id LIMIT 301");
     if (result==MYSQL_INVALID_CACHE || mysql_errno(gDB)!=0){if(result!=MYSQL_INVALID_CACHE)cache_delete(result);return 0;}
     new rows=cache_num_rows(),bool:ok=rows<=VEH_LIMIT;
     if (ok) for (new i; i<rows; i++)
@@ -414,6 +418,7 @@ stock VehicleStart()
         if(!gVehicles[i][V_PLATE])gVehicles[i][V_PLATE]=VehicleAllocatePlate(gVehicles[i][V_DB]);
         if(!gVehicles[i][V_PLATE]||(!gVehicles[i][V_PARKED]&&!gVehicles[i][V_TAX_SEIZED]&&!VehicleCreateSlot(i)))return 0;
     }
+    Create3DTextLabel("Savana Motors | Sisteme sat (%50)\nArac islemleri",0xD2B578FF,VEH_BUYBACK_X,VEH_BUYBACK_Y,VEH_BUYBACK_Z+0.6,12.0,0);
     CreatePickup(1239,1,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,0);
     Create3DTextLabel("Savana Motors | Y - Galeri",0xD2B578FF,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z+0.5,25.0,0);
     if(!VehicleGarageBlockers())return 0;
@@ -692,7 +697,9 @@ stock VehicleGallery(playerid)
     GetPlayerTime(playerid,gVehOldHour[playerid],gVehOldMinute[playerid]);gVehSceneTime[playerid]=true;
     gVehOldWeather[playerid]=GetPlayerWeather(playerid);
     SetPlayerTime(playerid,13,0);SetPlayerWeather(playerid,0);
-    SetPlayerVirtualWorld(playerid,VEH_SHOW_WORLD+playerid);SetPlayerPos(playerid,VEH_PREVIEW_X+45.0,VEH_PREVIEW_Y+45.0,VEH_PREVIEW_Z);
+    GetPlayerPos(playerid,gVehPreviewOrigin[playerid][0],gVehPreviewOrigin[playerid][1],gVehPreviewOrigin[playerid][2]);
+    gVehPreviewOrigin[playerid][2]+=35.0;
+    SetPlayerVirtualWorld(playerid,VEH_SHOW_WORLD+playerid);
     TogglePlayerControllable(playerid,false);
     if(!VehicleShowroomBuild(playerid))return VehicleClose(playerid);
     if (!VehiclePreview(playerid,0,0)) return VehicleClose(playerid);
@@ -942,6 +949,26 @@ stock VehicleRearDoors(slot)
     new model=gVehicles[slot][V_MODEL];
     return (model==405 || model==426 || model==560) ? 1 : 0;
 }
+stock VehicleSystemSell(playerid,slot)
+{
+    new id=gVehicles[slot][V_DB],vid=gVehicles[slot][V_ID],cat=VehicleCatalogue(gVehicles[slot][V_MODEL]);
+    if(cat<0||gVehicles[slot][V_OWNER]!=gCharId[playerid]||GetPlayerState(playerid)!=PLAYER_STATE_DRIVER||GetPlayerVehicleID(playerid)!=vid||!IsPlayerInRangeOfPoint(playerid,7.0,VEH_BUYBACK_X,VEH_BUYBACK_Y,VEH_BUYBACK_Z)||gVehicles[slot][V_CITY_IMPOUND]||gVehicles[slot][V_TAX_SEIZED]||VehicleTimedBusy(playerid))return VehicleNotice(playerid,"Sahibi oldugun aracla sistem satis noktasinda dur.");
+    for(new i,limit=PlayerSlotLimit();i<limit;i++)if(i!=playerid&&IsPlayerConnected(i)&&IsPlayerInAnyVehicle(i)&&GetPlayerVehicleID(i)==vid)return VehicleNotice(playerid,"Once yolcular inmeli.");
+    new cash,bank,qty[3],q[400],price=gVehPrices[cat]/2;
+    if(!InvSQL("START TRANSACTION"))return VehicleNotice(playerid,"Veritabani mesgul.");
+    if(!VehicleTrunkRead(slot,qty,true)||qty[0]||qty[1]||qty[2]||!ArmoryEmpty(2,id)||!MarketWallet(playerid,cash,bank)||bank>BANK_MAX-price)return VehicleAbort(playerid,"Bagaj bos olmali; banka kapasitesini kontrol et.");
+    mysql_format(gDB,q,sizeof q,"UPDATE character_vehicles SET retired=1,parked=1,locked=1 WHERE id=%d AND owner_character_id=%d AND retired=0 AND city_impound=0 AND tax_seized=0 AND NOT EXISTS(SELECT 1 FROM character_bills WHERE kind=2 AND asset_id=%d AND paid_at=0)",id,gCharId[playerid],id);
+    if(!InvSQL(q,1))return VehicleAbort(playerid,"Arac satilamadi veya vergi borcu var.");
+    mysql_format(gDB,q,sizeof q,"DELETE FROM vehicle_key_items WHERE vehicle_id=%d",id);if(!InvSQL(q))return VehicleAbort(playerid,"Anahtar iptal edilemedi.");
+    mysql_format(gDB,q,sizeof q,"DELETE FROM vehicle_keys WHERE vehicle_id=%d",id);if(!InvSQL(q))return VehicleAbort(playerid,"Anahtar iptal edilemedi.");
+    mysql_format(gDB,q,sizeof q,"DELETE FROM vehicle_sale_listings WHERE vehicle_id=%d",id);if(!InvSQL(q)||!GovernmentPost(playerid,-price,"vehicle_buyback",id)||!MarketWriteWallet(playerid,cash,bank+price)||!InvSQL("COMMIT"))return VehicleAbort(playerid,"Satis tamamlanamadi; devlet kasasini kontrol edin.");
+    MarketWalletHUD(playerid,cash,bank+price);VehicleClose(playerid);VehicleFlashCancel(slot);
+    RemovePlayerFromVehicle(playerid);gVehRuntimeSlot[vid]=0;DestroyVehicle(vid);
+    for(new i;i<sizeof gVehicles[];i++)gVehicles[slot][i]=0;
+    SaleTick();
+    SendClientMessage(playerid,COLOR_INFO,"Savana | Aracin sisteme satildi. Bankana $%d yatirildi.",price);
+    return 1;
+}
 stock VehicleControl(playerid,action,item,amount,revision)
 {
     if (!VehicleModalValid(playerid,5)) return VehicleClose(playerid);
@@ -954,6 +981,18 @@ stock VehicleControl(playerid,action,item,amount,revision)
         if(action!=2&&action!=4&&action!=10){VehicleSnapshot(playerid);return VehicleNotice(playerid,"Bu islem icin surucu koltugunda olmalisiniz.");}
     }
     else if(action==4||action==10){VehicleSnapshot(playerid);return VehicleNotice(playerid,"Once aractan inin.");}
+    if(action==15)
+    {
+        if(gVehicles[slot][V_OWNER]!=gCharId[playerid])return VehicleNotice(playerid,"Arac sahibi gerekli.");
+        new q[200];if(!InvSQL("START TRANSACTION"))return VehicleNotice(playerid,"Veritabani mesgul.");
+        mysql_format(gDB,q,sizeof q,"DELETE FROM vehicle_key_items WHERE vehicle_id=%d",gVehicles[slot][V_DB]);
+        if(!InvSQL(q))return VehicleAbort(playerid,"Anahtarlar sifirlanamadi.");
+        mysql_format(gDB,q,sizeof q,"DELETE FROM vehicle_keys WHERE vehicle_id=%d",gVehicles[slot][V_DB]);
+        if(!InvSQL(q)||!InvSQL("COMMIT"))return VehicleAbort(playerid,"Anahtarlar sifirlanamadi.");
+        for(new p,limit=PlayerSlotLimit();p<limit;p++)if(IsPlayerConnected(p)&&gInvState[p]==INV_OPEN)SavanaCefSnapshot(p);
+        VehicleSnapshot(playerid);return VehicleNotice(playerid,"Kopya arac anahtarlari iptal edildi.");
+    }
+    if(action==16)return VehicleSystemSell(playerid,slot);
     if(action==14){SalePost(playerid,gVehicles[slot][V_DB],amount);return VehicleSnapshot(playerid);}
     if (action==1)
     {

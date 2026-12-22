@@ -545,8 +545,7 @@ stock BankAtmEditSave(playerid,Float:x,Float:y,Float:z,Float:a)
     if(!InvSQL(query)||!AdminAudit(playerid,playerid,"atmduzenle",id,0,detail)||!InvSQL("COMMIT")){BankAtmEditCancel(playerid,false);return AdminRollback(playerid,"ATM kaydedilemedi.");}
     gBankAtm[slot][ATM_X]=x;gBankAtm[slot][ATM_Y]=y;gBankAtm[slot][ATM_Z]=z;gBankAtm[slot][ATM_A]=a;
     SetObjectPos(gBankAtm[slot][ATM_OBJECT],x,y,z);SetObjectRot(gBankAtm[slot][ATM_OBJECT],0.0,0.0,a);
-    Delete3DTextLabel(gBankAtm[slot][ATM_LABEL]);
-    gBankAtm[slot][ATM_LABEL]=Create3DTextLabel("Savana Bank\n/atm - /banka",0xD8B474FF,x,y,z+1.6,15.0,0,false);
+    gBankAtm[slot][ATM_LABEL]=Text3D:INVALID_3DTEXT_ID;
     BankAtmEditCancel(playerid,false);
     return AdminNotice(playerid,"ATM konumu ve acisi kalici kaydedildi.");
 }

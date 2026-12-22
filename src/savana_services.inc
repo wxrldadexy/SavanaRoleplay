@@ -8,7 +8,8 @@
 #define AMMU_X (286.15)
 #define AMMU_Y (-40.64)
 #define AMMU_Z (1001.52)
-#define AMMU_COUNTER_Y (-29.0)
+#define AMMU_COUNTER_Y (-38.3363)
+#define AMMU_COUNTER_X (295.8035)
 #define BAT_PRICE (150)
 #define EXAM_X (1219.1810)
 #define EXAM_Y (-1812.0679)
@@ -131,7 +132,7 @@ stock AmmuMove(playerid,index,bool:inside)
 stock bool:ServiceNear(playerid,kind)
 {
     if(!CharacterReady(playerid)||MedicalBlocked(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT )return false;
-    if(kind==1)return AmmuWorld(GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid))&&IsPlayerInRangeOfPoint(playerid,3.5,AMMU_X,AMMU_COUNTER_Y,AMMU_Z);
+    if(kind==1)return AmmuWorld(GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid))&&IsPlayerInRangeOfPoint(playerid,3.5,AMMU_COUNTER_X,AMMU_COUNTER_Y,AMMU_Z);
     if(GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
     if(kind==2)return IsPlayerInRangeOfPoint(playerid,3.0,EXAM_X,EXAM_Y,EXAM_Z);
     return false;

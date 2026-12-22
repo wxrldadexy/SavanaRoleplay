@@ -64,19 +64,20 @@ stock SocialNotify(charid,kind,actorid)
 }
 stock SocialEmitTweet(playerid,index)
 {
-    new tid,author,media,stamp,likes,liked,comments,avatar,body[SOCIAL_HEX_LIMIT+1],name[25];
+    new tid,author,media,stamp,likes,liked,comments,avatar,body[SOCIAL_HEX_LIMIT+1],name[25],handle[25],verified;
     cache_get_value_name_int(index,"id",tid);cache_get_value_name_int(index,"author_id",author);
     cache_get_value_name_int(index,"media",media);cache_get_value_name_int(index,"created_at",stamp);
     cache_get_value_name_int(index,"likes",likes);cache_get_value_name_int(index,"liked",liked);cache_get_value_name_int(index,"comments",comments);
     cache_get_value_name_int(index,"avatar",avatar);cache_get_value_name(index,"body_hex",body,sizeof body);cache_get_value_name(index,"character_name",name,sizeof name);
-    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:socialtweet",CEF_INT(tid),CEF_STR(name),CEF_STR(body),CEF_INT(media),CEF_INT(stamp),CEF_INT(likes),CEF_INT(liked),CEF_INT(comments),CEF_INT(author==gCharId[playerid]),CEF_INT(avatar));
+    cache_get_value_name(index,"handle",handle,sizeof handle);cache_get_value_name_int(index,"verified",verified);
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:socialtweet",CEF_INT(tid),CEF_STR(name),CEF_STR(body),CEF_INT(media),CEF_INT(stamp),CEF_INT(likes),CEF_INT(liked),CEF_INT(comments),CEF_INT(author==gCharId[playerid]),CEF_INT(avatar),CEF_INT(author),CEF_STR(handle),CEF_INT(verified));
     return 1;
 }
-stock SocialList(playerid,postid,before=0)
+stock SocialList(playerid,postid,before=0,authorFilter=0)
 {
     if(postid<0||before<0)return PhoneNotice(playerid,"Gecersiz sayfa.");
-    new query[1400],id=gCharId[playerid],browserid=gCefBrowser[playerid],admin=AdminLevel(playerid)>0;
-    mysql_format(gDB,query,sizeof query,"SELECT t.id,t.author_id,t.body_hex,t.media,t.created_at,c.character_name,p.avatar,(SELECT COUNT(*) FROM phone_tweet_likes l WHERE l.tweet_id=t.id) AS likes,EXISTS(SELECT 1 FROM phone_tweet_likes l WHERE l.tweet_id=t.id AND l.character_id=%d) AS liked,(SELECT COUNT(*) FROM phone_tweet_comments m WHERE m.tweet_id=t.id AND m.hidden_at=0) AS comments FROM phone_tweets t JOIN characters c ON c.id=t.author_id JOIN phone_profiles p ON p.character_id=t.author_id WHERE t.hidden_at=0 AND (%d=0 OR t.id=%d) AND (%d=0 OR t.id<%d OR %d<>0) ORDER BY t.id DESC LIMIT %d",id,postid,postid,before,before,postid,postid?1:SOCIAL_PAGE_SIZE);
+    new query[2000],id=gCharId[playerid],browserid=gCefBrowser[playerid],admin=AdminLevel(playerid)>0;
+    mysql_format(gDB,query,sizeof query,"SELECT t.id,t.author_id,t.body_hex,t.media,t.created_at,c.character_name,COALESCE(p.social_avatar,p.avatar) AS avatar,COALESCE(p.social_handle,CONCAT('sv',p.character_id)) AS handle,p.social_verified AS verified,(SELECT COUNT(*) FROM phone_tweet_likes l WHERE l.tweet_id=t.id) AS likes,EXISTS(SELECT 1 FROM phone_tweet_likes l WHERE l.tweet_id=t.id AND l.character_id=%d) AS liked,(SELECT COUNT(*) FROM phone_tweet_comments m WHERE m.tweet_id=t.id AND m.hidden_at=0) AS comments FROM phone_tweets t JOIN characters c ON c.id=t.author_id JOIN phone_profiles p ON p.character_id=t.author_id WHERE t.hidden_at=0 AND (%d=0 OR t.author_id=%d) AND (%d=0 OR t.id=%d) AND (%d=0 OR t.id<%d OR %d<>0) ORDER BY t.id DESC LIMIT %d",id,authorFilter,authorFilter,postid,postid,before,before,postid,postid?1:SOCIAL_PAGE_SIZE);
     new Cache:r=mysql_query(gDB,query);
     if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return PhoneNotice(playerid,"Tweetler okunamadi.");}
     new rows=cache_num_rows();
@@ -85,16 +86,17 @@ stock SocialList(playerid,postid,before=0)
     cache_delete(r);
     if(postid&&rows)
     {
-        mysql_format(gDB,query,sizeof query,"SELECT m.id,m.author_id,m.body_hex,m.created_at,c.character_name,p.avatar FROM phone_tweet_comments m JOIN characters c ON c.id=m.author_id JOIN phone_profiles p ON p.character_id=m.author_id WHERE m.tweet_id=%d AND m.hidden_at=0 AND (%d=0 OR m.id<%d) ORDER BY m.id DESC LIMIT %d",postid,before,before,SOCIAL_PAGE_SIZE);
+        mysql_format(gDB,query,sizeof query,"SELECT m.id,m.author_id,m.body_hex,m.created_at,c.character_name,COALESCE(p.social_avatar,p.avatar) AS avatar,COALESCE(p.social_handle,CONCAT('sv',p.character_id)) AS handle,p.social_verified AS verified FROM phone_tweet_comments m JOIN characters c ON c.id=m.author_id JOIN phone_profiles p ON p.character_id=m.author_id WHERE m.tweet_id=%d AND m.hidden_at=0 AND (%d=0 OR m.id<%d) ORDER BY m.id DESC LIMIT %d",postid,before,before,SOCIAL_PAGE_SIZE);
         r=mysql_query(gDB,query);
         if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return PhoneNotice(playerid,"Yorumlar okunamadi.");}
         rows=cache_num_rows();
         for(new i;i<rows;i++)
         {
-            new cid,author,stamp,avatar,body[SOCIAL_HEX_LIMIT+1],name[25];
+            new cid,author,stamp,avatar,body[SOCIAL_HEX_LIMIT+1],name[25],handle[25],verified;
             cache_get_value_name_int(i,"id",cid);cache_get_value_name_int(i,"author_id",author);cache_get_value_name_int(i,"created_at",stamp);cache_get_value_name_int(i,"avatar",avatar);
             cache_get_value_name(i,"body_hex",body,sizeof body);cache_get_value_name(i,"character_name",name,sizeof name);
-            CEF_EmitEvent(playerid,browserid,"savana:socialcomment",CEF_INT(cid),CEF_STR(name),CEF_STR(body),CEF_INT(stamp),CEF_INT(author==id),CEF_INT(avatar));
+            cache_get_value_name(i,"handle",handle,sizeof handle);cache_get_value_name_int(i,"verified",verified);
+            CEF_EmitEvent(playerid,browserid,"savana:socialcomment",CEF_INT(cid),CEF_STR(name),CEF_STR(body),CEF_INT(stamp),CEF_INT(author==id),CEF_INT(avatar),CEF_INT(author),CEF_STR(handle),CEF_INT(verified));
         }
         cache_delete(r);
     }
@@ -159,8 +161,83 @@ stock SocialHide(playerid,postid,commentid)
     SocialPulse(postid,4,playerid);
     return SocialList(playerid,commentid?postid:0);
 }
+stock bool:SocialHandle(const hex[],out[],size,bool:reserved=true)
+{
+    if(!PhoneHex(hex,40))return false;
+    new n=strlen(hex)/2;if(n<3||n>20||n>=size)return false;
+    for(new i;i<n;i++)
+    {
+        new c=SocialHexByte(hex,i*2);
+        if(c>='A'&&c<='Z')c+=32;
+        if(!((c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='_'))return false;
+        out[i]=c;
+    }
+    out[n]=EOS;
+    if(reserved&&out[0]=='s'&&out[1]=='v'&&out[2]>='0'&&out[2]<='9')return false;
+    return true;
+}
+stock SocialProfile(playerid,target)
+{
+    new id=gCharId[playerid],q[960];if(!target)target=id;
+    mysql_format(gDB,q,sizeof q,"SELECT p.character_id,c.character_name,COALESCE(p.social_handle,CONCAT('sv',p.character_id)) AS handle,p.social_bio,COALESCE(p.social_avatar,p.avatar) AS avatar,p.social_verified,(SELECT COUNT(*) FROM phone_social_follows WHERE followed=p.character_id) AS followers,(SELECT COUNT(*) FROM phone_social_follows WHERE follower=p.character_id) AS following,EXISTS(SELECT 1 FROM phone_social_follows WHERE follower=%d AND followed=p.character_id) AS follows FROM phone_profiles p JOIN characters c ON c.id=p.character_id WHERE p.character_id=%d AND p.number IS NOT NULL",id,target);
+    new Cache:r=mysql_query(gDB,q);
+    if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)||cache_num_rows()!=1){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return PhoneNotice(playerid,"Profil bulunamadi.");}
+    new name[25],handle[25],bio[SOCIAL_HEX_LIMIT+1],avatar,verified,followers,following,follows;
+    cache_get_value_name(0,"character_name",name,sizeof name);cache_get_value_name(0,"handle",handle,sizeof handle);cache_get_value_name(0,"social_bio",bio,sizeof bio);
+    cache_get_value_name_int(0,"avatar",avatar);cache_get_value_name_int(0,"social_verified",verified);cache_get_value_name_int(0,"followers",followers);cache_get_value_name_int(0,"following",following);cache_get_value_name_int(0,"follows",follows);cache_delete(r);
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:socialprofile",CEF_INT(target),CEF_STR(name),CEF_STR(handle),CEF_STR(bio),CEF_INT(avatar),CEF_INT(verified),CEF_INT(followers),CEF_INT(following),CEF_INT(follows),CEF_INT(target==id),CEF_INT(AdminLevel(playerid)>=ADMIN_OWNER));
+    return SocialList(playerid,0,0,target);
+}
+stock SocialPeople(playerid,mode,target,const hex[])
+{
+    new q[860],handle[25];
+    if(mode==52)
+    {
+        if(!SocialHandle(hex,handle,sizeof handle,false))return PhoneNotice(playerid,"Arama icin 3-20 harf/rakam girin.");
+        mysql_format(gDB,q,sizeof q,"SELECT p.character_id,c.character_name,COALESCE(p.social_handle,CONCAT('sv',p.character_id)) AS handle,p.social_verified FROM phone_profiles p JOIN characters c ON c.id=p.character_id WHERE p.number IS NOT NULL AND (COALESCE(p.social_handle,CONCAT('sv',p.character_id)) LIKE CONCAT('%e','%%') OR c.character_name LIKE CONCAT('%e','%%')) ORDER BY p.character_id LIMIT 30",handle,handle);
+    }
+    else
+    {
+        if(target<=0)return PhoneNotice(playerid,"Profil bulunamadi.");
+        mysql_format(gDB,q,sizeof q,"SELECT p.character_id,c.character_name,COALESCE(p.social_handle,CONCAT('sv',p.character_id)) AS handle,p.social_verified FROM phone_social_follows f JOIN phone_profiles p ON p.character_id=%s JOIN characters c ON c.id=p.character_id WHERE %s=%d ORDER BY p.character_id LIMIT 30",mode==53?"f.follower":"f.followed",mode==53?"f.followed":"f.follower",target);
+    }
+    new Cache:r=mysql_query(gDB,q);
+    if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return PhoneNotice(playerid,"Kisiler okunamadi.");}
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:socialpeoplestart",CEF_INT(mode));
+    for(new i;i<cache_num_rows();i++)
+    {
+        new cid,name[25],verified;cache_get_value_name_int(i,"character_id",cid);cache_get_value_name(i,"character_name",name,sizeof name);cache_get_value_name(i,"handle",handle,sizeof handle);cache_get_value_name_int(i,"social_verified",verified);
+        CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:socialperson",CEF_INT(cid),CEF_STR(name),CEF_STR(handle),CEF_INT(verified));
+    }
+    cache_delete(r);CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:socialpeopleend",CEF_INT(mode));return 1;
+}
 stock SocialAction(playerid,action,a,b,const hex[])
 {
+    new q[2800],id=gCharId[playerid];
+    if(action==49)return SocialProfile(playerid,a);
+    if(action==50)
+    {
+        if(a==1){new handle[25];if(!SocialHandle(hex,handle,sizeof handle))return PhoneNotice(playerid,"Kullanici adi 3-20 harf/rakam/_ olmali; sv ile baslayan otomatik numaralar rezerve.");mysql_format(gDB,q,sizeof q,"UPDATE phone_profiles SET social_handle='%e' WHERE character_id=%d",handle,id);}
+        else if(a==2){if(strlen(hex)&&!SocialText(hex))return PhoneNotice(playerid,"Gecersiz biyografi.");mysql_format(gDB,q,sizeof q,"UPDATE phone_profiles SET social_bio='%e' WHERE character_id=%d",hex,id);}
+        else if(a==3&&b>=0&&b<=3)mysql_format(gDB,q,sizeof q,"UPDATE phone_profiles SET social_avatar=%d WHERE character_id=%d",b,id);
+        else return PhoneNotice(playerid,"Gecersiz profil ayari.");
+        if(!InvSQL(q))return PhoneNotice(playerid,"Profil kaydedilemedi; kullanici adi alinmis olabilir.");
+        return SocialProfile(playerid,id);
+    }
+    if(action==51)
+    {
+        if(a<=0||a==id||b<0||b>1)return PhoneNotice(playerid,"Gecersiz takip.");
+        if(b)mysql_format(gDB,q,sizeof q,"INSERT IGNORE INTO phone_social_follows(follower,followed) SELECT %d,character_id FROM phone_profiles WHERE character_id=%d AND number IS NOT NULL",id,a);
+        else mysql_format(gDB,q,sizeof q,"DELETE FROM phone_social_follows WHERE follower=%d AND followed=%d",id,a);
+        if(!InvSQL(q))return PhoneNotice(playerid,"Takip kaydedilemedi.");return SocialProfile(playerid,a);
+    }
+    if(action>=52&&action<=54)return SocialPeople(playerid,action,a,hex);
+    if(action==55)
+    {
+        if(AdminLevel(playerid)<ADMIN_OWNER||a<=0||b<0||b>1)return PhoneNotice(playerid,"Yetki gerekli.");
+        mysql_format(gDB,q,sizeof q,"UPDATE phone_profiles SET social_verified=%d WHERE character_id=%d",b,a);
+        if(!InvSQL(q))return PhoneNotice(playerid,"Rozet kaydedilemedi.");return SocialProfile(playerid,a);
+    }
     if(action==43)return SocialList(playerid,0,a);
     if(action==44&&a>0)return SocialList(playerid,a,b);
     if(action==45)return SocialWritePost(playerid,a,hex);

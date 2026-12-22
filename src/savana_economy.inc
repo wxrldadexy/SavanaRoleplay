@@ -155,7 +155,7 @@ stock EcoSnapshot(playerid)
     {
         new ownerName[25],zone[32],item=gEcoBiz[b][EB_ITEM];CharDisplayName(gEcoBizOwner[b],ownerName,sizeof ownerName);
         AddressZone(gEcoBiz[b][EB_X],gEcoBiz[b][EB_Y],zone,sizeof zone);
-        format(data,sizeof data,"{\"mode\":3,\"id\":%d,\"address\":%d,\"zone\":\"%s\",\"name\":\"%s\",\"item\":%d,\"owner\":%d,\"ownerName\":\"%s\",\"mine\":%d,\"cash\":%d,\"stock\":%d,\"price\":%d,\"sale\":%d,\"cost\":%d,\"bank\":%d,\"preset\":%d,\"inside\":%d,\"rev\":%d}",gEcoBiz[b][EB_ID],gEcoBiz[b][EB_ADDRESS],zone,gEcoBizName[b],item,gEcoBiz[b][EB_OWNER],ownerName,gEcoBiz[b][EB_OWNER]==gCharId[playerid],gEcoBiz[b][EB_CASH],gEcoBiz[b][EB_STOCK],gEcoBiz[b][EB_PRICE],gEcoBiz[b][EB_SALE],gEcoBizCost[item],gBankBalance[playerid],gEcoBiz[b][EB_PRESET],EcoBizInside(playerid,b),gEcoRevision[playerid]);
+        format(data,sizeof data,"{\"mode\":3,\"id\":%d,\"address\":%d,\"zone\":\"%s\",\"name\":\"%s\",\"item\":%d,\"owner\":%d,\"ownerName\":\"%s\",\"mine\":%d,\"cash\":%d,\"stock\":%d,\"price\":%d,\"sale\":%d,\"cost\":%d,\"bank\":%d,\"preset\":%d,\"inside\":%d,\"locked\":%d,\"fee\":%d,\"exitNear\":%d,\"rev\":%d}",gEcoBiz[b][EB_ID],gEcoBiz[b][EB_ADDRESS],zone,gEcoBizName[b],item,gEcoBiz[b][EB_OWNER],ownerName,gEcoBiz[b][EB_OWNER]==gCharId[playerid],gEcoBiz[b][EB_CASH],gEcoBiz[b][EB_STOCK],gEcoBiz[b][EB_PRICE],gEcoBiz[b][EB_SALE],gEcoBizCost[item],gBankBalance[playerid],gEcoBiz[b][EB_PRESET],EcoBizInside(playerid,b),gEcoBiz[b][EB_LOCK],gEcoBiz[b][EB_FEE],EcoBizExitNear(playerid,b),gEcoRevision[playerid]);
     }
     else format(data,sizeof data,"{\"mode\":%d,\"seconds\":%d,\"jobs\":%d,\"paydays\":%d,\"bank\":%d,\"rev\":%d}",context,gEcoSeconds[playerid],gEcoJobs[playerid],gEcoPaydays[playerid],gBankBalance[playerid],gEcoRevision[playerid]);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:economy",CEF_STR(data));return 1;
@@ -172,8 +172,6 @@ stock EcoInteract(playerid)
     new b=EcoBizNear(playerid);
     if(b>=0)
     {
-        new p=gEcoBiz[b][EB_PRESET];
-        if(EcoBizInside(playerid,b)&&IsPlayerInRangeOfPoint(playerid,2.0,gEcoBizDoor[p][0],gEcoBizDoor[p][1],gEcoBizDoor[p][2]))return EcoBizMove(playerid,b,false);
         EcoOpen(playerid,b+3);return 1;
     }
     return 0;
@@ -192,6 +190,36 @@ stock EcoBizAction(playerid,action,amount)
         return 1;
     }
     new id=gEcoBiz[b][EB_ID],item=gEcoBiz[b][EB_ITEM];
+    if(action==11||action==12||action==13)
+    {
+        if(gEcoBiz[b][EB_OWNER]!=gCharId[playerid])return EcoNotice(playerid,"Is yeri sahibi gerekli.");
+        new change[320];
+        if(action==11)mysql_format(gDB,change,sizeof change,"UPDATE private_businesses SET locked=%d WHERE id=%d AND owner_character_id=%d",!gEcoBiz[b][EB_LOCK],id,gCharId[playerid]);
+        else
+        {
+            if(!EcoBizInside(playerid,b))return EcoNotice(playerid,"Bu ayar ic mekanda yapilir.");
+            if(action==12)
+            {
+                if(amount<100||amount>500)return EcoNotice(playerid,"Giris ucreti $100-$500 olmali.");
+                mysql_format(gDB,change,sizeof change,"UPDATE private_businesses SET entry_fee=%d WHERE id=%d AND owner_character_id=%d",amount,id,gCharId[playerid]);
+            }
+            else
+            {
+                new Float:x,Float:y,Float:z,Float:a;GetPlayerPos(playerid,x,y,z);GetPlayerFacingAngle(playerid,a);
+                if(!EcoBusinessPosition(GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z))return EcoNotice(playerid,"Gecerli ic mekan konumu gerekli.");
+                mysql_format(gDB,change,sizeof change,"UPDATE private_businesses SET entry_custom=1,entry_x=%f,entry_y=%f,entry_z=%f,entry_a=%f WHERE id=%d AND owner_character_id=%d",x,y,z,a,id,gCharId[playerid]);
+                if(!InvSQL(change))return EcoNotice(playerid,"Kapi kaydedilemedi.");
+                gEcoBiz[b][EB_CUSTOM]=1;gEcoBiz[b][EB_ENTRY_X]=x;gEcoBiz[b][EB_ENTRY_Y]=y;gEcoBiz[b][EB_ENTRY_Z]=z;gEcoBiz[b][EB_ENTRY_A]=a;
+                EcoBizRefreshViewers(b,playerid);return EcoSnapshot(playerid);
+            }
+        }
+        if(!InvSQL(change))return EcoNotice(playerid,"Ayar kaydedilemedi.");
+        if(action==11){gEcoBiz[b][EB_LOCK]=!gEcoBiz[b][EB_LOCK];EcoBizLabel(b);}
+        else gEcoBiz[b][EB_FEE]=amount;
+        EcoBizRefreshViewers(b,playerid);return EcoSnapshot(playerid);
+    }
+    if(action!=2&&action!=5)return EcoNotice(playerid,"Eski stok ve satis sistemi kapatildi.");
+    if(action==5&&!EcoBizInside(playerid,b))return EcoNotice(playerid,"Kasaya is yeri icinden erisilir.");
     if(!InvSQL("START TRANSACTION")){EcoNotice(playerid,"Veritabani mesgul.");return EcoSnapshot(playerid);}
     new owner,cash,stockQty,price,salePrice,pc,pb,q[320],total,tax;
     if(!EcoBusiness(b,owner,cash,stockQty,price,salePrice))return EcoAbort(playerid,"Veri okunamadi.");

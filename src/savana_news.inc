@@ -120,7 +120,7 @@ stock NewsCommand(playerid,const cmdtext[])
 {
     new cursor,cmd[32],arg[24],op;
     if(!AdminArg(cmdtext,cursor,cmd,sizeof cmd))return 0;
-    if(!strcmp(cmd,"/reklamekle",true))op=1;
+    if(!strcmp(cmd,"/reklamekle",true)||!strcmp(cmd,"/reklamolustur",true))op=1;
     else if(!strcmp(cmd,"/reklamsil",true))op=2;
     else if(!strcmp(cmd,"/reklamduzenle",true))op=3;
     else if(!strcmp(cmd,"/snvhaber",true))return NewsInteract(playerid)?1:AdminNotice(playerid,"SNVNEWS reklam noktasina git.");
