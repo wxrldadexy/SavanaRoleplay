@@ -30,3 +30,33 @@
 #phone .social-trends{display:flex;flex-wrap:wrap;gap:5px;padding:8px;background:var(--np-card);border-radius:8px;font-size:10px;margin:5px 0}
 #phone .social-trends strong{flex-basis:100%;font-weight:650}
 #phone .social-token{color:var(--np-action);font-size:inherit;background:none;border:0;padding:0}
+
+/* v0.45 — call notification and screen motion */
+html[data-cef-view="phone"],html[data-cef-view="phone"] body{overflow:hidden;}
+#phone {position:relative;}
+#phone{animation:phone-rise .42s cubic-bezier(.19,.8,.24,1) both;}
+#phone.phone-leave{animation:phone-lower .28s cubic-bezier(.5,0,.75,.55) both;pointer-events:none;}
+@keyframes phone-rise{0%{top:calc(100vh + 32px);opacity:.4}67%{top:-5px;opacity:1}100%{top:0;opacity:1}}
+@keyframes phone-lower{from{top:0;opacity:1}to{top:calc(100vh + 32px);opacity:.4}}
+#phone #call-status{position:absolute;z-index:12;left:8px;right:8px;top:37px;display:flex;flex-direction:column;gap:9px;padding:10px 10px 11px;border:1px solid rgba(255,255,255,.15);border-radius:15px;background:rgba(30,35,42,.86);color:#fff;backdrop-filter:blur(17px);box-shadow:0 8px 24px #0005;font-size:11px;overflow:hidden;animation:call-arrive .32s cubic-bezier(.18,.8,.2,1) both;}
+#phone #call-status[hidden]{display:none!important;}
+#phone.light #call-status{background:rgba(243,244,247,.92);border-color:#00000012;color:#262a31;box-shadow:0 5px 20px #0003;}
+@keyframes call-arrive{from{transform:translateY(-13px) scale(.97);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+#phone #call-status .call-heading-line,#phone #call-status .call-person-line{display:flex;align-items:center;gap:7px;min-width:0;flex:none;}
+#phone #call-status .call-heading-line{font-size:10px;color:#c4cbd0;font-weight:600;letter-spacing:.12px;}
+#phone.light #call-status .call-heading-line{color:#505a64;}
+#call-countdown{margin-left:auto;font-size:10px;font-variant-numeric:tabular-nums;}
+.ring-dot{flex:none;width:6px;height:6px;border-radius:50%;background:#84c0ee;box-shadow:0 0 0 3px #84c0ee22;}
+#call-status.incoming .ring-dot{background:#70d5ab;animation:ring-light 1.55s ease-in-out infinite;}
+#call-status.connected .ring-dot{background:#70d5ab;}
+@keyframes ring-light{50%{box-shadow:0 0 0 5px #70d5ab12;opacity:.55}}
+#phone #call-status .call-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:linear-gradient(145deg,#9a8273,#635345);color:#ffede3;display:grid;place-items:center;font-size:16px;font-weight:650;border:1px solid #ffffff24;}
+#phone #call-status .call-person{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+#phone #call-peer{font-size:13px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#phone #call-number{color:inherit;opacity:.72;font-size:10px;line-height:1.15;}
+#phone #call-status .ring-action{height:33px;width:33px;flex:0 0 33px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;color:white;transition:filter .15s,transform .15s;}
+#phone #call-status .ring-action:hover{filter:brightness(1.16);transform:scale(1.06);}
+#phone #call-status .ring-action:active{transform:scale(.92);}
+#phone #call-status .decline{background:#db4e5a;}
+#phone #call-status .accept{background:#2fa879;}
+@media(prefers-reduced-motion:reduce){#phone,#phone.phone-leave,#phone #call-status,#call-status.incoming .ring-dot{animation:none!important;}}

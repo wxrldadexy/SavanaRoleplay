@@ -116,7 +116,7 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana044/index.html" in cef and "http://cef/savana044/bank.html" in cef
+assert "http://cef/savana045/index.html" in cef and "http://cef/savana045/bank.html" in cef
 assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
 assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
 assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
@@ -152,7 +152,7 @@ assert "gNeedsReady[playerid] && CharacterReady(playerid) && gNeedsCharacter[pla
 assert "gNeedsDirty[i] && --gNeedsSaveTicks[i] <= 0" in needs
 assert "FOR UPDATE" in needs and "NeedsWrite(playerid,hunger,thirst)" in needs
 assert inv.index("NeedsStageConsume") < inv.index('InvSQL("COMMIT")',inv.index("NeedsStageConsume")) < inv.index("NeedsCommitConsume")
-assert '"http://cef/savana044/hud.html",false,false' in hud
+assert '"http://cef/savana045/hud.html",false,false' in hud
 assert "CEF_FocusBrowser" not in hud
 assert "HUD_COMPONENT_HEALTH" in hud and "HUD_COMPONENT_ARMOUR" in hud
 assert "HUD_COMPONENT_MONEY" not in hud and "HUD_COMPONENT_RADAR" not in hud
@@ -188,7 +188,7 @@ market=read("src/savana_market.inc")
 assert "FOR UPDATE" in market and 'InvSQL("START TRANSACTION")' in market and 'InvSQL("COMMIT")' in market and 'InvSQL("ROLLBACK")' in market
 assert "MarketWriteWallet" in market and "InvAdjust" in market and "INV_CAPACITY" in market and "revision != gMarketRevision[playerid]" in market
 assert "MARKET_SMOKE_OK" in read("local-test/LocalTest.ps1") and "sql/007_market.sql" in read("local-test/LocalTest.ps1")
-assert "http://cef/savana044/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
+assert "http://cef/savana045/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
 assert "RPChatTurkish(clean)" in read("src/savana_rpchat.inc")
 print("PASS: market transaction, CEF and Turkish chat source contracts.")
 
@@ -207,7 +207,7 @@ veh=read("src/savana_vehicle.inc")
 assert "character_vehicles" in read("sql/009_vehicles.sql") and "vehicle_keys" in read("sql/009_vehicles.sql") and "vehicle_trunk" in read("sql/009_vehicles.sql")
 assert "MarketWriteWallet" in veh and 'InvSQL("START TRANSACTION")' in veh and 'InvSQL("COMMIT")' in veh and 'InvSQL("ROLLBACK")' in veh
 assert "VehicleHasKey" in veh and "RemovePlayerFromVehicle" in veh and "VehicleSave" in veh and "VehicleTestTimeout" in veh
-assert "http://cef/savana044/gallery.html" in cef and "http://cef/savana044/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
+assert "http://cef/savana045/gallery.html" in cef and "http://cef/savana045/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
 assert "VehicleGallery" in veh and "VehicleTrunkMove" in veh and "InvAdjust" in veh
 print("PASS: vehicle ownership, atomic purchase/trunk, temporary test drive and gallery contracts.")
 
@@ -353,7 +353,7 @@ assert "DocumentAbort(playerid)" in game and "DocumentStart()" in game
 assert "DocumentSeed(charid)" in chars and "DocumentSeed(gCharId[playerid])" in game
 assert "DocumentCommand(playerid,cmdtext)" in game
 assert "savana:docshow" in cef and 'bridge.emit("savana:docshow",target)' in read("cef/savana/inventory.js")
-assert "http://cef/savana044/document.html" in cef
+assert "http://cef/savana045/document.html" in cef
 assert "ui_guard.js" in read("cef/savana/document.html") and "ui_guard.css" in read("cef/savana/document.html")
 print("PASS: server-owned identity, recipient-only presentation, lifecycle and document protection.")
 
@@ -478,8 +478,8 @@ print("PASS: open trunk candidates, live access checks, phone ownership and unre
 binco = read("src/savana_binco.inc")
 binco_js = read("cef/savana/binco.js")
 assert "#define BINCO_MODE (10)" in read("src/savana_config.inc")
-assert 'CEF_AddResource("savana044")' in cef and "scriptfiles/cef/savana044" in read("scripts/pack_local.ps1")
-assert "http://cef/savana044/binco.html" in cef and "BINCO_MODE" in cef
+assert 'CEF_AddResource("savana045")' in cef and "scriptfiles/cef/savana045" in read("scripts/pack_local.ps1")
+assert "http://cef/savana045/binco.html" in cef and "BINCO_MODE" in cef
 for event in ("savana:bincoaction", "savana:bincoorbit"):
     assert f'CEF_RegisterEvent("{event}"' in cef and f'bridge.emit("{event}"' in binco_js, event
 assert '"savana:binco"' in binco and 'bridge.on("savana:binco"' in binco_js
@@ -520,7 +520,7 @@ print("PASS: downed damage guard, skin 0 persistence and custom handset integrat
 pose = calls.split("stock CallPoseUpdate(", 1)[1].split("stock CallReset(", 1)[0]
 accept = calls.split("stock CallAccept(", 1)[1].split("stock CallList(", 1)[0]
 for side in ("playerid", "p"):
-    assert accept.index(f"SavanaCefClose({side})") < accept.index(f"CallPoseUpdate({side})")
+    assert accept.index(f"PhoneCloseAnimated({side})") < accept.index(f"CallPoseUpdate({side})")
 assert "SPECIAL_ACTION_USECELLPHONE" in pose and "SPECIAL_ACTION_STOPUSECELLPHONE" in pose
 assert "gCallAttached[playerid]=PhonePropAttach(playerid,true)" in pose
 assert "if(gCallAttached[playerid])" in pose and "RemovePlayerAttachedObject" in pose
@@ -893,5 +893,17 @@ assert "cameraRequest" in camera_js and "requestCameraShot(false)" in camera_js
 assert "cameraStopTimer=setTimeout(stopCameraStream,0)" in camera_js
 assert "saveLocalPhoto(canvas.toDataURL" in camera_js and "data.byteLength!==width*height*4" in camera_js
 assert 'id="camera-manual"' in camera_html and "Çekim yalnızca bu cihazdaki galeriye kaydedilir." in camera_html
-assert "name: SavanaRoleplay-v0.44-Windows" in read(".github/workflows/build.yml")
+assert "name: SavanaRoleplay-v0.45-Windows" in read(".github/workflows/build.yml")
 print("PASS: local one-shot phone camera, timeout and teardown, manual fallback and version-labelled package.")
+
+# v0.45 call card and bounded phone-close animation.
+assert 'CallShowIncomingPhone(p);' in calls and 'gCefOpen[playerid]||gCefMode[playerid]!=0' in calls
+assert 'InvCanOpen(playerid)||!PhoneValid(playerid)||TransitionActive(playerid)' in calls
+assert 'gCallAutoPhoneBrowser[playerid]==gCefBrowser[playerid]' in calls
+assert 'PhoneCloseTimeout' in phone and 'SavanaCefClose(playerid)' in phone
+assert 'gPhoneCloseTimer[playerid]=SetTimerEx("PhoneCloseTimeout",450' in phone
+assert 'gCefBrowser[playerid]!=browserid' in phone
+assert 'a!=CallNumber(playerid)' in phone
+assert 'savana:phoneclosing' in read('cef/savana/phone.js')
+assert 'id="call-accept"' in read('cef/savana/phone.html') and 'id="call-state"' not in read('cef/savana/phone.html')
+assert '#health,#armour{width:52px' in read('cef/savana/hud.css')

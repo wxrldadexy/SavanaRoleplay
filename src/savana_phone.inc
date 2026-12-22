@@ -9,7 +9,8 @@
 #define PHONE_CUSTOM_CALL_MODEL (-20121)
 #define PHONE_NUMBER_TRIES (32)
 #define PHONE_LAST (9999999)
-new gPhoneRevision[MAX_PLAYERS],gPhoneLastAction[MAX_PLAYERS],gPhoneLastRead[MAX_PLAYERS];
+new gPhoneRevision[MAX_PLAYERS],gPhoneLastAction[MAX_PLAYERS],gPhoneLastRead[MAX_PLAYERS],gPhoneCloseTimer[MAX_PLAYERS];
+forward PhoneCloseTimeout(playerid,generation,browserid);
 new bool:gPhoneHeld[MAX_PLAYERS],bool:gPhoneAttached[MAX_PLAYERS];
 new bool:gPhoneCustomEnabled,bool:gPhoneCallCustomEnabled,bool:gPhoneCustomReady[MAX_PLAYERS];
 
@@ -226,6 +227,8 @@ stock PhoneCameraAction(playerid,action,mode,angle)
 }
 stock PhoneRelease(playerid)
 {
+    if(gPhoneCloseTimer[playerid])KillTimer(gPhoneCloseTimer[playerid]);
+    gPhoneCloseTimer[playerid]=0;
     PhoneCameraEnd(playerid);
     if(IsPlayerConnected(playerid))
     {
@@ -239,10 +242,27 @@ stock PhoneReset(playerid)
 {
     PhoneRelease(playerid);gPhoneLastAction[playerid]=0;gPhoneLastRead[playerid]=0;return 1;
 }
+// Forced medical/session/vehicle closes still use SavanaCefClose immediately.
+stock PhoneCloseAnimated(playerid)
+{
+    if(gCefMode[playerid]!=PHONE_MODE)return 1;
+    if(!gCefPage[playerid]||!CEF_PlayerHasPlugin(playerid))return SavanaCefClose(playerid);
+    if(gPhoneCloseTimer[playerid])return 1;
+    gPhoneCloseTimer[playerid]=SetTimerEx("PhoneCloseTimeout",450,false,"iii",playerid,gGeneration[playerid],gCefBrowser[playerid]);
+    if(!gPhoneCloseTimer[playerid])return SavanaCefClose(playerid);
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:phoneclosing",CEF_INT(1));
+    return 1;
+}
+public PhoneCloseTimeout(playerid,generation,browserid)
+{
+    if(!SessionMatches(playerid,generation,AUTH_READY)||gCefMode[playerid]!=PHONE_MODE||gCefBrowser[playerid]!=browserid)return 1;
+    gPhoneCloseTimer[playerid]=0;
+    return SavanaCefClose(playerid);
+}
 stock PhoneOpen(playerid)
 {
     if(!InvCanOpen(playerid)&&!TaxiPhoneInCar(playerid))return InvNotice(playerid,"Telefonu yaya veya dururken kullanabilirsin.");
-    if(gCefMode[playerid]==PHONE_MODE)return SavanaCefClose(playerid);
+    if(gCefMode[playerid]==PHONE_MODE)return PhoneCloseAnimated(playerid);
     if((gCefOpen[playerid] && gCefMode[playerid]!=1)||gMarketBiz[playerid]||gVehicleMode[playerid]||gBankPhase[playerid]!=BANK_CLOSED||!gBankReady[playerid]||gItemAnimTimer[playerid]||
         (gInvState[playerid]!=INV_CLOSED && gInvState[playerid]!=INV_OPEN))return InvNotice(playerid,"Once mevcut islemi tamamla.");
     new owned,number;
@@ -399,6 +419,16 @@ stock bool:PhoneStoreSms(id,peer,const hex[])
 stock PhoneAction(playerid,action,a,b,revision,const hex[])
 {
     if(!PhoneValid(playerid))return SavanaCefClose(playerid);
+    if(gPhoneCloseTimer[playerid])return 1;
+    // Call controls target the current linked peer, not an app snapshot/revision.
+    // A background list refresh must not block accepting or rejecting a ringing call.
+    if(action==13||action==14)
+    {
+        if(!CallMode(playerid)||(action==13&&CallMode(playerid)!=2)||a!=CallNumber(playerid))return 1;
+        new callProfile[E_PHONE_PROFILE];
+        if(!PhoneProfile(gCharId[playerid],callProfile,false)||!callProfile[PH_POWERED]||!callProfile[PH_NUMBER]||callProfile[PH_AIRPLANE])return 1;
+        return CallAction(playerid,action,a,callProfile[PH_NUMBER],callProfile[PH_SILENT]);
+    }
     new tick=GetTickCount();if(gPhoneLastRead[playerid] && tick-gPhoneLastRead[playerid]<150)return PhoneNotice(playerid,"Biraz bekleyip tekrar deneyin.");
     gPhoneLastRead[playerid]=tick;
     if(revision!=gPhoneRevision[playerid]||action==10)return PhoneSnapshot(playerid);

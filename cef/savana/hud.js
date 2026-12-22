@@ -30,9 +30,9 @@ function rpchat(raw,isDo){
 function callAlias(hex){
  try{if(typeof hex!=="string"||hex.length>256||!(/^(?:[0-9a-f]{2})+$/).test(hex))return "";return new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(hex.match(/../g),x=>parseInt(x,16)))}catch{return ""}
 }
-function call(mode,n,seconds,hex){
+function call(mode,n,seconds,hex,phoneVisible=0){
  const active=mode===3,elapsed=Math.max(0,Math.floor(Number(seconds)||0));
- const banner=$("call-banner");setHidden("call-banner",!mode);banner.classList.toggle("connected",active);
+ const banner=$("call-banner");setHidden("call-banner",!mode||!!phoneVisible);banner.classList.toggle("connected",active);
  if(!mode)return;
  if(hex!==lastAliasHex){lastAliasHex=hex;lastAlias=callAlias(hex)}
  setText("call-label",mode===2?"GELEN ARAMA":active?"GÖRÜŞMEDE":"ARANIYOR");

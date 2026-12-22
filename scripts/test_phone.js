@@ -2,7 +2,7 @@ const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("nod
 const nodes=new Map(),handlers={},sent=[],keys={};
 function element(){
  let hidden=false,textContent="";
- return {hiddenWrites:0,textWrites:0,get hidden(){return hidden},set hidden(v){this.hiddenWrites++;hidden=!!v},get textContent(){return textContent},set textContent(v){this.textWrites++;textContent=String(v)},value:"",style:{},children:[],classList:{toggle(){}},
+ return {hiddenWrites:0,textWrites:0,get hidden(){return hidden},set hidden(v){this.hiddenWrites++;hidden=!!v},get textContent(){return textContent},set textContent(v){this.textWrites++;textContent=String(v)},value:"",style:{},children:[],classList:{toggle(){}},setAttribute(k,v){this[k]=v},
   clientHeight:100,scrollTop:0,get scrollHeight(){return this.children.length*20},
   append(...x){this.children.push(...x)},prepend(...x){this.children.unshift(...x)},
   replacements:0,replaceChildren(...x){this.replacements++;this.children=x}}
@@ -45,7 +45,13 @@ assert.deepEqual(sent.at(-1),["savana:phoneaction",7,0,0,1,""]);event("phlist",7
 state(5000001);
 get("transfer-number").value="5000002";get("amount").value="501";let before=sent.length;submit("transfer-form");assert.equal(sent.length,before);
 get("amount").value="100";submit("transfer-form");assert.deepEqual(sent.at(-1),["savana:phoneaction",8,5000002,100,1,""]);
-state(5000001);get("home-button").onclick();apps[4].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",11,0,0,1,""]);event("callhistory",0);event("callrow",5000002,1,1,12345,12);event("callhistory",1);assert.equal(get("call-history").children.length,1);get("dial-number").value="5000002";submit("dial-form");assert.equal(sent.at(-1)[1],12);event("notice","Araniyor");event("call",3,5000002,65,"c38761c49f72c4b1");assert.equal(get("call-peer").textContent,"Çağrı");assert.match(get("call-state").textContent,/01:05 · N Kapat/);const queryCount=queries;event("call",3,5000002,66,"c38761c49f72c4b1");assert.equal(queries,queryCount);assert.equal(get("call-state").textContent,"01:06 · N Kapat");keys.keydown({key:"n",target:{tagName:"BODY"},preventDefault(){}});assert.equal(sent.at(-1)[1],14);event("notice","Bitti");event("call",0,0,0);assert.equal(get("call-status").hidden,true);
+state(5000001);get("home-button").onclick();apps[4].onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",11,0,0,1,""]);event("callhistory",0);event("callrow",5000002,1,1,12345,12);event("callhistory",1);assert.equal(get("call-history").children.length,1);get("dial-number").value="5000002";submit("dial-form");assert.equal(sent.at(-1)[1],12);event("notice","Araniyor");event("call",3,5000002,65,"c38761c49f72c4b1");assert.equal(get("call-peer").textContent,"Çağrı");assert.equal(get("call-countdown").textContent,"01:05");assert.equal(get("call-accept").hidden,true);const queryCount=queries;event("call",3,5000002,66,"c38761c49f72c4b1");assert.equal(queries,queryCount);assert.equal(get("call-countdown").textContent,"01:06");keys.keydown({key:"n",target:{tagName:"BODY"},preventDefault(){}});assert.equal(sent.at(-1)[1],14);event("notice","Bitti");event("call",0,0,0);
+// A phone app may be busy with a list request; incoming controls must still work.
+event("call",2,5000002,30,"c38761c49f72c4b1");assert.equal(get("call-status").hidden,false);assert.equal(get("call-caption").textContent,"Gelen arama");assert.equal(get("call-number").textContent,"5000002");assert.equal(get("call-accept").hidden,false);
+get("call-accept").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",13,5000002,0,1,""]);
+keys.keydown({key:"y",target:{tagName:"BODY"},preventDefault(){}});assert.equal(sent.at(-1)[1],13);
+let keyCount=sent.length;keys.keydown({key:"n",target:{tagName:"INPUT"},preventDefault(){}});assert.equal(sent.length,keyCount);
+get("call-reject").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",14,5000002,0,1,""]);event("call",0,0,0);assert.equal(get("call-status").hidden,true);assert.equal(get("call-status").hidden,true);
 // Initial page, older pages and overlapping live responses use one ID index per peer.
 const list=get("message-list"),alice=5000002,bob=5000003;
 function openPeer(n){
@@ -179,5 +185,5 @@ delete cef.screen;get("camera-rear").onclick();event("notice","Kadraj");let shot
 console.log("PASS: explicit one-shot game-frame gallery, no network payload, malformed frame, timeout and F8 fallback.");
 state(5000001,0);assert.equal(get("off").hidden,false);get("power-on").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",9,2,1,1,""]);
 state(5000001);apps[12].onclick();event("notice","Kadraj");get("camera-rear").onclick();event("notice","Kadraj");get("camera-shutter").onclick();event("cameracapture",4);runTimer(300);
-get("close").onclick();assert.deepEqual(sent.at(-1),["savana:close",1]);assert.equal(screenStop,4);screenCallback(frame);assert.equal(JSON.parse(galleryStore.get("savana-local-gallery-5000001")).length,1);assert.ok(JSON.parse(galleryStore.get("savana-local-gallery-5000001"))[0].at>0);console.log("PASS: phone bridge, Unicode text, validation and power.");
+get("close").onclick();assert.notDeepEqual(sent.at(-1),["savana:close",1]);runTimer(290);assert.deepEqual(sent.at(-1),["savana:close",1]);assert.equal(screenStop,4);screenCallback(frame);assert.equal(JSON.parse(galleryStore.get("savana-local-gallery-5000001")).length,1);assert.ok(JSON.parse(galleryStore.get("savana-local-gallery-5000001"))[0].at>0);console.log("PASS: phone bridge, Unicode text, validation and power.");
 
