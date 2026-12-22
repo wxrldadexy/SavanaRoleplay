@@ -84,6 +84,8 @@ stock SocialMentionNotify(playerid,const hex[])
         if(p==INVALID_PLAYER_ID||!PhoneProfile(target,profile,false)||!profile[PH_NUMBER]||!profile[PH_POWERED]||profile[PH_AIRPLANE])continue;
         PhoneVibrate(p,profile[PH_SILENT]);
         if(!profile[PH_SILENT])SendClientMessage(p,COLOR_INFO,"Savana Mobil | Twitter'da etiketlendin.");
+        new sender[25];CharDisplayName(gCharName[playerid],sender,sizeof sender);
+        PhonePeekNotify(p,2,sender,hex);
         if(gCefMode[p]==PHONE_MODE&&gCefPage[p])CEF_EmitEvent(p,gCefBrowser[p],"savana:socialmention",CEF_INT(profile[PH_SILENT]));
     }
     return 1;

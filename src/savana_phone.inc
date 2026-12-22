@@ -467,7 +467,14 @@ stock PhoneVibrate(playerid,silent)
     if(!silent)PhoneSoundNear(playerid,1058);
     return 1;
 }
-stock PhoneAlert(charid,bool:money=false,senderNumber=0,playerid=INVALID_PLAYER_ID)
+// The passive HUD never focuses a CEF browser, opens the handset, or changes a pose.
+stock PhonePeekNotify(playerid,kind,const sender[],const textHex[],attachment=0,const aliasHex[]="")
+{
+    if(!CharacterReady(playerid)||gCefOpen[playerid]||gPhoneHeld[playerid]||gPhoneAttached[playerid]||CallMode(playerid)!=0||!gHudPage[playerid]||!CEF_PlayerHasPlugin(playerid))return 1;
+    CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:phonepeek",CEF_INT(kind),CEF_STR(sender),CEF_STR(textHex),CEF_INT(attachment),CEF_STR(aliasHex));
+    return 1;
+}
+stock PhoneAlert(charid,bool:money=false,senderNumber=0,playerid=INVALID_PLAYER_ID,const bodyHex[]="",attachment=0)
 {
     if(playerid==INVALID_PLAYER_ID)playerid=PhoneOnline(charid);
     if(playerid==INVALID_PLAYER_ID || gCharId[playerid]!=charid)return 1;
@@ -476,6 +483,19 @@ stock PhoneAlert(charid,bool:money=false,senderNumber=0,playerid=INVALID_PLAYER_
     if(!PhoneProfile(charid,profile,visible)||!profile[PH_NUMBER]||!profile[PH_POWERED]||profile[PH_AIRPLANE])return 1;
     if(!money)PhoneVibrate(playerid,profile[PH_SILENT]);
     if(!profile[PH_SILENT])SendClientMessage(playerid,COLOR_INFO,money?"Savana Mobil | Banka hesabiniza transfer geldi.":"Savana Mobil | Yeni SMS aldiniz.");
+    if(!money&&!visible&&!gCefOpen[playerid]&&gHudPage[playerid])
+    {
+        new sender[16],aliasHex[257],query[192];format(sender,sizeof sender,"%d",senderNumber);
+        mysql_format(gDB,query,sizeof query,"SELECT name_hex FROM phone_contacts WHERE owner_id=%d AND number=%d LIMIT 1",charid,senderNumber);
+        new Cache:r=mysql_query(gDB,query);
+        if(r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_num_rows()==1)
+        {
+            cache_get_value_name(0,"name_hex",aliasHex,sizeof aliasHex);
+            if(!PhoneHex(aliasHex,256))aliasHex[0]=EOS;
+        }
+        if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
+        PhonePeekNotify(playerid,1,sender,bodyHex,attachment,aliasHex);
+    }
     if(visible)
     {
         CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:phalert",CEF_INT(profile[PH_UNREAD]),CEF_INT(_:money),CEF_INT(gBankBalance[playerid]),CEF_INT(profile[PH_SILENT]),CEF_INT(senderNumber));
@@ -638,11 +658,11 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
     {
         if(!PhoneHex(hex,1280)){PhoneSendProfile(playerid,profile);return PhoneNotice(playerid,"Gecersiz mesaj.");}
         if(!PhoneStoreSms(id,peer,hex)){PhoneSendProfile(playerid,profile);return PhoneNotice(playerid,"Mesaj gonderilemedi.");}
-        PhoneAlert(peer,false,number);
+        PhoneAlert(peer,false,number,INVALID_PLAYER_ID,hex);
     }
     else if(action==60||action==61){
         if(!PhoneStoreAttachment(playerid,peer,action,hex)){PhoneSendProfile(playerid,profile);return PhoneNotice(playerid,"Fotograf veya konum gonderilemedi.");}
-        PhoneAlert(peer,false,number);
+        PhoneAlert(peer,false,number,INVALID_PLAYER_ID,"",action==60?1:2);
     }
     else PhoneTransfer(playerid,peer,b);
     if((action==4 || action==5) && CallMode(playerid))CallContactLoad(playerid);

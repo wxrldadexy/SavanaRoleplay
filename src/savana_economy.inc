@@ -202,6 +202,7 @@ stock EcoBizAction(playerid,action,amount)
             if(action==12)
             {
                 if(amount<100||amount>500)return EcoNotice(playerid,"Giris ucreti $100-$500 olmali.");
+                if(amount==gEcoBiz[b][EB_FEE])return EcoSnapshot(playerid);
                 mysql_format(gDB,change,sizeof change,"UPDATE private_businesses SET entry_fee=%d WHERE id=%d AND owner_character_id=%d",amount,id,gCharId[playerid]);
             }
             else
@@ -214,7 +215,7 @@ stock EcoBizAction(playerid,action,amount)
                 EcoBizRefreshViewers(b,playerid);return EcoSnapshot(playerid);
             }
         }
-        if(!InvSQL(change))return EcoNotice(playerid,"Ayar kaydedilemedi.");
+        if(!InvSQL(change,1))return EcoNotice(playerid,"Ayar kaydedilemedi.");
         if(action==11){gEcoBiz[b][EB_LOCK]=!gEcoBiz[b][EB_LOCK];EcoBizLabel(b);RPChatSend(playerid,RP_ME,gEcoBiz[b][EB_LOCK]?"anahtarını kullanarak iş yerinin kapısını kilitler.":"anahtarını kullanarak iş yerinin kapısının kilidini açar.",true);}
         else gEcoBiz[b][EB_FEE]=amount;
         EcoBizRefreshViewers(b,playerid);return EcoSnapshot(playerid);
@@ -365,8 +366,16 @@ stock EcoVehicleDeath(vehicleid)
 public SavanaCefEcoEvent(playerid,browserid,action,amount,revision)
 {
     if(!SavanaCefValid(playerid,browserid)||gCefMode[playerid]!=ECO_MODE||!gCefPage[playerid])return 1;
-    if(revision!=gEcoRevision[playerid])return EcoSnapshot(playerid);
-    new now=GetTickCount();if(gEcoActionTick[playerid]&&now-gEcoActionTick[playerid]<400)return EcoSnapshot(playerid);
+    if(revision!=gEcoRevision[playerid])
+    {
+        if(action==12)EcoNotice(playerid,"Menu guncellendi. Giris ucretini yeniden onayla.");
+        return EcoSnapshot(playerid);
+    }
+    new now=GetTickCount();if(gEcoActionTick[playerid]&&now-gEcoActionTick[playerid]<400)
+    {
+        if(action==12)EcoNotice(playerid,"Kisa bir sure bekleyip yeniden onayla.");
+        return EcoSnapshot(playerid);
+    }
     gEcoActionTick[playerid]=now;gEcoRevision[playerid]++;
     if(action==8)return EcoSnapshot(playerid);
     if(action==1&&gEcoMenu[playerid]==1)return EcoJobStart(playerid,amount);
@@ -387,14 +396,23 @@ public SavanaCefBizRename(playerid,browserid,revision,const name[])
 {
     if(!SavanaCefValid(playerid,browserid)||gCefMode[playerid]!=ECO_MODE||!gCefPage[playerid])return 1;
     new b=gEcoMenu[playerid]-3;
-    if(revision!=gEcoRevision[playerid]||!EcoBizSlot(b))return EcoSnapshot(playerid);
+    if(revision!=gEcoRevision[playerid]||!EcoBizSlot(b))
+    {
+        EcoNotice(playerid,"Menu guncellendi. Is yeri adini yeniden onayla.");
+        return EcoSnapshot(playerid);
+    }
     if(!EcoBizInside(playerid,b)||gEcoBiz[b][EB_OWNER]!=gCharId[playerid]||!EcoBizNameValid(name))return EcoNotice(playerid,"Is yeri sahibi, ic mekan ve gecerli ad gerekli.");
     new now=GetTickCount();
-    if(gEcoActionTick[playerid]&&now-gEcoActionTick[playerid]<400)return EcoSnapshot(playerid);
+    if(gEcoActionTick[playerid]&&now-gEcoActionTick[playerid]<400)
+    {
+        EcoNotice(playerid,"Kisa bir sure bekleyip yeniden onayla.");
+        return EcoSnapshot(playerid);
+    }
     gEcoActionTick[playerid]=now;
+    if(!strcmp(name,gEcoBizName[b],false))return EcoSnapshot(playerid);
     new q[384];
     mysql_format(gDB,q,sizeof q,"UPDATE business_locations l JOIN private_businesses p ON p.id=l.id SET l.name='%e' WHERE l.id=%d AND l.enabled=1 AND p.owner_character_id=%d",name,gEcoBiz[b][EB_ID],gCharId[playerid]);
-    if(!InvSQL(q))return EcoNotice(playerid,"Is yeri adi kaydedilemedi.");
+    if(!InvSQL(q,1))return EcoNotice(playerid,"Is yeri adi kaydedilemedi.");
     format(gEcoBizName[b],41,"%s",name);EcoBizLabel(b);EcoBizRefreshViewers(b,playerid);
     return EcoSnapshot(playerid);
 }

@@ -52,7 +52,7 @@ stock HudModalState(playerid,bool:hidden)
         if (!gHudModalKnown[playerid] || gHudModalVisible[playerid] != visible)
             CEF_SetBrowserVisible(playerid,gHudBrowser[playerid],visible);
         if (!gHudModalKnown[playerid] || gHudModalHidden[playerid] != hidden)
-            CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:hudmodal",CEF_INT(_:hidden));
+            CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:hudmodal",CEF_INT(_:hidden),CEF_INT(_:(gCefMode[playerid]==9 && gCefOpen[playerid])));
         gHudModalKnown[playerid] = true;
         gHudModalHidden[playerid] = hidden;
         gHudModalVisible[playerid] = visible;
@@ -147,7 +147,7 @@ stock HudTick(playerid,Float:health=-1.0)
     gHudRequested[playerid] = true;
     gHudPending[playerid] = HUD_PENDING_TICKS;
     // First boolean is input focus, not visibility. HUD must never capture game input.
-    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana049/hud.html",false,false);
+    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana050/hud.html",false,false);
     CEF_SetBrowserLayer(playerid,gHudBrowser[playerid],-10);
     return 1;
 }

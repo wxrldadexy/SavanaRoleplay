@@ -4,7 +4,6 @@
 forward bool:GarageEditing(playerid);
 new gCallMode[MAX_PLAYERS],gCallPeer[MAX_PLAYERS],gCallGen[MAX_PLAYERS],gCallId[MAX_PLAYERS],gCallNumber[MAX_PLAYERS],gCallUntil[MAX_PLAYERS],gCallSince[MAX_PLAYERS],gCallSilent[MAX_PLAYERS],gCallRing[MAX_PLAYERS],gCallLast[MAX_PLAYERS];
 new bool:gCallPose[MAX_PLAYERS],bool:gCallAttached[MAX_PLAYERS];
-new gCallAutoPhoneBrowser[MAX_PLAYERS];
 // Per-participant contact alias; only that character's own address book is used.
 // Only the validated ASCII hex is packed. MySQL and CEF still use unpacked strings.
 #define CALL_ALIAS_HEX (256)
@@ -44,6 +43,7 @@ stock CallContactLoad(playerid){
 stock CallEmit(playerid){
     if(!IsPlayerConnected(playerid))return 1;
     new bool:phoneVisible=gCefMode[playerid]==PHONE_MODE && gCefPage[playerid];
+    new bool:phoneOpen=gCefMode[playerid]==PHONE_MODE && gCefOpen[playerid];
     if(!gHudPage[playerid] && !phoneVisible)return 1;
     new aliasHex[CALL_ALIAS_HEX+1];
     if(gCallAlias[playerid][0])strunpack(aliasHex,gCallAlias[playerid],sizeof aliasHex);
@@ -53,7 +53,7 @@ stock CallEmit(playerid){
     if(seconds<0)seconds=0;
     if(gHudPage[playerid]){
         HudModalState(playerid,gCefOpen[playerid]);
-        CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:call",CEF_INT(mode),CEF_INT(gCallNumber[playerid]),CEF_INT(seconds),CEF_STR(aliasHex),CEF_INT(_:phoneVisible));
+        CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:call",CEF_INT(mode),CEF_INT(gCallNumber[playerid]),CEF_INT(seconds),CEF_STR(aliasHex),CEF_INT(_:phoneOpen));
     }
     if(phoneVisible)
         CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:call",CEF_INT(mode),CEF_INT(gCallNumber[playerid]),CEF_INT(seconds),CEF_STR(aliasHex));
@@ -103,16 +103,9 @@ stock CallPoseUpdate(playerid)
 }
 stock CallReset(playerid){
     if(gCallMode[playerid]==2){PhoneRingStop(playerid);if(IsPlayerConnected(playerid))SetPlayerChatBubble(playerid," ",0x92D39AFF,15.0,1);}
-    gCallAutoPhoneBrowser[playerid]=0;
     gCallMode[playerid]=0;gCallPeer[playerid]=INVALID_PLAYER_ID;gCallGen[playerid]=0;gCallId[playerid]=0;gCallNumber[playerid]=0;gCallUntil[playerid]=0;gCallSince[playerid]=0;gCallSilent[playerid]=0;gCallRing[playerid]=0;
     gCallAlias[playerid][0]=EOS;
     CallPoseUpdate(playerid);return 1;
-}
-stock CallForgetAutoPhone(playerid) { gCallAutoPhoneBrowser[playerid]=0;return 1; }
-stock CallCloseAutoPhone(playerid)
-{
-    if(gCallAutoPhoneBrowser[playerid]&&gCefMode[playerid]==PHONE_MODE&&gCallAutoPhoneBrowser[playerid]==gCefBrowser[playerid])PhoneCloseAnimated(playerid);
-    return 1;
 }
 stock CallFinish(playerid,status){
     new mode=gCallMode[playerid];if(!mode)return 1;
@@ -120,7 +113,6 @@ stock CallFinish(playerid,status){
     if(mode==3)status=1;
     mysql_format(gDB,query,sizeof query,"UPDATE phone_calls SET status=%d,ended_at=%d WHERE id=%d AND ended_at=0",status,gettime(),id);
     if(!InvSQL(query))printf("[SAVANA][CALLS] end write failed id=%d",id);
-    if(mode!=3){CallCloseAutoPhone(playerid);if(linked)CallCloseAutoPhone(p);}
     CallReset(playerid);if(linked)CallReset(p);
     CallEmit(playerid);if(linked)CallEmit(p);
     new msg[72];
@@ -149,15 +141,7 @@ stock CallRing(playerid){
     }
     return 1;
 }
-// A ring must never interrupt driving, another modal, or a protected transition.
-stock CallShowIncomingPhone(playerid)
-{
-    if(gCallMode[playerid]!=2||gCefOpen[playerid]||gCefMode[playerid]!=0||!gCefReady[playerid]||!CEF_PlayerHasPlugin(playerid)||
-        !InvCanOpen(playerid)||!PhoneValid(playerid)||TransitionActive(playerid)||VehicleTimedBusy(playerid)||GarageEditing(playerid)||AdminFlyActive(playerid))return 1;
-    PhoneOpen(playerid);
-    if(gCefOpen[playerid]&&gCefMode[playerid]==PHONE_MODE)gCallAutoPhoneBrowser[playerid]=gCefBrowser[playerid];
-    return 1;
-}
+// Incoming calls stay in the passive HUD when the handset is not open.
 // The caller profile belongs to the same synchronous, authenticated PhoneAction.
 stock CallDial(playerid,target,number,silent){
     if(!CallCanUse(playerid)||gCallMode[playerid])return CallMessage(playerid,"Telefon mesgul.");
@@ -178,7 +162,6 @@ stock CallDial(playerid,target,number,silent){
     gCallUntil[playerid]=gettime()+CALL_RING_SECONDS;gCallUntil[p]=gCallUntil[playerid];
     gCallSilent[p]=receiver[PH_SILENT];gCallSilent[playerid]=silent;
     CallContactLoad(playerid);CallContactLoad(p);
-    CallShowIncomingPhone(p);
     CallEmit(playerid);CallEmit(p);CallRing(p);
     new msg[64];
     format(msg,sizeof msg,"%d ariyor.",number);
@@ -192,7 +175,6 @@ stock CallAccept(playerid){
     mysql_format(gDB,query,sizeof query,"UPDATE phone_calls SET status=1,answered_at=%d WHERE id=%d AND status=0 AND ended_at=0",now,gCallId[playerid]);
     if(!InvSQL(query,1))return CallFinish(playerid,4);
     PhoneRingStop(playerid);SetPlayerChatBubble(playerid," ",0x92D39AFF,15.0,1);gCallMode[playerid]=3;gCallMode[p]=3;gCallSince[playerid]=now;gCallSince[p]=now;
-    gCallAutoPhoneBrowser[playerid]=0;gCallAutoPhoneBrowser[p]=0;
     // Publish the connected timer before lowering the phone; then release to RP chat.
     CallEmit(playerid);CallEmit(p);
     if(gCefMode[playerid]==PHONE_MODE)PhoneCloseAnimated(playerid);

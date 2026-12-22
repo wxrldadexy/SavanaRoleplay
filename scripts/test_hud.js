@@ -4,8 +4,8 @@ const nodes=new Map();
 let textWrites=0,hiddenWrites=0;
 function tracked(hidden=true){let value="",visibleState=hidden;return {get textContent(){return value},set textContent(v){textWrites++;value=String(v)},get hidden(){return visibleState},set hidden(v){hiddenWrites++;visibleState=!!v}}}
 function node(id){if(!nodes.has(id)){const classes=new Set(),b=tracked(),n=tracked();n.querySelector=()=>b;n.style={setProperty(k,v){this[k]=v}};n.setAttribute=(k,v)=>n[k]=v;n.classList={toggle:(k,v)=>v?classes.add(k):classes.delete(k),contains:k=>classes.has(k)};nodes.set(id,n)}return nodes.get(id)}
-const callbacks={},emitted=[];let cleared=false;
-vm.runInNewContext(fs.readFileSync("cef/savana/hud.js","utf8"),{document:{getElementById:node,addEventListener(){}},window:{cef:{on:(k,fn)=>callbacks[k]=fn,emit:(...args)=>emitted.push(args)}},TextDecoder,setInterval:()=>1,clearInterval:()=>cleared=true});
+const callbacks={},emitted=[],timers=new Map();let cleared=false,timerId=0;
+vm.runInNewContext(fs.readFileSync("cef/savana/hud.js","utf8"),{document:{getElementById:node,addEventListener(){}},window:{cef:{on:(k,fn)=>callbacks[k]=fn,emit:(...args)=>emitted.push(args)}},TextDecoder,setInterval:()=>1,clearInterval:()=>cleared=true,setTimeout:(f,ms)=>{const id=++timerId;timers.set(id,{f,ms});return id},clearTimeout:id=>timers.delete(id)});
 assert.deepEqual(emitted[0],["savana:hudready",1]);
 assert.equal(node("hud").hidden,true);
 callbacks["savana:hud"]("Bugra Akbas",7,4,9,105,0,18,-4);
@@ -28,7 +28,16 @@ callbacks["savana:hud"]("Bugra Akbas",7,4,10,60,20,35,100,140);
 assert.equal(node("breath").style["--level"],"100%");assert.equal(node("breath").classList.contains("critical"),false);
 console.log("PASS: HUD handshake, formatting, bounds, breath drain/recovery display and warning state.");
 
-callbacks["savana:call"](2,5632411,30);assert.equal(node("call-banner").hidden,false);assert.match(node("call-detail").textContent,/Y Yanıtla/);callbacks["savana:hudmodal"](1);assert.equal(node("hud").hidden,true);assert.equal(node("call-banner").hidden,false);callbacks["savana:call"](3,5632411,65,Buffer.from("Çağrı Şahin","utf8").toString("hex"));assert.equal(node("call-number").textContent,"Çağrı Şahin");assert.equal(node("call-duration").textContent,"01:05");assert.equal(node("call-detail").textContent,"N Kapat");assert.equal(node("call-banner").classList.contains("connected"),true);callbacks["savana:call"](3,5632411,66,"");assert.equal(node("call-number").textContent,"5632411");callbacks["savana:call"](2,5632411,30,"",1);assert.equal(node("call-banner").hidden,true);callbacks["savana:call"](2,5632411,29,"",0);assert.equal(node("call-banner").hidden,false);callbacks["savana:call"](0,0,0);assert.equal(node("call-banner").hidden,true);console.log("PASS: call notification, contact alias, N hangup and elapsed timer.");
+function fireTimer(ms){const first=[...timers].find(([,t])=>t.ms===ms);assert.ok(first,"missing "+ms+"ms timer");timers.delete(first[0]);first[1].f()}
+callbacks["savana:call"](2,5632411,30);assert.equal(node("call-banner").hidden,true);assert.equal(node("phone-peek").hidden,false);assert.ok(node("phone-peek").classList.contains("peek-shown"));assert.equal(node("peek-sender").textContent,"5632411");assert.equal(node("peek-duration").textContent,"30 sn");assert.equal(node("peek-actions").hidden,false);
+callbacks["savana:call"](2,5632411,29);assert.equal(node("peek-duration").textContent,"29 sn");callbacks["savana:phonepeek"](1,"5551111","74657374");assert.equal(node("peek-type").textContent,"Gelen arama");
+callbacks["savana:hudmodal"](1,1);assert.equal(node("phone-peek").hidden,true);callbacks["savana:call"](2,5632411,28,"",1);assert.equal(node("phone-peek").hidden,true);
+callbacks["savana:hudmodal"](0,0);callbacks["savana:call"](2,5632411,27,"",0);assert.equal(node("phone-peek").hidden,false);
+callbacks["savana:call"](3,5632411,65,Buffer.from("Çağrı Şahin","utf8").toString("hex"));assert.equal(node("call-number").textContent,"Çağrı Şahin");assert.equal(node("call-duration").textContent,"01:05");assert.equal(node("call-detail").textContent,"N Kapat");assert.equal(node("call-banner").classList.contains("connected"),true);assert.ok(node("phone-peek").classList.contains("peek-leaving"));fireTimer(470);assert.equal(node("phone-peek").hidden,true);
+callbacks["savana:call"](0,0,0);assert.equal(node("call-banner").hidden,true);
+callbacks["savana:phonepeek"](1,"5551111",Buffer.from("Merhaba Çağrı","utf8").toString("hex"));assert.equal(node("phone-peek").hidden,false);assert.equal(node("peek-body").textContent,"Merhaba Çağrı");assert.equal(node("peek-actions").hidden,true);fireTimer(5000);assert.ok(node("phone-peek").classList.contains("peek-leaving"));fireTimer(470);assert.equal(node("phone-peek").hidden,true);
+callbacks["savana:phonepeek"](2,"Deniz Kaya",Buffer.from("@BugraAkbas merhaba").toString("hex"));assert.equal(node("peek-type").textContent,"Twitter · Etiketlendin");assert.equal(node("peek-sender").textContent,"Deniz Kaya");callbacks["savana:hudmodal"](1,1);assert.equal(node("phone-peek").hidden,true);callbacks["savana:phonepeek"](1,"5551111","74657374");assert.equal(node("phone-peek").hidden,true);callbacks["savana:hudmodal"](0,0);
+console.log("PASS: passive phone peek, incoming ring priority, UTF-8 SMS, mention, animation timers, and suppression while handset open.");
 
 callbacks["savana:hudmodal"](0);
 callbacks["savana:hud"]("Bugra Akbas",7,4,10,60,20,35,100);

@@ -15,12 +15,17 @@ html = (ui / "phone.html").read_text(encoding="utf-8")
 base_css = (ui / "phone.css").read_text(encoding="utf-8")
 custom = (ui / "phone-custom.css").read_text(encoding="utf-8")
 assert layout["schema"] == "savana-phone-layout" and layout["version"] == 1
-assert layout["base"] == "savana-mobile-graphite-v0.40.5-preview"
-assert layout["reference"] == {"width": 290, "height": 555, "unit": "px"}
-assert len(layout["rules"]) == 7
 assert html.index('href="phone.css"') < html.index('href="phone-custom.css"')
-assert '#phone #settings::after' in custom and 'height: 140px;' in custom
-assert 'overflow-y:auto' in base_css
+assert "overflow-y:auto" in base_css
+assert "#phone #gps-active" in custom
+assert "#phone #settings > div:nth-of-type" not in custom
+css_files = re.findall(r'<link rel="stylesheet" href="([^"]+)">', html)
+complete_css = "\n".join((ui / name).read_text(encoding="utf-8") for name in css_files)
+assert 'html[data-cef-view="phone"] #phone{--np-action:#67cabb' in complete_css
+assert 'html[data-cef-view="phone"] #phone.light{--np-action:#007d73' in complete_css
+assert '#phone:not(.app-open):not(.phone-off) .screen{background:var(--np-wall)' in complete_css
+assert 'url("wall-turkuaz.webp")' not in complete_css
+assert 'id="performance-mode"' not in html
 
 class DOM(HTMLParser):
     void = {"input", "meta", "link", "img", "hr", "br", "source", "area", "wbr"}
@@ -51,20 +56,18 @@ class DOM(HTMLParser):
 dom = DOM()
 dom.feed(html)
 settings = dom.ids["settings"]
-rows = [node for node in settings["children"] if node["tag"] == "div"]
-assert len(rows) == 6 and all(node["attrs"].get("class") == "setting" for node in rows)
-for selector, props in layout["rules"].items():
-    simple = re.fullmatch(r"#phone #([a-z-]+)", selector)
-    multiple = re.fullmatch(r"#phone #settings > div:nth-of-type\(([1-5])\)", selector)
-    assert simple or multiple, selector
-    assert simple.group(1) in dom.ids if simple else int(multiple.group(1)) <= len(rows)
-    match = re.search(re.escape(selector) + r"\s*\{([^}]+)\}", custom)
-    assert match, selector
-    assert f'translate: {props["x"]}px {props["y"]}px !important;' in match.group(1)
-    assert f'transform: translate({props["x"]}px,{props["y"]}px) !important;' in custom
-    if "height" in props:
-        assert f'height: {props["height"]}px !important;' in match.group(1)
-print("PASS: 7 editor-selected layers exist, exact positions and height preserved, legacy CEF fallback and stylesheet order.")
+rows = [node for node in settings["children"] if node["tag"] == "div" and node["attrs"].get("class") == "setting"]
+assert any(row["attrs"].get("id")=="settings-identity" for row in rows)
+assert "settings-performance" not in dom.ids
+for item in ["settings-avatar","settings-line","airplane","silent","theme","wall-0","wall-1","wall-2","power-off"]:
+    assert item in dom.ids, item
+bank = dom.ids["bank"]
+stage = next(c for c in bank["children"] if c["attrs"].get("class") == "bank-stage")
+assert any(c["attrs"].get("id")=="bills" for c in stage["children"])
+nav = next(c for c in bank["children"] if c["attrs"].get("class") == "bank-tabs")
+assert [c["attrs"].get("for") for c in nav["children"]] == ["bank-view-home","bank-view-transfer","bank-view-history","bank-view-bills"]
+assert "bank-view-bills" in dom.ids
+print("PASS: inline settings, embedded continuous wallpapers, teal light/dark palette, stable four-tab banking.")
 
 # Run real desktop/compact viewport geometry if Chromium is installed on the build host.
 candidates = [shutil.which("chromium"), shutil.which("google-chrome"), shutil.which("chrome"), shutil.which("msedge")]
@@ -78,11 +81,10 @@ if browser is None:
 
 script = """
 (() => {
- const rules=RULES;
  const el=id=>document.getElementById(id);
  const check=(ok,message)=>{if(!ok)throw Error(message)};
  const view=id=>{
-   el('home').hidden=true;el('app').hidden=false;el('off').hidden=true;
+   el('phone').classList.add('app-open');el('home').hidden=true;el('app').hidden=false;el('off').hidden=true;
    for(const node of document.querySelectorAll('.sub'))node.hidden=node.id!==id;
  };
  const accessible=(pane,button)=>{
@@ -95,23 +97,19 @@ script = """
  try {
    view('settings');el('number').textContent='5284106';el('active-line').textContent='Aktif';
    el('silent').textContent='Kapalı';el('theme').textContent='Koyu';el('wall').textContent='Gece';
-   for(const [selector,p] of Object.entries(rules)){
-     const target=document.querySelector(selector);check(!!target,'missing '+selector);
-     const t=getComputedStyle(target).translate.split(' ').map(parseFloat);
-     check(t[0]===p.x&&(t[1]||0)===p.y,'position mismatch '+selector);
-   }
-   const row=document.querySelector('#phone #settings > div:nth-of-type(3)');
-   check(Math.abs(row.getBoundingClientRect().height-46)<1,'height mismatch');
+   for(const id of ['settings-avatar','wall-0','wall-1','wall-2','power-off'])accessible(el('settings'),el(id));
+   for(const id of ['wall-0','wall-1','wall-2'])check(getComputedStyle(el(id).querySelector('i')).backgroundImage.startsWith('url("data:image/webp;base64,'),'wallpaper missing '+id);
    accessible(el('settings'),el('power-off'));
+   view('bank');el('bank-view-bills').checked=true;const bankNav=el('bank').querySelector('.bank-tabs');check(getComputedStyle(el('bills')).display!=='none','bills absent');check(bankNav.getBoundingClientRect().height>0,'bank nav hidden');
    view('gps');el('gps-active').hidden=false;el('gps-active-label').textContent='Aktif hedef #2344';
    accessible(el('gps'),el('gps-stop'));
    document.body.setAttribute('data-layout-result','PASS');
  } catch(error){document.body.setAttribute('data-layout-result','FAIL');document.body.setAttribute('data-layout-error',error.message)}
 })();
-""".replace("RULES", json.dumps(layout["rules"], ensure_ascii=True))
+"""
 fixture = re.sub(r'<link rel="stylesheet" href="[^"]+">', '', html)
-fixture = re.sub(r'<script src="[^"]+"></script>', '', fixture)
-fixture = fixture.replace('</head>', '<style>' + base_css + '\n' + custom + '</style></head>')
+fixture = re.sub(r'<script src="[^"]+"(?: defer)?>\s*</script>', '', fixture)
+fixture = fixture.replace('</head>', '<style>' + complete_css + '\n#phone{animation:none!important;transform:none!important} *{transition:none!important}</style></head>')
 fixture = fixture.replace('</body>', '<script>' + script + '</script></body>')
 with tempfile.TemporaryDirectory(prefix="savana-layout-") as directory:
     target = Path(directory) / "layout.html"
