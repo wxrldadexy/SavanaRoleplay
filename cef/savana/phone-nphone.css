@@ -467,3 +467,74 @@ html[data-cef-view="phone"] #phone.light {
 #phone #settings .settings-number-label{display:none;font-size:10px;color:var(--np-secondary)}
 #phone #settings-view-profile:checked~#settings-identity .settings-number-label{display:block;margin-top:3px}
 @media(max-height:700px){#phone #settings .settings-cover{height:59px}#phone #settings .settings-avatar{width:60px;height:60px;margin-top:-30px}#phone #settings .setting:not(#settings-identity),#phone #settings .settings-service-row{min-height:38px!important;padding-block:5px!important}}
+
+/* nPhone 2023 — messaging and bank skins. Existing event IDs stay intact. */
+#phone .msg-profile-avatar{display:block;flex:none;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 50% 33%,#e8edf1 0 16%,transparent 17%),radial-gradient(ellipse at 50% 100%,#e8edf1 0 32%,transparent 34%),#747e8d}
+#phone #messages .message-new{margin:0 0 12px;background:var(--np-card);border-radius:10px;overflow:hidden}
+#phone #messages .message-new summary{display:flex;align-items:center;min-height:60px;gap:9px;padding:9px 10px;cursor:pointer;list-style:none}
+#phone #messages .message-new summary::-webkit-details-marker{display:none}
+#phone #messages .msg-profile-text{flex:1;min-width:0}
+#phone #messages .msg-profile-text small,#phone .bank-profile small{display:block;font-size:10px;line-height:1.3;color:var(--np-secondary)}
+#phone #messages .msg-profile-text strong,#phone .bank-profile strong{display:block;font-size:15px;line-height:1.3;letter-spacing:-.02em;color:var(--np-text)}
+#phone #messages .msg-new-action{display:flex;align-items:center;flex-direction:column;gap:4px;color:var(--np-action);font-weight:650;font-size:9px;white-space:nowrap}
+#phone #messages .msg-new-action svg{width:20px;height:20px}
+#phone #messages .message-new[open] summary{border-bottom:1px solid var(--np-divider)}
+#phone #messages #new-thread{margin:0;padding:10px;border:0;border-radius:0;background:transparent}
+#phone #messages #message-matches{padding:0 9px 9px}
+#phone #messages #thread-list{border-radius:0;gap:0}
+#phone #messages #thread-list .row{border-radius:0;background:transparent;min-height:63px;padding:11px 5px 11px 49px;gap:4px}
+#phone #messages #thread-list .row::before{width:34px;height:34px;left:5px;top:13px}
+#phone #messages #thread-list .row>div{font-size:12px;font-weight:700;line-height:1.35}
+#phone #messages #thread-list .row small{font-weight:400;font-size:10px;line-height:1.45}
+#phone #messages #thread-list .row button{min-width:28px;padding:6px 3px;color:var(--np-action);font-size:11px}
+#phone #thread .conversation{border-radius:0;background:var(--np-card);margin-bottom:9px;min-height:48px;padding-left:48px}
+#phone #thread .conversation::before{width:32px;height:32px;top:8px;left:8px}
+#phone #thread #peer-title{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+#phone #thread #message-list{padding:6px 26px 8px;gap:11px;overflow-x:hidden;scrollbar-width:none}
+#phone #thread #message-list::-webkit-scrollbar,#phone .bank-stage::-webkit-scrollbar{display:none}
+#phone #thread .bubble{position:relative;flex:none;max-width:88%;padding:8px 10px;background:var(--np-card);border:0;border-radius:8px 8px 8px 2px;font-size:12px;line-height:1.45}
+#phone #thread .bubble::before{content:"";position:absolute;width:20px;height:20px;left:-25px;bottom:2px;border-radius:50%;background:radial-gradient(circle at 50% 33%,#e8edf1 0 16%,transparent 17%),radial-gradient(ellipse at 50% 100%,#e8edf1 0 32%,transparent 34%),#747e8d}
+#phone #thread .bubble.mine,#phone.light #thread .bubble.mine{background:var(--np-teal);color:#fff;border:0;border-radius:8px 8px 2px 8px}
+#phone #thread .bubble.mine::before{left:auto;right:-25px}
+#phone #thread .bubble small{font-size:9px;margin-top:3px}
+#phone #thread .bubble.mine small,#phone.light #thread .bubble.mine small{color:#d2efeb}
+#phone #thread .compose{margin:0;background:var(--np-card);border-top:1px solid var(--np-divider);padding:7px 5px;align-items:center;gap:5px}
+#phone #thread .compose textarea{padding:8px 10px;background:var(--np-soft);border:0;min-height:37px;height:37px;max-height:60px;border-radius:8px;resize:none}
+#phone #thread .compose button{display:grid;place-items:center;min-width:36px;width:36px;height:36px;border-radius:50%;padding:0!important;background:var(--np-teal)}
+#phone #thread .compose button svg{width:19px;height:19px}
+#phone #bank:not([hidden]){display:flex;flex-direction:column;overflow:hidden;padding:0 0 3px}
+#phone #bank .bank-tab-control{position:absolute!important;opacity:0;pointer-events:none;width:1px!important;height:1px!important;min-height:0!important;clip-path:inset(50%);padding:0!important;margin:0!important;border:0!important}
+#phone #bank .bank-stage{flex:1;min-height:0;overflow:auto;overflow-x:hidden;scrollbar-width:none;padding:0 1px 7px}
+#phone #bank .bank-profile{display:flex;align-items:center;gap:9px;padding:11px 10px;min-height:65px;border-radius:10px;background:linear-gradient(110deg,#852940,#b23c53);color:white;margin:0 0 12px}
+#phone #bank .bank-profile .msg-profile-avatar{background:radial-gradient(circle at 50% 33%,#e8edf1 0 16%,transparent 17%),radial-gradient(ellipse at 50% 100%,#e8edf1 0 32%,transparent 34%),#5f2635;border:1px solid #ffffff35}
+#phone #bank .bank-profile small{color:#ffccd5}
+#phone #bank .bank-profile strong{color:#fff}
+#phone #bank .bank-profile>span:nth-child(2){flex:1;min-width:0}
+#phone #bank .bank-profile>svg{flex:none;width:24px;height:24px;color:#fff;opacity:.85}
+#phone #bank .balance,#phone.light #bank .balance{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(125deg,#26262a 0%,#111114 62%,#25252a 100%);border:1px solid #4b4b51;color:#fff;min-height:139px;padding:13px 15px 20px;border-radius:13px;margin:0 0 12px;box-shadow:0 5px 13px #0003}
+#phone #bank .balance::after{border:14px solid #ffffff08;box-shadow:0 0 0 18px #ffffff06;right:-54px;top:3px;width:152px;height:152px}
+#phone #bank .bank-card-brand{display:flex;align-items:center;color:#f5f5f6;font-size:10px;font-weight:750;letter-spacing:.13em;gap:3px;margin-bottom:16px;position:relative;z-index:1}
+#phone #bank .bank-card-brand span:nth-child(2){font-weight:400;opacity:.8}
+#phone #bank .bank-card-brand svg{margin-left:auto;width:18px;height:18px;opacity:.85}
+#phone #bank .balance small,#phone.light #bank .balance small{color:#c8c8d0;font-size:10px}
+#phone #bank .balance strong{color:#fff;font-size:29px;margin-top:3px;line-height:1.15;overflow-wrap:anywhere}
+#phone #bank .bank-card-chip{position:absolute;right:15px;bottom:18px;width:24px;height:19px;border-radius:5px;border:1px solid #b1a481;background:linear-gradient(90deg,transparent 45%,#8a805e 46% 51%,transparent 52%),linear-gradient(0deg,transparent 28%,#8a805e 29% 34%,transparent 35% 65%,#8a805e 66% 71%,transparent 72%),linear-gradient(135deg,#b7a36d,#e1d3a7,#9d885c);opacity:.8}
+#phone #bank .bank-transfer,#phone #bank .bank-history-title{display:none}
+#phone #bank .bank-history h2,#phone #bank .bank-transfer h2{font-size:14px;font-weight:750;color:var(--np-text);margin:14px 2px 9px}
+#phone #bank .bank-history .row{position:relative;background:transparent;border-radius:0;min-height:55px;padding:10px 5px 10px 42px;align-items:center}
+#phone #bank .bank-history .row::before{content:"$";position:absolute;left:5px;top:10px;width:29px;height:29px;background:var(--np-soft);border-radius:50%;display:grid;place-items:center;color:var(--np-action);font-size:15px;font-weight:700}
+#phone #bank .bank-history .row>div{font-size:12px;font-weight:700}
+#phone #bank .bank-history .row small{font-weight:400}
+#phone #bank #transfer-form{background:var(--np-card);border:0;padding:13px 12px;margin:0;gap:14px}
+#phone #bank #transfer-form label{font-size:11px}
+#phone #bank #transfer-number{height:42px;font-size:13px;background:var(--np-soft)}
+#phone #bank #amount{height:50px;font-size:22px;font-weight:700;letter-spacing:-.03em;background:var(--np-soft)}
+#phone #bank #transfer-form button{min-height:41px;background:#b93650;font-size:12px}
+#phone #bank .bank-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:none;gap:0;border-top:1px solid var(--np-divider);background:var(--np-card);padding:8px 0 4px}
+#phone #bank .bank-tabs label,#phone #bank .bank-tabs button{display:flex;flex-direction:column;justify-content:center;align-items:center;cursor:pointer;text-align:center;min-width:0;padding:4px 0;min-height:43px;border:0;border-radius:0;gap:4px;background:transparent!important;color:var(--np-secondary);font-size:9px;font-weight:600;line-height:1.1}
+#phone #bank .bank-tabs svg{width:19px;height:19px;flex:none}
+#phone #bank-view-home:checked~.bank-tabs label[for="bank-view-home"],#phone #bank-view-transfer:checked~.bank-tabs label[for="bank-view-transfer"],#phone #bank-view-history:checked~.bank-tabs label[for="bank-view-history"]{color:var(--np-action);font-weight:750}
+#phone #bank-view-home:focus-visible~.bank-tabs label[for="bank-view-home"],#phone #bank-view-transfer:focus-visible~.bank-tabs label[for="bank-view-transfer"],#phone #bank-view-history:focus-visible~.bank-tabs label[for="bank-view-history"]{outline:2px solid var(--np-action);outline-offset:-2px}
+#phone #bank-view-transfer:checked~.bank-stage .bank-profile,#phone #bank-view-transfer:checked~.bank-stage .balance,#phone #bank-view-transfer:checked~.bank-stage .bank-history,#phone #bank-view-history:checked~.bank-stage .bank-profile,#phone #bank-view-history:checked~.bank-stage .balance,#phone #bank-view-history:checked~.bank-stage .bank-recent-title{display:none}
+#phone #bank-view-transfer:checked~.bank-stage .bank-transfer,#phone #bank-view-history:checked~.bank-stage .bank-history-title{display:block}
+@media(max-height:700px){#phone #bank .balance,#phone.light #bank .balance{min-height:117px;padding:10px 12px 13px}#phone #bank .bank-card-brand{margin-bottom:10px}#phone #bank .bank-profile{min-height:55px;padding:8px 9px;margin-bottom:9px}#phone #bank .bank-tabs{padding:4px 0 2px}}
