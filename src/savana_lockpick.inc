@@ -7,30 +7,44 @@ stock LockpickRelease(playerid)
     if(gLockStarted[playerid]&&IsPlayerConnected(playerid)&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)ClearAnimations(playerid,SYNC_ALL);
     gLockKind[playerid]=0;gLockStarted[playerid]=0;gLockSteps[playerid]=0;gLockMiss[playerid]=0;gLockCheck[playerid]=0;return 1;
 }
+stock bool:LockpickHouseTarget(playerid,s)
+{
+    return s>=0&&s<gHouseCount&&gHouse[s][H_ID]>0&&gHouse[s][H_OWNER]>0&&gHouse[s][H_LOCK]&&IsPlayerInRangeOfPoint(playerid,2.5,gHouse[s][H_X],gHouse[s][H_Y],gHouse[s][H_Z])&&!BillingRestricted(1,gHouse[s][H_ID],gHouse[s][H_OWNER]);
+}
+stock bool:LockpickVehicleTarget(playerid,s)
+{
+    return s>=0&&s<VEH_LIMIT&&gVehicles[s][V_DB]>0&&gVehicles[s][V_OWNER]>0&&gVehicles[s][V_LOCK]&&!gVehicles[s][V_TAX_SEIZED]&&!gVehicles[s][V_CITY_IMPOUND]&&!gVehicles[s][V_ENGINE]&&VehicleNearSlot(playerid,s)&&VehicleStationary(s)&&!BillingRestricted(2,gVehicles[s][V_DB],gVehicles[s][V_OWNER]);
+}
 stock bool:LockpickValid(playerid)
 {
     if(!InvCanOpen(playerid)||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0||CallMode(playerid)||TransitionActive(playerid))return false;
     new s=gLockSlot[playerid];
     if(gLockKind[playerid]==1)
-        return s>=0&&s<gHouseCount&&gHouse[s][H_ID]==gLockId[playerid]&&gHouse[s][H_OWNER]==gLockOwner[playerid]&&gHouse[s][H_OWNER]>0&&gHouse[s][H_LOCK]&&HouseNear(playerid)==s&&!HouseAccess(playerid,s)&&!BillingRestricted(1,gHouse[s][H_ID],gHouse[s][H_OWNER]);
+        return LockpickHouseTarget(playerid,s)&&gHouse[s][H_ID]==gLockId[playerid]&&gHouse[s][H_OWNER]==gLockOwner[playerid];
     if(gLockKind[playerid]==2)
-        return s>=0&&s<VEH_LIMIT&&gVehicles[s][V_DB]==gLockId[playerid]&&gVehicles[s][V_OWNER]==gLockOwner[playerid]&&gVehicles[s][V_LOCK]&&!gVehicles[s][V_TAX_SEIZED]&&!gVehicles[s][V_CITY_IMPOUND]&&!gVehicles[s][V_ENGINE]&&VehicleNearSlot(playerid,s)&&VehicleStationary(s)&&!VehicleHasKey(playerid,s)&&!BillingRestricted(2,gVehicles[s][V_DB],gVehicles[s][V_OWNER]);
+        return LockpickVehicleTarget(playerid,s)&&gVehicles[s][V_DB]==gLockId[playerid]&&gVehicles[s][V_OWNER]==gLockOwner[playerid];
     return false;
 }
 stock LockpickBegin(playerid)
 {
-    if(!InvCanOpen(playerid)||CallMode(playerid)||TransitionActive(playerid)||!gCefReady[playerid]||!CEF_PlayerHasPlugin(playerid)||!gInvQuantity[playerid][_:INV_LOCKPICK])return InvNotice(playerid,"Maymuncuk ve uygun konum gerekli.");
-    new s=HouseNear(playerid),kind=1,id,owner;
-    if(s>=0&&gHouse[s][H_OWNER]&&gHouse[s][H_LOCK]&&!HouseAccess(playerid,s)){id=gHouse[s][H_ID];owner=gHouse[s][H_OWNER];}
-    else
+    if(!InvCanOpen(playerid)||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0||CallMode(playerid)||TransitionActive(playerid)||!gCefReady[playerid]||!CEF_PlayerHasPlugin(playerid)||!gInvQuantity[playerid][_:INV_LOCKPICK])return InvNotice(playerid,"Maymuncuk ve uygun konum gerekli.");
+    // Select the nearest eligible locked RP asset, even if its owner is testing.
+    new kind,s=-1,id,owner;new Float:best=5.01,Float:d,Float:x,Float:y,Float:z;
+    for(new i;i<gHouseCount;i++)if(LockpickHouseTarget(playerid,i))
     {
-        kind=2;s=VehicleNearest(playerid);
-        if(s<0||!gVehicles[s][V_LOCK]||VehicleHasKey(playerid,s))return InvNotice(playerid,"Kilitli ev veya araca yaklas.");
-        id=gVehicles[s][V_DB];owner=gVehicles[s][V_OWNER];
+        d=GetPlayerDistanceFromPoint(playerid,gHouse[i][H_X],gHouse[i][H_Y],gHouse[i][H_Z]);
+        if(d<best){best=d;kind=1;s=i;id=gHouse[i][H_ID];owner=gHouse[i][H_OWNER];}
     }
+    for(new i;i<VEH_LIMIT;i++)if(LockpickVehicleTarget(playerid,i))
+    {
+        GetVehiclePos(gVehicles[i][V_ID],x,y,z);d=GetPlayerDistanceFromPoint(playerid,x,y,z);
+        if(d<best){best=d;kind=2;s=i;id=gVehicles[i][V_DB];owner=gVehicles[i][V_OWNER];}
+    }
+    if(!kind)return InvNotice(playerid,"Kilitli ev kapisina veya motoru kapali, duran araca yaklas.");
+    InvClose(playerid);
     gLockKind[playerid]=kind;gLockSlot[playerid]=s;gLockId[playerid]=id;gLockOwner[playerid]=owner;
+    gLockStarted[playerid]=0;gLockSteps[playerid]=0;gLockMiss[playerid]=0;gLockToken[playerid]++;
     if(!LockpickValid(playerid)){LockpickRelease(playerid);return InvNotice(playerid,"Bu kilit icin islem yapilamaz.");}
-    InvClose(playerid);gLockStarted[playerid]=0;gLockSteps[playerid]=0;gLockMiss[playerid]=0;gLockToken[playerid]++;
     return SavanaCefOpenMode(playerid,LOCKPICK_MODE);
 }
 stock LockpickSnapshot(playerid)
@@ -68,9 +82,9 @@ public SavanaCefLockStep(playerid,browserid,token,step,result)
         return 1;
     }
     // Each accepted virtual pin requires the configured minimum hold interval.
-    if(now-gLockLastStep[playerid]<800)return 1;
+    if(now-gLockLastStep[playerid]<800){CEF_EmitEvent(playerid,browserid,"savana:lockack",CEF_INT(token),CEF_INT(step),CEF_INT(0));return 1;}
     gLockLastStep[playerid]=now;gLockSteps[playerid]++;
-    if(gLockSteps[playerid]<5)return 1;
+    if(gLockSteps[playerid]<5){CEF_EmitEvent(playerid,browserid,"savana:lockack",CEF_INT(token),CEF_INT(step),CEF_INT(1));return 1;}
     new s=gLockSlot[playerid],query[220],bool:ok=false;
     if(gLockKind[playerid]==1)
     {

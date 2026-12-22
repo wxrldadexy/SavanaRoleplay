@@ -93,13 +93,13 @@ const levels={
  expert:{count:7,duration:32,tries:2,tolerance:.025,hold:1050,drift:.180,rate:1.70}
 };
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
-let liveToken=0,liveStep=0,cefBound=false;
+let liveToken=0,liveStep=0,cefBound=false,pendingPin=null;
 let state='idle', settings=levels.hard, mode='sequential', items=[], selected=0, tries=3, began=0, lastFrame=0, drag=null, feedbackExpiry=0;
 function tell(str,kind=''){const f=$('feedback');f.textContent=str;f.className='feedback '+kind;}
 function bars(){const cells=[];for(let i=0;i<settings.tries;i++){let cell=document.createElement('span');if(i>=tries)cell.className='lost';cells.push(cell);} $('lives').replaceChildren(...cells);$('lives').setAttribute('aria-label',tries+' hak');}
 function time(left){$('timer').textContent=left.toFixed(1)+' s';$('timeBar').style.width=(left/settings.duration*100)+'%';$('timeBar').style.background=left<8?'var(--red)':'var(--brass)';}
 function zone(item,t){return clamp(item.base+Math.sin(t*settings.rate+item.phase)*settings.drift+Math.sin(t*settings.rate*1.81+item.phase*.71)*settings.drift*.20,.18,.83);}
-function canMove(i){return state==='playing'&&!items[i].done&&(mode==='free'||selected===i);}
+function canMove(i){return state==='playing'&&!pendingPin&&!items[i].done&&(mode==='free'||selected===i);}
 function render(item,i){const active=state==='playing'&&!item.done&&(mode==='free'||selected===i);item.el.className='channel'+(active?' active':'')+(item.done?' done':'')+(item.hold>=settings.hold?' ready':'')+(item.flash>0?' fail':'');item.pin.disabled=!canMove(i);item.pin.style.top=item.pos*100+'%';item.target.style.top=(item.center-settings.tolerance)*100+'%';item.target.style.height=settings.tolerance*200+'%';item.holdBar.style.width=(item.done?100:clamp(item.hold/settings.hold*100,0,100))+'%';}
 function paint(){items.forEach(render);$('progress').textContent=items.filter(x=>x.done).length+' / '+settings.count;bars();}
 function releaseCapture(){if(drag){const old=drag;drag=null;try{if(old.item.pin.hasPointerCapture(old.id))old.item.pin.releasePointerCapture(old.id);}catch(_){}}}
@@ -127,8 +127,11 @@ function up(e){
  const ready=d.item.hold>=settings.hold&&aligned;releaseCapture();
  if(state!=='playing')return;if(now-began>=settings.duration*1000){time(0);finish('fail','Süre doldu.');return;}
  if(!ready){miss(d.item);return;}
- if(liveToken){liveStep++;window.cef.emit('savana:lockstep',liveToken,liveStep,1);}
- d.item.done=true;d.item.pos=d.item.center;d.item.hold=settings.hold;
+ if(liveToken){pendingPin=d.item;paint();tell("Sunucu kontrol ediyor…");window.cef.emit("savana:lockstep",liveToken,liveStep+1,1);return;}
+ completePin(d.item);
+}
+function completePin(item){
+ item.done=true;item.pos=item.center;item.hold=settings.hold;
  if(items.every(x=>x.done)){finish('success',liveToken?'Sonuç sunucu tarafından kontrol ediliyor.':'Bütün pimler tamamlandı.');return;}
  selected=items.findIndex(x=>!x.done);tell('Pim tamamlandı.','ok');feedbackExpiry=now+800;paint();
 }
@@ -149,6 +152,7 @@ reset();requestAnimationFrame(tick);
 function connectCef(){
  const b=window.cef;if(!b||typeof b.on!=='function'||typeof b.emit!=='function'||cefBound)return;cefBound=true;
  document.querySelector('.options').hidden=true;document.querySelector('.note').hidden=true;$('action').disabled=true;
+ b.on('savana:lockack',(token,step,ok)=>{if(token!==liveToken||step!==liveStep+1||!pendingPin||state!=='playing')return;const item=pendingPin;pendingPin=null;if(ok){liveStep++;completePin(item);}else{item.hold=0;item.pos=.81;tell('Pimi tekrar dene.');paint();}});
  b.on('savana:lockstart',token=>{if(liveToken||!Number.isInteger(token)||token<=0)return;liveToken=token;liveStep=0;begin();});
  b.on('cef:escape_menu',v=>{if(v&&liveToken)b.emit('savana:close',1)});
  b.emit('savana:ready',1);

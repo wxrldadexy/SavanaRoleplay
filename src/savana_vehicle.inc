@@ -586,29 +586,9 @@ stock VehicleReturn(playerid)
     SetCameraBehindPlayer(playerid);TogglePlayerControllable(playerid,true);
     return 1;
 }
-// A player textdraw renders the installed game's vehicle model. No world vehicle or scenery.
-new PlayerText:gVehModelPreview[MAX_PLAYERS];
-new bool:gVehModelPreviewReady[MAX_PLAYERS];
-stock VehiclePreviewRelease(playerid)
-{
-    if(gVehModelPreviewReady[playerid])PlayerTextDrawDestroy(playerid,gVehModelPreview[playerid]);
-    gVehModelPreviewReady[playerid]=false;
-    return 1;
-}
-stock VehiclePreviewPose(playerid)
-{
-    if(!gVehModelPreviewReady[playerid])return 1;
-    new PlayerText:td=gVehModelPreview[playerid];
-    PlayerTextDrawSetPreviewModel(playerid,td,gVehModels[gVehSelected[playerid]]);
-    PlayerTextDrawSetPreviewRot(playerid,td,-12.0,0.0,float(gVehOrbit[playerid]),1.0);
-    PlayerTextDrawSetPreviewVehicleColours(playerid,td,gVehColor[playerid],gVehColor[playerid]);
-    PlayerTextDrawShow(playerid,td);
-    return 1;
-}
 stock VehicleClose(playerid,bool:returnPlayer=true)
 {
     new mode=gVehicleMode[playerid];
-    if(mode==4)VehiclePreviewRelease(playerid);
     gVehicleMode[playerid]=0;gVehRevision[playerid]++;
     SavanaCefVehicleClose(playerid);
     if(mode==4&&returnPlayer)gVehReturnReady[playerid]=false;
@@ -657,25 +637,7 @@ stock VehicleGallery(playerid)
     if (!VehicleModalFree(playerid) || !VehicleDealerNear(playerid) || !gBankReady[playerid]) return VehicleNotice(playerid,"Galeri markerina yaklasin, cuzdani ve diger menuleri kontrol edin.");
     gVehicleMode[playerid]=4;gVehSelected[playerid]=0;gVehColor[playerid]=0;
     gVehOrbit[playerid]=VEH_ORBIT_INITIAL;gVehOrbitTick[playerid]=0;
-    VehiclePreviewRelease(playerid);
     return SavanaCefVehicleShow(playerid,4);
-}
-// CEF viewport expressed in the native 640 x 448 textdraw coordinate space.
-stock VehiclePreviewViewport(playerid,x,y,w,h,revision)
-{
-    if(!VehicleModalValid(playerid,4)||revision!=gVehRevision[playerid])return 1;
-    if(x<0||y<0||w<24||h<24||x>640||y>448||w>640-x||h>448-y)return 1;
-    VehiclePreviewRelease(playerid);
-    new PlayerText:td=CreatePlayerTextDraw(playerid,float(x),float(y),"_");
-    if(td==PlayerText:INVALID_TEXT_DRAW)return VehicleNotice(playerid,"Arac on izlemesi acilamadi.");
-    gVehModelPreview[playerid]=td;gVehModelPreviewReady[playerid]=true;
-    PlayerTextDrawFont(playerid,td,TEXT_DRAW_FONT_MODEL_PREVIEW);
-    PlayerTextDrawTextSize(playerid,td,float(w),float(h));
-    PlayerTextDrawColour(playerid,td,0xFFFFFFFF);
-    PlayerTextDrawBackgroundColour(playerid,td,0x283035FF);
-    PlayerTextDrawBoxColour(playerid,td,0x283035FF);
-    PlayerTextDrawUseBox(playerid,td,true);
-    return VehiclePreviewPose(playerid);
 }
 // Absolute preview heading, 0..359, never vehicle position/ownership or database state.
 stock VehicleOrbit(playerid,heading,revision)
@@ -685,7 +647,7 @@ stock VehicleOrbit(playerid,heading,revision)
     if (gVehOrbitTick[playerid] && now-gVehOrbitTick[playerid]<40) return 1;
     gVehOrbitTick[playerid]=now;
     gVehOrbit[playerid]=heading;
-    return VehiclePreviewPose(playerid);
+    return 1;
 }
 stock bool:VehicleTrunkRead(slot,qty[],bool:lockRows)
 {
@@ -847,7 +809,6 @@ stock VehicleSelect(playerid,cat,color,revision)
     if (cat!=gVehSelected[playerid] || color!=gVehColor[playerid])
     {
         gVehSelected[playerid]=cat;gVehColor[playerid]=color;
-        VehiclePreviewPose(playerid);
     }
     return VehicleSnapshot(playerid);
 }

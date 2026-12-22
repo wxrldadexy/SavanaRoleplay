@@ -1,0 +1,58 @@
+/* Static GLB 2.0 vehicle viewer for licensed/user-supplied model resources.
+   No world rendering, native model textdraw, external CDN or game file access. */
+(()=>{"use strict";
+const IDS=[401,405,426,489,560,562];
+const I=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+function mul(a,b){return Array.from({length:16},(_,i)=>{const c=i>>2,r=i&3;return a[r]*b[c*4]+a[r+4]*b[c*4+1]+a[r+8]*b[c*4+2]+a[r+12]*b[c*4+3]})}
+function tr(node){if(node.matrix)return node.matrix;const [x,y,z,w]=node.rotation||[0,0,0,1], [a,b,c]=node.scale||[1,1,1], [tx,ty,tz]=node.translation||[0,0,0];return [(1-2*(y*y+z*z))*a,2*(x*y+w*z)*a,2*(x*z-w*y)*a,0,2*(x*y-w*z)*b,(1-2*(x*x+z*z))*b,2*(y*z+w*x)*b,0,2*(x*z+w*y)*c,2*(y*z-w*x)*c,(1-2*(x*x+y*y))*c,0,tx,ty,tz,1]}
+const norm=v=>{let n=Math.hypot(...v)||1;return v.map(x=>x/n)}, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], sub=(a,b)=>a.map((x,i)=>x-b[i]), dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
+function transform(m,v,w){return [0,1,2].map(i=>m[i]*v[0]+m[4+i]*v[1]+m[8+i]*v[2]+m[12+i]*w)}
+function glb(bytes){
+ const d=new DataView(bytes);if(bytes.byteLength<20||d.getUint32(0,true)!==0x46546c67||d.getUint32(4,true)!==2||d.getUint32(8,true)!==bytes.byteLength)throw Error("Geçersiz GLB");
+ let json,bin,p=12;while(p+8<=d.byteLength){const n=d.getUint32(p,true),type=d.getUint32(p+4,true);p+=8;if(p+n>d.byteLength)throw Error("GLB boyutu");if(type===0x4e4f534a)json=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,p,n)));else if(type===0x004e4942)bin=new DataView(bytes,p,n);p+=n}
+ if(!json||!bin||p!==d.byteLength||!json.asset||json.asset.version!=="2.0")throw Error("GLB 2.0 bekleniyor");
+ return {json,bin};
+}
+const comps={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}, sizes={5120:1,5121:1,5122:2,5123:2,5125:4,5126:4}, get={5120:"getInt8",5121:"getUint8",5122:"getInt16",5123:"getUint16",5125:"getUint32",5126:"getFloat32"};
+function accessor(data,id){
+ const {json:j,bin:d}=data,a=j.accessors?.[id], b=j.bufferViews?.[a?.bufferView],count=a?.count,n=comps[a?.type],size=sizes[a?.componentType];if(!a||!b||b.buffer!==0||a.sparse||!n||!size||!Number.isInteger(count)||count<1||count>350000)throw Error("Desteklenmeyen accessor");
+ const offset=(b.byteOffset||0)+(a.byteOffset||0),stride=b.byteStride||n*size;if(offset<0||stride<n*size||offset+(count-1)*stride+n*size>Math.min(d.byteLength,(b.byteOffset||0)+b.byteLength))throw Error("Model veri aralığı");
+ const vals=new Float64Array(count*n);for(let k=0;k<count;k++)for(let c=0;c<n;c++){let v=d[get[a.componentType]](offset+k*stride+c*size,true);if(a.normalized){const max={5120:127,5121:255,5122:32767,5123:65535,5125:4294967295}[a.componentType];if(max)v=Math.max(-1,v/max)}if(!Number.isFinite(v))throw Error("Model koordinatı");vals[k*n+c]=v}return {values:vals,n,count};
+}
+function decode(bytes){
+ const data=glb(bytes),j=data.json,parts=[],low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];let vertices=0;
+ const read=(a,i)=>Array.from(a.values.subarray(i*a.n,(i+1)*a.n));
+ function visit(i,parent,stack){if(stack.includes(i)||stack.length>48)throw Error("Model hiyerarşisi");const node=j.nodes?.[i];if(!node)throw Error("Düğüm");const m=mul(parent,tr(node));if(node.mesh!==undefined){for(const p of j.meshes?.[node.mesh]?.primitives||[]){if((p.mode??4)!==4||p.extensions?.KHR_draco_mesh_compression)throw Error("Sıkıştırılmamış üçgen model gerekli");const pos=accessor(data,p.attributes.POSITION),nor=p.attributes.NORMAL!==undefined?accessor(data,p.attributes.NORMAL):null,uv=p.attributes.TEXCOORD_0!==undefined?accessor(data,p.attributes.TEXCOORD_0):null,idx=p.indices!==undefined?accessor(data,p.indices):null;
+ const len=idx?idx.count:pos.count;if(pos.n!==3||len%3||vertices+len>350000||(idx&&idx.n!==1)||(nor&&(nor.n!==3||nor.count!==pos.count))||(uv&&(uv.n!==2||uv.count!==pos.count)))throw Error("Geometri sınırı");vertices+=len;const out=new Float32Array(len*8);
+ for(let k=0;k<len;k+=3){const ii=[0,1,2].map(n=>idx?idx.values[k+n]:k+n);if(ii.some(n=>!Number.isInteger(n)||n<0||n>=pos.count))throw Error("Model indeksi");const pp=ii.map(n=>transform(m,read(pos,n),1)),nn=norm(cross(sub(pp[1],pp[0]),sub(pp[2],pp[0])));
+ for(let n=0;n<3;n++){const v=pp[n],normal=nor?norm(transform(m,read(nor,ii[n]),0)):nn,t=uv?read(uv,ii[n]):[0,0];for(let q=0;q<3;q++){low[q]=Math.min(low[q],v[q]);high[q]=Math.max(high[q],v[q])}out.set([...v,...normal,...t],(k+n)*8)}}
+ const mat=j.materials?.[p.material]||{},pm=mat.pbrMetallicRoughness||{},name=String(mat.name||"");parts.push({out,count:len,color:pm.baseColorFactor||[.68,.68,.68,1],paint:/\b(body|paint|karoser|govde|gövde)\b/i.test(name.replace(/[_-]/g," ")),image:pm.baseColorTexture?.index,alpha:mat.alphaMode||"OPAQUE",cut:mat.alphaCutoff??.5});
+ }}for(const c of node.children||[])visit(c,m,[...stack,i]);}
+ for(const i of j.scenes?.[j.scene||0]?.nodes||[])visit(i,I(),[]);
+ const size=Math.max(...high.map((v,i)=>v-low[i]));if(!parts.length||!Number.isFinite(size)||size<=0)throw Error("Boş model");const center=high.map((v,i)=>(v+low[i])/2);for(const p of parts)for(let i=0;i<p.out.length;i+=8)for(let k=0;k<3;k++)p.out[i+k]=(p.out[i+k]-center[k])*3.8/size;
+ return {data,parts};
+}
+if(typeof module==="object"&&module.exports){module.exports={decode};return;}
+const canvas=document.getElementById("game-scene"),status=document.getElementById("model-status"),angle=document.getElementById("angle"),zoomLabel=document.getElementById("zoom-value");
+let gl,program,model=null,selection=-1,seq=0,heading=125,zoom=1,paint=[.1,.1,.1],ready=false,raf=0;
+function message(t){status.textContent=t;status.hidden=!t}
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error("WebGL shader");return s}
+function setup(){
+ gl=canvas.getContext("webgl",{alpha:false,antialias:true,preserveDrawingBuffer:false});if(!gl)throw Error("WebGL kullanılamıyor");
+ program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,"attribute vec3 p; attribute vec3 n; attribute vec2 uv; uniform mat4 vp; varying vec3 normal; varying vec2 tex; void main(){gl_Position=vp*vec4(p,1.);normal=n;tex=uv;}"));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,"precision mediump float; varying vec3 normal; varying vec2 tex; uniform vec4 colour; uniform sampler2D image; uniform float masked; uniform float cutoff; uniform float blend; void main(){vec4 c=colour*texture2D(image,tex);if(masked>0.5&&c.a<cutoff)discard;float l=.52+.32*max(dot(normalize(normal),normalize(vec3(.5,1.,.7))),0.)+.16*max(dot(normalize(normal),normalize(vec3(-.7,.5,-1.))),0.); gl_FragColor=vec4(c.rgb*l,blend>0.5?c.a:1.);}"));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error("WebGL program");
+ gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1i(gl.getUniformLocation(program,"image"),0);ready=true;
+}
+function texture(data,imageIndex){
+ const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ const j=data.json,img=j.images?.[j.textures?.[imageIndex]?.source],b=j.bufferViews?.[img?.bufferView];if(b&&b.buffer===0&&["image/png","image/jpeg","image/webp"].includes(img.mimeType)&&b.byteLength<=12000000){const off=b.byteOffset||0;if(off>=0&&off+b.byteLength<=data.bin.byteLength){const url=URL.createObjectURL(new Blob([new Uint8Array(data.bin.buffer,data.bin.byteOffset+off,b.byteLength)],{type:img.mimeType})),im=new Image();im.onload=()=>{try{if(gl.isTexture(t)&&im.width<=4096&&im.height<=4096){gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);schedule()}}finally{URL.revokeObjectURL(url)}};im.onerror=()=>URL.revokeObjectURL(url);im.src=url;}}
+ return t;
+}
+function dispose(){if(model&&gl)for(const p of model){gl.deleteBuffer(p.buffer);gl.deleteTexture(p.tex)}model=null}
+async function load(id){const my=++seq;dispose();schedule();message("3B model yükleniyor…");try{if(!ready)setup();const r=await fetch("gallery-models/"+IDS[id]+".glb");if(!r.ok)throw Error("Model dosyası yok");const buf=await r.arrayBuffer();if(buf.byteLength>24*1024*1024)throw Error("Model çok büyük");const parsed=decode(buf);if(my!==seq)return;const next=[];try{for(const p of parsed.parts){const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,p.out,gl.STATIC_DRAW);next.push({...p,buffer,tex:texture(parsed.data,p.image)})}}catch(e){for(const p of next){gl.deleteBuffer(p.buffer);gl.deleteTexture(p.tex)}throw e}model=next;message(model.some(p=>p.paint)?"":"Modelde boyanabilir gövde materyali tanımlı değil.");}catch(e){if(my!==seq)return;message(ready?"Bu aracın 3B model dosyası hazır değil.":"3B görüntüleme desteklenmiyor.");}schedule()}
+function resize(){const d=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.round(canvas.clientWidth*d)),h=Math.max(1,Math.round(canvas.clientHeight*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}schedule()}
+function schedule(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})}
+function draw(){if(!ready)return;gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.12,.15,.17,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!model)return;const a=heading*Math.PI/180,dist=6.0/zoom,eye=[Math.sin(a)*dist,dist*.40,Math.cos(a)*dist],z=norm(eye),x=norm(cross([0,1,0],z)),y=cross(z,x),v=[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1],f=1/Math.tan(Math.PI/8),p=[f/(canvas.width/canvas.height),0,0,0,0,f,0,0,0,0,-1.0202,-1,0,0,-.20202,0];
+ gl.uniformMatrix4fv(gl.getUniformLocation(program,"vp"),false,new Float32Array(mul(p,v)));const attrs=[["p",3,0],["n",3,12],["uv",2,24]];for(const b of [...model.filter(p=>p.alpha!=="BLEND"),...model.filter(p=>p.alpha==="BLEND")]){gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);for(const [a,n,o] of attrs){let l=gl.getAttribLocation(program,a);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,32,o)}gl.bindTexture(gl.TEXTURE_2D,b.tex);gl.uniform4fv(gl.getUniformLocation(program,"colour"),new Float32Array(b.paint?[...paint,b.color[3]??1]:b.color));gl.uniform1f(gl.getUniformLocation(program,"masked"),b.alpha==="MASK"?1:0);gl.uniform1f(gl.getUniformLocation(program,"cutoff"),b.cut);gl.uniform1f(gl.getUniformLocation(program,"blend"),b.alpha==="BLEND"?1:0);if(b.alpha==="BLEND"){gl.enable(gl.BLEND);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}gl.drawArrays(gl.TRIANGLES,0,b.count)}gl.depthMask(true);gl.disable(gl.BLEND)}
+window.SavanaGalleryModel={set(id,hex,h){heading=h;angle.textContent=h+"°";paint=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);if(id!==selection){selection=id;load(id)}schedule()},turn(h){heading=h;angle.textContent=h+"°";schedule()},zoom(delta){zoom=Math.max(.65,Math.min(1.65,zoom+delta));zoomLabel.textContent=Math.round(zoom*100)+"%";schedule()}};
+window.addEventListener("resize",resize);if(typeof ResizeObserver!=="undefined")new ResizeObserver(resize).observe(canvas);canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();ready=false;model=null;message("3B görüntüleyici bağlantısı kesildi.")});canvas.addEventListener("webglcontextrestored",()=>{if(selection>=0)load(selection)});resize();
+})();

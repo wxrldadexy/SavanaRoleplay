@@ -8,16 +8,18 @@ const html=fs.readFileSync('cef/savana/gallery.html','utf8');
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);assert.equal(ids.length,new Set(ids).size);
 const nodes=Object.fromEntries(ids.map(id=>[id,new Node(id)]));nodes['paint-editor'].hidden=true;const body=new Node();body.classList.add('gallery');
 const showroom=new Node(),cats=[0,1,2,3].map(n=>{let v=new Node();v.dataset.cat=String(n);return v});
-nodes["native-model"].getBoundingClientRect=()=>({left:200,top:150,right:1000,bottom:650});
+const modelEvents=[];const viewer={set:(...a)=>modelEvents.push(["set",...a]),turn:(...a)=>modelEvents.push(["turn",...a]),zoom:(...a)=>modelEvents.push(["zoom",...a])};
 const doc={body,getElementById:n=>nodes[n],querySelector:()=>showroom,querySelectorAll:q=>q==='[data-cat]'?cats:[],createElement:()=>new Node(),addEventListener:noop};
 
 const sent=[],events={};let state={mode:4,selected:0,color:0,heading:125,revision:1,cash:100000,bank:100000};
 const cef={on:(event,fn)=>events[event]=fn,emit:(...args)=>sent.push(args)};
-const c=vm.createContext({window:{cef,innerWidth:1920,innerHeight:1080},document:doc,devicePixelRatio:1,addEventListener:noop,console,setInterval:()=>1,clearInterval:noop,setTimeout:()=>1,clearTimeout:noop});
+const c=vm.createContext({window:{cef,SavanaGalleryModel:viewer,innerWidth:1920,innerHeight:1080},document:doc,devicePixelRatio:1,addEventListener:noop,console,setInterval:()=>1,clearInterval:noop,setTimeout:()=>1,clearTimeout:noop});
 for(const file of ['gallery-palette','gallery-orbit','vehicle'])vm.runInContext(fs.readFileSync('cef/savana/'+file+'.js','utf8'),c);
 function snap(patch={}){Object.assign(state,patch);events['savana:vehicle'](JSON.stringify(state))}
 assert.deepEqual(sent[0],['savana:ready',1]);snap();
-assert.deepEqual(sent.at(-1),['savana:vehviewport',67,62,266,208,1]);
+assert.deepEqual(modelEvents.at(-1),['set',0,paletteColor(0),125]);
+function paletteColor(i){return c.window.SavanaVehiclePalette[i]}
+nodes['zoom-in'].onclick();assert.deepEqual(modelEvents.at(-1),['zoom',.1]);
 assert.equal(nodes.models.children.length,6);assert.equal(nodes.colors.children.length,6);
 nodes.models.children[3].onclick();assert.deepEqual(sent.at(-1),['savana:vehselect',3,0,1]);snap({selected:3,revision:2});
 assert.equal(nodes.name.textContent,'Rancher');nodes.colors.children[2].onclick();assert.deepEqual(sent.at(-1),['savana:vehselect',3,3,2]);snap({color:3,revision:3});
@@ -31,4 +33,4 @@ nodes['rotate-left'].onclick();assert.equal(nodes.angle.textContent,'110°');ass
 nodes.cashpay.onclick();nodes.buy.onclick();assert.deepEqual(sent.at(-1),['savana:vehbuy',0,4]);
 snap({revision:5,heading:110});nodes.test.onclick();assert.deepEqual(sent.at(-1),['savana:vehtest',5]);
 nodes.close.onclick();assert.deepEqual(sent.at(-1),['savana:close',1]);
-console.log('PASS: actual gallery bridge, native color palette, native viewport and 360 rotation, revision-aware selection, buy/test/close.');
+console.log('PASS: actual gallery bridge, native color palette, GLB preview interface and 360 rotation, revision-aware selection, buy/test/close.');

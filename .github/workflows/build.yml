@@ -1,7 +1,7 @@
 name: Savana Pawn build
 on:
   push:
-    branches: [main, v0.9-dev, v0.40.1-staging, v0.40.2-staging, v0.40.3-staging, v0.40.4-staging, v0.40.5-staging, v0.40.6-staging, v0.40.7-staging, v0.40.8-staging, v0.40.9-staging, v0.40.10-staging, v0.40.11-staging, v0.40.12-staging, v0.40.13-staging, nphone-2023-preview, v0.48-staging, v0.49-staging, v0.50-staging, v0.51-staging, v0.54-staging]
+    branches: [main, v0.9-dev, v0.40.1-staging, v0.40.2-staging, v0.40.3-staging, v0.40.4-staging, v0.40.5-staging, v0.40.6-staging, v0.40.7-staging, v0.40.8-staging, v0.40.9-staging, v0.40.10-staging, v0.40.11-staging, v0.40.12-staging, v0.40.13-staging, nphone-2023-preview, v0.48-staging, v0.49-staging, v0.50-staging, v0.51-staging, v0.55-staging]
     paths:
       - 'gamemodes/**'
       - 'client/**'
@@ -103,6 +103,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node scripts/test_gallery_orbit.js
           node scripts/test_gallery_v44.js
+          if ($LASTEXITCODE -ne 0) { throw "Gallery UI test failed" }
+          node scripts/test_v55_routes_models.js
+          if ($LASTEXITCODE -ne 0) { throw "Route/model test failed" }
+          python scripts/test_gps_import.py
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
       - name: Cache pinned build dependencies
         id: toolchain-cache
@@ -171,27 +175,29 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: env.SAVANA_QUICK != 'true'
         with:
-          name: SavanaRoleplay-v0.54-Windows
+          name: SavanaRoleplay-v0.55-Windows
           path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7
 
 
 
-      - name: Assemble quick upgrade files (existing v0.53 installation)
+      - name: Assemble quick upgrade files (existing v0.54 installation)
         if: env.SAVANA_QUICK == 'true'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path build/patch/server/gamemodes,build/patch/server/scriptfiles/cef,build/patch/sql -Force | Out-Null
           Copy-Item build/savana.amx build/patch/server/gamemodes/
-          Copy-Item cef/savana build/patch/server/scriptfiles/cef/savana054 -Recurse
+          Copy-Item cef/savana build/patch/server/scriptfiles/cef/savana055 -Recurse
           Copy-Item sql/*.sql build/patch/sql/
           Copy-Item local-test/LocalTest.ps1 build/patch/
-          Copy-Item docs/v0.54-staging.md build/patch/
+          Copy-Item local-test/GPS_Kur.cmd build/patch/
+          Copy-Item scripts/import_gps_roads.py build/patch/
+          Copy-Item docs/v0.55-staging.md build/patch/
       - uses: actions/upload-artifact@v4
         if: env.SAVANA_QUICK == 'true'
         with:
-          name: SavanaRoleplay-v0.54-QuickPatch
+          name: SavanaRoleplay-v0.55-QuickPatch
           path: build/patch
           if-no-files-found: error
           retention-days: 7

@@ -217,7 +217,7 @@ function gpsUpdate(code,found,zone,name,active){
   else item.append(el("small","","Hedef aktif"));
   wrap.append(item)
  }else if(code)wrap.append(el("p","","Bu numarada aktif mülk bulunamadı."));
- setHidden("gps-active",!active);setText("gps-active-label",active===-2?"Aktif hedef: Araç":active===-1?"Aktif hedef: Paylaşılan konum":active?"Aktif hedef #"+active:"");setBusy(false);render()
+ setHidden("gps-active",!active);setText("gps-active-label",active===-2?"Aktif hedef: Araç":active===-1?"Aktif hedef: Paylaşılan konum":active===-3?"Aktif hedef: Harita":active?"Aktif hedef #"+active:"");setBusy(false);render()
 }
 $("gps-form").onsubmit=e=>{e.preventDefault();const raw=$("gps-number").value.trim();if(!/^[1-9]\d{0,3}$/.test(raw))return notice("1–9999 arası bir mülk numarası gir.");send(21,Number(raw))};
 $("gps-stop").onclick=()=>send(23);

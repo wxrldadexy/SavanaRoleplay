@@ -137,7 +137,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.54");
+    SetGameModeText("Savana Roleplay v0.55");
     SavanaTextLoad();
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
@@ -175,7 +175,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.54 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.55 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -636,6 +636,11 @@ public OnPlayerUpdate(playerid)
     if(!IsPlayerNPC(playerid)){LockpickTick(playerid);PhoneCameraNativeKeys(playerid);if(AdminFlyUpdate(playerid))return 1;if(VehicleRepairZoneGuard(playerid))return 1;PhoneFitTick(playerid);AnimUpdate(playerid);MapEditTick(playerid);BankAtmEditTick(playerid);GarageTick(playerid);PropertyGpsUpdate(playerid);}
     if (gPositionArmed[playerid]) PositionCapture(playerid);
     return 1;
+}
+
+public OnPlayerClickMap(playerid,Float:fX,Float:fY,Float:fZ)
+{
+    return PropertyGpsMapMark(playerid,fX,fY,fZ);
 }
 
 public OnPlayerEnterCheckpoint(playerid)

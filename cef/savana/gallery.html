@@ -13,9 +13,9 @@
 <section class="showbody">
 <section class="display">
 <div class="viewer">
-<div id="orbit" aria-label="Aracı döndürmek için sol tuşla sürükle"><div id="native-model" aria-hidden="true"></div></div>
+<div id="orbit" aria-label="Aracı döndürmek için sol tuşla sürükle"><canvas id="game-scene" aria-label="Üç boyutlu araç"></canvas><div id="model-status" role="status">3B model yükleniyor…</div></div>
 <div class="viewer-head"><div class="mode">360° ön izleme</div><div class="hint">Sol tuşla sürükleyerek döndür</div></div>
-<div class="viewer-bottom"><div class="spin"><button id="rotate-left" aria-label="Sola döndür" title="Sola döndür">‹</button><span class="angle" id="angle">125°</span><button id="rotate-right" aria-label="Sağa döndür" title="Sağa döndür">›</button><button id="rotate-reset" aria-label="Açıyı sıfırla" title="Açıyı sıfırla">↺</button></div></div>
+<div class="viewer-bottom"><div class="spin"><button id="rotate-left" aria-label="Sola döndür" title="Sola döndür">‹</button><span class="angle" id="angle">125°</span><button id="rotate-right" aria-label="Sağa döndür" title="Sağa döndür">›</button><button id="zoom-out" aria-label="Uzaklaştır">−</button><span id="zoom-value">100%</span><button id="zoom-in" aria-label="Yakınlaştır">+</button><button id="rotate-reset" aria-label="Açıyı sıfırla" title="Açıyı sıfırla">↺</button></div></div>
 <span id="previewlabel" hidden>Bravura</span>
 </div>
 <div class="catalogue">
@@ -55,4 +55,4 @@
 
 
 
-<script src="gallery-palette.js"></script><script src="gallery-orbit.js"></script><script src="vehicle.js"></script><script src="ui_guard.js"></script></body></html>
+<script src="gallery-palette.js"></script><script src="gallery-model.js"></script><script src="gallery-orbit.js"></script><script src="vehicle.js"></script><script src="ui_guard.js"></script></body></html>

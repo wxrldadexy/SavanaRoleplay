@@ -98,6 +98,6 @@ function phoneSound(source,kind,volume){
 }
 function handshake(){
   if(received)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;
-  try{if(!bound){b.on("savana:hud",update);b.on("savana:phonesound",phoneSound);b.on("savana:phoneringstop",stopPhoneRing);b.on("savana:taximeter",taxiMeter);b.on("savana:call",call);b.on("savana:phonepeek",phonePeek);b.on("savana:vehhud",vehicle);b.on("savana:hudmodal",modalState);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}
+  try{if(!bound){b.on("savana:hud",update);b.on("savana:gpsstate",(...args)=>window.SavanaRoute?.update(...args));b.on("savana:gpsclear",()=>window.SavanaRoute?.clear());b.on("savana:phonesound",phoneSound);b.on("savana:phoneringstop",stopPhoneRing);b.on("savana:taximeter",taxiMeter);b.on("savana:call",call);b.on("savana:phonepeek",phonePeek);b.on("savana:vehhud",vehicle);b.on("savana:hudmodal",modalState);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}
 }
 retry=setInterval(handshake,1000);handshake();

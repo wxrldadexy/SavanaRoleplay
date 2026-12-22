@@ -5,6 +5,56 @@
 new gVehicleGps[MAX_PLAYERS],bool:gPhoneGpsCheckpoint[MAX_PLAYERS];
 new gPropertyGps[MAX_PLAYERS],gPropertyGpsTick[MAX_PLAYERS],gPropertyGpsSearch[MAX_PLAYERS];
 new Float:gPropertyGpsPos[MAX_PLAYERS][3];
+new bool:gGpsMapUnknownZ[MAX_PLAYERS];
+// IDs 0..31 are reserved for cosmetic route dots. Other systems retain 37/51/55/58/59/60+.
+#define GPS_ROUTE_DOTS (32)
+new gGpsRouteToken[MAX_PLAYERS],gGpsRouteCount[MAX_PLAYERS],gGpsRouteLast[MAX_PLAYERS];
+stock GpsRouteClear(playerid)
+{
+    if(IsPlayerConnected(playerid))for(new i;i<gGpsRouteCount[playerid];i++)RemovePlayerMapIcon(playerid,i);
+    gGpsRouteCount[playerid]=0;gGpsRouteLast[playerid]=0;
+    return 1;
+}
+stock GpsRouteSync(playerid)
+{
+    if(!gHudPage[playerid]||!gPropertyGps[playerid]||!PropertyGpsCheckpointAllowed(playerid))return 1;
+    new Float:x,Float:y,Float:z;GetPlayerPos(playerid,x,y,z);
+    CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:gpsstate",CEF_INT(gGpsRouteToken[playerid]),CEF_INT(floatround(x)),CEF_INT(floatround(y)),CEF_INT(floatround(z)),CEF_INT(floatround(gPropertyGpsPos[playerid][0])),CEF_INT(floatround(gPropertyGpsPos[playerid][1])),CEF_INT(gGpsMapUnknownZ[playerid]?-9999:floatround(gPropertyGpsPos[playerid][2])));
+    return 1;
+}
+stock bool:GpsRouteNumber(const data[],length,&index,&number)
+{
+    if(index>=length)return false;
+    new sign=1,digits=0;number=0;
+    if(data[index]=='-'){sign=-1;index++;}
+    while(index<length&&data[index]>='0'&&data[index]<='9')
+    {
+        if(++digits>4)return false;
+        number=number*10+data[index++]-'0';
+    }
+    number*=sign;
+    return digits>0&&number>=-6000&&number<=6000;
+}
+forward SavanaGpsRouteEvent(playerid,browserid,token,const data[]);
+public SavanaGpsRouteEvent(playerid,browserid,token,const data[])
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!gHudPage[playerid]||browserid!=gHudBrowser[playerid]||!CharacterReady(playerid)||!gPropertyGps[playerid]||token!=gGpsRouteToken[playerid]||!PropertyGpsCheckpointAllowed(playerid))return 1;
+    new now=GetTickCount(),length=strlen(data);
+    if(length>384||(gGpsRouteLast[playerid]&&now-gGpsRouteLast[playerid]<1400))return 1;
+    new points[GPS_ROUTE_DOTS][2],count,index;new Float:x,Float:y,Float:z;
+    GetPlayerPos(playerid,x,y,z);
+    while(index<length)
+    {
+        if(count>=GPS_ROUTE_DOTS||!GpsRouteNumber(data,length,index,points[count][0])||index>=length||data[index++]!=','||!GpsRouteNumber(data,length,index,points[count][1]))return 1;
+        if(floatabs(float(points[count][0])-x)>500.0||floatabs(float(points[count][1])-y)>500.0)return 1;
+        count++;
+        if(index<length&&(data[index++]!=','||index==length))return 1;
+    }
+    for(new i;i<count;i++)SetPlayerMapIcon(playerid,i,float(points[i][0]),float(points[i][1]),z,0,PROPERTY_GPS_COLOUR,MAPICON_LOCAL);
+    for(new i=count;i<gGpsRouteCount[playerid];i++)RemovePlayerMapIcon(playerid,i);
+    gGpsRouteCount[playerid]=count;gGpsRouteLast[playerid]=now;
+    return 1;
+}
 stock bool:AddressResolve(code,Float:v[3],name[],size)
 {
     if(!gAddressReady||code<1||code>ADDRESS_MAX||!gAddressKind[code])return false;
@@ -36,13 +86,15 @@ stock bool:AddressResolve(code,Float:v[3],name[],size)
 }
 stock PropertyGpsStop(playerid)
 {
+    GpsRouteClear(playerid);gGpsRouteToken[playerid]++;
+    if(gHudPage[playerid]&&IsPlayerConnected(playerid))CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:gpsclear",CEF_INT(1));
     if(IsPlayerConnected(playerid))
     {
         RemovePlayerMapIcon(playerid,PROPERTY_GPS_ICON);
         RemovePlayerMapIcon(playerid,54);
         if(gPhoneGpsCheckpoint[playerid])DisablePlayerCheckpoint(playerid);
     }
-    gVehicleGps[playerid]=0;gPropertyGps[playerid]=0;gPhoneGpsCheckpoint[playerid]=false;return 1;
+    gVehicleGps[playerid]=0;gPropertyGps[playerid]=0;gPhoneGpsCheckpoint[playerid]=false;gGpsMapUnknownZ[playerid]=false;return 1;
 }
 stock bool:PropertyGpsCheckpointAllowed(playerid)
 {
@@ -50,17 +102,17 @@ stock bool:PropertyGpsCheckpointAllowed(playerid)
 }
 stock PropertyGpsShowCheckpoint(playerid)
 {
-    if(!PropertyGpsCheckpointAllowed(playerid))return 0;
+    if(!PropertyGpsCheckpointAllowed(playerid)||gGpsMapUnknownZ[playerid])return 0;
     gPhoneGpsCheckpoint[playerid]=SetPlayerCheckpoint(playerid,gPropertyGpsPos[playerid][0],gPropertyGpsPos[playerid][1],gPropertyGpsPos[playerid][2],PROPERTY_GPS_RADIUS)?true:false;
     return _:gPhoneGpsCheckpoint[playerid];
 }
-stock bool:PropertyGpsStart(playerid,code,vehicle,Float:x,Float:y,Float:z)
+stock bool:PropertyGpsStart(playerid,code,vehicle,Float:x,Float:y,Float:z,bool:unknownZ=false)
 {
     PropertyGpsStop(playerid);
     if(!SetPlayerMapIcon(playerid,PROPERTY_GPS_ICON,x,y,z,0,PROPERTY_GPS_COLOUR,MAPICON_GLOBAL))return false;
-    gVehicleGps[playerid]=vehicle;gPropertyGps[playerid]=code;
+    gVehicleGps[playerid]=vehicle;gPropertyGps[playerid]=code;gGpsMapUnknownZ[playerid]=unknownZ;
     gPropertyGpsPos[playerid][0]=x;gPropertyGpsPos[playerid][1]=y;gPropertyGpsPos[playerid][2]=z;
-    PropertyGpsShowCheckpoint(playerid);gPropertyGpsTick[playerid]=GetTickCount();
+    PropertyGpsShowCheckpoint(playerid);gPropertyGpsTick[playerid]=GetTickCount();GpsRouteSync(playerid);
     return true;
 }
 stock PhoneGpsVehicleMark(playerid,slot)
@@ -73,6 +125,13 @@ stock PropertyGpsShared(playerid,Float:x,Float:y,Float:z)
 {
     return _:PropertyGpsStart(playerid,-1,0,x,y,z);
 }
+stock PropertyGpsMapMark(playerid,Float:x,Float:y,Float:z)
+{
+    if(!CharacterReady(playerid)||!PropertyGpsCheckpointAllowed(playerid)||MedicalBlocked(playerid)||x< -3000.0||x>3000.0||y< -3000.0||y>3000.0)return 1;
+    // The native pause-map click returns zero altitude for unloaded terrain.
+    PropertyGpsStart(playerid,-3,0,x,y,z,z==0.0);
+    return 1;
+}
 stock PropertyGpsReset(playerid)
 {
     PropertyGpsStop(playerid);gPropertyGpsTick[playerid]=0;gPropertyGpsSearch[playerid]=0;return 1;
@@ -81,7 +140,7 @@ stock PropertyGpsEmit(playerid,code)
 {
     if(!SavanaCefIsMode(playerid,PHONE_MODE)||!gCefPage[playerid])return 1;
     new name[48],zone[32],Float:v[3],found;
-    if(code==-1){found=1;format(name,sizeof name,"Paylasilan konum");AddressZone(gPropertyGpsPos[playerid][0],gPropertyGpsPos[playerid][1],zone,sizeof zone);}
+    if(code==-1||code==-3){found=1;format(name,sizeof name,"%s",code==-3?"Harita hedefi":"Paylasilan konum");AddressZone(gPropertyGpsPos[playerid][0],gPropertyGpsPos[playerid][1],zone,sizeof zone);}
     else if(code==-2){found=1;format(name,sizeof name,"Arac konumu");AddressZone(gPropertyGpsPos[playerid][0],gPropertyGpsPos[playerid][1],zone,sizeof zone);}
     else if(code&&AddressResolve(code,v,name,sizeof name)){found=1;AddressZone(v[0],v[1],zone,sizeof zone);}
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:propertygps",CEF_INT(code),CEF_INT(found),CEF_STR(zone),CEF_STR(name),CEF_INT(gPropertyGps[playerid]));
@@ -106,7 +165,7 @@ stock PropertyGpsArrive(playerid,code)
 {
     PropertyGpsStop(playerid);gPropertyGpsSearch[playerid]=0;
     if(code==-2)SendClientMessage(playerid,COLOR_INFO,"Savana | GPS | Arac konumuna ulastin.");
-    else if(code==-1)SendClientMessage(playerid,COLOR_INFO,"Savana | GPS | Paylasilan konuma ulastin.");
+    else if(code==-1||code==-3)SendClientMessage(playerid,COLOR_INFO,"Savana | GPS | Hedef konuma ulastin.");
     else SendClientMessage(playerid,COLOR_INFO,"Savana | GPS | Hedefe ulastin: #%d.",code);
     return PropertyGpsEmit(playerid,0);
 }
@@ -118,7 +177,15 @@ stock PropertyGpsUpdate(playerid,bool:force=false)
     gPropertyGpsTick[playerid]=now;
     if(!CharacterReady(playerid)||MedicalBlocked(playerid)){PropertyGpsReset(playerid);return 1;}
     new Float:v[3],name[48],code=gPropertyGps[playerid];
-    if(code==-1){for(new i;i<3;i++)v[i]=gPropertyGpsPos[playerid][i];}
+    if(code==-1||code==-3)
+    {
+        for(new i;i<3;i++)v[i]=gPropertyGpsPos[playerid][i];
+        if(gGpsMapUnknownZ[playerid]&&PropertyGpsCheckpointAllowed(playerid))
+        {
+            new Float:px,Float:py,Float:pz;GetPlayerPos(playerid,px,py,pz);
+            if((px-v[0])*(px-v[0])+(py-v[1])*(py-v[1])<=625.0){v[2]=pz;gGpsMapUnknownZ[playerid]=false;}
+        }
+    }
     else if(code==-2)
     {
         new slot=VehicleById(gVehicleGps[playerid]);
@@ -133,9 +200,9 @@ stock PropertyGpsUpdate(playerid,bool:force=false)
     if(!PropertyGpsCheckpointAllowed(playerid))
     {
         if(gPhoneGpsCheckpoint[playerid])DisablePlayerCheckpoint(playerid);
-        gPhoneGpsCheckpoint[playerid]=false;return 1;
+        gPhoneGpsCheckpoint[playerid]=false;GpsRouteClear(playerid);return 1;
     }
-    if(IsPlayerInRangeOfPoint(playerid,PROPERTY_GPS_RADIUS,v[0],v[1],v[2]))return PropertyGpsArrive(playerid,code);
+    if(!gGpsMapUnknownZ[playerid]&&IsPlayerInRangeOfPoint(playerid,PROPERTY_GPS_RADIUS,v[0],v[1],v[2]))return PropertyGpsArrive(playerid,code);
     if(v[0]!=gPropertyGpsPos[playerid][0]||v[1]!=gPropertyGpsPos[playerid][1]||v[2]!=gPropertyGpsPos[playerid][2])
     {
         if(SetPlayerMapIcon(playerid,PROPERTY_GPS_ICON,v[0],v[1],v[2],0,PROPERTY_GPS_COLOUR,MAPICON_GLOBAL))
@@ -145,7 +212,7 @@ stock PropertyGpsUpdate(playerid,bool:force=false)
         }
     }
     else if(!gPhoneGpsCheckpoint[playerid])PropertyGpsShowCheckpoint(playerid);
-    return 1;
+    GpsRouteSync(playerid);return 1;
 }
 stock PropertyGpsEnter(playerid)
 {
