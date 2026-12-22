@@ -137,7 +137,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.52");
+    SetGameModeText("Savana Roleplay v0.53");
     SavanaTextLoad();
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
@@ -175,7 +175,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.52 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.53 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()

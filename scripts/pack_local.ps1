@@ -44,7 +44,7 @@ $cefComponent = Find-Required 'deps/cef' 'Cef.dll'
 Assert-X86 $cefComponent
 Copy-Item $cefComponent.FullName (Join-Path $server 'components')
 New-Item -ItemType Directory -Force -Path (Join-Path $server 'scriptfiles/cef') | Out-Null
-Copy-Item 'cef/savana' (Join-Path $server 'scriptfiles/cef/savana052') -Recurse
+Copy-Item 'cef/savana' (Join-Path $server 'scriptfiles/cef/savana053') -Recurse
 Copy-Item $mysql.FullName $plugins
 foreach ($name in @('libmariadb.dll','log-core.dll')) {
     $dll = Find-Required 'deps/mysql' $name
@@ -59,6 +59,7 @@ Copy-Item 'sql/*.sql' (Join-Path $pack 'sql')
 Copy-Item 'config.example.json' $pack
 Copy-Item 'README.md' $pack
 Copy-Item 'docs/TEST_PLAN.md' $pack
+Copy-Item 'client' $pack -Recurse
 # Preserve upstream notices supplied in the official packages.
 foreach ($item in @(@{name='open.mp';root='deps/omp'},@{name='mysql';root='deps/mysql'},@{name='bcrypt';root='deps/bcrypt'},@{name='omp-cef';root='deps/cef'})) {
     $dest = Join-Path $notices $item.name

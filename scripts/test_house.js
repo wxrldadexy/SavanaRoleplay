@@ -56,3 +56,5 @@ const reset=buttons.find(b=>b.dataset.action==="18");
 snap(1);assert.equal(reset.hidden,true);let beforeReset=sent.length;reset.onclick();assert.equal(sent.length,beforeReset);
 events["savana:house"](JSON.stringify({id:1,price:5000,owned:1,owner:1,inside:1,access:1,rent:900}));assert.equal(reset.hidden,false);reset.onclick();nodes.get("yes").onclick();assert.deepEqual(sent.at(-1),["savana:houseaction",18,0]);
 console.log("PASS: key reset only inside owned house.");
+
+assert.equal(buttons.some(b=>b.dataset.action==="17"),false);const previous=sent.length;vm.runInContext("send(17,true)",context);assert.equal(sent.length,previous);console.log("PASS: default door reset removed and legacy action blocked.");

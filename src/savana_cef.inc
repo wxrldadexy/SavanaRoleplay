@@ -65,7 +65,7 @@ stock SavanaCefPrewarm(playerid)
 {
     if(!CharacterReady(playerid)||gCefOpen[playerid]||gCefPool[playerid]||!gCefReady[playerid]||!CEF_PlayerHasPlugin(playerid))return 1;
     gCefPool[playerid]=SavanaCefNextId(playerid);gCefPoolReady[playerid]=false;
-    CEF_CreateBrowser(playerid,gCefPool[playerid],"http://cef/savana052/menu-idle.html",false,true);
+    CEF_CreateBrowser(playerid,gCefPool[playerid],"http://cef/savana053/menu-idle.html",false,true);
     return 1;
 }
 public SavanaCefPoolReady(playerid,browserid,version)
@@ -77,7 +77,7 @@ public SavanaCefPoolReady(playerid,browserid,version)
 }
 stock SavanaCefInit()
 {
-    CEF_AddResource("savana052");
+    CEF_AddResource("savana053");
     CEF_RegisterEvent("savana:poolready","SavanaCefPoolReady",Argument_Integer);
     CEF_RegisterEvent("savana:cameramove","SavanaCefCameraMove",Argument_Integer);
     CEF_RegisterEvent("savana:animaction","SavanaCefAnimAction",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
@@ -156,7 +156,7 @@ stock SavanaCefClose(playerid)
             SavanaCefPoolDrop(playerid);
             gCefPool[playerid]=gCefBrowser[playerid];gCefPoolReady[playerid]=false;
             CEF_SetBrowserVisible(playerid,gCefPool[playerid],false);
-            CEF_LoadUrl(playerid,gCefPool[playerid],"http://cef/savana052/menu-idle.html");
+            CEF_LoadUrl(playerid,gCefPool[playerid],"http://cef/savana053/menu-idle.html");
         }
         else CEF_DestroyBrowser(playerid,gCefBrowser[playerid]);
     }
@@ -323,24 +323,24 @@ stock SavanaCefTryCreate(playerid)
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
     new url[96];
-    if(gCefMode[playerid]==LOCKPICK_MODE)format(url,sizeof url,"%s","http://cef/savana052/lockpick.html");
-    else if(gCefMode[playerid]==HELP_MODE)format(url,sizeof url,"%s","http://cef/savana052/help.html");
-    else if(gCefMode[playerid]==NEWS_MODE)format(url,sizeof url,"%s","http://cef/savana052/news.html");
-    else if (gCefMode[playerid] == CITY_MODE) format(url,sizeof url,"%s","http://cef/savana052/city.html");
-    else if (gCefMode[playerid] == BETA_MODE) format(url,sizeof url,"%s","http://cef/savana052/beta.html");
-    else if (gCefMode[playerid] == FAC_MODE) format(url,sizeof url,"%s","http://cef/savana052/faction.html");
-    else if (gCefMode[playerid] == ECO_MODE) format(url,sizeof url,"%s","http://cef/savana052/economy.html");
-    else if (gCefMode[playerid] == SERVICE_MODE) format(url,sizeof url,"%s","http://cef/savana052/service.html");
-    else if (gCefMode[playerid] == ANIM_MODE) format(url,sizeof url,"%s","http://cef/savana052/anim.html");
-    else if (gCefMode[playerid] == BINCO_MODE) format(url,sizeof url,"%s","http://cef/savana052/binco.html");
-    else if (gCefMode[playerid] == 9) format(url,sizeof url,"%s","http://cef/savana052/phone.html");
-    else if (gCefMode[playerid] == 8) format(url,sizeof url,"%s","http://cef/savana052/document.html");
-    else if (gCefMode[playerid] == 7) format(url,sizeof url,"%s","http://cef/savana052/house.html");
-    else if (gCefMode[playerid] == 6) format(url,sizeof url,"%s","http://cef/savana052/admin.html");
-    else if (gCefMode[playerid]==BUYBACK_MODE)format(url,sizeof url,"%s","http://cef/savana052/buyback.html");
-    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) format(url,sizeof url,"%s",gCefMode[playerid]==4 ? "http://cef/savana052/gallery.html" : "http://cef/savana052/vehicle.html");
-    else if (gCefMode[playerid] == 3) format(url,sizeof url,"%s","http://cef/savana052/market.html");
-    else format(url,sizeof url,"%s",gCefMode[playerid] == 1 ? "http://cef/savana052/index.html" : "http://cef/savana052/bank.html");
+    if(gCefMode[playerid]==LOCKPICK_MODE)format(url,sizeof url,"%s","http://cef/savana053/lockpick.html");
+    else if(gCefMode[playerid]==HELP_MODE)format(url,sizeof url,"%s","http://cef/savana053/help.html");
+    else if(gCefMode[playerid]==NEWS_MODE)format(url,sizeof url,"%s","http://cef/savana053/news.html");
+    else if (gCefMode[playerid] == CITY_MODE) format(url,sizeof url,"%s","http://cef/savana053/city.html");
+    else if (gCefMode[playerid] == BETA_MODE) format(url,sizeof url,"%s","http://cef/savana053/beta.html");
+    else if (gCefMode[playerid] == FAC_MODE) format(url,sizeof url,"%s","http://cef/savana053/faction.html");
+    else if (gCefMode[playerid] == ECO_MODE) format(url,sizeof url,"%s","http://cef/savana053/economy.html");
+    else if (gCefMode[playerid] == SERVICE_MODE) format(url,sizeof url,"%s","http://cef/savana053/service.html");
+    else if (gCefMode[playerid] == ANIM_MODE) format(url,sizeof url,"%s","http://cef/savana053/anim.html");
+    else if (gCefMode[playerid] == BINCO_MODE) format(url,sizeof url,"%s","http://cef/savana053/binco.html");
+    else if (gCefMode[playerid] == 9) format(url,sizeof url,"%s","http://cef/savana053/phone.html");
+    else if (gCefMode[playerid] == 8) format(url,sizeof url,"%s","http://cef/savana053/document.html");
+    else if (gCefMode[playerid] == 7) format(url,sizeof url,"%s","http://cef/savana053/house.html");
+    else if (gCefMode[playerid] == 6) format(url,sizeof url,"%s","http://cef/savana053/admin.html");
+    else if (gCefMode[playerid]==BUYBACK_MODE)format(url,sizeof url,"%s","http://cef/savana053/buyback.html");
+    else if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5) format(url,sizeof url,"%s",gCefMode[playerid]==4 ? "http://cef/savana053/gallery.html" : "http://cef/savana053/vehicle.html");
+    else if (gCefMode[playerid] == 3) format(url,sizeof url,"%s","http://cef/savana053/market.html");
+    else format(url,sizeof url,"%s",gCefMode[playerid] == 1 ? "http://cef/savana053/index.html" : "http://cef/savana053/bank.html");
     if(gCefReused[playerid])
     {
         gCefCreated[playerid]=true;

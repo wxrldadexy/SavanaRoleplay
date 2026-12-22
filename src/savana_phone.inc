@@ -423,7 +423,7 @@ stock PhoneList(playerid,kind,a,b,unread,peer=0)
         if(!peer || peer==id || b<0)return PhoneNotice(playerid,"Numara gecersiz.");
         mysql_format(gDB,query,sizeof query,"UPDATE phone_messages SET read_at=%d WHERE receiver_id=%d AND sender_id=%d AND read_at=0",gettime(),id,peer);
         if(!InvSQL(query))return PhoneNotice(playerid,"Mesajlar okunamadi.");
-        mysql_format(gDB,query,sizeof query,"SELECT id,sender_id,receiver_id,body_hex,created_at,read_at,image_b64,(LENGTH(image_hd)>0) AS hd,(location_x IS NOT NULL) AS has_location FROM phone_messages WHERE ((sender_id=%d AND receiver_id=%d) OR (sender_id=%d AND receiver_id=%d)) AND (%d=0 OR id<%d) ORDER BY id DESC LIMIT 50",id,peer,peer,id,b,b);
+        mysql_format(gDB,query,sizeof query,"SELECT id,sender_id,receiver_id,body_hex,created_at,read_at,image_b64,(LENGTH(image_hd)>0) AS hd,(location_x IS NOT NULL) AS has_location,location_x,location_y FROM phone_messages WHERE ((sender_id=%d AND receiver_id=%d) OR (sender_id=%d AND receiver_id=%d)) AND (%d=0 OR id<%d) ORDER BY id DESC LIMIT 50",id,peer,peer,id,b,b);
     }
     else if(kind==7)mysql_format(gDB,query,sizeof query,"SELECT bank_delta,bank_after,UNIX_TIMESTAMP(created_at) AS stamp FROM wallet_transactions WHERE character_id=%d AND bank_delta<>0 ORDER BY id DESC LIMIT 30",id);
     else return 1;
@@ -447,13 +447,14 @@ stock PhoneList(playerid,kind,a,b,unread,peer=0)
             new mid,sender,stamp,readAt,peerNumber=a,hex[1281];
             cache_get_value_name_int(i,"id",mid);cache_get_value_name_int(i,"sender_id",sender);cache_get_value_name_int(i,"created_at",stamp);cache_get_value_name_int(i,"read_at",readAt);cache_get_value_name(i,"body_hex",hex,sizeof hex);
             if(kind==2)cache_get_value_name_int(i,"number",peerNumber);
-            new image[PHONE_PHOTO_LIMIT+1],hasLocation,hd;
+            new image[PHONE_PHOTO_LIMIT+1],hasLocation,hd,zone[40];
             if(kind==3){
                 cache_get_value_name(i,"image_b64",image,sizeof image);
                 if(!PhonePhotoValid(image))image[0]=EOS;
                 cache_get_value_name_int(i,"has_location",hasLocation);cache_get_value_name_int(i,"hd",hd);
+                if(hasLocation){new Float:x,Float:y;cache_get_value_name_float(i,"location_x",x);cache_get_value_name_float(i,"location_y",y);AddressZone(x,y,zone,sizeof zone);}
             }
-            CEF_EmitEvent(playerid,browserid,"savana:phmessage",CEF_INT(kind),CEF_INT(mid),CEF_INT(peerNumber),CEF_INT(sender==id?1:0),CEF_INT(stamp),CEF_INT(readAt),CEF_STR(hex),CEF_STR(image),CEF_INT(hasLocation),CEF_INT(hd));
+            CEF_EmitEvent(playerid,browserid,"savana:phmessage",CEF_INT(kind),CEF_INT(mid),CEF_INT(peerNumber),CEF_INT(sender==id?1:0),CEF_INT(stamp),CEF_INT(readAt),CEF_STR(hex),CEF_STR(image),CEF_INT(hasLocation),CEF_INT(hd),CEF_STR(zone));
         }
     }
     cache_delete(r);

@@ -108,6 +108,11 @@ event("phlist",3,bob,0,2);row(103,alice,"Eski konuşma");row(103,bob,"Şimdi Bur
 event("phlist",3,alice,0,1);row(104);event("phlistend",3,0);
 assert.equal(list.children.length,1);assert.equal(list.children[0].textContent,"Şimdi Burak");
 console.log("PASS: single UTF-8 encoding, duplicate suppression, live drafts, history, pagination and peer isolation.");
+// The stored game region is appended to the message event, independently of the GPS action.
+state(5000001);openPeer(alice);event("phlist",3,alice,0,1);event("phmessage",3,999,alice,0,12345,0,"4b6f6e756d","",1,0,"Idlewood");event("phlistend",3,0);
+const loc=list.children[0];assert.ok(loc.children.some(c=>c.textContent==="Idlewood"));const gps=loc.children.find(c=>c.textContent==="Haritada göster");assert.ok(gps);gps.onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",63,999,0,1,""]);
+console.log("PASS: shared location displays its stored region and preserves GPS action.");
+event("notice","Paylasilan konum isaretlendi.");
 // Taxi dispatch only acts once while awaiting its authoritative state.
 get("home-button").onclick();apps[5].onclick();
 assert.deepEqual(sent.at(-1),["savana:phoneaction",15,0,0,1,""]);
@@ -205,4 +210,3 @@ console.log("PASS: bounded HD upload and download chunks, offset validation, ful
 state(5000001,0);assert.equal(get("off").hidden,false);get("power-on").onclick();assert.deepEqual(sent.at(-1),["savana:phoneaction",9,2,1,1,""]);
 state(5000001);apps[12].onclick();event("notice","Kadraj");get("camera-rear").onclick();event("notice","Kadraj");get("camera-shutter").onclick();event("cameracapture",4);runTimer(300);
 get("close").onclick();assert.notDeepEqual(sent.at(-1),["savana:close",1]);runTimer(180);assert.deepEqual(sent.at(-1),["savana:close",1]);assert.equal(screenStop,4);screenCallback(frame);assert.equal(JSON.parse(galleryStore.get("savana-local-gallery-5000001")).length,1);assert.ok(JSON.parse(galleryStore.get("savana-local-gallery-5000001"))[0].at>0);console.log("PASS: phone bridge, Unicode text, validation and power.");
-

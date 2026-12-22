@@ -105,14 +105,14 @@ function viewSharedPhoto(src){
  closeSharedPhoto();
  const viewer=el("div","shared-photo-viewer"),img=el("img");img.src=src;img.alt="Paylaşılan fotoğraf";viewer.append(img);viewer.onclick=closeSharedPhoto;$("phone").append(viewer);sharedPhotoViewer=viewer;
 }
-function message(kind,id,n,mine,at,read,hex,image="",hasLocation=0,hd=0){
+function message(kind,id,n,mine,at,read,hex,image="",hasLocation=0,hd=0,zone=""){
  if(kind!==listKind)return;
  if(kind===2){threads.push({n,at,body:decode(hex)});return}
  if(kind!==3||n!==peer||messageIds.has(id))return;
  messageIds.add(id);
  const bubble=el("div","bubble"+(mine?" mine":""),decode(hex));
  if(safeAvatar(image)){const img=el("img","shared-photo");img.src="data:image/jpeg;base64,"+image;bubble.classList.add("has-photo");img.alt="Paylaşılan fotoğraf";bindSharedMedia(img,1,id,hd);bubble.append(img)}
- if(hasLocation)bubble.append(btn("Haritada göster",()=>send(63,id)));
+ if(hasLocation){if(zone)bubble.append(el("strong","message-location-name",String(zone)));bubble.append(btn("Haritada göster",()=>send(63,id)));}
  bubble.append(el("small","",stamp(at)));
  pendingMessages.push({id,bubble})
 }

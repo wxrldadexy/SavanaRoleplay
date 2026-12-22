@@ -95,6 +95,12 @@ script = """
    check(hit===button||button.contains(hit),'obscured '+button.id);
  };
  try {
+   for(const id of ['calls','contacts','messages','bank','settings','taxi','gps','vehicles','sales','twitter','photos','thread']){
+     view(id);el('phone').classList.toggle('thread-open',id==='thread');el('thread-call').hidden=id!=='thread';el('title').textContent='Savana Bank';
+     const header=el('title').parentElement.getBoundingClientRect(),title=el('title').getBoundingClientRect();
+     check(Math.abs((header.left+header.right-title.left-title.right)/2)<1.5,'title not centered '+id);
+   }
+   el('phone').classList.remove('thread-open');el('thread-call').hidden=true;
    view('settings');el('number').textContent='5284106';el('active-line').textContent='Aktif';
    el('silent').textContent='Kapalı';el('theme').textContent='Koyu';el('wall').textContent='Gece';
    for(const id of ['settings-avatar','wall-open','power-off'])accessible(el('settings'),el(id));
