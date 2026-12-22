@@ -108,6 +108,7 @@ stock CallReset(playerid){
     gCallAlias[playerid][0]=EOS;
     CallPoseUpdate(playerid);return 1;
 }
+stock CallForgetAutoPhone(playerid) { gCallAutoPhoneBrowser[playerid]=0;return 1; }
 stock CallCloseAutoPhone(playerid)
 {
     if(gCallAutoPhoneBrowser[playerid]&&gCefMode[playerid]==PHONE_MODE&&gCallAutoPhoneBrowser[playerid]==gCefBrowser[playerid])PhoneCloseAnimated(playerid);

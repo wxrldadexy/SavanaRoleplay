@@ -7,25 +7,7 @@
 #define MARKET_EXIT_Y (-187.3453)
 #define MARKET_ENTRY_Y (MARKET_EXIT_Y+1.30)
 #define MARKET_FLOOR_Z (1003.5469)
-new Float:gShopExit[2][4]={{-25.9309,-187.3453,1003.5469,2.3430},{207.6698,-110.6303,1005.1328,1.6453}};
-new const Float:gShopExitBase[2][3]={{-25.9309,-187.3453,1003.5469},{207.6698,-110.6303,1005.1328}};
-stock bool:ShopExitValid(kind,Float:x,Float:y,Float:z,Float:a)
-{
-    return kind>=0&&kind<2&&floatabs(x-gShopExitBase[kind][0])<=10.0&&floatabs(y-gShopExitBase[kind][1])<=10.0&&floatabs(z-gShopExitBase[kind][2])<=2.0&&a>=0.0&&a<=360.0;
-}
-stock ShopExitLoad()
-{
-    if(!DatabaseReady())return 0;
-    new Cache:r=mysql_query(gDB,"SELECT kind,x,y,z,angle FROM public_shop_exits");
-    if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return 0;}
-    for(new i;i<cache_num_rows();i++)
-    {
-        new kind,Float:v[4];cache_get_value_name_int(i,"kind",kind);
-        cache_get_value_name_float(i,"x",v[0]);cache_get_value_name_float(i,"y",v[1]);cache_get_value_name_float(i,"z",v[2]);cache_get_value_name_float(i,"angle",v[3]);
-        if(ShopExitValid(kind,v[0],v[1],v[2],v[3]))for(new j;j<4;j++)gShopExit[kind][j]=v[j];
-    }
-    cache_delete(r);return 1;
-}
+new const Float:gShopExit[2][4]={{-25.9309,-187.3453,1003.5469,2.3430},{207.6698,-110.6303,1005.1328,1.6453}};
 stock ShopEntryPose(kind,&Float:x,&Float:y,&Float:z,&Float:a)
 {
     a=gShopExit[kind][3];x=gShopExit[kind][0]-floatsin(a,degrees)*1.3;y=gShopExit[kind][1]+floatcos(a,degrees)*1.3;z=gShopExit[kind][2];return 1;

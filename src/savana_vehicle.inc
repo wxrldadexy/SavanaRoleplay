@@ -468,6 +468,7 @@ stock bool:VehicleRepairZoneGuard(playerid)
     GetPlayerPos(playerid,x,y,z);
     for(new i;i<sizeof gRepairDoors;i++)
     {
+        if(floatabs(x-gRepairDoors[i][0])>16.0||floatabs(y-gRepairDoors[i][1])>16.0)continue;
         new Float:floorZ=gRepairDoors[i][2]+gRepairDoorBounds[i][2];
         if(z<floorZ-12.0||z>floorZ+gRepairDoorBounds[i][1]+0.6)continue;
         new Float:dx=x-gRepairDoors[i][0],Float:dy=y-gRepairDoors[i][1],Float:nx=gRepairNormal[i][0],Float:ny=gRepairNormal[i][1];

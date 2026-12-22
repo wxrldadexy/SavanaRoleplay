@@ -3,3 +3,7 @@ html,body,body *{-webkit-user-select:none;user-select:none;-webkit-user-drag:non
 input,textarea{-webkit-user-select:text;user-select:text}
 img{-webkit-user-drag:none}
 [draggable="true"]{-webkit-user-drag:element}
+
+/* Device-local low graphics: retain dimensions, typography and interactions. */
+html[data-ui-quality="low"] *,html[data-ui-quality="low"] *::before,html[data-ui-quality="low"] *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;backdrop-filter:none!important;box-shadow:none!important;filter:none!important}
+html[data-ui-quality="normal"] *{backdrop-filter:none!important}

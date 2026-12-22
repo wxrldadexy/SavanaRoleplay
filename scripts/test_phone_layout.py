@@ -52,7 +52,7 @@ dom = DOM()
 dom.feed(html)
 settings = dom.ids["settings"]
 rows = [node for node in settings["children"] if node["tag"] == "div"]
-assert len(rows) == 5 and all(node["attrs"].get("class") == "setting" for node in rows)
+assert len(rows) == 6 and all(node["attrs"].get("class") == "setting" for node in rows)
 for selector, props in layout["rules"].items():
     simple = re.fullmatch(r"#phone #([a-z-]+)", selector)
     multiple = re.fullmatch(r"#phone #settings > div:nth-of-type\(([1-5])\)", selector)

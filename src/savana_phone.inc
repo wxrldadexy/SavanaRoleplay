@@ -176,7 +176,42 @@ stock PhoneValid(playerid)
 {
     return ((InvCanOpen(playerid)||TaxiPhoneInCar(playerid)) && gInvState[playerid]==INV_CLOSED && gBankReady[playerid] && gBankPhase[playerid]==BANK_CLOSED && !gVehicleMode[playerid] && !gMarketBiz[playerid] && !gItemAnimTimer[playerid]) ? 1 : 0;
 }
-new gPhoneCameraTimer[MAX_PLAYERS];
+new gPhoneCameraTimer[MAX_PLAYERS],gPhoneCameraMode[MAX_PLAYERS],gPhoneCameraZoom[MAX_PLAYERS],gPhoneCameraMoveTick[MAX_PLAYERS];
+new Float:gPhoneCameraYaw[MAX_PLAYERS],Float:gPhoneCameraHeight[MAX_PLAYERS];
+stock PhoneCameraPose(playerid)
+{
+    new Float:x,Float:y,Float:z,Float:a;GetPlayerPos(playerid,x,y,z);GetPlayerFacingAngle(playerid,a);
+    a+=gPhoneCameraYaw[playerid];
+    new Float:dx=-floatsin(a,degrees),Float:dy=floatcos(a,degrees);
+    new Float:zoom=1.8+float(gPhoneCameraZoom[playerid])*0.018,Float:h=gPhoneCameraHeight[playerid];
+    if(gPhoneCameraMode[playerid])
+    {
+        SetPlayerCameraPos(playerid,x+dx*zoom,y+dy*zoom,z+0.85+h);
+        SetPlayerCameraLookAt(playerid,x,y,z+0.7);
+    }
+    else
+    {
+        SetPlayerCameraPos(playerid,x+dx*(zoom-0.4),y+dy*(zoom-0.4),z+0.72+h);
+        SetPlayerCameraLookAt(playerid,x+dx*12.0,y+dy*12.0,z+0.72+h);
+    }
+    return 1;
+}
+stock PhoneCameraMove(playerid,direction)
+{
+    if(!gPhoneCamera[playerid]||gPhoneCameraTimer[playerid]||gPhoneCloseTimer[playerid]||direction<1||direction>4||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||MedicalBlocked(playerid)||LawRestricted(playerid)||TransitionActive(playerid))return 1;
+    new now=GetTickCount();
+    if(gPhoneCameraMoveTick[playerid]&&now-gPhoneCameraMoveTick[playerid]<85)return 1;
+    gPhoneCameraMoveTick[playerid]=now;
+    if(direction==1)gPhoneCameraHeight[playerid]+=0.12;
+    if(direction==2)gPhoneCameraHeight[playerid]-=0.12;
+    if(direction==3)gPhoneCameraYaw[playerid]-=5.0;
+    if(direction==4)gPhoneCameraYaw[playerid]+=5.0;
+    if(gPhoneCameraHeight[playerid]>1.4)gPhoneCameraHeight[playerid]=1.4;
+    if(gPhoneCameraHeight[playerid]<-0.65)gPhoneCameraHeight[playerid]=-0.65;
+    if(gPhoneCameraYaw[playerid]>180.0)gPhoneCameraYaw[playerid]-=360.0;
+    if(gPhoneCameraYaw[playerid]<-180.0)gPhoneCameraYaw[playerid]+=360.0;
+    return PhoneCameraPose(playerid);
+}
 stock PhoneCameraHud(playerid,bool:visible)
 {
     if(!IsPlayerConnected(playerid)||!CEF_PlayerHasPlugin(playerid))return 1;
@@ -194,7 +229,7 @@ stock PhoneCameraEnd(playerid)
         gPhoneCamera[playerid]=false;PhoneCameraHud(playerid,true);SetCameraBehindPlayer(playerid);
         if(!MedicalBlocked(playerid)&&!LawRestricted(playerid)&&!TransitionActive(playerid)&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)TogglePlayerControllable(playerid,true);
     }
-    gPhoneCamera[playerid]=false;return 1;
+    gPhoneCamera[playerid]=false;gPhoneCameraYaw[playerid]=0.0;gPhoneCameraHeight[playerid]=0.0;gPhoneCameraMoveTick[playerid]=0;return 1;
 }
 public PhoneCameraRestore(playerid,generation,browserid)
 {
@@ -217,20 +252,12 @@ stock PhoneCameraAction(playerid,action,mode,angle)
         if(!mode)CEF_FocusBrowser(playerid,gCefBrowser[playerid],false);else PlayerPlaySound(playerid,1132,0.0,0.0,0.0);return 1;
     }
     if(action!=56||mode<0||mode>1||angle< -60||angle>60||gPhoneCameraTimer[playerid])return PhoneNotice(playerid,"Gecersiz kamera ayari.");
-    new Float:x,Float:y,Float:z,Float:a;GetPlayerPos(playerid,x,y,z);GetPlayerFacingAngle(playerid,a);
-    new Float:dx=-floatsin(a,degrees),Float:dy=floatcos(a,degrees);
-    gPhoneCamera[playerid]=true;PhoneCameraHud(playerid,false);TogglePlayerControllable(playerid,false);
-    new Float:zoom=1.8+float(angle)*0.018;
-    if(mode)
+    if(!gPhoneCamera[playerid]||gPhoneCameraMode[playerid]!=mode)
     {
-        SetPlayerCameraPos(playerid,x+dx*zoom,y+dy*zoom,z+0.85);
-        SetPlayerCameraLookAt(playerid,x,y,z+0.7);
+        gPhoneCameraYaw[playerid]=0.0;gPhoneCameraHeight[playerid]=0.0;gPhoneCameraMoveTick[playerid]=0;
     }
-    else
-    {
-        SetPlayerCameraPos(playerid,x+dx*(zoom-0.4),y+dy*(zoom-0.4),z+0.72);
-        SetPlayerCameraLookAt(playerid,x+dx*12.0,y+dy*12.0,z+0.72);
-    }
+    if(!gPhoneCamera[playerid]){gPhoneCamera[playerid]=true;PhoneCameraHud(playerid,false);TogglePlayerControllable(playerid,false);}
+    gPhoneCameraMode[playerid]=mode;gPhoneCameraZoom[playerid]=angle;PhoneCameraPose(playerid);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:cameraready",CEF_INT(1));return 1;
 }
 stock PhoneRelease(playerid)

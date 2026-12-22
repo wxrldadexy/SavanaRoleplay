@@ -446,20 +446,3 @@ stock BincoInteract(playerid)
 }
 
 
-stock ShopExitCommand(playerid,const cmdtext[])
-{
-    new kind=-1;
-    if(!strcmp(cmdtext,"/mcikis",true))kind=0;
-    else if(!strcmp(cmdtext,"/bcikis",true))kind=1;
-    else return 0;
-    if(AdminLevel(playerid)<ADMIN_MOD||!CharacterReady(playerid)||!AdminIdle(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||TransitionActive(playerid)||!DatabaseReady())return AdminNotice(playerid,"Yetkili ve ilgili magaza icinde yaya olmalisin.");
-    if((kind==0&&(!gMarketInside[playerid]||MarketNear(playerid)!=gMarketInside[playerid]))||(kind==1&&!BincoWorld(GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid))))return AdminNotice(playerid,"Ilgili magaza icinde olmalisin.");
-    new Float:x,Float:y,Float:z,Float:a;GetPlayerPos(playerid,x,y,z);GetPlayerFacingAngle(playerid,a);
-    if(!ShopExitValid(kind,x,y,z,a))return AdminNotice(playerid,"Cikis noktasi magaza siniri disinda.");
-    new q[360],detail[128];mysql_format(gDB,q,sizeof q,"INSERT INTO public_shop_exits(kind,x,y,z,angle) VALUES(%d,%f,%f,%f,%f) ON DUPLICATE KEY UPDATE x=VALUES(x),y=VALUES(y),z=VALUES(z),angle=VALUES(angle)",kind,x,y,z,a);
-    format(detail,sizeof detail,"%f %f %f %f",x,y,z,a);
-    if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"Veritabani mesgul.");
-    if(!InvSQL(q)||!AdminAudit(playerid,playerid,kind?"bcikis":"mcikis",kind,0,detail)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Cikis kaydedilemedi.");
-    gShopExit[kind][0]=x;gShopExit[kind][1]=y;gShopExit[kind][2]=z;gShopExit[kind][3]=a;
-    return AdminNotice(playerid,"Cikis ve giris yonu kalici kaydedildi; ayri sanal dunyalar korunur.");
-}

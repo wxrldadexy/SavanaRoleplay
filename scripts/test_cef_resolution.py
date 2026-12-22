@@ -13,7 +13,8 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 ui = root / "cef/savana"
-pages = sorted(p.stem for p in ui.glob("*.html"))
+pages = sorted(p.stem for p in ui.glob("*.html") if p.stem != "menu-idle")
+assert (ui / "menu-idle.html").is_file() and "menu-idle.js" in (ui / "menu-idle.html").read_text(encoding="utf-8")
 expected = "admin anim bank beta binco city document economy faction gallery help house hud index market news phone service vehicle".split()
 assert pages == expected, (pages, expected)
 matrix = [(640,480),(800,600),(1024,768),(1280,1024),(1280,720),

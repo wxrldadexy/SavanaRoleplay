@@ -397,3 +397,10 @@ v0.13.1 ile telefon pakete dahil edildi. Model eksikse 18868 ve standart görü�
 - Camera opens directly in selfie mode: left click takes one game frame, right click switches cameras, the wheel moves camera distance, ESC closes and restores native HUD. Current CEF v1.4.2 can toggle native HUD components, not the displayed native chat history; use normal client chat visibility controls if necessary. Older clients have the existing manual capture fallback.
 - Native garage entry cannot be removed through the exposed open.mp/CEF server APIs. The static doors remain, with earlier entrance guard and under-floor recovery. Validate all relevant doors in the actual client.
 - Nearby handset tones are synthesized by the CEF HUD, with a distance-based volume and native short positional sound fallback when HUD is unavailable. Test actual audio on the installed CEF client.
+
+### v0.47 performance and phone test notes
+- One prewarmed, empty CEF browser per character: a closed page is unloaded into an idle document, then the browser is reused only after an idle-ready acknowledgement. A cold create remains the fallback. No inactive app scripts or per-app background browser pool. Log records page readiness and initial snapshot times in milliseconds.
+- Device-local Low/Normal/High quality controls shared CEF effects; phone motion uses transforms, and garage checks skip far-away door candidates. Stationary vehicle HUD reuses its zone label.
+- Camera: hold WASD to adjust orbit/height, mouse wheel to zoom distance, right click switches modes, left click captures. Existing native SA-MP chat cannot be hidden via the pinned CEF API; press F7 before entering camera if needed. Camera controls are hidden during capture.
+- Gallery import removed; local photos stay intact. Twitter profile edit icon opens the existing photo settings. Settings account arrow/subpage removed and wallpaper controls stay inline.
+- Migration 044 removes only the manual public shop exit overrides, restoring fixed approved door poses and preserving shop virtual worlds. Back up your database before upgrading.

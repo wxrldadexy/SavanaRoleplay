@@ -10,6 +10,7 @@ new bool:gHudSnapshotKnown[MAX_PLAYERS];
 new gHudLastSnapshot[MAX_PLAYERS][8];
 new gHudVehicleLast[MAX_PLAYERS][5],gHudVehicleZone[MAX_PLAYERS][32];
 new bool:gHudVehicleKnown[MAX_PLAYERS];
+new Float:gHudZoneX[MAX_PLAYERS],Float:gHudZoneY[MAX_PLAYERS];
 new gHudBrowser[MAX_PLAYERS], gHudPending[MAX_PLAYERS], gHudRetry[MAX_PLAYERS], gHudFailures[MAX_PLAYERS];
 forward SavanaHudReadyEvent(playerid,browserid,version);
 
@@ -78,7 +79,9 @@ stock HudVehicle(playerid)
     {
         vals[0]=2;vals[1]=floatround(ExamSpeed(GetPlayerVehicleID(playerid)));vals[2]=80;
     }
-    if(vals[0]){new Float:x,Float:y,Float:z,Float:a;GetPlayerPos(playerid,x,y,z);GetVehicleZAngle(GetPlayerVehicleID(playerid),a);vals[4]=floatround(a);AddressZone(x,y,zone,sizeof zone);}
+    if(vals[0]){new Float:x,Float:y,Float:z,Float:a;GetPlayerPos(playerid,x,y,z);GetVehicleZAngle(GetPlayerVehicleID(playerid),a);vals[4]=floatround(a);
+        if(gHudVehicleKnown[playerid]&&gHudVehicleLast[playerid][0]&&gHudZoneX[playerid]==x&&gHudZoneY[playerid]==y)format(zone,sizeof zone,"%s",gHudVehicleZone[playerid]);
+        else {AddressZone(x,y,zone,sizeof zone);gHudZoneX[playerid]=x;gHudZoneY[playerid]=y;}}
     new bool:changed=!gHudVehicleKnown[playerid]||strcmp(zone,gHudVehicleZone[playerid],false)!=0;
     format(gHudVehicleZone[playerid],32,"%s",zone);
     for(new i;!changed&&i<sizeof vals;i++)changed=vals[i]!=gHudVehicleLast[playerid][i];
@@ -138,7 +141,7 @@ stock HudTick(playerid,Float:health=-1.0)
     gHudRequested[playerid] = true;
     gHudPending[playerid] = HUD_PENDING_TICKS;
     // First boolean is input focus, not visibility. HUD must never capture game input.
-    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana046/hud.html",false,false);
+    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana047/hud.html",false,false);
     CEF_SetBrowserLayer(playerid,gHudBrowser[playerid],-10);
     return 1;
 }
@@ -158,6 +161,7 @@ public SavanaHudReadyEvent(playerid,browserid,version)
     gHudFailures[playerid] = 0;
     HudNative(playerid,false);
     HudModalState(playerid,gCefOpen[playerid]);
+    SavanaCefPrewarm(playerid);
     return HudSnapshot(playerid);
 }
 stock HudToggle(playerid)

@@ -145,7 +145,6 @@ public OnGameModeInit()
     printf("[SAVANA] ADDRESS ready=%d",AddressStart());
     printf("[SAVANA] MAPEDIT ready=%d",MapEditLoad());
     printf("[SAVANA] ATM ready=%d", BankSetup());
-    printf("[SAVANA] SHOP EXITS ready=%d",ShopExitLoad());
     printf("[SAVANA] BINCO ready=%d",BincoStart());
     printf("[SAVANA] ANIM ready=%d",AnimStart());
     printf("[SAVANA] MARKET ready=%d", MarketSetup());
@@ -171,7 +170,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.40 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.47 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -481,7 +480,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (HouseAdminCommand(playerid,cmdtext)) return 1;
     if (AdminFlyCommand(playerid,cmdtext)) return 1;
     if (MapEditCommand(playerid,cmdtext)) return 1;
-    if (GarageCommand(playerid,cmdtext)||ShopExitCommand(playerid,cmdtext)) return 1;
+    if (GarageCommand(playerid,cmdtext)) return 1;
     if (BankAtmAdmin(playerid,cmdtext)) return 1;
     if (AdminCommand(playerid,cmdtext)) return 1;
     if (!strcmp(cmdtext,"/evim",true)) return HouseOpen(playerid);
