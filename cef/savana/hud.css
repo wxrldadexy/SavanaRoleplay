@@ -45,3 +45,14 @@ body{font:14px system-ui,"Segoe UI",sans-serif;color:var(--ink)}
 #vehicle-location{font-size:14px}
 #vehicle-compass{font-size:18px}
 @media(max-width:1000px){#vehicle-hud{left:calc(12.5vw + 50px);bottom:6.4vh}#vehicle-hud #speed{font-size:25px}#vehicle-hud small,#vehicle-stats,#exam-hud,#vehicle-location{font-size:11px}}
+
+/* v0.48 status and vehicle alignment */
+#hud,#vehicle-hud{bottom:clamp(12px,1.8vh,24px)}
+#health,#armour{width:clamp(66px,5vw,96px)}
+.stat{height:clamp(24px,2.8vh,30px);width:clamp(27px,2vw,36px)}
+.stat svg{width:18px;height:18px}
+#vehicle-hud{left:calc(12.5vw + 88px);max-width:36vw}
+#vehicle-hud #speed{font-size:clamp(28px,2vw,36px)}
+#vehicle-hud small,#vehicle-stats,#exam-hud{font-size:clamp(12px,0.9vw,16px)}
+#vehicle-location{font-size:clamp(12px,0.9vw,15px)}
+@media(max-width:1000px){#vehicle-hud{left:calc(12.5vw + 55px);max-width:29vw}#vehicle-stats{gap:7px}#health,#armour{width:clamp(48px,8vw,78px)}}

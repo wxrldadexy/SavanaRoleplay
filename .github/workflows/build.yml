@@ -1,7 +1,7 @@
-name: Savana v0.40 Pawn build
+name: Savana Pawn build
 on:
   push:
-    branches: [main, v0.9-dev, v0.40.1-staging, v0.40.2-staging, v0.40.3-staging, v0.40.4-staging, v0.40.5-staging, v0.40.6-staging, v0.40.7-staging, v0.40.8-staging, v0.40.9-staging, v0.40.10-staging, v0.40.11-staging, v0.40.12-staging, v0.40.13-staging, nphone-2023-preview]
+    branches: [main, v0.9-dev, v0.40.1-staging, v0.40.2-staging, v0.40.3-staging, v0.40.4-staging, v0.40.5-staging, v0.40.6-staging, v0.40.7-staging, v0.40.8-staging, v0.40.9-staging, v0.40.10-staging, v0.40.11-staging, v0.40.12-staging, v0.40.13-staging, nphone-2023-preview, v0.48-staging]
     paths:
       - 'gamemodes/**'
       - 'src/**'
@@ -152,7 +152,7 @@ jobs:
           ./build/smoke/LocalTest.ps1 -Mode Smoke
       - uses: actions/upload-artifact@v4
         with:
-          name: SavanaRoleplay-v0.47-Windows
+          name: SavanaRoleplay-v0.48-Windows
           path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7

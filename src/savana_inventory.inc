@@ -36,6 +36,12 @@ stock bool:InvCanOpen(playerid)
 {
     return CharacterReady(playerid) && !MedicalBlocked(playerid) && !LawRestricted(playerid) && !ExamActive(playerid) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT;
 }
+stock bool:InvCanOpenPersonal(playerid)
+{
+    new state=GetPlayerState(playerid);
+    return CharacterReady(playerid)&&!MedicalBlocked(playerid)&&!LawRestricted(playerid)&&!ExamActive(playerid)&&
+        (state==PLAYER_STATE_ONFOOT||state==PLAYER_STATE_DRIVER||state==PLAYER_STATE_PASSENGER);
+}
 stock bool:InvMatches(playerid, generation, charid, token, E_INV_STATE:expected)
 {
     return SessionMatches(playerid, generation, AUTH_READY) && CharacterReady(playerid) &&
@@ -49,7 +55,7 @@ stock InvWeight(playerid)
 }
 stock InvShow(playerid)
 {
-    if (!InvCanOpen(playerid) || (SavanaCefMenuBusy(playerid,1))) return InvClose(playerid);
+    if (!InvCanOpenPersonal(playerid) || (SavanaCefMenuBusy(playerid,1))) return InvClose(playerid);
     gInvState[playerid] = INV_OPEN;
     return SavanaCefShow(playerid);
 }
@@ -71,11 +77,7 @@ stock InvOpen(playerid)
 {
     if (SavanaCefMenuBusy(playerid,1)) return InvNotice(playerid,"Once acik menuyu kapatin.");
     if (gItemAnimTimer[playerid]) return InvNotice(playerid,"Esya hareketi tamamlanana kadar bekleyin.");
-    if (!InvCanOpen(playerid))
-    {
-        SendClientMessage(playerid, COLOR_ERROR, "Savana | Envanteri sadece karakterinizle yaya iken acabilirsiniz.");
-        return 1;
-    }
+    if (!InvCanOpenPersonal(playerid)) return 1;
     if (gInvState[playerid] == INV_OPEN) return InvClose(playerid);
     if (gInvState[playerid] != INV_CLOSED) return 1;
     gInvState[playerid] = INV_LOADING;
@@ -170,8 +172,9 @@ stock bool:InvAdjust(playerid, item, delta)
 }
 stock InvNotice(playerid, const message[])
 {
-    SendClientMessage(playerid, COLOR_INFO, "Savana | %s", message);
-    SavanaCefNotice(playerid, message);
+    new custom[180];SavanaText(message,message,custom,sizeof custom);
+    SendClientMessage(playerid, COLOR_INFO, "Savana | %s", custom);
+    SavanaCefNotice(playerid, custom);
     return 1;
 }
 stock InvEmote(playerid,item)
@@ -200,7 +203,8 @@ stock InvFinish(playerid, bool:ok, const message[], target = INVALID_PLAYER_ID)
 // Active actions: 1 use, 3 give. Legacy ground actions are rejected before SQL.
 stock InvAction(playerid, action, item, amount, target)
 {
-    if (gInvState[playerid] != INV_OPEN || !InvCanOpen(playerid)) return InvClose(playerid);
+    if (gInvState[playerid] != INV_OPEN || !InvCanOpenPersonal(playerid)) return InvClose(playerid);
+    if(GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT && !(action==1&&item==_:INV_PHONE))return 1;
     if (gItemAnimTimer[playerid]) return InvNotice(playerid,"Esya hareketi tamamlanana kadar bekleyin.");
     if (action != 1 && action != 3) return InvNotice(playerid,"Yere esya birakma ve alma devre disi.");
     if (amount < 1 || amount > 100) return InvNotice(playerid,"Gecersiz islem.");

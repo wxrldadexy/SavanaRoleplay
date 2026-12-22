@@ -30,8 +30,9 @@ forward EconomyTick();
 #include <savana_taxi>
 stock EcoNotice(playerid,const message[])
 {
-    SendClientMessage(playerid,COLOR_INFO,"Savana | %s",message);
-    SavanaCefNotice(playerid,message);return 1;
+    new custom[180];SavanaText(message,message,custom,sizeof custom);
+    SendClientMessage(playerid,COLOR_INFO,"Savana | %s",custom);
+    SavanaCefNotice(playerid,custom);return 1;
 }
 stock bool:JobActive(playerid){return gEcoJob[playerid]>0;}
 stock EcoVehicleOwner(vehicleid)
@@ -370,6 +371,22 @@ public SavanaCefEcoEvent(playerid,browserid,action,amount,revision)
     if(action==8)return EcoSnapshot(playerid);
     if(action==1&&gEcoMenu[playerid]==1)return EcoJobStart(playerid,amount);
     if(gEcoMenu[playerid]>=3)return EcoBizAction(playerid,action,amount);
+    return EcoSnapshot(playerid);
+}
+forward SavanaCefBizRename(playerid,browserid,revision,const name[]);
+public SavanaCefBizRename(playerid,browserid,revision,const name[])
+{
+    if(!SavanaCefValid(playerid,browserid)||gCefMode[playerid]!=ECO_MODE||!gCefPage[playerid])return 1;
+    new b=gEcoMenu[playerid]-3;
+    if(revision!=gEcoRevision[playerid]||!EcoBizSlot(b))return EcoSnapshot(playerid);
+    if(!EcoBizInside(playerid,b)||gEcoBiz[b][EB_OWNER]!=gCharId[playerid]||!EcoBizNameValid(name))return EcoNotice(playerid,"Is yeri sahibi, ic mekan ve gecerli ad gerekli.");
+    new now=GetTickCount();
+    if(gEcoActionTick[playerid]&&now-gEcoActionTick[playerid]<400)return EcoSnapshot(playerid);
+    gEcoActionTick[playerid]=now;
+    new q[384];
+    mysql_format(gDB,q,sizeof q,"UPDATE business_locations l JOIN private_businesses p ON p.id=l.id SET l.name='%e' WHERE l.id=%d AND l.enabled=1 AND p.owner_character_id=%d",name,gEcoBiz[b][EB_ID],gCharId[playerid]);
+    if(!InvSQL(q))return EcoNotice(playerid,"Is yeri adi kaydedilemedi.");
+    format(gEcoBizName[b],41,"%s",name);EcoBizLabel(b);EcoBizRefreshViewers(b,playerid);
     return EcoSnapshot(playerid);
 }
 stock EcoCommand(playerid,const cmdtext[])

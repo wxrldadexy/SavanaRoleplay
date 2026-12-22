@@ -174,7 +174,7 @@ stock PhoneShopBuy(playerid,product,payment,revision)
 }
 stock PhoneValid(playerid)
 {
-    return ((InvCanOpen(playerid)||TaxiPhoneInCar(playerid)) && gInvState[playerid]==INV_CLOSED && gBankReady[playerid] && gBankPhase[playerid]==BANK_CLOSED && !gVehicleMode[playerid] && !gMarketBiz[playerid] && !gItemAnimTimer[playerid]) ? 1 : 0;
+    return (InvCanOpenPersonal(playerid) && gInvState[playerid]==INV_CLOSED && gBankReady[playerid] && gBankPhase[playerid]==BANK_CLOSED && !gVehicleMode[playerid] && !gMarketBiz[playerid] && !gItemAnimTimer[playerid]) ? 1 : 0;
 }
 new gPhoneCameraTimer[MAX_PLAYERS],gPhoneCameraMode[MAX_PLAYERS],gPhoneCameraZoom[MAX_PLAYERS],gPhoneCameraMoveTick[MAX_PLAYERS];
 new Float:gPhoneCameraYaw[MAX_PLAYERS],Float:gPhoneCameraHeight[MAX_PLAYERS];
@@ -240,7 +240,7 @@ public PhoneCameraRestore(playerid,generation,browserid)
 }
 stock PhoneCameraAction(playerid,action,mode,angle)
 {
-    if(action==57){PhoneCameraEnd(playerid);return PhoneNotice(playerid,"Kamera kapatildi.");}
+    if(action==57){PhoneCameraEnd(playerid);CEF_FocusBrowser(playerid,gCefBrowser[playerid],true);return PhoneSnapshot(playerid);}
     if(GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||MedicalBlocked(playerid)||LawRestricted(playerid)||TransitionActive(playerid))return PhoneNotice(playerid,"Kamera icin yaya ve uygun durumda olmalisin.");
     if(action==58)
     {
@@ -256,7 +256,12 @@ stock PhoneCameraAction(playerid,action,mode,angle)
     {
         gPhoneCameraYaw[playerid]=0.0;gPhoneCameraHeight[playerid]=0.0;gPhoneCameraMoveTick[playerid]=0;
     }
-    if(!gPhoneCamera[playerid]){gPhoneCamera[playerid]=true;PhoneCameraHud(playerid,false);TogglePlayerControllable(playerid,false);}
+    if(!gPhoneCamera[playerid]){
+        if(gPhoneAttached[playerid])RemovePlayerAttachedObject(playerid,PHONE_ANIM_SLOT);
+        if(gPhoneHeld[playerid])ClearAnimations(playerid,SYNC_ALL);
+        gPhoneHeld[playerid]=false;gPhoneAttached[playerid]=false;
+        gPhoneCamera[playerid]=true;PhoneCameraHud(playerid,false);TogglePlayerControllable(playerid,false);
+    }
     gPhoneCameraMode[playerid]=mode;gPhoneCameraZoom[playerid]=angle;PhoneCameraPose(playerid);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:cameraready",CEF_INT(1));return 1;
 }
@@ -296,7 +301,7 @@ public PhoneCloseTimeout(playerid,generation,browserid)
 }
 stock PhoneOpen(playerid)
 {
-    if(!InvCanOpen(playerid)&&!TaxiPhoneInCar(playerid))return InvNotice(playerid,"Telefonu yaya veya dururken kullanabilirsin.");
+    if(!InvCanOpenPersonal(playerid))return 1;
     if(gCefMode[playerid]==PHONE_MODE)return PhoneCloseAnimated(playerid);
     if((gCefOpen[playerid] && gCefMode[playerid]!=1)||gMarketBiz[playerid]||gVehicleMode[playerid]||gBankPhase[playerid]!=BANK_CLOSED||!gBankReady[playerid]||gItemAnimTimer[playerid]||
         (gInvState[playerid]!=INV_CLOSED && gInvState[playerid]!=INV_OPEN))return InvNotice(playerid,"Once mevcut islemi tamamla.");
@@ -345,7 +350,7 @@ stock PhoneReadPhoto(charid,photo[],size)
 }
 stock PhoneSendProfile(playerid,const profile[E_PHONE_PROFILE])
 {
-    if(GetPlayerState(playerid)==PLAYER_STATE_ONFOOT && CallMode(playerid)!=3 && !gPhoneHeld[playerid] && GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_NONE)
+    if(!gPhoneCamera[playerid] && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT && CallMode(playerid)!=3 && !gPhoneHeld[playerid] && GetPlayerSpecialAction(playerid)==SPECIAL_ACTION_NONE)
     {
         // Reading and the native editor share precisely the same pose.
         gPhoneHeld[playerid]=PhoneReadPose(playerid);
@@ -390,7 +395,7 @@ stock PhoneList(playerid,kind,a,b,unread,peer=0)
         if(!peer || peer==id || b<0)return PhoneNotice(playerid,"Numara gecersiz.");
         mysql_format(gDB,query,sizeof query,"UPDATE phone_messages SET read_at=%d WHERE receiver_id=%d AND sender_id=%d AND read_at=0",gettime(),id,peer);
         if(!InvSQL(query))return PhoneNotice(playerid,"Mesajlar okunamadi.");
-        mysql_format(gDB,query,sizeof query,"SELECT id,sender_id,receiver_id,body_hex,created_at,read_at FROM phone_messages WHERE ((sender_id=%d AND receiver_id=%d) OR (sender_id=%d AND receiver_id=%d)) AND (%d=0 OR id<%d) ORDER BY id DESC LIMIT 50",id,peer,peer,id,b,b);
+        mysql_format(gDB,query,sizeof query,"SELECT id,sender_id,receiver_id,body_hex,created_at,read_at,image_b64,(location_x IS NOT NULL) AS has_location FROM phone_messages WHERE ((sender_id=%d AND receiver_id=%d) OR (sender_id=%d AND receiver_id=%d)) AND (%d=0 OR id<%d) ORDER BY id DESC LIMIT 50",id,peer,peer,id,b,b);
     }
     else if(kind==7)mysql_format(gDB,query,sizeof query,"SELECT bank_delta,bank_after,UNIX_TIMESTAMP(created_at) AS stamp FROM wallet_transactions WHERE character_id=%d AND bank_delta<>0 ORDER BY id DESC LIMIT 30",id);
     else return 1;
@@ -414,7 +419,13 @@ stock PhoneList(playerid,kind,a,b,unread,peer=0)
             new mid,sender,stamp,readAt,peerNumber=a,hex[1281];
             cache_get_value_name_int(i,"id",mid);cache_get_value_name_int(i,"sender_id",sender);cache_get_value_name_int(i,"created_at",stamp);cache_get_value_name_int(i,"read_at",readAt);cache_get_value_name(i,"body_hex",hex,sizeof hex);
             if(kind==2)cache_get_value_name_int(i,"number",peerNumber);
-            CEF_EmitEvent(playerid,browserid,"savana:phmessage",CEF_INT(kind),CEF_INT(mid),CEF_INT(peerNumber),CEF_INT(sender==id?1:0),CEF_INT(stamp),CEF_INT(readAt),CEF_STR(hex));
+            new image[PHONE_PHOTO_LIMIT+1],hasLocation;
+            if(kind==3){
+                cache_get_value_name(i,"image_b64",image,sizeof image);
+                if(!PhonePhotoValid(image))image[0]=EOS;
+                cache_get_value_name_int(i,"has_location",hasLocation);
+            }
+            CEF_EmitEvent(playerid,browserid,"savana:phmessage",CEF_INT(kind),CEF_INT(mid),CEF_INT(peerNumber),CEF_INT(sender==id?1:0),CEF_INT(stamp),CEF_INT(readAt),CEF_STR(hex),CEF_STR(image),CEF_INT(hasLocation));
         }
     }
     cache_delete(r);
@@ -509,6 +520,19 @@ stock bool:PhoneStoreSms(id,peer,const hex[])
     mysql_format(gDB,query,sizeof query,"INSERT INTO phone_messages(sender_id,receiver_id,body_hex,created_at) VALUES(%d,%d,'%e',%d)",id,peer,hex,gettime());
     return InvSQL(query,1);
 }
+stock bool:PhoneStoreAttachment(playerid,peer,action,const image[])
+{
+    new q[2100],id=gCharId[playerid];
+    if(action==60){
+        if(!strlen(image)||!PhonePhotoValid(image))return false;
+        mysql_format(gDB,q,sizeof q,"INSERT INTO phone_messages(sender_id,receiver_id,body_hex,created_at,image_b64) VALUES(%d,%d,'466f746fc49f726166',%d,'%e')",id,peer,gettime(),image);
+    }else if(action==61){
+        if(GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
+        new Float:x,Float:y,Float:z;GetPlayerPos(playerid,x,y,z);
+        mysql_format(gDB,q,sizeof q,"INSERT INTO phone_messages(sender_id,receiver_id,body_hex,created_at,location_x,location_y,location_z) VALUES(%d,%d,'4b6f6e756d',%d,%f,%f,%f)",id,peer,gettime(),x,y,z);
+    }else return false;
+    return InvSQL(q,1);
+}
 #include <savana_phone_social>
 
 stock PhoneAction(playerid,action,a,b,revision,const hex[])
@@ -561,6 +585,19 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
     if(action>=33&&action<=40){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return PhoneSaleAction(playerid,action,a,b);}
     if(action>=25&&action<=30){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return action<=26?PhoneBillAction(playerid,action,a):PhoneVehicleAction(playerid,action,a);}
     if(!profile[PH_POWERED] || (!number&&action!=7))return PhoneNotice(playerid,"Telefon acik ve hat aktif olmali.");
+    if(action==63){
+        if(a<1||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return PhoneNotice(playerid,"Konum icin dis mekanda olmalisin.");
+        new q[256];mysql_format(gDB,q,sizeof q,"SELECT location_x,location_y,location_z FROM phone_messages WHERE id=%d AND (sender_id=%d OR receiver_id=%d) AND location_x IS NOT NULL",a,id,id);
+        new Cache:loc=mysql_query(gDB,q);
+        if(loc==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0||cache_num_rows()!=1){if(loc!=MYSQL_INVALID_CACHE)cache_delete(loc);return PhoneNotice(playerid,"Konum okunamadi.");}
+        new Float:x,Float:y,Float:z;cache_get_value_name_float(0,"location_x",x);cache_get_value_name_float(0,"location_y",y);cache_get_value_name_float(0,"location_z",z);cache_delete(loc);
+        if(!PropertyGpsShared(playerid,x,y,z))return PhoneNotice(playerid,"Konum isaretlenemedi.");
+        return PhoneNotice(playerid,"Paylasilan konum haritada isaretlendi.");
+    }
+    if(action==62){
+        new t=GetTickCount();if(gPhoneLastAction[playerid]&&t-gPhoneLastAction[playerid]<800)return PhoneNotice(playerid,"Biraz bekle.");
+        gPhoneLastAction[playerid]=t;return SocialWritePhoto(playerid,hex);
+    }
     if(action>=43&&action<=55)
     {
         if(action>=45){new t=GetTickCount();if(gPhoneLastAction[playerid]&&t-gPhoneLastAction[playerid]<800)return PhoneNotice(playerid,"Biraz bekleyip tekrar deneyin.");gPhoneLastAction[playerid]=t;}
@@ -579,7 +616,7 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
     if(action>=11&&action<=14)return CallAction(playerid,action,a,number,profile[PH_SILENT]);
     if(action==2)PhoneList(playerid,1,0,0,profile[PH_UNREAD]); // Contacts first for thread aliases.
     if(action==1 || action==2 || action==3 || action==7)return PhoneList(playerid,action,a,b,profile[PH_UNREAD]);
-    if(action!=4 && action!=5 && action!=6 && action!=8)return PhoneNotice(playerid,"Gecersiz islem.");
+    if(action!=4 && action!=5 && action!=6 && action!=8 && action!=60 && action!=61)return PhoneNotice(playerid,"Gecersiz islem.");
     new now=GetTickCount();if(gPhoneLastAction[playerid] && now-gPhoneLastAction[playerid]<800)return PhoneNotice(playerid,"Biraz bekleyip tekrar deneyin.");
     gPhoneLastAction[playerid]=now;gPhoneRevision[playerid]++;
     new peer=PhoneFind(a);
@@ -603,11 +640,15 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
         if(!PhoneStoreSms(id,peer,hex)){PhoneSendProfile(playerid,profile);return PhoneNotice(playerid,"Mesaj gonderilemedi.");}
         PhoneAlert(peer,false,number);
     }
+    else if(action==60||action==61){
+        if(!PhoneStoreAttachment(playerid,peer,action,hex)){PhoneSendProfile(playerid,profile);return PhoneNotice(playerid,"Fotograf veya konum gonderilemedi.");}
+        PhoneAlert(peer,false,number);
+    }
     else PhoneTransfer(playerid,peer,b);
     if((action==4 || action==5) && CallMode(playerid))CallContactLoad(playerid);
     PhoneSendProfile(playerid,profile);
     if(action==4 || action==5)return PhoneList(playerid,1,0,0,profile[PH_UNREAD]);
-    if(action==6)return PhoneList(playerid,3,a,0,profile[PH_UNREAD],peer);
+    if(action==6||action==60||action==61)return PhoneList(playerid,3,a,0,profile[PH_UNREAD],peer);
     return PhoneList(playerid,7,0,0,profile[PH_UNREAD]);
 }
 

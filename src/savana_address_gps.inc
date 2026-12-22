@@ -36,6 +36,12 @@ stock PropertyGpsStop(playerid)
     if(gPropertyGps[playerid]&&IsPlayerConnected(playerid))RemovePlayerMapIcon(playerid,PROPERTY_GPS_ICON);
     gPropertyGps[playerid]=0;return 1;
 }
+stock bool:PropertyGpsShared(playerid,Float:x,Float:y,Float:z)
+{
+    PropertyGpsStop(playerid);
+    if(!SetPlayerMapIcon(playerid,PROPERTY_GPS_ICON,x,y,z,0,0x71E4D3FF,MAPICON_GLOBAL))return false;
+    gPropertyGps[playerid]=-1;gPropertyGpsPos[playerid][0]=x;gPropertyGpsPos[playerid][1]=y;gPropertyGpsPos[playerid][2]=z;return true;
+}
 stock PropertyGpsReset(playerid)
 {
     PropertyGpsStop(playerid);gPropertyGpsTick[playerid]=0;gPropertyGpsSearch[playerid]=0;return 1;
@@ -44,7 +50,8 @@ stock PropertyGpsEmit(playerid,code)
 {
     if(!SavanaCefIsMode(playerid,PHONE_MODE)||!gCefPage[playerid])return 1;
     new name[48],zone[32],Float:v[3],found;
-    if(code&&AddressResolve(code,v,name,sizeof name)){found=1;AddressZone(v[0],v[1],zone,sizeof zone);}
+    if(code==-1){found=1;format(name,sizeof name,"Paylasilan konum");AddressZone(gPropertyGpsPos[playerid][0],gPropertyGpsPos[playerid][1],zone,sizeof zone);}
+    else if(code&&AddressResolve(code,v,name,sizeof name)){found=1;AddressZone(v[0],v[1],zone,sizeof zone);}
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:propertygps",CEF_INT(code),CEF_INT(found),CEF_STR(zone),CEF_STR(name),CEF_INT(gPropertyGps[playerid]));
     return 1;
 }
@@ -72,7 +79,8 @@ stock PropertyGpsUpdate(playerid)
     gPropertyGpsTick[playerid]=now;
     if(!CharacterReady(playerid)||MedicalBlocked(playerid)){PropertyGpsReset(playerid);return 1;}
     new Float:v[3],name[48],code=gPropertyGps[playerid];
-    if(!AddressResolve(code,v,name,sizeof name))
+    if(code==-1){for(new i;i<3;i++)v[i]=gPropertyGpsPos[playerid][i];}
+    else if(!AddressResolve(code,v,name,sizeof name))
     {
         PropertyGpsStop(playerid);gPropertyGpsSearch[playerid]=0;
         SendClientMessage(playerid,COLOR_INFO,"Savana | GPS | Mulk artik aktif degil.");return PropertyGpsEmit(playerid,0);
@@ -81,7 +89,8 @@ stock PropertyGpsUpdate(playerid)
     if(IsPlayerInRangeOfPoint(playerid,5.0,v[0],v[1],v[2]))
     {
         PropertyGpsStop(playerid);gPropertyGpsSearch[playerid]=0;
-        SendClientMessage(playerid,COLOR_INFO,"Savana | GPS | Hedefe ulastin: #%d.",code);return PropertyGpsEmit(playerid,0);
+        if(code==-1)SendClientMessage(playerid,COLOR_INFO,"Savana | GPS | Paylasilan konuma ulastin.");
+        else SendClientMessage(playerid,COLOR_INFO,"Savana | GPS | Hedefe ulastin: #%d.",code);return PropertyGpsEmit(playerid,0);
     }
     if(v[0]!=gPropertyGpsPos[playerid][0]||v[1]!=gPropertyGpsPos[playerid][1]||v[2]!=gPropertyGpsPos[playerid][2])
     {

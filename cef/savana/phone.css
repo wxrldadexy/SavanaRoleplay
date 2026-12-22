@@ -49,20 +49,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
   isolation:isolate;position:relative;display:flex;flex-direction:column;
   padding:.25rem .85rem .8rem;text-align:center;
 }
-#home::before{
-  content:"";position:absolute;inset:-3rem -1rem -1rem;z-index:-2;
-  background:
-    radial-gradient(ellipse at 87% 7%, #99734552 0%, transparent 43%),
-    radial-gradient(ellipse at 11% 82%, #244447 0%, transparent 46%),
-    linear-gradient(145deg,#161e20 0%,#263134 43%,#171c1f 67%,#0a1116 100%);
-}
-#home::after{
-  content:"";position:absolute;inset:-1rem -2rem;z-index:-1;pointer-events:none;
-  background:linear-gradient(155deg,transparent 22%,#d7be8425 22.4%,transparent 23%,transparent 47%,#e0c88f35 47.3%,transparent 48%),
-    radial-gradient(ellipse at 90% 37%,transparent 39%,#d8b1701b 39.4%,transparent 40%,transparent 45%,#d8b1701a 45.4%,transparent 46%);
-}
-#phone.wall1 #home::before{background:radial-gradient(ellipse at 90% 15%,#4e9fa66b,transparent 48%),radial-gradient(ellipse at 0% 75%,#3e687349,transparent 52%),linear-gradient(140deg,#0c2228,#173f44 52%,#09171e)}
-#phone.wall2 #home::before{background:radial-gradient(ellipse at 92% 16%,#bd8b536f,transparent 53%),radial-gradient(ellipse at 10% 90%,#985b624d,transparent 46%),linear-gradient(150deg,#2b2021,#5c403c 45%,#1a151b)}
+/* v0.48: wallpaper paints on the screen, no gradient overlay. */
 .home-head{margin-top:clamp(.5rem,2.4vh,1.65rem);text-align:center}
 #date{font-size:.77rem;letter-spacing:.045em;color:#e5ded0}
 .clock{font-size:3.8rem;letter-spacing:-.075em;font-weight:300;line-height:1.08;margin:.22rem 0 .55rem;color:#f5f0e3;font-variant-numeric:tabular-nums}

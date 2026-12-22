@@ -15,7 +15,7 @@ root = Path(__file__).resolve().parents[1]
 ui = root / "cef/savana"
 pages = sorted(p.stem for p in ui.glob("*.html") if p.stem != "menu-idle")
 assert (ui / "menu-idle.html").is_file() and "menu-idle.js" in (ui / "menu-idle.html").read_text(encoding="utf-8")
-expected = "admin anim bank beta binco city document economy faction gallery help house hud index market news phone service vehicle".split()
+expected = "admin anim bank beta binco buyback city document economy faction gallery help house hud index market news phone service vehicle".split()
 assert pages == expected, (pages, expected)
 matrix = [(640,480),(800,600),(1024,768),(1280,1024),(1280,720),
           (1366,768),(1600,900),(1920,1080),(1920,1200),(2560,1440),
@@ -23,7 +23,8 @@ matrix = [(640,480),(800,600),(1024,768),(1280,1024),(1280,720),
 fixtures = {}
 for name in pages:
     html = (ui / f"{name}.html").read_text(encoding="utf-8")
-    assert f'data-cef-view="{name}"' in html, name
+    layout_name = 'vehicle' if name == 'buyback' else name
+    assert f'data-cef-view="{layout_name}"' in html, name
     assert 'href="ui_resolution.css"' in html and 'src="ui_resolution.js"' in html
     html = re.sub(r'<link\s+rel="stylesheet"\s+href="([^"]+)"\s*/?>',
                   lambda m: '<style>' + (ui / m.group(1)).read_text(encoding="utf-8") + '</style>', html)

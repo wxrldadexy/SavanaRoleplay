@@ -65,8 +65,9 @@ stock bool:VehicleTesting(playerid) { return gVehTest[playerid]!=0; }
 forward VehicleTestTimeout(playerid,generation,token);
 stock VehicleNotice(playerid,const message[])
 {
-    SendClientMessage(playerid,COLOR_INFO,"Savana | %s",message);
-    SavanaCefNotice(playerid,message);
+    new custom[180];SavanaText(message,message,custom,sizeof custom);
+    SendClientMessage(playerid,COLOR_INFO,"Savana | %s",custom);
+    SavanaCefNotice(playerid,custom);
     return 1;
 }
 stock VehicleCatalogue(model)
@@ -414,7 +415,10 @@ stock VehicleStart()
         if(!gVehicles[i][V_PLATE])gVehicles[i][V_PLATE]=VehicleAllocatePlate(gVehicles[i][V_DB]);
         if(!gVehicles[i][V_PLATE]||(!gVehicles[i][V_PARKED]&&!gVehicles[i][V_TAX_SEIZED]&&!VehicleCreateSlot(i)))return 0;
     }
-    Create3DTextLabel("Savana Motors | Sisteme sat (%50)\n/sistemesat",0xD2B578FF,VEH_BUYBACK_X,VEH_BUYBACK_Y,VEH_BUYBACK_Z+0.6,12.0,0);
+    CreatePickup(1239,1,VEH_BUYBACK_X,VEH_BUYBACK_Y,VEH_BUYBACK_Z,0);
+    new buybackCaption[80],buybackLabel[160];SavanaText("marker.buyback","Sisteme arac sat",buybackCaption,sizeof buybackCaption);
+    format(buybackLabel,sizeof buybackLabel,"Savana Motors | %s (%%50)\nY - Arac sat",buybackCaption);
+    Create3DTextLabel(buybackLabel,0xD2B578FF,VEH_BUYBACK_X,VEH_BUYBACK_Y,VEH_BUYBACK_Z+0.6,12.0,0);
     CreatePickup(1239,1,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,0);
     Create3DTextLabel("Savana Motors | Y - Galeri",0xD2B578FF,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z+0.5,25.0,0);
     if(!VehicleGarageBlockers())return 0;
@@ -582,9 +586,41 @@ stock VehicleReturn(playerid)
     SetCameraBehindPlayer(playerid);TogglePlayerControllable(playerid,true);
     return 1;
 }
+new gVehNativePreview[MAX_PLAYERS];
+stock VehiclePreviewRelease(playerid)
+{
+    new vid=gVehNativePreview[playerid];
+    gVehNativePreview[playerid]=0;
+    if(vid&&IsValidVehicle(vid))DestroyVehicle(vid);
+    if(vid&&IsPlayerConnected(playerid)&&GetPlayerVirtualWorld(playerid)==VEH_TEST_WORLD+playerid)
+    {
+        SetPlayerVirtualWorld(playerid,0);SetCameraBehindPlayer(playerid);
+        if(!MedicalBlocked(playerid)&&!LawRestricted(playerid)&&!TransitionActive(playerid)&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT)TogglePlayerControllable(playerid,true);
+    }
+    return 1;
+}
+stock VehiclePreviewPose(playerid)
+{
+    new heading=gVehOrbit[playerid];
+    SetPlayerCameraPos(playerid,VEH_DELIVERY_X+floatsin(float(heading),degrees)*7.0,VEH_DELIVERY_Y+floatcos(float(heading),degrees)*7.0,VEH_DELIVERY_Z+2.6);
+    SetPlayerCameraLookAt(playerid,VEH_DELIVERY_X,VEH_DELIVERY_Y,VEH_DELIVERY_Z+0.35);
+    return 1;
+}
+stock bool:VehiclePreviewCreate(playerid,cat,color)
+{
+    new vid=CreateVehicle(gVehModels[cat],VEH_DELIVERY_X,VEH_DELIVERY_Y,VEH_DELIVERY_Z,0.0,color,color,-1);
+    if(vid<=0||vid==INVALID_VEHICLE_ID)return false;
+    SetVehicleVirtualWorld(vid,VEH_TEST_WORLD+playerid);
+    SetVehicleParamsEx(vid,0,0,0,1,0,0,0);
+    new old=gVehNativePreview[playerid];gVehNativePreview[playerid]=vid;
+    if(old&&IsValidVehicle(old))DestroyVehicle(old);
+    SetPlayerVirtualWorld(playerid,VEH_TEST_WORLD+playerid);TogglePlayerControllable(playerid,false);
+    VehiclePreviewPose(playerid);return true;
+}
 stock VehicleClose(playerid,bool:returnPlayer=true)
 {
     new mode=gVehicleMode[playerid];
+    if(mode==4)VehiclePreviewRelease(playerid);
     gVehicleMode[playerid]=0;gVehRevision[playerid]++;
     SavanaCefVehicleClose(playerid);
     if(mode==4&&returnPlayer)gVehReturnReady[playerid]=false;
@@ -614,10 +650,18 @@ stock VehicleReset(playerid)
     gVehReturnReady[playerid]=false;gVehFuelDialogId[playerid]=0;gVehSellId[playerid]=0;gRepairGuardTick[playerid]=0;
     gVehDriverSlot[playerid]=-1;gVehManaged[playerid]=-1;gVehSelected[playerid]=0;gVehColor[playerid]=0;
 }
+stock bool:VehicleBuybackNear(playerid)
+{
+    return GetPlayerState(playerid)==PLAYER_STATE_DRIVER&&GetPlayerVirtualWorld(playerid)==0&&GetPlayerInterior(playerid)==0&&IsPlayerInRangeOfPoint(playerid,7.0,VEH_BUYBACK_X,VEH_BUYBACK_Y,VEH_BUYBACK_Z);
+}
 stock bool:VehicleModalValid(playerid,mode)
 {
     if (!CharacterReady(playerid) || gVehicleMode[playerid]!=mode || !gVehReady || gMarketBiz[playerid] || gInvState[playerid]!=INV_CLOSED || gBankPhase[playerid]!=BANK_CLOSED) return false;
-    if (mode==4) return VehicleDealerNear(playerid);
+    if(mode==4)return gVehNativePreview[playerid]&&IsValidVehicle(gVehNativePreview[playerid])&&InvCanOpen(playerid)&&GetPlayerInterior(playerid)==0&&GetPlayerVirtualWorld(playerid)==VEH_TEST_WORLD+playerid&&IsPlayerInRangeOfPoint(playerid,5.0,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z);
+    if(mode==BUYBACK_MODE){
+        new slot=gVehManaged[playerid];
+        return VehicleBuybackNear(playerid)&&VehicleStationary(slot)&&VehicleNearSlot(playerid,slot)&&gVehicles[slot][V_OWNER]==gCharId[playerid];
+    }
     return mode==5 && VehicleStationary(gVehManaged[playerid]) && VehicleNearSlot(playerid,gVehManaged[playerid]) && (VehicleHasKey(playerid,gVehManaged[playerid])||GetPlayerState(playerid)==PLAYER_STATE_PASSENGER);
 }
 stock VehicleGallery(playerid)
@@ -625,7 +669,7 @@ stock VehicleGallery(playerid)
     if (!VehicleModalFree(playerid) || !VehicleDealerNear(playerid) || !gBankReady[playerid]) return VehicleNotice(playerid,"Galeri markerina yaklasin, cuzdani ve diger menuleri kontrol edin.");
     gVehicleMode[playerid]=4;gVehSelected[playerid]=0;gVehColor[playerid]=0;
     gVehOrbit[playerid]=VEH_ORBIT_INITIAL;gVehOrbitTick[playerid]=0;
-    // Fully CEF-rendered showroom. Never change position, camera, world or weather.
+    if(!VehiclePreviewCreate(playerid,0,0)){gVehicleMode[playerid]=0;return VehicleNotice(playerid,"Arac on izlemesi olusturulamadi.");}
     return SavanaCefVehicleShow(playerid,4);
 }
 // Absolute camera heading, 0..359, never vehicle position/ownership or database state.
@@ -636,7 +680,7 @@ stock VehicleOrbit(playerid,heading,revision)
     if (gVehOrbitTick[playerid] && now-gVehOrbitTick[playerid]<40) return 1;
     gVehOrbitTick[playerid]=now;
     gVehOrbit[playerid]=heading;
-    return 1;
+    return VehiclePreviewPose(playerid);
 }
 stock bool:VehicleTrunkRead(slot,qty[],bool:lockRows)
 {
@@ -660,6 +704,12 @@ stock VehicleSnapshot(playerid)
     if (mode==4)
     {
         format(data,sizeof data,"{\"mode\":4,\"selected\":%d,\"color\":%d,\"bank\":%d,\"cash\":%d,\"heading\":%d,\"revision\":%d}",gVehSelected[playerid],gVehColor[playerid],gBankBalance[playerid],gBankCash[playerid],gVehOrbit[playerid],gVehRevision[playerid]);
+    }
+    else if(mode==BUYBACK_MODE)
+    {
+        new slot=gVehManaged[playerid],cat=VehicleCatalogue(gVehicles[slot][V_MODEL]);
+        if(cat<0)return VehicleClose(playerid);
+        format(data,sizeof data,"{\"mode\":19,\"model\":\"%s\",\"plate\":%d,\"price\":%d,\"revision\":%d}",gVehNames[cat],gVehicles[slot][V_PLATE],gVehPrices[cat]/2,gVehRevision[playerid]);
     }
     else
     {
@@ -686,8 +736,17 @@ stock VehicleManage(playerid,bool:contextKey=false)
     gVehManaged[playerid]=slot;gVehicleMode[playerid]=5;
     return SavanaCefVehicleShow(playerid,5);
 }
+stock VehicleBuybackOpen(playerid)
+{
+    if(!VehicleModalFree(playerid)||!VehicleBuybackNear(playerid)||!gBankReady[playerid])return 1;
+    new slot=VehicleNearest(playerid);
+    if(slot<0||!VehicleStationary(slot)||gVehicles[slot][V_OWNER]!=gCharId[playerid])return VehicleNotice(playerid,"Sahibi oldugun araci satis noktasinda durdur.");
+    gVehManaged[playerid]=slot;gVehicleMode[playerid]=BUYBACK_MODE;
+    return SavanaCefVehicleShow(playerid,BUYBACK_MODE);
+}
 stock VehicleInteract(playerid)
 {
+    if(VehicleBuybackNear(playerid))return VehicleBuybackOpen(playerid);
     return VehicleManage(playerid,true);
 }
 stock VehicleAbort(playerid,const message[])
@@ -757,9 +816,9 @@ stock VehicleTestStart(playerid,revision)
 {
     if (!VehicleModalValid(playerid,4) || revision!=gVehRevision[playerid]) return 1;
     new cat=gVehSelected[playerid],color=gVehColor[playerid];
+    VehicleClose(playerid,false);
     PositionCapture(playerid,true);
     if(!VehicleRememberReturn(playerid))return VehicleNotice(playerid,"Konum kaydedilemedi. Test surusu acilmadi.");
-    VehicleClose(playerid,false);
     new vid=CreateVehicle(gVehModels[cat],VEH_DELIVERY_X,VEH_DELIVERY_Y,VEH_DELIVERY_Z,0.0,color,color,-1);
     if (vid==INVALID_VEHICLE_ID || vid<=0) {VehicleReturn(playerid);return VehicleNotice(playerid,"Test araci olusturulamadi.");}
     gVehTest[playerid]=vid;gVehTestToken[playerid]++;
@@ -782,6 +841,9 @@ stock VehicleSelect(playerid,cat,color,revision)
     if (!VehicleModalValid(playerid,4) || revision!=gVehRevision[playerid] || cat<0 || cat>=VEH_CATALOGUE || color<0 || color>255) return 1;
     if (cat!=gVehSelected[playerid] || color!=gVehColor[playerid])
     {
+        if(cat!=gVehSelected[playerid]){
+            if(!VehiclePreviewCreate(playerid,cat,color)){VehicleSnapshot(playerid);return VehicleNotice(playerid,"Arac on izlemesi olusturulamadi.");}
+        }else ChangeVehicleColor(gVehNativePreview[playerid],color,color);
         gVehSelected[playerid]=cat;gVehColor[playerid]=color;
     }
     return VehicleSnapshot(playerid);
@@ -879,7 +941,13 @@ stock VehicleSystemSell(playerid,slot)
     if(!InvSQL(q,1))return VehicleAbort(playerid,"Arac satilamadi veya vergi borcu var.");
     mysql_format(gDB,q,sizeof q,"DELETE FROM vehicle_key_items WHERE vehicle_id=%d",id);if(!InvSQL(q))return VehicleAbort(playerid,"Anahtar iptal edilemedi.");
     mysql_format(gDB,q,sizeof q,"DELETE FROM vehicle_keys WHERE vehicle_id=%d",id);if(!InvSQL(q))return VehicleAbort(playerid,"Anahtar iptal edilemedi.");
-    mysql_format(gDB,q,sizeof q,"DELETE FROM vehicle_sale_listings WHERE vehicle_id=%d",id);if(!InvSQL(q)||!GovernmentPost(playerid,-price,"vehicle_buyback",id)||!MarketWriteWallet(playerid,cash,bank+price)||!InvSQL("COMMIT"))return VehicleAbort(playerid,"Satis tamamlanamadi; devlet kasasini kontrol edin.");
+    new Cache:budget=mysql_query(gDB,"SELECT LEAST(balance,2000000000) AS balance FROM city_budget WHERE id=1 FOR UPDATE");
+    new bool:budgetOK=budget!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_num_rows()==1,available;
+    if(budgetOK)cache_get_value_name_int(0,"balance",available);
+    if(budget!=MYSQL_INVALID_CACHE)cache_delete(budget);
+    if(!budgetOK)return VehicleAbort(playerid,"Devlet kasasi okunamadi; teknik hata.");
+    if(available<price)return VehicleAbort(playerid,"Devlet kasasinda arac alim bedeli icin yeterli para yok.");
+    mysql_format(gDB,q,sizeof q,"DELETE FROM vehicle_sale_listings WHERE vehicle_id=%d",id);if(!InvSQL(q)||!GovernmentPost(playerid,-price,"vehicle_buyback",id)||!MarketWriteWallet(playerid,cash,bank+price)||!InvSQL("COMMIT"))return VehicleAbort(playerid,"Satis kaydedilemedi; teknik hata.");
     MarketWalletHUD(playerid,cash,bank+price);VehicleClose(playerid);VehicleFlashCancel(slot);
     RemovePlayerFromVehicle(playerid);gVehRuntimeSlot[vid]=0;DestroyVehicle(vid);
     for(new i;i<sizeof gVehicles[];i++)gVehicles[slot][E_VEH_DATA:i]=0;
@@ -910,7 +978,7 @@ stock VehicleControl(playerid,action,item,amount,revision)
         for(new p,limit=PlayerSlotLimit();p<limit;p++)if(IsPlayerConnected(p)&&gInvState[p]==INV_OPEN)SavanaCefSnapshot(p);
         VehicleSnapshot(playerid);return VehicleNotice(playerid,"Kopya arac anahtarlari iptal edildi.");
     }
-    if(action==16){VehicleSnapshot(playerid);return VehicleNotice(playerid,"Satis noktasinda /sistemesat kullanin.");}
+    if(action==16){VehicleSnapshot(playerid);return VehicleNotice(playerid,"Satis noktasinda Y tusuna basin.");}
     if(action==14){SalePost(playerid,gVehicles[slot][V_DB],amount);return VehicleSnapshot(playerid);}
     if (action==1)
     {
@@ -1012,17 +1080,7 @@ stock VehicleSellDialog(playerid,dialogid,response)
 stock VehicleCommand(playerid,const cmdtext[])
 {
     if (!CharacterReady(playerid)) return 0;
-    if (!strcmp(cmdtext,"/sistemesat",true))
-    {
-        if(!VehicleModalFree(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_DRIVER||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0||!IsPlayerInRangeOfPoint(playerid,7.0,VEH_BUYBACK_X,VEH_BUYBACK_Y,VEH_BUYBACK_Z))return VehicleNotice(playerid,"Satis noktasinda kendi aracinizla durun.");
-        new slot=VehicleNearest(playerid);
-        if(slot<0||!VehicleStationary(slot)||gVehicles[slot][V_OWNER]!=gCharId[playerid])return VehicleNotice(playerid,"Sahibi oldugunuz araci durdurun.");
-        new cat=VehicleCatalogue(gVehicles[slot][V_MODEL]),message[100];
-        if(cat<0)return VehicleNotice(playerid,"Arac satilamaz.");
-        gVehSellId[playerid]=gVehicles[slot][V_DB];gVehSellGen[playerid]=gGeneration[playerid];
-        format(message,sizeof message,"%s | $%d banka odemesi. Bu satis kalicidir. Onayliyor musunuz?",gVehNames[cat],gVehPrices[cat]/2);
-        return ShowPlayerDialog(playerid,VEH_SELL_DIALOG,DIALOG_STYLE_MSGBOX,"Savana | Sisteme sat",message,"Sat","Iptal");
-    }
+    if (!strcmp(cmdtext,"/sistemesat",true))return VehicleBuybackNear(playerid)?VehicleBuybackOpen(playerid):VehicleNotice(playerid,"Satis noktasinda Y tusuna bas.");
     if (!strcmp(cmdtext,"/benzinal",true))
     {
         if(!VehicleModalFree(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_DRIVER)return VehicleNotice(playerid,"Surucu koltugunda ve menuler kapali olmali.");
@@ -1121,9 +1179,10 @@ public VehicleTick()
     {
         if(ExamActive(i))ExamTick(i);
         if(SavanaCefIsMode(i,SERVICE_MODE)&&!ServiceValid(i))SavanaCefClose(i);
-        if (gVehDriverSlot[i]<0 && gVehicleMode[i]!=5 && gInvState[i]!=INV_OPEN) continue;
+        if (gVehDriverSlot[i]<0 && !gVehicleMode[i] && gInvState[i]!=INV_OPEN) continue;
         if (!IsPlayerConnected(i) || IsPlayerNPC(i)) continue;
         if(gVehicleMode[i]==4&&!VehicleModalValid(i,4))VehicleClose(i);
+        if(gVehicleMode[i]==BUYBACK_MODE&&!VehicleModalValid(i,BUYBACK_MODE))VehicleClose(i);
         if(gVehicleMode[i]==5 && !VehicleStationary(gVehManaged[i]))VehicleClose(i);
         if (gInvState[i]==INV_OPEN) InvStorageTick(i);
         new slot=gVehDriverSlot[i];

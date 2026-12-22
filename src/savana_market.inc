@@ -10,7 +10,7 @@
 new const Float:gShopExit[2][4]={{-25.9309,-187.3453,1003.5469,2.3430},{207.6698,-110.6303,1005.1328,1.6453}};
 stock ShopEntryPose(kind,&Float:x,&Float:y,&Float:z,&Float:a)
 {
-    a=gShopExit[kind][3];x=gShopExit[kind][0]-floatsin(a,degrees)*1.3;y=gShopExit[kind][1]+floatcos(a,degrees)*1.3;z=gShopExit[kind][2];return 1;
+    a=gShopExit[kind][3];x=gShopExit[kind][0]-floatsin(a,degrees)*0.65;y=gShopExit[kind][1]+floatcos(a,degrees)*0.65;z=gShopExit[kind][2];return 1;
 }
 #define gMarketPos gPublicPos[0]
 new gMarketNames[MARKET_COUNT][48];
@@ -132,8 +132,9 @@ stock MarketWalletHUD(playerid,cash,bank)
 }
 stock MarketNotice(playerid,const message[])
 {
-    SendClientMessage(playerid,COLOR_INFO,"Savana | %s",message);
-    SavanaCefNotice(playerid,message);
+    new custom[180];SavanaText(message,message,custom,sizeof custom);
+    SendClientMessage(playerid,COLOR_INFO,"Savana | %s",custom);
+    SavanaCefNotice(playerid,custom);
     return 1;
 }
 stock MarketAbort(playerid,const message[])

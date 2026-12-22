@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (44)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (45)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -116,7 +116,7 @@ assert "BankReset(playerid)" in game and "BankLoad(playerid, false)" in game
 print("PASS: source contract (whitelist, bcrypt, async guards, config defaults). Not runtime validation.")
 
 cef=read("src/savana_cef.inc")
-assert "http://cef/savana047/index.html" in cef and "http://cef/savana047/bank.html" in cef
+assert "http://cef/savana048/index.html" in cef and "http://cef/savana048/bank.html" in cef
 assert "InvClick" not in game and "InvDialog" not in game and "/iklasik" not in game
 assert "CharBeginUI" not in inv and "ShowPlayerDialog" not in inv and "ShowPlayerDialog" not in bank
 assert "START TRANSACTION" in inv and "ROLLBACK" in inv and "COMMIT" in inv
@@ -153,7 +153,7 @@ assert "gNeedsReady[playerid] && CharacterReady(playerid) && gNeedsCharacter[pla
 assert "gNeedsDirty[i] && --gNeedsSaveTicks[i] <= 0" in needs
 assert "FOR UPDATE" in needs and "NeedsWrite(playerid,hunger,thirst)" in needs
 assert inv.index("NeedsStageConsume") < inv.index('InvSQL("COMMIT")',inv.index("NeedsStageConsume")) < inv.index("NeedsCommitConsume")
-assert '"http://cef/savana047/hud.html",false,false' in hud
+assert '"http://cef/savana048/hud.html",false,false' in hud
 assert "CEF_FocusBrowser" not in hud
 assert "HUD_COMPONENT_HEALTH" in hud and "HUD_COMPONENT_ARMOUR" in hud
 assert "HUD_COMPONENT_MONEY" not in hud and "HUD_COMPONENT_RADAR" not in hud
@@ -189,7 +189,7 @@ market=read("src/savana_market.inc")
 assert "FOR UPDATE" in market and 'InvSQL("START TRANSACTION")' in market and 'InvSQL("COMMIT")' in market and 'InvSQL("ROLLBACK")' in market
 assert "MarketWriteWallet" in market and "InvAdjust" in market and "INV_CAPACITY" in market and "revision != gMarketRevision[playerid]" in market
 assert "MARKET_SMOKE_OK" in read("local-test/LocalTest.ps1") and "sql/007_market.sql" in read("local-test/LocalTest.ps1")
-assert "http://cef/savana047/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
+assert "http://cef/savana048/market.html" in cef and "savana:marketbuy" in read("cef/savana/market.js")
 assert "RPChatTurkish(clean)" in read("src/savana_rpchat.inc")
 print("PASS: market transaction, CEF and Turkish chat source contracts.")
 
@@ -208,7 +208,7 @@ veh=read("src/savana_vehicle.inc")
 assert "character_vehicles" in read("sql/009_vehicles.sql") and "vehicle_keys" in read("sql/009_vehicles.sql") and "vehicle_trunk" in read("sql/009_vehicles.sql")
 assert "MarketWriteWallet" in veh and 'InvSQL("START TRANSACTION")' in veh and 'InvSQL("COMMIT")' in veh and 'InvSQL("ROLLBACK")' in veh
 assert "VehicleHasKey" in veh and "RemovePlayerFromVehicle" in veh and "VehicleSave" in veh and "VehicleTestTimeout" in veh
-assert "http://cef/savana047/gallery.html" in cef and "http://cef/savana047/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
+assert "http://cef/savana048/gallery.html" in cef and "http://cef/savana048/vehicle.html" in cef and "VEHICLE_SMOKE_OK" in read("local-test/LocalTest.ps1")
 assert "VehicleGallery" in veh and "VehicleTrunkMove" in veh and "InvAdjust" in veh
 print("PASS: vehicle ownership, atomic purchase/trunk, temporary test drive and gallery contracts.")
 
@@ -225,7 +225,7 @@ print("Admin contract OK")
 vehicle = read("src/savana_vehicle.inc")
 gallery_entry=vehicle.split("stock VehicleGallery(playerid)",1)[1].split("\nstock ",1)[0]
 assert not any(x in gallery_entry for x in ("SetPlayerPos","SetPlayerVirtualWorld","SetPlayerCamera","SetPlayerTime","VehicleShowroom"))
-assert "SavanaGallery3D" in read("cef/savana/gallery-render.js")
+assert "VehiclePreviewCreate" in gallery_entry and "CreateVehicle(gVehModels[cat]" in vehicle and "gallery-render.js" not in read("cef/savana/gallery.html")
 assert "VehicleOrbit(playerid,heading,revision)" in vehicle and "heading<0 || heading>359" in vehicle
 assert "savana:vehorbit" in cef and "SavanaCefVehicleOrbitEvent" in cef
 assert "gCefMode[playerid]!=4" in cef and "gVehOrbitTick[playerid]<40" in vehicle
@@ -354,7 +354,7 @@ assert "DocumentAbort(playerid)" in game and "DocumentStart()" in game
 assert "DocumentSeed(charid)" in chars and "DocumentSeed(gCharId[playerid])" in game
 assert "DocumentCommand(playerid,cmdtext)" in game
 assert "savana:docshow" in cef and 'bridge.emit("savana:docshow",target)' in read("cef/savana/inventory.js")
-assert "http://cef/savana047/document.html" in cef
+assert "http://cef/savana048/document.html" in cef
 assert "ui_guard.js" in read("cef/savana/document.html") and "ui_guard.css" in read("cef/savana/document.html")
 print("PASS: server-owned identity, recipient-only presentation, lifecycle and document protection.")
 
@@ -479,8 +479,8 @@ print("PASS: open trunk candidates, live access checks, phone ownership and unre
 binco = read("src/savana_binco.inc")
 binco_js = read("cef/savana/binco.js")
 assert "#define BINCO_MODE (10)" in read("src/savana_config.inc")
-assert 'CEF_AddResource("savana047")' in cef and "scriptfiles/cef/savana047" in read("scripts/pack_local.ps1")
-assert "http://cef/savana047/binco.html" in cef and "BINCO_MODE" in cef
+assert 'CEF_AddResource("savana048")' in cef and "scriptfiles/cef/savana048" in read("scripts/pack_local.ps1")
+assert "http://cef/savana048/binco.html" in cef and "BINCO_MODE" in cef
 for event in ("savana:bincoaction", "savana:bincoorbit"):
     assert f'CEF_RegisterEvent("{event}"' in cef and f'bridge.emit("{event}"' in binco_js, event
 assert '"savana:binco"' in binco and 'bridge.on("savana:binco"' in binco_js
@@ -674,7 +674,7 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (44)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (45)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
 
 # v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.
@@ -715,7 +715,7 @@ assert 'FOR UPDATE' in economy and 'AdminLevel(playerid)<ADMIN_OWNER' in biz
 assert 'EcoBusinessPosition(world,interior,x,y,z)' in read('src/savana_position.inc')
 assert 'savana:adminbusiness' in cef and 'savana:adminbusiness' in read('cef/savana/admin.js')
 assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test and 'PHONE_THREAD_INDEX_OK' in local_test
-assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 44' in local_test
+assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 45' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
 
@@ -894,7 +894,7 @@ assert "cameraRequest" in camera_js and "requestCameraShot(false)" in camera_js
 assert "cameraStopTimer=setTimeout(stopCameraStream,0)" in camera_js
 assert "saveLocalPhoto(canvas.toDataURL" in camera_js and "data.byteLength!==width*height*4" in camera_js
 assert 'id="camera-manual"' not in camera_html and "Çekim yalnızca bu cihazdaki galeriye kaydedilir." in camera_html
-assert "name: SavanaRoleplay-v0.47-Windows" in read(".github/workflows/build.yml")
+assert "name: SavanaRoleplay-v0.48-Windows" in read(".github/workflows/build.yml")
 print("PASS: local one-shot phone camera, timeout and teardown, no gallery import and version-labelled package.")
 
 # v0.45 call card and bounded phone-close animation.
@@ -925,4 +925,10 @@ assert "PhoneCameraMove(playerid,direction)" in cef and "savana:cameramove" in c
 assert 'id="photo-import"' not in camera_html and 'id="settings-view-profile"' not in camera_html
 assert "social-profile-edit" in camera_js and 'id="performance-mode"' in camera_html
 assert "ms=%d reused=%d" in cef and "initial snapshot ms=%d" in cef
-print("PASS: v0.47 fixed exits, warm browser lifecycle, camera movement, no import, profile editor icon and quality modes.")
+print("PASS: v0.48 fixed exits, warm browser lifecycle, camera movement, no import, profile editor icon and quality modes.")
+
+assert "SavanaTextLoad();" in game and "marker_yazilari.ini" in read("src/savana_texts.inc")
+assert "savana048/buyback.html" in cef and "19627" in read("src/savana_mapedit.inc")
+assert "1000000" in read("sql/045_government_opening_grant.sql") and "version=45" in read("sql/045_government_opening_grant.sql")
+assert "PropertyGpsShared" in read("src/savana_phone.inc") and "image_b64" in read("src/savana_phone_social.inc")
+print("PASS: native dealership preview, buyback, opening grant, editable text and shared phone media source contracts.")

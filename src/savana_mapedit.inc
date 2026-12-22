@@ -64,7 +64,7 @@ stock bool:MapEditMakeVisual(model,Float:x,Float:y,Float:z,Float:labelZ,const ti
 }
 stock bool:MapEditMakeExterior(kind,index,const Float:v[3],&pickup,&label,code=0)
 {
-    new title[180],zone[32],model=1239,colour=0xD2B578FF,Float:z=v[2]-0.5,Float:height=v[2]+0.5,Float:distance=18.0;
+    new title[180],zone[32],caption[80],model=1239,colour=0xD2B578FF,Float:z=v[2]-0.5,Float:height=v[2]+0.5,Float:distance=18.0;
     if(kind==0||kind==1||kind==6)
     {
         if(!code)code=gPublicAddress[kind][index];
@@ -73,19 +73,19 @@ stock bool:MapEditMakeExterior(kind,index,const Float:v[3],&pickup,&label,code=0
     }
     switch(kind)
     {
-        case 0:format(title,sizeof title,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}Devlet Marketi\nSahip: Devlet\n{86C79A}Acik | Y ile gir",zone,code);
-        case 1:format(title,sizeof title,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}BINCO\nSahip: Devlet\n{86C79A}Acik | Y ile gir",zone,code);
+        case 0:{SavanaText("marker.market","Devlet Marketi",caption,sizeof caption);format(title,sizeof title,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}%s\nSahip: Devlet\n{86C79A}Acik | Y ile gir",zone,code,caption);}
+        case 1:{SavanaText("marker.binco","BINCO",caption,sizeof caption);format(title,sizeof title,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}%s\nSahip: Devlet\n{86C79A}Acik | Y ile gir",zone,code,caption);}
         case 2:
         {
-            format(title,sizeof title,"Benzin pompasi #%d | /benzinal",index+1);
+            SavanaText("marker.fuel","Benzin pompasi",caption,sizeof caption);format(title,sizeof title,"%s #%d | /benzinal",caption,index+1);
             new Text3D:l=Create3DTextLabel(title,colour,v[0],v[1],v[2]+1.55,7.0,0);
             if(l==Text3D:INVALID_3DTEXT_ID)return false;
             pickup=0;label=_:l+1;return true;
         }
-        case 3:{format(title,sizeof title,"Savana | LSPD\n/gorev");colour=COLOR_INFO;z=v[2];distance=10.0;}
-        case 4:{format(title,sizeof title,"All Saints General Hospital\nY - Tedavi ($3000 / 5 dk)");model=1240;z=v[2];height=v[2]+0.7;distance=12.0;}
-        case 6:format(title,sizeof title,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}Ammu-Nation\nSahip: Devlet\n{86C79A}Acik | Y ile gir",zone,code);
-        case 5:format(title,sizeof title,"Tamirhane #%d | /aractamir ($250)",index+1);
+        case 3:{SavanaText("marker.police","Savana | LSPD",caption,sizeof caption);format(title,sizeof title,"%s\n/gorev",caption);colour=COLOR_INFO;z=v[2];distance=10.0;}
+        case 4:{SavanaText("marker.hospital","All Saints General Hospital",caption,sizeof caption);format(title,sizeof title,"%s\nY - Tedavi ($3000 / 5 dk)",caption);model=1240;z=v[2];height=v[2]+0.7;distance=12.0;}
+        case 6:{SavanaText("marker.ammunation","Ammu-Nation",caption,sizeof caption);format(title,sizeof title,"{E8E5DE}%s {7EC8FF}#%d\n{E8E5DE}%s\nSahip: Devlet\n{86C79A}Acik | Y ile gir",zone,code,caption);}
+        case 5:{model=19627;SavanaText("marker.repair","Tamirhane",caption,sizeof caption);format(title,sizeof title,"%s #%d | /aractamir ($250)",caption,index+1);}
         default:return false;
     }
     return MapEditMakeVisual(model,v[0],v[1],z,height,title,colour,distance,0,pickup,label);

@@ -4,6 +4,7 @@
 #include <cef>
 
 #include <savana_config>
+#include <savana_texts>
 #include <savana_database>
 #include <savana_sessions>
 #include <savana_scene>
@@ -133,7 +134,8 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.46");
+    SetGameModeText("Savana Roleplay v0.48");
+    SavanaTextLoad();
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -170,7 +172,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.47 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.48 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()

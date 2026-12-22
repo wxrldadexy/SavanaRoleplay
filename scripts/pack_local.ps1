@@ -44,7 +44,7 @@ $cefComponent = Find-Required 'deps/cef' 'Cef.dll'
 Assert-X86 $cefComponent
 Copy-Item $cefComponent.FullName (Join-Path $server 'components')
 New-Item -ItemType Directory -Force -Path (Join-Path $server 'scriptfiles/cef') | Out-Null
-Copy-Item 'cef/savana' (Join-Path $server 'scriptfiles/cef/savana047') -Recurse
+Copy-Item 'cef/savana' (Join-Path $server 'scriptfiles/cef/savana048') -Recurse
 Copy-Item $mysql.FullName $plugins
 foreach ($name in @('libmariadb.dll','log-core.dll')) {
     $dll = Find-Required 'deps/mysql' $name
@@ -53,7 +53,8 @@ foreach ($name in @('libmariadb.dll','log-core.dll')) {
 }
 Copy-Item $bcrypt.FullName $plugins
 Copy-Item 'build/savana.amx' (Join-Path $server 'gamemodes')
-Copy-Item 'local-test/*' $pack
+Copy-Item 'local-test/*' $pack -Exclude 'text-config'
+Copy-Item 'local-test/text-config/*.ini' (Join-Path $server 'scriptfiles')
 Copy-Item 'sql/*.sql' (Join-Path $pack 'sql')
 Copy-Item 'config.example.json' $pack
 Copy-Item 'README.md' $pack

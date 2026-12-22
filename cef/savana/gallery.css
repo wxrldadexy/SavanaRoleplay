@@ -109,3 +109,9 @@ body{background:transparent}.showroom{min-height:0}.details{overflow:auto}.paint
 @media(max-width:760px){body{overflow-y:auto}.showroom{height:auto;min-height:0;max-height:none}.display{grid-template-rows:clamp(240px,45vh,370px) auto}}
 
 @media(max-width:760px){body{padding:8px;overflow:hidden}.showroom{width:100%;height:calc(100vh - 16px);grid-template-rows:46px minmax(0,1fr) 27px}.header{gap:8px;padding:0 10px;flex-wrap:nowrap}.brand{flex:none}#categories{order:0;width:auto;margin:auto;min-width:0;justify-content:center}#categories button{flex:0 1 auto}.showbody{display:grid;min-height:0;grid-template-columns:minmax(0,1fr) minmax(185px,43%);grid-template-rows:minmax(0,1fr);overflow:hidden}.display{min-height:0;grid-template-rows:minmax(96px,1fr) auto}.details{min-height:0;padding:8px;gap:9px;overflow:auto}.viewer-head{left:7px;right:7px}.viewer-head .hint{display:none}.catalogue{padding:7px}.catalogue-title{margin-bottom:3px}.models{grid-auto-columns:100px}.model{padding:6px}.brand-mark{width:24px;height:24px;font-size:20px}.brand div:last-child{font-size:12px}.brand span{font-size:8px}.paint-hex-row{flex-wrap:wrap}.paint-row{gap:5px}.swatch,.custom-paint-button{width:26px;height:26px}}
+
+/* Native preview: the transparent center reveals the actual isolated in-game vehicle. */
+.showroom,.viewer{background:transparent!important}
+.header,.catalogue,.details,.showroom footer{background:#1c2021f5}
+#game-scene{display:none!important}
+.viewer:after{box-shadow:none}
