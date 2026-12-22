@@ -72,13 +72,15 @@ harness = r"""
      show(doc,'home-line');doc.getElementById('home-number').textContent='5284106';
    }
    if(name==='phone'&&variant!=='default'){
-     doc.getElementById('home').hidden=true;show(doc,'app');show(doc,variant);
+     doc.getElementById('home').hidden=true;show(doc,'app');show(doc,variant==='messages-closed'?'messages':variant);
      main.classList.add('app-open');
      if(variant==='gps')show(doc,'gps-active');
+     if(variant==='messages')doc.getElementById('message-new').open=true;
+     if(variant==='messages-closed'){const form=doc.getElementById('new-thread');check(form.getClientRects().length===0,'closed composer remains in layout')}
    }
    if(name==='hud'){for(const id of ['hud','vehicle-hud','call-banner','taximeter'])show(doc,id)}
  }
- const variants={index:['default','storage'],phone:['default','settings','gps','messages','thread','bank','taxi'],economy:['default','business']};
+ const variants={index:['default','storage'],phone:['default','settings','gps','messages','messages-closed','thread','bank','taxi'],economy:['default','business']};
  for(const [w,h] of matrix){
    for(const name of Object.keys(fixtures)){
      for(const variant of variants[name]||['default']){
