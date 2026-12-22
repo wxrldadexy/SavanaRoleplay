@@ -6,6 +6,7 @@
 #define WORKSHOP_VALUE (180)
 new gBetaMode[MAX_PLAYERS],gBetaRev[MAX_PLAYERS],gBetaLast[MAX_PLAYERS],gBetaReportAt[MAX_PLAYERS];
 new gMedicFaction,gMedicDuty[MAX_PLAYERS],gMedicVehicle[MAX_PLAYERS],gMedRequest[MAX_PLAYERS],gMedAssigned[MAX_PLAYERS],gMedAssignGen[MAX_PLAYERS],gMedicPatient[MAX_PLAYERS],gMedicPatientGen[MAX_PLAYERS];
+new gMedicDutySince[MAX_PLAYERS],gMedicDutyCases[MAX_PLAYERS];
 new gMedicVehicleOwner[MAX_VEHICLES+1],gMedicBay[MAX_PLAYERS],gMedicBayOwner[6];
 new gBetaGuardLog[MAX_PLAYERS],gBetaGuardCount,gBetaTickCount,gBetaTickMax,gBetaTickSum,gBetaPlayers;
 stock BetaNotice(playerid,const message[])
@@ -161,6 +162,7 @@ public SavanaCefBetaAdminOpen(playerid,browserid,version)
     if(version!=1||!SavanaCefValid(playerid,browserid)||!gCefPage[playerid]||gCefMode[playerid]!=6||!AdminLevel(playerid))return 1;
     SavanaCefClose(playerid);return BetaOpen(playerid,2);
 }
+stock BetaFactionRankMax(faction){return faction>0&&faction==gMedicFaction?9:3;}
 stock bool:BetaMedicalMember(playerid){return gMedicFaction>0&&gFacId[playerid]==gMedicFaction&&gFacRank[playerid]>0;}
 stock bool:BetaMedicalDuty(playerid){return gMedicDuty[playerid]!=0;}
 stock bool:BetaMedicOn(playerid)
@@ -173,13 +175,17 @@ stock BetaMedicDetach(medic)
     if(p>=0&&p<MAX_PLAYERS&&gMedAssigned[p]==medic+1&&gMedAssignGen[p]==gGeneration[medic]&&gMedicPatientGen[medic]==gGeneration[p])
     {gMedAssigned[p]=0;gMedAssignGen[p]=0;}
     gMedicPatient[medic]=0;gMedicPatientGen[medic]=0;
-    if(IsPlayerConnected(medic))DisablePlayerCheckpoint(medic);
+    // Only clear the route owned by the EMS dispatch, not a later phone/job route.
+    if(IsPlayerConnected(medic))PropertyGpsStopDispatch(medic);
     return 1;
 }
 stock BetaMedicOff(playerid)
 {
     if(gMedicPatient[playerid])BetaMedicDetach(playerid);
+    if(gMedicDuty[playerid]&&gMedicDutySince[playerid])printf("[SAVANA][EMS] duty_end char=%d seconds=%d cases=%d",gCharId[playerid],gettime()-gMedicDutySince[playerid],gMedicDutyCases[playerid]);
+    gMedicDutySince[playerid]=0;gMedicDutyCases[playerid]=0;
     new vehicle=gMedicVehicle[playerid];gMedicVehicle[playerid]=0;gMedicDuty[playerid]=0;
+    PropertyGpsStopDispatch(playerid);DispatchReset(playerid);
     if(gMedicBay[playerid]){gMedicBayOwner[gMedicBay[playerid]-1]=0;gMedicBay[playerid]=0;}
     if(vehicle>0&&vehicle<=MAX_VEHICLES){gMedicVehicleOwner[vehicle]=0;if(IsValidVehicle(vehicle))DestroyVehicle(vehicle);}
     return 1;
@@ -206,7 +212,7 @@ stock BetaPatientClear(playerid)
 }
 stock BetaReset(playerid)
 {
-    BetaPatientClear(playerid);BetaMedicOff(playerid);BetaRelease(playerid);gBetaLast[playerid]=0;gBetaReportAt[playerid]=0;gBetaGuardLog[playerid]=0;return 1;
+    BetaPatientClear(playerid);BetaMedicOff(playerid);DispatchReset(playerid);BetaRelease(playerid);gBetaLast[playerid]=0;gBetaReportAt[playerid]=0;gBetaGuardLog[playerid]=0;return 1;
 }
 stock bool:BetaMedicNear(playerid,target)
 {
@@ -219,20 +225,21 @@ stock BetaEMS(playerid,op,target)
     if(op==1)
     {
         if(!MedicalIsDown(playerid)||gMedRequest[playerid]||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return BetaNotice(playerid,"Dis mekanda yarali olmali ve aktif cagri olmamali.");
-        new found;
-        for(new i,limit=PlayerSlotLimit();i<limit;i++)if(BetaMedicOn(i)&&!gMedicPatient[i])
-        {found++;SendClientMessage(i,COLOR_INFO,"Saglik | Cagri ID %d - /112kabul %d",playerid,playerid);}
-        if(found)gMedRequest[playerid]=gMedUntil[playerid];
+        gMedRequest[playerid]=gMedUntil[playerid];
+        new found=DispatchNew(playerid,1);
+        if(!found)gMedRequest[playerid]=0;
         return BetaNotice(playerid,found?"Saglik ekibine cagri gonderildi.":"Musait saglik gorevlisi yok.");
     }
     if(op==7){BetaPatientClear(playerid);return BetaNotice(playerid,"Saglik cagrisi iptal edildi.");}
     if(op==2)
     {
-        if(gMedicDuty[playerid]){BetaMedicOff(playerid);return BetaNotice(playerid,"Saglik gorevi bitti.");}
+        if(gMedicDuty[playerid]){if(!MedicalNear(playerid)||!AdminIdle(playerid))return BetaNotice(playerid,"Mesaiyi hastanede bitir.");BetaMedicOff(playerid);return BetaNotice(playerid,"Saglik gorevi bitti.");}
         if(!AdminIdle(playerid)||!gMedicFaction||gFacId[playerid]!=gMedicFaction||!gFacRank[playerid]||!MedicalNear(playerid))return BetaNotice(playerid,"All Saints hastanesi ve saglik birligi uyeligi gerekli.");
-        gMedicDuty[playerid]=1;return BetaNotice(playerid,"Saglik gorevi basladi.");
+        gMedicDuty[playerid]=1;gMedicDutySince[playerid]=gettime();gMedicDutyCases[playerid]=0;
+        printf("[SAVANA][EMS] duty_start char=%d rank=%d",gCharId[playerid],gFacRank[playerid]);return BetaNotice(playerid,"Saglik gorevi basladi.");
     }
     if(!BetaMedicOn(playerid))return BetaNotice(playerid,"Gorevde saglik personeli olmalisin.");
+    if(gFacRank[playerid]<2)return BetaNotice(playerid,"Bu islem icin en az EMT rutbesi gerekli.");
     if(op==3)
     {
         if(!AdminIdle(playerid)||!MedicalNear(playerid)||gMedicVehicle[playerid])return BetaNotice(playerid,"Hastanede ve ambulansin olmamali.");
@@ -249,15 +256,16 @@ stock BetaEMS(playerid,op,target)
     if(op==4)
     {
         if(!gMedRequest[target]||gMedRequest[target]<=gettime()||gMedAssigned[target]||gMedicPatient[playerid]||GetPlayerVirtualWorld(target)!=0||GetPlayerInterior(target)!=0||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return BetaNotice(playerid,"Cagri artik musait degil.");
+        new Float:x,Float:y,Float:z;GetPlayerPos(target,x,y,z);
+        if(!PropertyGpsStart(playerid,-4,0,x,y,z))return BetaNotice(playerid,"GPS hedefi olusturulamadi.");
         gMedicPatient[playerid]=target+1;gMedicPatientGen[playerid]=gGeneration[target];gMedAssigned[target]=playerid+1;gMedAssignGen[target]=gGeneration[playerid];
-        new Float:x,Float:y,Float:z;GetPlayerPos(target,x,y,z);PropertyGpsStop(playerid);SetPlayerCheckpoint(playerid,x,y,z,3.0);
         BetaNotice(target,"Saglik ekibi cagrini kabul etti.");return BetaNotice(playerid,"Yarali haritada isaretlendi.");
     }
     if(!BetaMedicNear(playerid,target)||gMedRespawnPending[target]||gMedicPatient[playerid]!=target+1||gMedicPatientGen[playerid]!=gGeneration[target]||gMedAssigned[target]!=playerid+1||gMedAssignGen[target]!=gGeneration[playerid])return BetaNotice(playerid,"Kabul ettigin yaralinin yaninda olmalisin.");
     new q[192];mysql_format(gDB,q,sizeof q,"INSERT INTO medical_assistance(patient_id,medic_id) VALUES(%d,%d)",gCharId[target],gCharId[playerid]);
     if(!InvSQL("START TRANSACTION"))return BetaNotice(playerid,"Veritabani mesgul.");
     if(!MedicalWrite(target,0,0,20,gMedCause[target])||!InvSQL(q,1)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return BetaNotice(playerid,"Ilk yardim kaydedilemedi.");}
-    MedicalFinish(target,20,false);
+    MedicalFinish(target,20,false);gMedicDutyCases[playerid]++;
     RPChatSend(playerid,RP_ME,"yaraliya ilk yardim uygular.",true);
     BetaPatientClear(target);BetaNotice(target,"Saglik personeli yardim etti. Canin 20.");return BetaNotice(playerid,"Ilk yardim tamamlandi.");
 }
@@ -300,10 +308,12 @@ stock BetaCommand(playerid,const cmdtext[])
     if(!strcmp(cmd,"/atolye",true))return BetaOpen(playerid,1);
     if(!strcmp(cmd,"/112",true))return BetaEMS(playerid,1,0);
     if(!strcmp(cmd,"/112iptal",true))return BetaEMS(playerid,7,0);
-    if(!strcmp(cmd,"/saglikgorev",true))return BetaEMS(playerid,2,0);
+    if(!strcmp(cmd,"/saglikgorev",true)||!strcmp(cmd,"/mesai",true))return BetaEMS(playerid,2,0);
     if(!strcmp(cmd,"/ambulans",true))return BetaEMS(playerid,3,0);
     if(!strcmp(cmd,"/112kabul",true))op=4;
-    else if(!strcmp(cmd,"/ilkyardim",true))op=5;
+    else if(!strcmp(cmd,"/ilkyardim",true)||!strcmp(cmd,"/mudahale",true))op=5;
+    else if(!strcmp(cmd,"/muayene",true))op=10;
+    else if(!strcmp(cmd,"/hastasorgula",true))op=11;
     else if(!strcmp(cmd,"/112birak",true))return BetaEMS(playerid,6,0);
     else if(!strcmp(cmd,"/ustara",true))op=7;
     else if(!strcmp(cmd,"/cezakes",true))op=8;
@@ -320,6 +330,20 @@ stock BetaCommand(playerid,const cmdtext[])
     if(op==8){if(!AdminArg(cmdtext,cursor,arg,sizeof arg))return BetaNotice(playerid,"Ceza miktari gerekli.");amount=AdminNumber(arg,3000);}
     if(!AdminEnd(cmdtext,cursor))return BetaNotice(playerid,"Gecersiz parametre.");
     if(op<=5)return BetaEMS(playerid,op,target);
+    if(op==10)
+    {
+        if(!BetaMedicOn(playerid)||!AdminIdle(playerid))return BetaNotice(playerid,"Gorevde saglik personeli olmali.");
+        return MedicalInspect(playerid,target);
+    }
+    if(op==11)
+    {
+        if(!BetaMedicOn(playerid)||gFacRank[playerid]<3||!AdminTarget(target))return BetaNotice(playerid,"En az Paramedic rutbesi ve aktif hasta gerekli.");
+        new q[192],count;mysql_format(gDB,q,sizeof q,"SELECT COUNT(*) AS total FROM medical_assistance WHERE patient_id=%d",gCharId[target]);
+        new Cache:result=mysql_query(gDB,q);
+        if(result==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(result!=MYSQL_INVALID_CACHE)cache_delete(result);return BetaNotice(playerid,"Hasta kaydi okunamadi.");}
+        cache_get_value_name_int(0,"total",count);cache_delete(result);
+        SendClientMessage(playerid,COLOR_INFO,"Savana | Hasta ID %d | Kayitli ilk yardim: %d",target,count);return 1;
+    }
     return BetaPolice(playerid,target,op-6,amount);
 }
 stock BetaTick(playerid,now,phase)
@@ -328,6 +352,7 @@ stock BetaTick(playerid,now,phase)
     if(gMedicDuty[playerid]&&!BetaMedicOn(playerid))BetaMedicOff(playerid);
     if(gMedRequest[playerid]&&(!MedicalIsDown(playerid)||now>=gMedRequest[playerid]))BetaPatientClear(playerid);
     if(gMedicVehicle[playerid]&&!IsValidVehicle(gMedicVehicle[playerid]))BetaMedicOff(playerid);
+    DispatchRefresh(playerid);
     if(gCefMode[playerid]==BETA_MODE&&!BetaValid(playerid))SavanaCefClose(playerid);
     // A bounded, corrective equipment consistency check, not an automatic ban.
     if(phase%3==playerid%3&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT&&!MedicalBlocked(playerid)&&!gCefOpen[playerid]&&!ExamActive(playerid))

@@ -1,7 +1,7 @@
 name: Savana Pawn build
 on:
   push:
-    branches: [main, v0.9-dev, v0.40.1-staging, v0.40.2-staging, v0.40.3-staging, v0.40.4-staging, v0.40.5-staging, v0.40.6-staging, v0.40.7-staging, v0.40.8-staging, v0.40.9-staging, v0.40.10-staging, v0.40.11-staging, v0.40.12-staging, v0.40.13-staging, nphone-2023-preview, v0.48-staging, v0.49-staging, v0.50-staging, v0.51-staging, v0.55-staging]
+    branches: [main, v0.9-dev, v0.40.1-staging, v0.40.2-staging, v0.40.3-staging, v0.40.4-staging, v0.40.5-staging, v0.40.6-staging, v0.40.7-staging, v0.40.8-staging, v0.40.9-staging, v0.40.10-staging, v0.40.11-staging, v0.40.12-staging, v0.40.13-staging, nphone-2023-preview, v0.48-staging, v0.49-staging, v0.50-staging, v0.51-staging, v0.55-staging, v0.56-staging]
     paths:
       - 'gamemodes/**'
       - 'client/**'
@@ -92,6 +92,8 @@ jobs:
           node --check cef/savana/hud.js
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node scripts/test_hud.js
+          if ($LASTEXITCODE -ne 0) { throw "HUD test failed" }
+          node tests/test_dispatch_ui.js
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/admin.js
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
@@ -175,14 +177,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: env.SAVANA_QUICK != 'true'
         with:
-          name: SavanaRoleplay-v0.55-Windows
+          name: SavanaRoleplay-v0.56-Windows
           path: build/SavanaRoleplay-LocalTest
           if-no-files-found: error
           retention-days: 7
 
 
 
-      - name: Assemble quick upgrade files (existing v0.54 installation)
+      - name: Assemble quick upgrade files (existing v0.55 installation)
         if: env.SAVANA_QUICK == 'true'
         shell: pwsh
         run: |
@@ -193,11 +195,11 @@ jobs:
           Copy-Item local-test/LocalTest.ps1 build/patch/
           Copy-Item local-test/GPS_Kur.cmd build/patch/
           Copy-Item scripts/import_gps_roads.py build/patch/
-          Copy-Item docs/v0.55-staging.md build/patch/
+          Copy-Item docs/v0.56-staging.md build/patch/
       - uses: actions/upload-artifact@v4
         if: env.SAVANA_QUICK == 'true'
         with:
-          name: SavanaRoleplay-v0.55-QuickPatch
+          name: SavanaRoleplay-v0.56-QuickPatch
           path: build/patch
           if-no-files-found: error
           retention-days: 7

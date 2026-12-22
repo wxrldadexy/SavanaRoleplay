@@ -896,7 +896,7 @@ assert "cameraRequest" in camera_js and "requestCameraShot(false)" in camera_js
 assert "cameraStopTimer=setTimeout(stopCameraStream,0)" in camera_js
 assert "saveLocalPhoto(canvas.toDataURL" in camera_js and "data.byteLength!==width*height*4" in camera_js
 assert 'id="camera-manual"' not in camera_html and "Çekim yalnızca bu cihazdaki galeriye kaydedilir." in camera_html
-assert "SavanaRoleplay-v0.55-Windows" in read(".github/workflows/build.yml")
+assert "SavanaRoleplay-v0.56-Windows" in read(".github/workflows/build.yml")
 print("PASS: local one-shot phone camera, timeout and teardown, no gallery import and version-labelled package.")
 
 # v0.45 call card and bounded phone-close animation.

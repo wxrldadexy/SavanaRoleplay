@@ -121,6 +121,6 @@ function close(){if(bridge&&!closed){closed=true;clearInterval(nearTimer);clearI
 $("close").onclick=close;document.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close()}});document.addEventListener("click",e=>{if(!$("context").contains(e.target))hideContext()});document.addEventListener("contextmenu",e=>{if(!$("context").contains(e.target))hideContext()});
 $("storage-transfer").onclick=transferStorage;$("use").onclick=()=>operation(1);$("give").onclick=()=>operation(3);$("refresh").onclick=()=>{if(bridge&&!busy){waitAction();renderDetails();bridge.emit("savana:refresh",1)}};
 function handshake(){if(received)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;bridge=b;try{if(!bound){b.on("savana:inventory",update);b.on("savana:nearby",nearbyUpdate);b.on("savana:notice",msg=>{$("notice").textContent=msg;busy=false;clearTimeout(actionTimer);renderDetails()});b.on("cef:escape_menu",visible=>{if(visible)close()});bound=true}b.emit("savana:ready",1)}catch{$("notice").textContent="CEF bağlantısı bekleniyor."}}
-$("inventory").hidden=true;renderTargets();render();retry=setInterval(handshake,1000);nearTimer=setInterval(()=>{if(bridge&&received&&!closed&&!busy)bridge.emit("savana:nearby",1)},2000);handshake();
+$("inventory").hidden=true;renderTargets();render();retry=setInterval(handshake,1000);nearTimer=setInterval(()=>{if(bridge&&received&&!closed&&!busy&&!document.hidden)bridge.emit("savana:nearby",1)},2000);handshake();
 
 

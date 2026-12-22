@@ -8,10 +8,12 @@ new Float:gPropertyGpsPos[MAX_PLAYERS][3];
 new bool:gGpsMapUnknownZ[MAX_PLAYERS];
 // IDs 0..31 are reserved for cosmetic route dots. Other systems retain 37/51/55/58/59/60+.
 #define GPS_ROUTE_DOTS (32)
+// Native map icons are squares, not a continuous line. Disable until a client renderer is available.
+new bool:gGpsRouteDotsEnabled = false;
 new gGpsRouteToken[MAX_PLAYERS],gGpsRouteCount[MAX_PLAYERS],gGpsRouteLast[MAX_PLAYERS];
 stock bool:PropertyGpsCheckpointAllowed(playerid)
 {
-    return !JobActive(playerid)&&!ExamActive(playerid)&&!BetaMedicalDuty(playerid)&&GetPlayerInterior(playerid)==0&&GetPlayerVirtualWorld(playerid)==0;
+    return !JobActive(playerid)&&!ExamActive(playerid)&&(!BetaMedicalDuty(playerid)||gPropertyGps[playerid]==-4)&&GetPlayerInterior(playerid)==0&&GetPlayerVirtualWorld(playerid)==0;
 }
 stock GpsRouteClear(playerid)
 {
@@ -21,7 +23,7 @@ stock GpsRouteClear(playerid)
 }
 stock GpsRouteSync(playerid)
 {
-    if(!gHudPage[playerid]||!gPropertyGps[playerid]||!PropertyGpsCheckpointAllowed(playerid))return 1;
+    if(!gGpsRouteDotsEnabled||!gHudPage[playerid]||!gPropertyGps[playerid]||!PropertyGpsCheckpointAllowed(playerid))return 1;
     new Float:x,Float:y,Float:z;GetPlayerPos(playerid,x,y,z);
     CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:gpsstate",CEF_INT(gGpsRouteToken[playerid]),CEF_INT(floatround(x)),CEF_INT(floatround(y)),CEF_INT(floatround(z)),CEF_INT(floatround(gPropertyGpsPos[playerid][0])),CEF_INT(floatround(gPropertyGpsPos[playerid][1])),CEF_INT(gGpsMapUnknownZ[playerid]?-9999:floatround(gPropertyGpsPos[playerid][2])));
     return 1;
@@ -43,6 +45,7 @@ forward SavanaGpsRouteEvent(playerid,browserid,token,const data[]);
 public SavanaGpsRouteEvent(playerid,browserid,token,const data[])
 {
     if(playerid<0||playerid>=MAX_PLAYERS||!gHudPage[playerid]||browserid!=gHudBrowser[playerid]||!CharacterReady(playerid)||!gPropertyGps[playerid]||token!=gGpsRouteToken[playerid]||!PropertyGpsCheckpointAllowed(playerid))return 1;
+    if(!gGpsRouteDotsEnabled){GpsRouteClear(playerid);return 1;}
     new now=GetTickCount(),length=strlen(data);
     if(length>384||(gGpsRouteLast[playerid]&&now-gGpsRouteLast[playerid]<1400))return 1;
     new points[GPS_ROUTE_DOTS][2],count,index;new Float:x,Float:y,Float:z;
@@ -100,6 +103,11 @@ stock PropertyGpsStop(playerid)
     }
     gVehicleGps[playerid]=0;gPropertyGps[playerid]=0;gPhoneGpsCheckpoint[playerid]=false;gGpsMapUnknownZ[playerid]=false;return 1;
 }
+stock PropertyGpsStopDispatch(playerid)
+{
+    if(gPropertyGps[playerid]==-4)PropertyGpsStop(playerid);
+    return 1;
+}
 stock PropertyGpsShowCheckpoint(playerid)
 {
     if(!PropertyGpsCheckpointAllowed(playerid)||gGpsMapUnknownZ[playerid])return 0;
@@ -140,7 +148,7 @@ stock PropertyGpsEmit(playerid,code)
 {
     if(!SavanaCefIsMode(playerid,PHONE_MODE)||!gCefPage[playerid])return 1;
     new name[48],zone[32],Float:v[3],found;
-    if(code==-1||code==-3){found=1;format(name,sizeof name,"%s",code==-3?"Harita hedefi":"Paylasilan konum");AddressZone(gPropertyGpsPos[playerid][0],gPropertyGpsPos[playerid][1],zone,sizeof zone);}
+    if(code==-1||code==-3||code==-4){found=1;format(name,sizeof name,"%s",code==-4?"Dispatch":code==-3?"Harita hedefi":"Paylasilan konum");AddressZone(gPropertyGpsPos[playerid][0],gPropertyGpsPos[playerid][1],zone,sizeof zone);}
     else if(code==-2){found=1;format(name,sizeof name,"Arac konumu");AddressZone(gPropertyGpsPos[playerid][0],gPropertyGpsPos[playerid][1],zone,sizeof zone);}
     else if(code&&AddressResolve(code,v,name,sizeof name)){found=1;AddressZone(v[0],v[1],zone,sizeof zone);}
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:propertygps",CEF_INT(code),CEF_INT(found),CEF_STR(zone),CEF_STR(name),CEF_INT(gPropertyGps[playerid]));
@@ -165,7 +173,7 @@ stock PropertyGpsArrive(playerid,code)
 {
     PropertyGpsStop(playerid);gPropertyGpsSearch[playerid]=0;
     if(code==-2)SendClientMessage(playerid,COLOR_INFO,"Savana | GPS | Arac konumuna ulastin.");
-    else if(code==-1||code==-3)SendClientMessage(playerid,COLOR_INFO,"Savana | GPS | Hedef konuma ulastin.");
+    else if(code==-1||code==-3||code==-4)SendClientMessage(playerid,COLOR_INFO,"Savana | GPS | Hedef konuma ulastin.");
     else SendClientMessage(playerid,COLOR_INFO,"Savana | GPS | Hedefe ulastin: #%d.",code);
     return PropertyGpsEmit(playerid,0);
 }
@@ -177,8 +185,9 @@ stock PropertyGpsUpdate(playerid,bool:force=false)
     gPropertyGpsTick[playerid]=now;
     if(!CharacterReady(playerid)||MedicalBlocked(playerid)){PropertyGpsReset(playerid);return 1;}
     new Float:v[3],name[48],code=gPropertyGps[playerid];
-    if(code==-1||code==-3)
+    if(code==-1||code==-3||code==-4)
     {
+        if(code==-4&&!BetaMedicalDuty(playerid)&&!LawOnDuty(playerid)){PropertyGpsStop(playerid);return PropertyGpsEmit(playerid,0);}
         for(new i;i<3;i++)v[i]=gPropertyGpsPos[playerid][i];
         if(gGpsMapUnknownZ[playerid]&&PropertyGpsCheckpointAllowed(playerid))
         {

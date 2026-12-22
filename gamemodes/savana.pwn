@@ -12,6 +12,14 @@
 #include <savana_skin_catalog>
 // Character, position and CEF hooks reference the wardrobe before its implementation.
 forward bool:LawRestricted(playerid);
+forward DispatchNew(source,kind);
+forward BetaFactionRankMax(faction);
+forward PropertyGpsStopDispatch(playerid);
+forward DispatchShot(playerid);
+forward DispatchRefresh(playerid,force=0);
+forward DispatchReset(playerid);
+forward PropertyGpsStop(playerid);
+forward bool:PropertyGpsStart(playerid,code,vehicle,Float:x,Float:y,Float:z,bool:unknownZ=false);
 forward bool:AmmuPosition(world,interior,Float:x,Float:y,Float:z);
 forward bool:TransitionActive(playerid);
 forward bool:TransitionDamage(playerid,issuerid,Float:amount);
@@ -118,6 +126,7 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_city>
 #include <savana_mapedit>
 #include <savana_address_gps>
+#include <savana_dispatch>
 #include <savana_fly>
 #include <savana_transition>
 #include <savana_billing>
@@ -137,7 +146,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.55");
+    SetGameModeText("Savana Roleplay v0.56-dev");
     SavanaTextLoad();
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
@@ -175,7 +184,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.55 | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.56-dev | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -376,7 +385,9 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     AccessoryCancelEdit(playerid);
     if(CharacterReady(playerid))MedicalHideSpawn(playerid);
     CallFinish(playerid,4);
+    new bool:dispatchOfficer=CharacterReady(playerid)&&LawOnDuty(playerid);
     if(CharacterReady(playerid) && !MedicalDown(playerid,_:reason)){SendClientMessage(playerid,COLOR_ERROR,"Savana | Yaralanma kaydedilemedi.");Kick(playerid);return 1;}
+    if(dispatchOfficer&&MedicalIsDown(playerid))DispatchNew(playerid,3);
     DocumentAbort(playerid);
     // Keep the existing passive HUD browser; avoid a destroy/create race on respawn.
     if(gCefOpen[playerid])SavanaCefClose(playerid);
@@ -462,6 +473,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid,COLOR_INFO,"Binco | Once aksesuar ayarini bitir veya /aksesuariptal yaz.");
         return 1;
     }
+    if(DispatchCommands(playerid,cmdtext))return 1;
     if(BetaCommand(playerid,cmdtext))return 1;
     if(MedicalAdminCommand(playerid,cmdtext))return 1;
     if(LawCommand(playerid,cmdtext))return 1;
@@ -619,7 +631,9 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     if(AnimKeys(playerid,newkeys,oldkeys))return 1;
     if ((newkeys & KEY_YES) && !(oldkeys & KEY_YES))
     {
-        if(gCefOpen[playerid] || MedicalBlocked(playerid)||MedicalInteract(playerid))return 1;
+        if(gCefOpen[playerid] || MedicalBlocked(playerid))return 1;
+        if(DispatchKey(playerid))return 1;
+        if(MedicalInteract(playerid))return 1;
         if(TollInteract(playerid)||NewsInteract(playerid))return 1;
         if(JobActive(playerid))return EcoJobKey(playerid);
         if(BetaWorkshopNear(playerid))return BetaOpen(playerid,1);

@@ -111,7 +111,7 @@ function message(kind,id,n,mine,at,read,hex,image="",hasLocation=0,hd=0,zone="")
  if(kind!==3||n!==peer||messageIds.has(id))return;
  messageIds.add(id);
  const bubble=el("div","bubble"+(mine?" mine":""),decode(hex));
- if(safeAvatar(image)){const img=el("img","shared-photo");img.src="data:image/jpeg;base64,"+image;bubble.classList.add("has-photo");img.alt="Paylaşılan fotoğraf";bindSharedMedia(img,1,id,hd);bubble.append(img)}
+ if(safeAvatar(image)){const img=el("img","shared-photo");img.decoding="async";img.src="data:image/jpeg;base64,"+image;bubble.classList.add("has-photo");img.alt="Paylaşılan fotoğraf";bindSharedMedia(img,1,id,hd);bubble.append(img)}
  if(hasLocation){if(zone)bubble.append(el("strong","message-location-name",String(zone)));bubble.append(btn("Haritada göster",()=>send(63,id)));}
  bubble.append(el("small","",stamp(at)));
  pendingMessages.push({id,bubble})
@@ -189,12 +189,12 @@ document.addEventListener("keydown",e=>{const direction={KeyW:1,KeyS:2,KeyA:3,Ke
 let taxiStatus=0,taxiDuty=false,taxiDestination=null;
 function taxiUpdate(state,name,fare){taxiStatus=state;setText("taxi-state",["Hazır","Taksi aranıyor","Şoför geliyor","Yolculuk"][state]||"Hazır");setText("taxi-driver",name||"");setText("taxi-fare",state===3?money(fare):"");setHidden("taxi-request",state!==0||taxiDuty);setHidden("taxi-cancel",state===0);if(view==="taxi"){setBusy(false);render()}}
 const taxiMap=$("taxi-map"),taxiLayer=$("taxi-map-content");
-let mapZoom=1,mapX=0,mapY=0,mapDrag=null;
-function mapClamp(b){mapX=Math.min(0,Math.max(b.width*(1-mapZoom),mapX));mapY=Math.min(0,Math.max(b.height*(1-mapZoom),mapY));if(taxiLayer.style){taxiLayer.style.transform="translate("+mapX+"px,"+mapY+"px) scale("+mapZoom+")";taxiLayer.style.setProperty("--taxi-inverse",String(1/mapZoom))}}
+let mapZoom=1,mapX=0,mapY=0,mapDrag=null,mapBounds=null,mapTransform="";
+function mapClamp(b){mapX=Math.min(0,Math.max(b.width*(1-mapZoom),mapX));mapY=Math.min(0,Math.max(b.height*(1-mapZoom),mapY));if(taxiLayer.style){const transform="translate("+mapX+"px,"+mapY+"px) scale("+mapZoom+")";if(transform!==mapTransform){mapTransform=transform;taxiLayer.style.transform=transform;taxiLayer.style.setProperty("--taxi-inverse",String(1/mapZoom))}}}
 taxiMap.onwheel=e=>{e.preventDefault();const b=taxiMap.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,old=mapZoom;mapZoom=Math.max(1,Math.min(8,mapZoom*(e.deltaY<0?1.25:0.8)));mapX=x-(x-mapX)*mapZoom/old;mapY=y-(y-mapY)*mapZoom/old;mapClamp(b)};
-taxiMap.onpointerdown=e=>{if(e.button!==0)return;mapDrag=[e.clientX,e.clientY,mapX,mapY];taxiMap.setPointerCapture?.(e.pointerId)};
-taxiMap.onpointermove=e=>{if(!mapDrag)return;mapX=mapDrag[2]+e.clientX-mapDrag[0];mapY=mapDrag[3]+e.clientY-mapDrag[1];mapClamp(taxiMap.getBoundingClientRect())};
-taxiMap.onpointerup=taxiMap.onpointercancel=()=>{mapDrag=null};
+taxiMap.onpointerdown=e=>{if(e.button!==0)return;mapBounds=taxiMap.getBoundingClientRect();mapDrag=[e.clientX,e.clientY,mapX,mapY];taxiMap.setPointerCapture?.(e.pointerId)};
+taxiMap.onpointermove=e=>{if(!mapDrag)return;mapX=mapDrag[2]+e.clientX-mapDrag[0];mapY=mapDrag[3]+e.clientY-mapDrag[1];mapClamp(mapBounds)};
+taxiMap.onpointerup=taxiMap.onpointercancel=()=>{mapDrag=null;mapBounds=null};
 function taxiDot(id,x,y,show=true){const dot=$(id);dot.hidden=!show;if(dot.style){dot.style.left=((x+3000)/60)+"%";dot.style.top=((3000-y)/60)+"%"}}
 function taxiZone(x,y){const zones=window.savanaTaxiZones||[];let best=null,area=Infinity;for(const z of zones){if(x>=z[1]&&x<=z[3]&&y>=z[2]&&y<=z[4]){const a=(z[3]-z[1])*(z[4]-z[2]);if(a<area){best=z;area=a}}}return best?best[0]:"Seçilen nokta"}
 if(taxiMap.style&&window.savanaTaxiZones){for(const z of window.savanaTaxiZones){const rect=el("span","map-region");rect.style.left=((z[1]+3000)/60)+"%";rect.style.top=((3000-z[4])/60)+"%";rect.style.width=((z[3]-z[1])/60)+"%";rect.style.height=((z[4]-z[2])/60)+"%";if(z[3]-z[1]>1100&&z[4]-z[2]>600)rect.textContent=z[0];taxiLayer.append(rect)}}
@@ -262,7 +262,7 @@ function renderSocialFeed(){
  wrap.scrollTop=top;
 }
 for(const tab of ["feed","mentions","trends"])$("social-"+tab+"-tab").onclick=()=>{socialTab=tab;renderSocialFeed()};
-function tweetCard(v,detail){const r=el("article","twitter-tweet");r.append(socialIdentity(v));if(v.body)r.append(socialBody(v.body));if(safeAvatar(v.image)){const img=el("img","shared-photo");img.src="data:image/jpeg;base64,"+v.image;img.alt="Tweet fotoğrafı";bindSharedMedia(img,2,v.id,v.hd);r.append(img)}else if(v.media>=1&&v.media<=6)r.append(socialMedia(v.media));const actions=el("div","twitter-actions");const like=btn((v.liked?"♥ ":"♡ ")+v.likes,()=>send(46,v.id,v.liked?0:1,detail?"1":""));like.className=v.liked?"liked":"";actions.append(like,btn("Yorum "+v.comments,()=>{if(!detail)openTweet(v.id)}));if(v.mine||socialAdmin)actions.append(removeSocial(v.id,0));r.append(actions);return r}
+function tweetCard(v,detail){const r=el("article","twitter-tweet");r.append(socialIdentity(v));if(v.body)r.append(socialBody(v.body));if(safeAvatar(v.image)){const img=el("img","shared-photo");img.decoding="async";img.src="data:image/jpeg;base64,"+v.image;img.alt="Tweet fotoğrafı";bindSharedMedia(img,2,v.id,v.hd);r.append(img)}else if(v.media>=1&&v.media<=6)r.append(socialMedia(v.media));const actions=el("div","twitter-actions");const like=btn((v.liked?"♥ ":"♡ ")+v.likes,()=>send(46,v.id,v.liked?0:1,detail?"1":""));like.className=v.liked?"liked":"";actions.append(like,btn("Yorum "+v.comments,()=>{if(!detail)openTweet(v.id)}));if(v.mine||socialAdmin)actions.append(removeSocial(v.id,0));r.append(actions);return r}
 function commentCard(v){const r=el("article","twitter-tweet twitter-reply-card");r.append(socialIdentity(v),socialBody(v.body));if(v.mine||socialAdmin){const a=el("div","twitter-actions");a.append(removeSocial(selectedPost,v.id));r.append(a)}return r}
 function socialStart(post,before,rows,admin){socialBatch={post,before,rows,admin,tweets:[],comments:[]}}
 function socialTweet(id,name,hex,media,at,likes,liked,comments,mine,ava,author,handle,verified,photo="",image="",hd=0){if(socialBatch)socialBatch.tweets.push({id,name:String(name),body:decode(hex),media,image,hd,at,likes,liked,comments,mine,avatar:ava,author,handle,verified,photo})}

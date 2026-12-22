@@ -1,0 +1,3 @@
+SAVANA ROLEPLAY v0.56-dev — test sürümü
+Kurulum, kapsam ve eksik bileşenler: docs/v0.56-staging.md
+Sıfır uyarılı Pawn derlemesi, SQL yedeği ve gerçek istemci testi olmadan canlıya kurmayın.

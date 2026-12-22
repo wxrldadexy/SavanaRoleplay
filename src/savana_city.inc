@@ -94,7 +94,7 @@ stock CityFactionMoney(playerid,amount,bool:withdraw)
 {
     new id=gFacId[playerid],cash,bank,q[320];
     if(id&&id==gGovernmentFaction)return CityNotice(playerid,"Devlet kasasi normal birlik kasasindan ayridir.");
-    if(!id||gFacRank[playerid]<1||(withdraw&&gFacRank[playerid]!=3)||amount<1||amount>10000||!gBankReady[playerid])return CityNotice(playerid,"Birlik yetkisi ve 1-10000 dolar gerekli.");
+    if(!id||gFacRank[playerid]<1||(withdraw&&gFacRank[playerid]!=BetaFactionRankMax(gFacId[playerid]))||amount<1||amount>10000||!gBankReady[playerid])return CityNotice(playerid,"Birlik yetkisi ve 1-10000 dolar gerekli.");
     if(!InvSQL("START TRANSACTION"))return CityNotice(playerid,"DB mesgul.");
     if(!CityFactionSeed(id)||!MarketWallet(playerid,cash,bank))return CityRollback(playerid,"Kasa okunamadi.");
     if(withdraw)

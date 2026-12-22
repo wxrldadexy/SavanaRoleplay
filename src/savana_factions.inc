@@ -13,7 +13,7 @@ stock FacInviteClear(playerid)
 stock bool:FacInviteCurrent(playerid)
 {
     new actor=gFacInvite[playerid]-1;
-    return actor>=0&&actor<MAX_PLAYERS&&gFacInviteUntil[playerid]>gettime()&&gFacInviteGen[playerid]==gGeneration[actor]&&AdminTarget(actor)&&gFacRank[actor]>=2&&gFacId[actor]>0&&gFacInviteFaction[playerid]==gFacId[actor]&&!gFacId[playerid]&&!MedicalBlocked(actor)&&!LawRestricted(actor);
+    return actor>=0&&actor<MAX_PLAYERS&&gFacInviteUntil[playerid]>gettime()&&gFacInviteGen[playerid]==gGeneration[actor]&&AdminTarget(actor)&&gFacRank[actor]>=(BetaFactionRankMax(gFacId[actor])==9?6:2)&&gFacId[actor]>0&&gFacInviteFaction[playerid]==gFacId[actor]&&!gFacId[playerid]&&!MedicalBlocked(actor)&&!LawRestricted(actor);
 }
 stock FacReset(playerid)
 {
@@ -62,7 +62,7 @@ stock FacSnapshot(playerid)
     if(!FacValid(playerid))return SavanaCefClose(playerid);
     new data[1800],entry[96],name[25],n;
     gFacRevision[playerid]++;
-    format(data,sizeof data,"{\"id\":%d,\"name\":\"%s\",\"kind\":%d,\"rank\":%d,\"admin\":%d,\"duty\":%d,\"invite\":%d,\"medical\":%d,\"rev\":%d,\"members\":[",gFacId[playerid],gFacName[playerid],gFacKind[playerid],gFacRank[playerid],AdminLevel(playerid)==ADMIN_OWNER,LawOnDuty(playerid),FacInviteCurrent(playerid),BetaMedicalMember(playerid),gFacRevision[playerid]);
+    format(data,sizeof data,"{\"id\":%d,\"name\":\"%s\",\"kind\":%d,\"rank\":%d,\"admin\":%d,\"duty\":%d,\"invite\":%d,\"medical\":%d,\"rev\":%d,\"members\":[",gFacId[playerid],gFacName[playerid],gFacKind[playerid],gFacRank[playerid],AdminLevel(playerid)==ADMIN_OWNER,BetaMedicalMember(playerid)?BetaMedicalDuty(playerid):LawOnDuty(playerid),FacInviteCurrent(playerid),BetaMedicalMember(playerid),gFacRevision[playerid]);
     if(gFacId[playerid])for(new i,limit=PlayerSlotLimit();i<limit&&n<16;i++)
     {
         if(gFacId[i]!=gFacId[playerid]||!AdminTarget(i))continue;
@@ -95,9 +95,10 @@ stock FacJoin(playerid)
 }
 stock FacChange(actor,target,faction,rank,bool:admin)
 {
-    if(!AdminTarget(target)||faction<1||rank<0||rank>3)return FacNotice(actor,"Gecersiz hedef veya rutbe.");
+    if(!AdminTarget(target)||faction<1||rank<0||rank>BetaFactionRankMax(faction))return FacNotice(actor,"Gecersiz hedef veya rutbe.");
     new old=gFacId[target],oldRank=gFacRank[target],q[256];
-    if(!admin&&(!gFacId[actor]||gFacRank[actor]!=3||old!=gFacId[actor]||target==actor||oldRank>=3||rank>=3||faction!=old))return FacNotice(actor,"Birlik lideri yetkisi gerekli.");
+    new requiredRank=BetaFactionRankMax(faction)==9?8:3;
+    if(!admin&&(!gFacId[actor]||gFacRank[actor]<requiredRank||old!=gFacId[actor]||target==actor||oldRank>=gFacRank[actor]||rank>=gFacRank[actor]||faction!=old))return FacNotice(actor,"Birlik lideri yetkisi gerekli.");
     if(rank==0&&old!=faction)return FacNotice(actor,"Hedef bu birlikte degil.");
     if(rank>0&&old&&old!=faction)return FacNotice(actor,"Once mevcut birlikten ayrilmali.");
     if(rank==oldRank&&old==faction)return FacNotice(actor,"Degisiklik yok.");
@@ -150,7 +151,7 @@ stock FacCommand(playerid,const cmdtext[])
     }
     if(op==4)
     {
-        if(!gFacId[playerid]||gFacRank[playerid]==3)return FacNotice(playerid,"Lider ayrilmak icin yonetime basvurmali.");
+        if(!gFacId[playerid]||gFacRank[playerid]==BetaFactionRankMax(gFacId[playerid]))return FacNotice(playerid,"Lider ayrilmak icin yonetime basvurmali.");
         return FacChange(playerid,playerid,gFacId[playerid],0,true);
     }
     if(!AdminArg(cmdtext,cursor,a,sizeof a))return FacNotice(playerid,"Parametre gerekli.");
@@ -168,16 +169,16 @@ stock FacCommand(playerid,const cmdtext[])
     if(!AdminTarget(target))return FacNotice(playerid,"Aktif oyuncu ID gerekli.");
     if(op==1)
     {
-        if(gFacRank[playerid]<2||!gFacId[playerid]||gFacId[target]||!InvNearPlayer(playerid,target)||LawRestricted(target))return FacNotice(playerid,"Yakin, birligi olmayan oyuncu ve yetki gerekli.");
+        if(gFacRank[playerid]<(BetaFactionRankMax(gFacId[playerid])==9?6:2)||!gFacId[playerid]||gFacId[target]||!InvNearPlayer(playerid,target)||LawRestricted(target))return FacNotice(playerid,"Yakin, birligi olmayan oyuncu ve yetki gerekli.");
         gFacInvite[target]=playerid+1;gFacInviteGen[target]=gGeneration[playerid];gFacInviteFaction[target]=gFacId[playerid];gFacInviteUntil[target]=gettime()+30;
         SendClientMessage(target,COLOR_INFO,"Savana | %s daveti: /birlikkabul veya /birlikred",gFacName[playerid]);return FacNotice(playerid,"Davet gonderildi.");
     }
     if(op==3)return FacChange(playerid,target,gFacId[target],0,admin);
     if(!AdminArg(cmdtext,cursor,b,sizeof b))return FacNotice(playerid,"Rutbe veya birlik ID gerekli.");
-    if(op==2){new rank=AdminNumber(b,2);if(rank<1)return FacNotice(playerid,"Rutbe 1-2 olmali.");return FacChange(playerid,target,gFacId[playerid],rank,false);}
-    if(!AdminArg(cmdtext,cursor,c,sizeof c)||!AdminEnd(cmdtext,cursor))return FacNotice(playerid,"/birlikata oyuncuID birlikID rutbe(1-3)");
-    new rank=AdminNumber(c,3);if(rank<1)return FacNotice(playerid,"Rutbe 1-3 olmali.");
-    return FacChange(playerid,target,AdminNumber(b,1000000),rank,true);
+    if(op==2){new rank=AdminNumber(b,BetaFactionRankMax(gFacId[playerid])-1);if(rank<1)return FacNotice(playerid,"Gecersiz rutbe.");return FacChange(playerid,target,gFacId[playerid],rank,false);}
+    if(!AdminArg(cmdtext,cursor,c,sizeof c)||!AdminEnd(cmdtext,cursor))return FacNotice(playerid,"/birlikata oyuncuID birlikID rutbe");
+    new faction=AdminNumber(b,1000000),rank=AdminNumber(c,BetaFactionRankMax(faction));if(rank<1)return FacNotice(playerid,"Gecersiz rutbe.");
+    return FacChange(playerid,target,faction,rank,true);
 }
 public SavanaCefFactionEvent(playerid,browserid,op,target,value,extra,revision,const name[])
 {

@@ -64,6 +64,7 @@ function phonePeek(kind,sender,hex,attachment=0,aliasHex=""){
 }
 function callAliasLong(hex){try{if(!/^(?:[0-9a-f]{2})+$/i.test(hex))return "";return new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(hex.match(/../g),x=>parseInt(x,16)))}catch{return ""}}
 function call(mode,n,seconds,hex,phoneVisible=0){
+ window.SavanaDispatch?.phone(mode);
  const active=mode===3,elapsed=Math.max(0,Math.floor(Number(seconds)||0));phoneOpen=!!phoneVisible;incomingCall=mode===2;
  if(hex!==lastAliasHex){lastAliasHex=hex;lastAlias=callAlias(hex)}
  const banner=$("call-banner");setHidden("call-banner",!mode||!!phoneVisible||incomingCall);banner.classList.toggle("connected",active);
@@ -77,7 +78,7 @@ function call(mode,n,seconds,hex,phoneVisible=0){
 }
 function vehicle(mode,speed,fuel,health,heading=0,zone=""){setText("vehicle-compass",["K","KB","B","GB","G","GD","D","KD"][Math.round(((Number(heading)||0)%360+360)%360/45)%8]);setText("vehicle-zone",String(zone||""));vehicleMode=Number(mode)||0;setHidden("vehicle-hud",modal||!vehicleMode);setText("speed",String(Math.max(0,Number(speed)||0)));setHidden("vehicle-stats",vehicleMode!==1);setHidden("exam-hud",vehicleMode!==2);setText("vehicle-fuel",number(fuel)+"%");setText("vehicle-health",number(health)+"%")}
 function taxiMeter(mode,fare){taxiMode=Number(mode)||0;setHidden("taximeter",modal||!taxiMode);setText("taxi-meter-value",mode===3?"$"+Math.max(0,Number(fare)||0):mode===2?"Müşteri alınıyor":"Çağrı bekleniyor")}
-function modalState(hidden,handset=0){phoneOpen=!!handset;if(phoneOpen)hidePeek(true);else if(hidden&&peekKind!==3)hidePeek();setHidden("taximeter",!!hidden||!taxiMode);modal=!!hidden;setHidden("hud",modal||!received);setHidden("rpchat",modal);setHidden("vehicle-hud",modal||!vehicleMode)}
+function modalState(hidden,handset=0){window.SavanaDispatch?.modal(hidden);phoneOpen=!!handset;if(phoneOpen)hidePeek(true);else if(hidden&&peekKind!==3)hidePeek();setHidden("taximeter",!!hidden||!taxiMode);modal=!!hidden;setHidden("hud",modal||!received);setHidden("rpchat",modal);setHidden("vehicle-hud",modal||!vehicleMode)}
 // Short original, bounded handset sounds. Only the server-authorized nearby
 // event can play a tone; the distance gain is already calculated server-side.
 let phoneAudio=null,phoneTone=null;
@@ -98,6 +99,6 @@ function phoneSound(source,kind,volume){
 }
 function handshake(){
   if(received)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;
-  try{if(!bound){b.on("savana:hud",update);b.on("savana:gpsstate",(...args)=>window.SavanaRoute?.update(...args));b.on("savana:gpsclear",()=>window.SavanaRoute?.clear());b.on("savana:phonesound",phoneSound);b.on("savana:phoneringstop",stopPhoneRing);b.on("savana:taximeter",taxiMeter);b.on("savana:call",call);b.on("savana:phonepeek",phonePeek);b.on("savana:vehhud",vehicle);b.on("savana:hudmodal",modalState);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}
+  try{if(!bound){b.on("savana:dispatch",raw=>window.SavanaDispatch?.receive(raw));b.on("savana:hud",update);b.on("savana:gpsstate",(...args)=>window.SavanaRoute?.update(...args));b.on("savana:gpsclear",()=>window.SavanaRoute?.clear());b.on("savana:phonesound",phoneSound);b.on("savana:phoneringstop",stopPhoneRing);b.on("savana:taximeter",taxiMeter);b.on("savana:call",call);b.on("savana:phonepeek",phonePeek);b.on("savana:vehhud",vehicle);b.on("savana:hudmodal",modalState);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}
 }
 retry=setInterval(handshake,1000);handshake();

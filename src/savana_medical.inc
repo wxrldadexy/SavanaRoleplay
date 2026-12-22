@@ -160,6 +160,7 @@ public OnPlayerWeaponShot(playerid,WEAPON:weaponid,BULLET_HIT_TYPE:hittype,hitid
     if(TransitionActive(playerid)||(hittype==BULLET_HIT_TYPE_PLAYER&&TransitionActive(hitid)))return 0;
     if(LawRestricted(playerid)||!WeaponSpendShot(playerid,weaponid))return 0;
     if(hittype==BULLET_HIT_TYPE_PLAYER && hitid>=0 && hitid<MAX_PLAYERS && MedicalIsDown(hitid))return 0;
+    if(_:weaponid>=22&&_:weaponid<=34)DispatchShot(playerid);
     return 1;
 }
 public OnPlayerTakeDamage(playerid,issuerid,Float:amount,WEAPON:weaponid,bodypart)

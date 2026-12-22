@@ -168,6 +168,7 @@ public SavanaHudReadyEvent(playerid,browserid,version)
     HudNative(playerid,false);
     HudModalState(playerid,gCefOpen[playerid]);
     SavanaCefPrewarm(playerid);
+    DispatchRefresh(playerid,1);
     return HudSnapshot(playerid);
 }
 stock HudToggle(playerid)
