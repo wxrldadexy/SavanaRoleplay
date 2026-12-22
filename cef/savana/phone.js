@@ -1,6 +1,7 @@
 "use strict";
-const $=id=>document.getElementById(id),pages=["calls","contacts","messages","thread","bank","settings","taxi","gps","bills","vehicles","sales"],titles={calls:"Telefon",contacts:"Rehber",messages:"Mesajlar",thread:"Mesaj",bank:"Savana Bank",settings:"Ayarlar",taxi:"Taksi",gps:"GPS",bills:"Faturalar",vehicles:"Araçlarım",sales:"Auto Market"};
+const $=id=>document.getElementById(id),pages=["calls","contacts","messages","thread","bank","settings","taxi","gps","bills","vehicles","sales","twitter"],titles={calls:"Telefon",contacts:"Rehber",messages:"Mesajlar",thread:"Mesaj",bank:"Savana Bank",settings:"Ayarlar",taxi:"Taksi",gps:"GPS",bills:"Faturalar",vehicles:"Araçlarım",sales:"Auto Market",twitter:"Twitter"};
 let bridge=null,loaded=false,busy=true,closed=false,revision=0,number=0,powered=1,silent=0,theme=0,wallpaper=0,unread=0,balance=0,view="home",peer=0,contacts=new Map(),messages=[],threads=[],bankRows=[],listKind=0,listRows=0,nextBefore=0,retry,busyTimeout,callMode=0,callNumber=0,callSeconds=0,callAlias="",callAliasHex="",clockMinute=-1,clockTimer,liveTimer=0,livePending=false,bankPending=false,keepHistory=false;
+let airplane=0,avatar=0,profileName="Savana Mobil",favorites=new Set(),callRows=[],missedOnly=false;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const encoder=new TextEncoder(),decoder=new TextDecoder();
 const currencyFormat=new Intl.NumberFormat("tr-TR");
@@ -15,7 +16,7 @@ const label=n=>contacts.get(n)||String(n);
 const stamp=n=>stampFormat.format(n*1000);
 function notice(text){$("notice").textContent=text||""}
 function setBusy(value){busy=value;clearTimeout(busyTimeout);if(value)busyTimeout=setTimeout(()=>{busy=false;notice("Yanıt alınamadı. Yenileyip tekrar deneyin.");render()},10000)}
-function send(action,a=0,b=0,hex="",live=false){if(!bridge||!loaded||busy||closed)return false;keepHistory=live||action===6;setBusy(true);notice("");bridge.emit("savana:phoneaction",action,a,b,revision,hex);render();return true}
+function send(action,a=0,b=0,hex="",live=false){if(!bridge||!loaded||busy||closed)return false;if(airplane&&action!==9&&action!==10){notice("Uçak modu açık.");return false;}keepHistory=live||action===6;setBusy(true);notice("");bridge.emit("savana:phoneaction",action,a,b,revision,hex);render();return true}
 function setText(id,value){const node=$(id),text=String(value);if(node.textContent!==text)node.textContent=text}
 function setHidden(id,value){const node=$(id);if(node.hidden!==value)node.hidden=value}
 function clock(){if(closed||!powered)return;const d=new Date(),minute=Math.floor(d.getTime()/60000);if(minute===clockMinute)return;clockMinute=minute;setText("clock",timeFormat.format(d));setText("date",dateFormat.format(d))}
@@ -23,41 +24,44 @@ const duration=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padS
 function renderCall(){setHidden("call-status",!callMode||!powered);if(!callMode||!powered)return;setText("call-peer",callAlias||String(callNumber));setText("call-state",callMode===3?duration(callSeconds)+" · N Kapat":callMode===2?"Y Yanıtla · N Reddet":"Aranıyor · N İptal")}
 function callUpdate(mode,n,seconds,hex){callMode=mode;callNumber=n;callSeconds=seconds;if(hex!==callAliasHex){callAliasHex=hex;callAlias=decode(hex)}renderCall()}
 function dial(n){if(callMode)return notice("Önce mevcut aramayı bitir.");if(!n||n===number)return notice("Geçerli bir numara gir.");if(send(12,n)){view="calls";$("dial-number").value=n;document.activeElement?.blur?.();render()}}
-function callHistory(end){if(!end){$("call-history").replaceChildren();return}setBusy(false);if(!$("call-history").children.length)$("call-history").append(el("p","","Arama geçmişi boş."));render()}
-function callRow(n,out,status,at,secs){const names=["Çalıyor","Görüşme","Cevapsız","Reddedildi","İptal edildi","Ulaşılamıyor","Meşgul"];const r=row(label(n),(out?"Giden":"Gelen")+" · "+(names[status]||"Bilinmiyor")+" · "+stamp(at)+(secs?" · "+duration(secs):""));r.append(btn("Ara",()=>dial(n)));$("call-history").append(r)}
+function callHistory(end){if(!end){callRows=[];return}setBusy(false);renderHistory();render()}
+function callRow(n,out,status,at,secs){callRows.push({n,out,status,at,secs})}
+function renderHistory(){const wrap=$("call-history");wrap.replaceChildren();const names=["Çalıyor","Görüşme","Cevapsız","Reddedildi","İptal edildi","Ulaşılamıyor","Meşgul"];for(const {n,out,status,at,secs} of callRows){if(missedOnly&&(out||status!==2))continue;const r=row(label(n),(out?"Giden":"Gelen")+" · "+(names[status]||"Bilinmiyor")+" · "+stamp(at)+(secs?" · "+duration(secs):""));r.append(btn("Ara",()=>dial(n)));wrap.append(r)}if(!wrap.children.length)wrap.append(el("p","",missedOnly?"Cevapsız arama yok.":"Arama geçmişi boş."));$("call-filter-all").classList.toggle("filter-selected",!missedOnly);$("call-filter-missed").classList.toggle("filter-selected",missedOnly)}
+function renderPeople(){const people=$("call-contact-list"),faves=$("favorite-list"),q=normalizeName($("call-contact-search").value);people.replaceChildren();faves.replaceChildren();for(const [n,name] of contacts){const make=()=>{const r=row(name,String(n));r.append(btn("Ara",()=>dial(n)),btn("Mesaj",()=>openThread(n)),btn(favorites.has(n)?"★":"☆",()=>send(42,n,favorites.has(n)?0:1)));return r};if(!q||String(n).includes(q)||normalizeName(name).includes(q))people.append(make());if(favorites.has(n))faves.append(make())}if(!people.children.length)people.append(el("p","",q?"Kişi bulunamadı.":"Kayıtlı kişi yok."));if(!faves.children.length)faves.append(el("p","","Favori kişin yok."));const manage=btn("Kişileri yönet",()=>openPage("contacts"));manage.className="call-link";people.append(manage)}
+$("call-contact-search").oninput=renderPeople;$("call-filter-all").onclick=()=>{missedOnly=false;renderHistory()};$("call-filter-missed").onclick=()=>{missedOnly=true;renderHistory()};
 function render(){
  $("phone").classList.toggle("app-open",!!powered&&view!=="home");$("phone").classList.toggle("phone-off",!powered);
  $("phone").classList.toggle("light",theme===1);for(let i=0;i<3;i++)$("phone").classList.toggle("wall"+i,wallpaper===i);
  setHidden("home",!powered||view!=="home");setHidden("app",!powered||view==="home");setHidden("off",!!powered);
  setText("title",titles[view]||"");pages.forEach(p=>setHidden(p,view!==p));
- setText("carrier",number?"Savana Mobil":"Hat yok");setText("line-state",number?"Hat aktif":"Hat bulunmuyor");setText("home-hint",number?"":"Devlet marketinden hat satın alabilirsin.");
+ setText("carrier",number?"Savana Mobil":"Hat yok");setText("line-state",airplane?"Uçak modu":number?"Hat aktif":"Hat bulunmuyor");setText("home-hint",number?"":"Devlet marketinden hat satın alabilirsin.");
  setHidden("badge",!unread);setText("badge",unread>99?"99+":String(unread));
- setHidden("home-line",!number);setText("home-number",number?String(number):"");setText("number",number||"Hat yok");setText("active-line",number?"Aktif":"Pasif");setText("silent",silent?"Açık":"Kapalı");$("silent").classList.toggle("on",!!silent);
+ setHidden("home-line",!number);setText("home-number",number?String(number):"");setText("number",number||"Hat yok");setText("active-line",airplane?"Uçak modu":number?"Aktif":"Pasif");setText("airplane",airplane?"Açık":"Kapalı");$("airplane").classList.toggle("on",!!airplane);setText("phone-profile-name",profileName);for(let i=0;i<4;i++){$("settings-avatar").classList.toggle("avatar-"+i,avatar===i);$("avatar-"+i).classList.toggle("selected",avatar===i)}for(let i=0;i<3;i++)$("wall-"+i).classList.toggle("selected",wallpaper===i);socialRender();setText("silent",silent?"Açık":"Kapalı");$("silent").classList.toggle("on",!!silent);
  setText("theme",theme?"Açık":"Koyu");setText("wall",["Gece","Okyanus","Gün batımı"][wallpaper]||"Gece");setText("balance",money(balance));
  renderCall();clock();
  setText("peer-title",label(peer));setHidden("older",!nextBefore);
- for(const b of document.querySelectorAll("form button,#refresh,#silent,#theme,#wall,#power-off,#power-on,#older,.row button"))if(b.disabled!==busy)b.disabled=busy;
+ for(const b of document.querySelectorAll("form button,#refresh,#silent,#theme,#wall,#power-off,#power-on,#older,#airplane,.avatar-buttons button,.settings-wall-option,.row button,#twitter button"))if(b.disabled!==busy)b.disabled=busy;
 }
 const normalizeName=value=>String(value).trim().toLocaleLowerCase("tr-TR");
 function messageMatches(value){const q=normalizeName(value);if(!q)return [];return Array.from(contacts).filter(([n,name])=>String(n).includes(q)||normalizeName(name).includes(q))}
 function updateMessageMatches(){const wrap=$("message-matches");wrap.replaceChildren();const q=$("message-number").value.trim(),matches=messageMatches(q);wrap.hidden=!q||!matches.length;for(const [n,name] of matches){const b=btn(name,()=>{$("message-number").value=String(n);wrap.hidden=true;openThread(n)});b.className="contact-match";b.append(el("small","",String(n)));wrap.append(b)}}
-function openPage(page){if(busy||!powered)return;if(!["settings","gps","bills","vehicles","sales"].includes(page)&&!number){notice("Önce devlet marketinden hat satın al.");return}view=page;notice("");render();refresh()}
-function refresh(){if(view==="calls")send(11);else if(view==="contacts")send(1);else if(view==="messages")send(2);else if(view==="thread")send(3,peer,0);else if(view==="bank")send(7);else if(view==="taxi")send(15);else if(view==="gps")send(24);else if(view==="bills")send(25);else if(view==="vehicles")send(27);else if(view==="sales")send(33);else send(10)}
+function openPage(page){if(busy||!powered)return;if(airplane&&page!=="settings"){notice("Uçak modu açık. Ayarlardan kapat.");return}if(!["settings","gps","bank","bills","vehicles","sales"].includes(page)&&!number){notice("Önce devlet marketinden hat satın al.");return}view=page;if(page==="twitter")twitterPane="feed";notice("");render();refresh()}
+function refresh(){if(view==="calls")send(11);else if(view==="contacts")send(1);else if(view==="messages")send(2);else if(view==="thread")send(3,peer,0);else if(view==="bank")send(7);else if(view==="taxi")send(15);else if(view==="gps")send(24);else if(view==="bills")send(25);else if(view==="vehicles")send(27);else if(view==="sales")send(33);else if(view==="twitter"){if(twitterPane==="feed")send(43);else if(twitterPane==="comments")send(44,selectedPost)}else send(10)}
 function home(){if(!powered)return;view="home";notice("");render()}
-function back(){if(view==="thread"){view="messages";render();if(!busy)send(2)}else home()}
+function back(){if(view==="contacts"){openPage("calls");return}if(view==="bills"){openPage("bank");return}if(view==="twitter"&&twitterPane!=="feed"){twitterPane="feed";render();if(!busy)send(43);return}if(view==="thread"){view="messages";render();if(!busy)send(2)}else home()}
 // The ID index belongs to a single conversation. Manual reload replaces its contents.
 const messageIds=new Set(),pendingMessages=[];
 function resetMessages(){messages=[];messageIds.clear();pendingMessages.length=0;nextBefore=0}
 function openThread(n){
  if(!n||n===number){notice("Geçerli bir telefon numarası gir.");return}
  if(busy)return;
- peer=n;resetMessages();view="thread";$("message-list").replaceChildren();render();send(3,n,0)
+ $("message-new").open=false;peer=n;resetMessages();view="thread";$("message-list").replaceChildren();render();send(3,n,0)
 }
-function state(n,s,p,t,w,bank,count,rev){if(!Number.isInteger(rev))return;number=n;silent=s;powered=p;theme=t;wallpaper=w;balance=bank;unread=count;revision=rev;loaded=true;setBusy(false);clearInterval(retry);if(!powered)view="home";render()}
+function state(n,s,p,t,w,bank,count,rev,air=0,ava=0,name="Savana Mobil"){if(!Number.isInteger(rev))return;number=n;silent=s;powered=p;theme=t;wallpaper=w;balance=bank;unread=count;revision=rev;airplane=!!air;avatar=ava;profileName=String(name).replace(/_/g," ");loaded=true;setBusy(false);clearInterval(retry);if(!powered)view="home";render()}
 function startList(kind,a,b,rows){
  if(kind===3&&a!==peer){listKind=0;return}
  listKind=kind;listRows=rows;
- if(kind===1)contacts=new Map();
+ if(kind===1){contacts=new Map();favorites=new Set()}
  else if(kind===2)threads=[];
  else if(kind===3){
   if(!b&&!keepHistory)resetMessages();
@@ -70,7 +74,7 @@ function startList(kind,a,b,rows){
 }
 function row(title,subtitle){const r=el("div","row"),content=el("div","",title);if(subtitle)content.append(el("small","",subtitle));r.append(content);return r}
 function btn(text,fn){const b=el("button","",text);b.type="button";b.onclick=fn;return b}
-function contact(n,hex){if(listKind===1)contacts.set(n,decode(hex))}
+function contact(n,hex,favorite=0){if(listKind===1){contacts.set(n,decode(hex));if(favorite)favorites.add(n)}}
 function message(kind,id,n,mine,at,read,hex){
  if(kind!==listKind)return;
  if(kind===2){threads.push({n,at,body:decode(hex)});return}
@@ -112,15 +116,15 @@ function finishMessages(){
 }
 function bankRow(delta,after,at){if(listKind===7)bankRows.push({delta,after,at})}
 function endList(kind,count){if(kind!==listKind)return;unread=count;setBusy(false);
- if(kind===1){const wrap=$("contact-list");wrap.replaceChildren();for(const [n,name] of contacts){const r=row(name,String(n));r.append(btn("Ara",()=>dial(n)),btn("Mesaj",()=>openThread(n)),btn("Düzenle",()=>{$("contact-number").value=n;$("contact-name").value=name}),btn("Sil",()=>send(5,n)));wrap.append(r)}if(!contacts.size)wrap.append(el("p","","Rehberin boş."));updateMessageMatches()}
+ if(kind===1){const wrap=$("contact-list");wrap.replaceChildren();for(const [n,name] of contacts){const r=row(name,String(n));r.append(btn("Ara",()=>dial(n)),btn("Mesaj",()=>openThread(n)),btn("Düzenle",()=>{$("contact-number").value=n;$("contact-name").value=name}),btn("Sil",()=>send(5,n)));wrap.append(r)}if(!contacts.size)wrap.append(el("p","","Rehberin boş."));updateMessageMatches();renderPeople();renderHistory()}
  if(kind===2){const wrap=$("thread-list");wrap.replaceChildren();for(const m of threads){const r=row(label(m.n),m.body.slice(0,45)+" · "+stamp(m.at));r.append(btn("Aç",()=>openThread(m.n)));wrap.append(r)}if(!threads.length)wrap.append(el("p","","Henüz mesaj yok."))}
  if(kind===3)finishMessages();
  if(kind===7){const wrap=$("bank-list");wrap.replaceChildren();for(const m of bankRows)wrap.append(row((m.delta>0?"+":"")+money(m.delta),stamp(m.at)+" · Bakiye "+money(m.after)));if(!bankRows.length)wrap.append(el("p","","Henüz hareket yok."))}
  render()
 }
-function scheduleLive(){if(liveTimer||closed||(!livePending&&!bankPending))return;liveTimer=setTimeout(()=>{liveTimer=0;if(closed||!powered){livePending=false;bankPending=false;return}if(busy){scheduleLive();return}if(view==="bank"&&bankPending){bankPending=false;livePending=false;if(!send(7)){bankPending=true;scheduleLive()}return}bankPending=false;if(view!=="thread"&&view!=="messages"){livePending=false;return}if(!livePending)return;livePending=false;if(view==="thread")send(3,peer,0,"",true);else send(2)},450)}
-function alert(count,isMoney,bank,muted,senderNumber){unread=count;balance=bank;if(!muted)notice(isMoney?"Banka transferi geldi.":"Yeni mesaj aldın.");if(isMoney&&view==="bank"){bankPending=true;scheduleLive()}if(!isMoney&&(view==="messages"||(view==="thread"&&(!senderNumber||senderNumber===peer)))){livePending=true;scheduleLive()}render()}
-function close(){if(bridge&&!closed){closed=true;clearInterval(retry);clearInterval(clockTimer);clearTimeout(liveTimer);bridge.emit("savana:close",1)}}
+function scheduleLive(){if(airplane||liveTimer||closed||(!livePending&&!bankPending))return;liveTimer=setTimeout(()=>{liveTimer=0;if(closed||!powered){livePending=false;bankPending=false;return}if(busy){scheduleLive();return}if(view==="bank"&&bankPending){bankPending=false;livePending=false;if(!send(7)){bankPending=true;scheduleLive()}return}bankPending=false;if(view!=="thread"&&view!=="messages"){livePending=false;return}if(!livePending)return;livePending=false;if(view==="thread")send(3,peer,0,"",true);else send(2)},450)}
+function alert(count,isMoney,bank,muted,senderNumber){unread=count;balance=bank;if(!muted&&!airplane)notice(isMoney?"Banka transferi geldi.":"Yeni mesaj aldın.");if(isMoney&&view==="bank"){bankPending=true;scheduleLive()}if(!isMoney&&(view==="messages"||(view==="thread"&&(!senderNumber||senderNumber===peer)))){livePending=true;scheduleLive()}render()}
+function close(){if(bridge&&!closed){closed=true;clearInterval(retry);clearInterval(clockTimer);clearTimeout(liveTimer);clearTimeout(socialLiveTimer);bridge.emit("savana:close",1)}}
 $("dial-form").onsubmit=e=>{e.preventDefault();dial(num($("dial-number").value))};
 document.querySelectorAll("[data-digit]").forEach(b=>b.onclick=()=>{const field=$("dial-number");if(field.value.length<7)field.value+=b.dataset.digit});
 $("dial-delete").onclick=()=>{$("dial-number").value=$("dial-number").value.slice(0,-1)};
@@ -142,7 +146,7 @@ $("message-form").onsubmit=e=>{
 };
 $("transfer-form").onsubmit=e=>{e.preventDefault();const n=num($("transfer-number").value),amount=Number($("amount").value);if(!n||n===number||!Number.isInteger(amount)||amount<1||amount>balance)return notice("Numara veya tutar geçersiz.");if(send(8,n,amount))$("amount").value=""};
 $("older").onclick=()=>{if(nextBefore)send(3,peer,nextBefore)};$("back").onclick=back;$("refresh").onclick=refresh;$("home-button").onclick=home;$("close").onclick=close;
-$("silent").onclick=()=>send(9,1,silent?0:1);$("theme").onclick=()=>send(9,3,theme?0:1);$("wall").onclick=()=>send(9,4,(wallpaper+1)%3);$("power-off").onclick=()=>send(9,2,0);$("power-on").onclick=()=>send(9,2,1);
+$("airplane").onclick=()=>send(9,5,airplane?0:1);for(let i=0;i<4;i++)$("avatar-"+i).onclick=()=>send(9,6,i);for(let i=0;i<3;i++)$("wall-"+i).onclick=()=>send(9,4,i);$("silent").onclick=()=>send(9,1,silent?0:1);$("theme").onclick=()=>send(9,3,theme?0:1);$("wall").onclick=()=>send(9,4,(wallpaper+1)%3);$("power-off").onclick=()=>send(9,2,0);$("power-on").onclick=()=>send(9,2,1);
 document.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>openPage(b.dataset.app));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close()}else if(callMode&&!e.repeat&&!/INPUT|TEXTAREA/.test(e.target?.tagName||"")){const key=e.key.toLowerCase();if(key==="n"||(key==="y"&&callMode===2)){e.preventDefault();send(key==="y"?13:14)}}});document.addEventListener("contextmenu",e=>e.preventDefault(),{capture:true});
 let taxiStatus=0,taxiDuty=false,taxiDestination=null;
@@ -192,5 +196,30 @@ function saleRow(id,name,plate,price,km,hp,color,tax,seller,mine,phone){saleRows
 function saleEnd(){if(view!=="sales")return;const wrap=$("sale-list");wrap.replaceChildren();const search=$("sale-search").value.toLocaleLowerCase("tr-TR");for(const v of saleRows){const plate="SVN"+String(v.plate).padStart(5,"0");if(!(v.name+" "+plate+" "+v.seller).toLocaleLowerCase("tr-TR").includes(search))continue;const r=row(v.name+" · "+plate,money(v.price)+" · "+v.seller);r.append(el("p","",v.km+" km · Motor %"+v.hp+" · Renk "+v.color+" · Vergi "+money(v.tax)));if(v.mine)r.append(btn("İlanı kaldır",()=>send(35,v.id)));else if(v.phone>0)r.append(btn("Telefonla ara",()=>dial(v.phone)),btn("SMS bırak",()=>openThread(v.phone)));else r.append(el("p","","Satıcının aktif hattı yok."));wrap.append(r)}if(!wrap.children.length)wrap.append(el("p","","İlan bulunmuyor."));setBusy(false);render()}
 $("sale-search").oninput=saleEnd;
 
-function handshake(){if(loaded||closed)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;if(!bridge){bridge=b;b.on("savana:phone",state);b.on("savana:billsstart",billsStart);b.on("savana:billrow",billRow);b.on("savana:billsend",billsEnd);b.on("savana:myvehicles",myVehicles);b.on("savana:salestart",saleStart);b.on("savana:salerow",saleRow);b.on("savana:saleend",saleEnd);b.on("savana:propertygps",gpsUpdate);b.on("savana:taxi",taxiUpdate);b.on("savana:taximap",taxiMapUpdate);b.on("savana:taxisearchstart",taxiSearchStart);b.on("savana:taxiresult",taxiSearchRow);b.on("savana:taxisearchend",taxiSearchEnd);b.on("savana:call",callUpdate);b.on("savana:callhistory",callHistory);b.on("savana:callrow",callRow);b.on("savana:phlist",startList);b.on("savana:phcontact",contact);b.on("savana:phmessage",message);b.on("savana:phbank",bankRow);b.on("savana:phlistend",endList);b.on("savana:phalert",alert);b.on("savana:notice",m=>{notice(m);setBusy(false);render()});b.on("cef:escape_menu",v=>{if(v)close()})}b.emit("savana:ready",1)}
+// Server-authoritative Twitter. A feed/detail batch is committed only to the matching visible view.
+let twitterPane="feed",selectedPost=0,selectedMedia=0,feedCursor=0,commentCursor=0,socialAdmin=false,socialBatch=null,socialLiveTimer=0;
+const feedTweets=new Map(),detailComments=new Map();
+const initials=name=>String(name).replace(/_/g," ").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toLocaleUpperCase("tr-TR");
+function socialRender(){for(const p of ["feed","post","comments"])setHidden("twitter-"+p,twitterPane!==p);setText("twitter-name",profileName);setText("twitter-handle",number?"@"+number:"");setText("twitter-avatar",initials(profileName));for(let i=0;i<4;i++)$("twitter-avatar").classList.toggle("avatar-"+i,avatar===i);setHidden("twitter-feed-more",!feedCursor);setHidden("twitter-comment-more",!commentCursor)}
+function socialIdentity(v){const r=el("div","twitter-identity"),a=el("span","twitter-avatar avatar-"+v.avatar,initials(v.name)),n=el("div");n.append(el("strong","",v.name.replace(/_/g," ")));r.append(a,n,el("time","",stamp(v.at)));return r}
+function socialMedia(id){return el("div","twitter-media-card media-"+id)}
+function removeSocial(post,comment){let armed=false;const b=btn("Kaldır",()=>{if(!armed){armed=true;b.textContent="Onayla";return}send(48,post,comment)});return b}
+function openTweet(id){if(busy)return;selectedPost=id;commentCursor=0;detailComments.clear();$("twitter-detail-post").replaceChildren();$("twitter-comment-list").replaceChildren();$("twitter-reply").value="";twitterPane="comments";render();send(44,id)}
+function tweetCard(v,detail){const r=el("article","twitter-tweet");r.append(socialIdentity(v));if(v.body)r.append(el("p","twitter-content",v.body));if(v.media>=1&&v.media<=6)r.append(socialMedia(v.media));const actions=el("div","twitter-actions");const like=btn((v.liked?"♥ ":"♡ ")+v.likes,()=>send(46,v.id,v.liked?0:1,detail?"1":""));like.className=v.liked?"liked":"";actions.append(like,btn("Yorum "+v.comments,()=>{if(!detail)openTweet(v.id)}));if(v.mine||socialAdmin)actions.append(removeSocial(v.id,0));r.append(actions);return r}
+function commentCard(v){const r=el("article","twitter-tweet twitter-reply-card");r.append(socialIdentity(v),el("p","twitter-content",v.body));if(v.mine||socialAdmin){const a=el("div","twitter-actions");a.append(removeSocial(selectedPost,v.id));r.append(a)}return r}
+function socialStart(post,before,rows,admin){socialBatch={post,before,rows,admin,tweets:[],comments:[]}}
+function socialTweet(id,name,hex,media,at,likes,liked,comments,mine,ava){if(socialBatch)socialBatch.tweets.push({id,name:String(name),body:decode(hex),media,at,likes,liked,comments,mine,avatar:ava})}
+function socialComment(id,name,hex,at,mine,ava){if(socialBatch)socialBatch.comments.push({id,name:String(name),body:decode(hex),at,mine,avatar:ava})}
+function socialEnd(post,before,rows){const batch=socialBatch;socialBatch=null;setBusy(false);if(!batch||batch.post!==post||batch.before!==before||view!=="twitter"){render();return}socialAdmin=!!batch.admin;if(!post&&twitterPane==="feed"){const wrap=$("twitter-feed-list"),top=wrap.scrollTop;if(!before)feedTweets.clear();for(const v of batch.tweets)feedTweets.set(v.id,v);wrap.replaceChildren(...Array.from(feedTweets.values(),v=>tweetCard(v,false)));if(!feedTweets.size)wrap.append(el("p","","Henüz tweet yok."));feedCursor=rows===20&&batch.tweets.length?batch.tweets[batch.tweets.length-1].id:0;wrap.scrollTop=top}else if(post===selectedPost&&twitterPane==="comments"){const wrap=$("twitter-comment-list");if(!batch.tweets.length){$("twitter-detail-post").replaceChildren(el("p","","Tweet artık mevcut değil."));wrap.replaceChildren();commentCursor=0;render();return}$("twitter-detail-post").replaceChildren(tweetCard(batch.tweets[0],true));if(!before)detailComments.clear();for(const v of batch.comments)detailComments.set(v.id,v);wrap.replaceChildren(...Array.from(detailComments.values(),commentCard));if(!detailComments.size)wrap.append(el("p","","Henüz yanıt yok."));commentCursor=rows===20&&batch.comments.length?batch.comments[batch.comments.length-1].id:0}render()}
+function socialAck(action,id){if(action===45){$("twitter-post-content").value="";chooseMedia(0);socialCount();if(view==="twitter")twitterPane="feed"}if(action===47)$("twitter-reply").value="";if(action===48&&!id&&view==="twitter")twitterPane="feed";render()}
+function socialPulse(post,kind){if(closed||!powered||airplane)return;if(kind===1&&!silent&&view!=="twitter")notice("Twitter'da yeni tweet var.");if(view!=="twitter"||twitterPane==="post"||(twitterPane==="comments"&&selectedPost!==post)||socialLiveTimer)return;function update(){socialLiveTimer=0;if(closed||!powered||airplane||view!=="twitter"||twitterPane==="post")return;if(busy){socialLiveTimer=setTimeout(update,600);return}refresh()}socialLiveTimer=setTimeout(update,600)}
+function chooseMedia(id){selectedMedia=id;const wrap=$("twitter-media-preview");wrap.replaceChildren();if(id)wrap.append(socialMedia(id));setHidden("twitter-media-preview",!id);setHidden("twitter-media-clear",!id);setHidden("twitter-media-picker",true)}
+function mediaPicker(start){const wrap=$("twitter-media-picker");wrap.replaceChildren();for(let i=start;i<start+3;i++){const b=btn((start===1?"Fotoğraf ":"GIF ")+(i-start+1),()=>chooseMedia(i));b.className="twitter-media-card media-"+i;wrap.append(b)}setHidden("twitter-media-picker",false)}
+function socialCount(){setText("twitter-char-count",Array.from($("twitter-post-content").value).length+"/280")}
+function socialText(value){const text=String(value).trim();if(Array.from(text).length>280||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(text))return null;return encode(text)}
+$("twitter-compose-open").onclick=()=>{if(busy)return;twitterPane="post";render()};$("twitter-post-content").oninput=socialCount;$("twitter-media-photo").onclick=()=>mediaPicker(1);$("twitter-media-gif").onclick=()=>mediaPicker(4);$("twitter-media-clear").onclick=()=>chooseMedia(0);
+$("twitter-post-send").onclick=()=>{const hex=socialText($("twitter-post-content").value);if(hex===null||(!hex&&!selectedMedia))return notice("En fazla 280 karakter veya bir medya seç.");send(45,selectedMedia,0,hex)};
+$("twitter-reply-send").onclick=()=>{const hex=socialText($("twitter-reply").value);if(!hex)return notice("1–280 karakterlik bir yanıt yaz.");send(47,selectedPost,0,hex)};
+$("twitter-feed-more").onclick=()=>{if(feedCursor)send(43,feedCursor)};$("twitter-comment-more").onclick=()=>{if(commentCursor)send(44,selectedPost,commentCursor)};
+function handshake(){if(loaded||closed)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;if(!bridge){bridge=b;b.on("savana:phone",state);b.on("savana:socialstart",socialStart);b.on("savana:socialtweet",socialTweet);b.on("savana:socialcomment",socialComment);b.on("savana:socialend",socialEnd);b.on("savana:socialack",socialAck);b.on("savana:socialpulse",socialPulse);b.on("savana:billsstart",billsStart);b.on("savana:billrow",billRow);b.on("savana:billsend",billsEnd);b.on("savana:myvehicles",myVehicles);b.on("savana:salestart",saleStart);b.on("savana:salerow",saleRow);b.on("savana:saleend",saleEnd);b.on("savana:propertygps",gpsUpdate);b.on("savana:taxi",taxiUpdate);b.on("savana:taximap",taxiMapUpdate);b.on("savana:taxisearchstart",taxiSearchStart);b.on("savana:taxiresult",taxiSearchRow);b.on("savana:taxisearchend",taxiSearchEnd);b.on("savana:call",callUpdate);b.on("savana:callhistory",callHistory);b.on("savana:callrow",callRow);b.on("savana:phlist",startList);b.on("savana:phcontact",contact);b.on("savana:phmessage",message);b.on("savana:phbank",bankRow);b.on("savana:phlistend",endList);b.on("savana:phalert",alert);b.on("savana:notice",m=>{notice(m);setBusy(false);render()});b.on("cef:escape_menu",v=>{if(v)close()})}b.emit("savana:ready",1)}
 render();clockTimer=setInterval(clock,1000);retry=setInterval(handshake,1000);handshake();

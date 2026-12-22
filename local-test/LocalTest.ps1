@@ -153,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 39) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 40) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -182,6 +182,7 @@ try {
     if ($installedSchema -lt 37) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/037_classifieds_door.sql') -Raw) }
     if ($installedSchema -lt 38) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/038_news_tolls.sql') -Raw) }
     if ($installedSchema -lt 39) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/039_vehicle_safety_wounds.sql') -Raw) }
+    if ($installedSchema -lt 40) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/040_phone_social.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -213,6 +214,9 @@ GRANT SELECT, INSERT, UPDATE ON savana.news_points TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.news_requests TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.toll_points TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_profiles TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.phone_tweets TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON savana.phone_tweet_likes TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.phone_tweet_comments TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.character_medical TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON savana.phone_contacts TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_messages TO 'savana_app'@'localhost';
@@ -299,6 +303,9 @@ GRANT SELECT, INSERT, UPDATE ON savana.news_points TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.news_requests TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.toll_points TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_profiles TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.phone_tweets TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, DELETE ON savana.phone_tweet_likes TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.phone_tweet_comments TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.character_medical TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE, DELETE ON savana.phone_contacts TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.phone_messages TO 'savana_app'@'127.0.0.1';
@@ -604,6 +611,18 @@ INSERT INTO phone_calls(caller_id,receiver_id,caller_number,receiver_number,stat
 UPDATE phone_calls SET status=1,answered_at=12350,ended_at=12360 WHERE caller_id=@c AND receiver_id=@r;
 SELECT IF((SELECT COUNT(*) FROM phone_calls WHERE caller_id=@c AND receiver_id=@r AND status=1 AND ended_at-answered_at=10)=1,'CALL_SQL_OK','CALL_SQL_FAIL');
 INSERT INTO phone_contacts(owner_id,number,name_hex) VALUES(@c,@num2,'4672616e6b');
+SAVEPOINT phone_social_test;
+UPDATE phone_contacts SET favorite=1 WHERE owner_id=@c AND number=@num2;
+UPDATE phone_profiles SET airplane=1,avatar=3 WHERE character_id=@r;
+INSERT INTO phone_tweets(author_id,body_hex,media,created_at) VALUES(@c,'c59f',4,12345);
+SET @tweet=LAST_INSERT_ID();
+INSERT IGNORE INTO phone_tweet_likes(tweet_id,character_id,created_at) VALUES(@tweet,@r,12345),(@tweet,@r,12346);
+INSERT INTO phone_tweet_comments(tweet_id,author_id,body_hex,created_at) VALUES(@tweet,@r,'74657374',12346);
+SELECT IF((SELECT favorite FROM phone_contacts WHERE owner_id=@c AND number=@num2)=1 AND (SELECT airplane=1 AND avatar=3 FROM phone_profiles WHERE character_id=@r) AND (SELECT COUNT(*) FROM phone_tweet_likes WHERE tweet_id=@tweet)=1 AND (SELECT COUNT(*) FROM phone_tweet_comments WHERE tweet_id=@tweet AND hidden_at=0)=1 AND (SELECT body_hex='c59f' AND media=4 FROM phone_tweets WHERE id=@tweet),'PHONE_SOCIAL_OK','PHONE_SOCIAL_FAIL');
+UPDATE phone_tweet_comments SET hidden_at=12347,hidden_by=@r WHERE tweet_id=@tweet AND author_id=@r;
+UPDATE phone_tweets SET hidden_at=12347,hidden_by=@c WHERE id=@tweet AND author_id=@c;
+SELECT IF((SELECT COUNT(*) FROM phone_tweets WHERE id=@tweet AND hidden_at=0)=0 AND (SELECT COUNT(*) FROM phone_tweet_comments WHERE tweet_id=@tweet AND hidden_at=0)=0,'PHONE_SOCIAL_HIDE_OK','PHONE_SOCIAL_HIDE_FAIL');
+ROLLBACK TO SAVEPOINT phone_social_test;
 INSERT INTO phone_messages(sender_id,receiver_id,body_hex,created_at) VALUES(@c,@r,'4d657268616261',12345);
 SELECT IF((SELECT COUNT(*) FROM phone_messages WHERE receiver_id=p.character_id AND read_at=0)=1 AND p.number=@num2,'PHONE_PROFILE_OK','PHONE_PROFILE_FAIL')
 FROM phone_profiles p JOIN character_inventory i ON i.character_id=p.character_id AND i.item_id=4 AND i.quantity>0 WHERE p.character_id=@r;
@@ -731,7 +750,7 @@ ROLLBACK;
             if ($smokeResults -notcontains $marker) { throw "Binco SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: Binco wallet audit, duplicate rejection, wardrobe isolation, accessory edits and rollback.'
-        foreach ($marker in @('PHONEFIT_SQL_OK','PHONEFIT_ROLLBACK_OK','SERVICE_SQL_OK','SERVICE_ROLLBACK_OK','ECONOMY_SQL_OK','ECONOMY_ROLLBACK_OK','DYNAMIC_BIZ_OK','DYNAMIC_BIZ_ARCHIVE_OK','PHONE_THREAD_INDEX_OK','V23_SQL_OK','V23_ROLLBACK_OK','BETA_SQL_OK','BETA_ROLLBACK_OK','CITY_SQL_OK','CITY_RELEASE_OK','CITY_ROLLBACK_OK','GOV_SQL_OK','GOV_ROLLBACK_OK','SALE_SQL_OK','SALE_ROLLBACK_OK')) {
+        foreach ($marker in @('PHONEFIT_SQL_OK','PHONEFIT_ROLLBACK_OK','SERVICE_SQL_OK','SERVICE_ROLLBACK_OK','ECONOMY_SQL_OK','ECONOMY_ROLLBACK_OK','DYNAMIC_BIZ_OK','DYNAMIC_BIZ_ARCHIVE_OK','PHONE_THREAD_INDEX_OK','PHONE_SOCIAL_OK','PHONE_SOCIAL_HIDE_OK','V23_SQL_OK','V23_ROLLBACK_OK','BETA_SQL_OK','BETA_ROLLBACK_OK','CITY_SQL_OK','CITY_RELEASE_OK','CITY_ROLLBACK_OK','GOV_SQL_OK','GOV_ROLLBACK_OK','SALE_SQL_OK','SALE_ROLLBACK_OK')) {
             if ($smokeResults -notcontains $marker) { throw "Phone prop SQL smoke failed: $marker" }
         }
         Write-Host 'PASS: phone pose, economy, dynamic business creation/edit/archive and rollback.'

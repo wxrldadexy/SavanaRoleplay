@@ -91,11 +91,11 @@ stock PhoneSeed(playerid)
     return InvSQL(query) ? 1 : 0;
 }
 // Request-local only. A profile without its inventory handset cannot authorize an action.
-enum E_PHONE_PROFILE { PH_NUMBER, PH_SILENT, PH_POWERED, PH_THEME, PH_WALLPAPER, PH_UNREAD }
+enum E_PHONE_PROFILE { PH_NUMBER, PH_SILENT, PH_POWERED, PH_THEME, PH_WALLPAPER, PH_UNREAD, PH_AIRPLANE, PH_AVATAR }
 stock bool:PhoneProfile(charid,profile[E_PHONE_PROFILE],bool:countUnread)
 {
-    new query[384];
-    mysql_format(gDB,query,sizeof query,"SELECT COALESCE(p.number,0) AS num,p.silent,p.powered,p.theme,p.wallpaper,%s AS unread_count FROM phone_profiles p JOIN character_inventory i ON i.character_id=p.character_id AND i.item_id=4 AND i.quantity>0 WHERE p.character_id=%d",
+    new query[512];
+    mysql_format(gDB,query,sizeof query,"SELECT COALESCE(p.number,0) AS num,p.silent,p.powered,p.theme,p.wallpaper,p.airplane,p.avatar,%s AS unread_count FROM phone_profiles p JOIN character_inventory i ON i.character_id=p.character_id AND i.item_id=4 AND i.quantity>0 WHERE p.character_id=%d",
         countUnread ? "(SELECT COUNT(*) FROM phone_messages WHERE receiver_id=p.character_id AND read_at=0)" : "0",charid);
     new Cache:r=mysql_query(gDB,query);
     new bool:ok=r!=MYSQL_INVALID_CACHE && mysql_errno(gDB)==0 && cache_num_rows()==1;
@@ -107,6 +107,7 @@ stock bool:PhoneProfile(charid,profile[E_PHONE_PROFILE],bool:countUnread)
         cache_get_value_name_int(0,"theme",profile[PH_THEME]);
         cache_get_value_name_int(0,"wallpaper",profile[PH_WALLPAPER]);
         cache_get_value_name_int(0,"unread_count",profile[PH_UNREAD]);
+        cache_get_value_name_int(0,"airplane",profile[PH_AIRPLANE]);cache_get_value_name_int(0,"avatar",profile[PH_AVATAR]);
     }
     if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
     return ok;
@@ -222,9 +223,10 @@ stock PhoneSendProfile(playerid,const profile[E_PHONE_PROFILE])
         if(gPhoneHeld[playerid] && !IsPlayerAttachedObjectSlotUsed(playerid,PHONE_ANIM_SLOT))
             gPhoneAttached[playerid]=PhonePropAttach(playerid);
     }
+    new display[25];CharDisplayName(gCharName[playerid],display,sizeof display);
     gPhoneRevision[playerid]++;
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:phone",CEF_INT(profile[PH_NUMBER]),CEF_INT(profile[PH_SILENT]),CEF_INT(profile[PH_POWERED]),
-        CEF_INT(profile[PH_THEME]),CEF_INT(profile[PH_WALLPAPER]),CEF_INT(gBankBalance[playerid]),CEF_INT(profile[PH_UNREAD]),CEF_INT(gPhoneRevision[playerid]));
+        CEF_INT(profile[PH_THEME]),CEF_INT(profile[PH_WALLPAPER]),CEF_INT(gBankBalance[playerid]),CEF_INT(profile[PH_UNREAD]),CEF_INT(gPhoneRevision[playerid]),CEF_INT(profile[PH_AIRPLANE]),CEF_INT(profile[PH_AVATAR]),CEF_STR(display));
     CallEmit(playerid);
     return 1;
 }
@@ -249,7 +251,7 @@ stock bool:PhoneHex(const value[],maxlen)
 stock PhoneList(playerid,kind,a,b,unread,peer=0)
 {
     new query[1024],id=gCharId[playerid];
-    if(kind==1)mysql_format(gDB,query,sizeof query,"SELECT number,name_hex FROM phone_contacts WHERE owner_id=%d ORDER BY number LIMIT 100",id);
+    if(kind==1)mysql_format(gDB,query,sizeof query,"SELECT number,name_hex,favorite FROM phone_contacts WHERE owner_id=%d ORDER BY number LIMIT 100",id);
     else if(kind==2)mysql_format(gDB,query,sizeof query,"SELECT m.id,m.sender_id,m.receiver_id,m.body_hex,m.created_at,m.read_at,p.number FROM phone_messages m JOIN (SELECT peer,MAX(last_id) AS last_id FROM (SELECT receiver_id AS peer,MAX(id) AS last_id FROM phone_messages WHERE sender_id=%d GROUP BY receiver_id UNION ALL SELECT sender_id AS peer,MAX(id) AS last_id FROM phone_messages WHERE receiver_id=%d GROUP BY sender_id) grouped GROUP BY peer ORDER BY last_id DESC LIMIT 50) latest ON latest.last_id=m.id JOIN phone_profiles p ON p.character_id=latest.peer ORDER BY m.id DESC",id,id);
     else if(kind==3)
     {
@@ -268,8 +270,8 @@ stock PhoneList(playerid,kind,a,b,unread,peer=0)
     {
         if(kind==1)
         {
-            new n,hex[257];cache_get_value_name_int(i,"number",n);cache_get_value_name(i,"name_hex",hex,sizeof hex);
-            CEF_EmitEvent(playerid,browserid,"savana:phcontact",CEF_INT(n),CEF_STR(hex));
+            new n,favorite,hex[257];cache_get_value_name_int(i,"number",n);cache_get_value_name_int(i,"favorite",favorite);cache_get_value_name(i,"name_hex",hex,sizeof hex);
+            CEF_EmitEvent(playerid,browserid,"savana:phcontact",CEF_INT(n),CEF_STR(hex),CEF_INT(favorite));
         }
         else if(kind==7)
         {
@@ -296,7 +298,7 @@ stock PhoneAlert(charid,bool:money=false,senderNumber=0,playerid=INVALID_PLAYER_
     if(playerid==INVALID_PLAYER_ID || gCharId[playerid]!=charid)return 1;
     new profile[E_PHONE_PROFILE];
     new bool:visible=gCefMode[playerid]==PHONE_MODE && gCefPage[playerid];
-    if(!PhoneProfile(charid,profile,visible)||!profile[PH_NUMBER]||!profile[PH_POWERED])return 1;
+    if(!PhoneProfile(charid,profile,visible)||!profile[PH_NUMBER]||!profile[PH_POWERED]||profile[PH_AIRPLANE])return 1;
     if(!profile[PH_SILENT])SendClientMessage(playerid,COLOR_INFO,money?"Savana Mobil | Banka hesabiniza transfer geldi.":"Savana Mobil | Yeni SMS aldiniz.");
     if(visible)
     {
@@ -342,6 +344,8 @@ stock bool:PhoneStoreSms(id,peer,const hex[])
     mysql_format(gDB,query,sizeof query,"INSERT INTO phone_messages(sender_id,receiver_id,body_hex,created_at) VALUES(%d,%d,'%e',%d)",id,peer,hex,gettime());
     return InvSQL(query,1);
 }
+#include <savana_phone_social>
+
 stock PhoneAction(playerid,action,a,b,revision,const hex[])
 {
     if(!PhoneValid(playerid))return SavanaCefClose(playerid);
@@ -360,17 +364,33 @@ stock PhoneAction(playerid,action,a,b,revision,const hex[])
         else if(a==2 && b>=0 && b<=1)mysql_format(gDB,query,sizeof query,"UPDATE phone_profiles SET powered=%d WHERE character_id=%d",b,id);
         else if(a==3 && b>=0 && b<=1)mysql_format(gDB,query,sizeof query,"UPDATE phone_profiles SET theme=%d WHERE character_id=%d",b,id);
         else if(a==4 && b>=0 && b<=2)mysql_format(gDB,query,sizeof query,"UPDATE phone_profiles SET wallpaper=%d WHERE character_id=%d",b,id);
+        else if(a==5 && b>=0 && b<=1)mysql_format(gDB,query,sizeof query,"UPDATE phone_profiles SET airplane=%d WHERE character_id=%d",b,id);
+        else if(a==6 && b>=0 && b<=3)mysql_format(gDB,query,sizeof query,"UPDATE phone_profiles SET avatar=%d WHERE character_id=%d",b,id);
         else return PhoneNotice(playerid,"Gecersiz ayar.");
         if(!InvSQL(query))return PhoneNotice(playerid,"Ayar kaydedilemedi.");
-        if(a==2&&b==0){CallFinish(playerid,4);TaxiResetPlayer(playerid);PropertyGpsReset(playerid);}
+        if((a==2&&b==0)||(a==5&&b==1)){CallFinish(playerid,4);TaxiResetPlayer(playerid);PropertyGpsReset(playerid);}
         if(a==1)CallSilentSet(playerid,b);
         return PhoneSnapshot(playerid);
     }
+    if(profile[PH_AIRPLANE])return PhoneNotice(playerid,"Ucak modu acik. Ayarlardan kapatin.");
     if(action==41){if(!profile[PH_POWERED]||!number)return PhoneNotice(playerid,"Telefon hatti gerekli.");return TaxiSearch(playerid,hex);}
     if(action>=21&&action<=24){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return PhoneGpsAction(playerid,action,a);}
     if(action>=33&&action<=40){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return PhoneSaleAction(playerid,action,a,b);}
     if(action>=25&&action<=30){if(!profile[PH_POWERED])return PhoneNotice(playerid,"Telefon acik olmali.");return action<=26?PhoneBillAction(playerid,action,a):PhoneVehicleAction(playerid,action,a);}
-    if(!profile[PH_POWERED] || !number)return PhoneNotice(playerid,"Telefon acik ve hat aktif olmali.");
+    if(!profile[PH_POWERED] || (!number&&action!=7))return PhoneNotice(playerid,"Telefon acik ve hat aktif olmali.");
+    if(action>=43&&action<=48)
+    {
+        if(action>=45){new t=GetTickCount();if(gPhoneLastAction[playerid]&&t-gPhoneLastAction[playerid]<800)return PhoneNotice(playerid,"Biraz bekleyip tekrar deneyin.");gPhoneLastAction[playerid]=t;}
+        return SocialAction(playerid,action,a,b,hex);
+    }
+    if(action==42)
+    {
+        if(a<PHONE_FIRST||a>PHONE_LAST||b<0||b>1)return PhoneNotice(playerid,"Gecersiz favori.");
+        new q[192];mysql_format(gDB,q,sizeof q,"UPDATE phone_contacts SET favorite=%d WHERE owner_id=%d AND number=%d",b,id,a);
+        if(!InvSQL(q))return PhoneNotice(playerid,"Favori kaydedilemedi.");
+        return PhoneList(playerid,1,0,0,PhoneUnread(id));
+    }
+    if(action==11)PhoneList(playerid,1,0,0,PhoneUnread(id));
     if(action>=18&&action<=20)return PhoneNotice(playerid,"Sehir ilanlari SNVNEWS tarafindan sohbette yayinlanir.");
     if((action>=15&&action<=17)||action==31||action==32)return TaxiPhoneAction(playerid,action,a,b);
     if(action>=11&&action<=14)return CallAction(playerid,action,a,number,profile[PH_SILENT]);

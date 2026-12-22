@@ -141,7 +141,7 @@ stock CallDial(playerid,target,number,silent){
     new other=PhoneFind(target);
     if(number<PHONE_FIRST||number>PHONE_LAST||!other||other==gCharId[playerid])return CallMessage(playerid,"Gecersiz numara veya aktif hat yok.");
     new p=PhoneOnline(other),receiver[E_PHONE_PROFILE],status;
-    if(p==INVALID_PLAYER_ID||!CallCanUse(p)||!PhoneProfile(other,receiver,false)||receiver[PH_NUMBER]!=target||!receiver[PH_POWERED])status=5;
+    if(p==INVALID_PLAYER_ID||!CallCanUse(p)||!PhoneProfile(other,receiver,false)||receiver[PH_NUMBER]!=target||!receiver[PH_POWERED]||receiver[PH_AIRPLANE])status=5;
     else if(gCallMode[p])status=6;
     new id=CallInsert(gCharId[playerid],other,number,target,status);
     if(!id)return CallMessage(playerid,"Arama baslatilamadi.");
@@ -238,3 +238,4 @@ stock CallStop(){
     for(new i,limit=PlayerSlotLimit();i<limit;i++)if(gCallMode[i])CallFinish(i,4);
     return 1;
 }
+
