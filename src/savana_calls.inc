@@ -10,7 +10,7 @@ new gCallAutoPhoneBrowser[MAX_PLAYERS];
 #define CALL_ALIAS_HEX (256)
 new gCallAlias[MAX_PLAYERS][CALL_ALIAS_HEX / 4 + 1];
 new gCallTimer;
-stock CallSilentSet(playerid,value){gCallSilent[playerid]=value;return 1;}
+stock CallSilentSet(playerid,value){gCallSilent[playerid]=value;if(value&&gCallMode[playerid]==2)PhoneRingStop(playerid);return 1;}
 stock CallMode(playerid){return gCallMode[playerid];}
 stock CallNumber(playerid){return gCallNumber[playerid];}
 stock CallMessage(playerid,const msg[]){
@@ -102,6 +102,7 @@ stock CallPoseUpdate(playerid)
     return 1;
 }
 stock CallReset(playerid){
+    if(gCallMode[playerid]==2){PhoneRingStop(playerid);if(IsPlayerConnected(playerid))SetPlayerChatBubble(playerid," ",0x92D39AFF,15.0,1);}
     gCallAutoPhoneBrowser[playerid]=0;
     gCallMode[playerid]=0;gCallPeer[playerid]=INVALID_PLAYER_ID;gCallGen[playerid]=0;gCallId[playerid]=0;gCallNumber[playerid]=0;gCallUntil[playerid]=0;gCallSince[playerid]=0;gCallSilent[playerid]=0;gCallRing[playerid]=0;
     gCallAlias[playerid][0]=EOS;
@@ -140,8 +141,10 @@ stock CallInsert(caller,receiver,fromNumber,toNumber,status){
     return id;
 }
 stock CallRing(playerid){
-    if(gCallMode[playerid]==2&&!gCallSilent[playerid]&&gettime()-gCallRing[playerid]>=4){
-        gCallRing[playerid]=gettime();PlayerPlaySound(playerid,1052,0.0,0.0,0.0);
+    if(gCallMode[playerid]==2&&gettime()-gCallRing[playerid]>=4){
+        gCallRing[playerid]=gettime();
+        SetPlayerChatBubble(playerid,"* Telefonu \xE7;almaktad\xFD;r.",0x92D39AFF,15.0,4000);
+        if(!gCallSilent[playerid])PhoneSoundNear(playerid,1052);
     }
     return 1;
 }
@@ -187,7 +190,7 @@ stock CallAccept(playerid){
     new p=gCallPeer[playerid],now=gettime(),query[192];
     mysql_format(gDB,query,sizeof query,"UPDATE phone_calls SET status=1,answered_at=%d WHERE id=%d AND status=0 AND ended_at=0",now,gCallId[playerid]);
     if(!InvSQL(query,1))return CallFinish(playerid,4);
-    gCallMode[playerid]=3;gCallMode[p]=3;gCallSince[playerid]=now;gCallSince[p]=now;
+    PhoneRingStop(playerid);SetPlayerChatBubble(playerid," ",0x92D39AFF,15.0,1);gCallMode[playerid]=3;gCallMode[p]=3;gCallSince[playerid]=now;gCallSince[p]=now;
     gCallAutoPhoneBrowser[playerid]=0;gCallAutoPhoneBrowser[p]=0;
     // Publish the connected timer before lowering the phone; then release to RP chat.
     CallEmit(playerid);CallEmit(p);

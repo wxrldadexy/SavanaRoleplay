@@ -43,8 +43,26 @@ function call(mode,n,seconds,hex,phoneVisible=0){
 function vehicle(mode,speed,fuel,health,heading=0,zone=""){setText("vehicle-compass",["N","NW","W","SW","S","SE","E","NE"][Math.round(((Number(heading)||0)%360+360)%360/45)%8]);setText("vehicle-zone",String(zone||""));vehicleMode=Number(mode)||0;setHidden("vehicle-hud",modal||!vehicleMode);setText("speed",String(Math.max(0,Number(speed)||0)));setHidden("vehicle-stats",vehicleMode!==1);setHidden("exam-hud",vehicleMode!==2);setText("vehicle-fuel",number(fuel)+"%");setText("vehicle-health",number(health)+"%")}
 function taxiMeter(mode,fare){taxiMode=Number(mode)||0;setHidden("taximeter",modal||!taxiMode);setText("taxi-meter-value",mode===3?"$"+Math.max(0,Number(fare)||0):mode===2?"Müşteri alınıyor":"Çağrı bekleniyor")}
 function modalState(hidden){setHidden("taximeter",!!hidden||!taxiMode);modal=!!hidden;setHidden("hud",modal||!received);setHidden("rpchat",modal);setHidden("vehicle-hud",modal||!vehicleMode)}
+// Short original, bounded handset sounds. Only the server-authorized nearby
+// event can play a tone; the distance gain is already calculated server-side.
+let phoneAudio=null,phoneTone=null;
+function stopPhoneRing(source){if(phoneTone&&phoneTone.kind===1&&phoneTone.source===source){try{phoneTone.gain.disconnect()}catch{}phoneTone=null}}
+function phoneSound(source,kind,volume){
+ if(!Number.isInteger(source)||![1,2].includes(kind)||!Number.isFinite(volume)||volume<=0)return;
+ try{
+  const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
+  if(!phoneAudio)phoneAudio=new Context();const ctx=phoneAudio;if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+  if(phoneTone&&ctx.currentTime<phoneTone.until)return;
+  const gain=ctx.createGain();gain.gain.value=Math.min(1,volume/100)*.15;gain.connect(ctx.destination);
+  const notes=kind===1?[[880,0,.15],[1174,.19,.15],[880,.40,.15],[1174,.59,.16]]:[[784,0,.12],[1047,.13,.18]];
+  const start=ctx.currentTime;
+  for(const [frequency,delay,length] of notes){const osc=ctx.createOscillator(),env=ctx.createGain();osc.type="sine";osc.frequency.value=frequency;env.gain.setValueAtTime(0,start+delay);env.gain.linearRampToValueAtTime(.85,start+delay+.012);env.gain.exponentialRampToValueAtTime(.001,start+delay+length);osc.connect(env);env.connect(gain);osc.start(start+delay);osc.stop(start+delay+length)}
+  const tone={source,kind,gain,until:start+(kind===1?.8:.34)};phoneTone=tone;
+  setTimeout(()=>{try{gain.disconnect()}catch{}if(phoneTone===tone)phoneTone=null},kind===1?850:400);
+ }catch{}
+}
 function handshake(){
   if(received)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;
-  try{if(!bound){b.on("savana:hud",update);b.on("savana:taximeter",taxiMeter);b.on("savana:call",call);b.on("savana:vehhud",vehicle);b.on("savana:hudmodal",modalState);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}
+  try{if(!bound){b.on("savana:hud",update);b.on("savana:phonesound",phoneSound);b.on("savana:phoneringstop",stopPhoneRing);b.on("savana:taximeter",taxiMeter);b.on("savana:call",call);b.on("savana:vehhud",vehicle);b.on("savana:hudmodal",modalState);b.on("savana:rpchat",rpchat);bound=true}b.emit("savana:hudready",1)}catch{}
 }
 retry=setInterval(handshake,1000);handshake();

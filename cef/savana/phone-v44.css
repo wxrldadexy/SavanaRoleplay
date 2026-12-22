@@ -2,7 +2,7 @@
 #phone .screen{position:relative}
 #phone footer,#phone.app-open footer,#phone.light.app-open footer,#phone.phone-off footer{position:absolute;bottom:0;left:0;right:0;height:23px;margin:0;z-index:5;background:transparent!important;pointer-events:none;border:none;box-shadow:none}
 #phone footer #home-button{pointer-events:auto;height:4px}
-#phone.app-open #app{padding-bottom:23px}
+#phone.app-open #app{padding:0!important;min-height:0}
 #phone #home,#phone #off{padding-bottom:26px}
 #phone #notice:not(:empty){margin-bottom:23px}
 #phone #notice:empty{display:none}
@@ -16,7 +16,7 @@
 #phone .photo-tabs button.active{background:var(--np-card);color:var(--np-text);box-shadow:0 1px 4px #0003}
 #phone .photo-import-label{display:flex;align-items:center;gap:7px;color:var(--np-action);font-size:10px}
 #phone .photo-import-label input{width:100%;min-width:0;font-size:9px;padding:5px}
-#phone #photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#phone #photo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 #phone #photo-grid .photo-group{grid-column:1/-1;font-size:11px;margin:7px 0 1px;color:var(--np-text)}
 #phone .photo-card{border:0;padding:0;min-width:0;aspect-ratio:1/1;overflow:hidden;background:var(--np-card);border-radius:5px}
 #phone .photo-card img{display:block;width:100%;height:100%;object-fit:cover}
@@ -60,3 +60,46 @@ html[data-cef-view="phone"],html[data-cef-view="phone"] body{overflow:hidden;}
 #phone #call-status .decline{background:#db4e5a;}
 #phone #call-status .accept{background:#2fa879;}
 @media(prefers-reduced-motion:reduce){#phone,#phone.phone-leave,#phone #call-status,#call-status.incoming .ring-dot{animation:none!important;}}
+
+/* v0.46: app surface and navigation extend to the glass edge. The home indicator overlays it. */
+#phone.app-open #app>header{margin-left:12px;margin-right:12px}
+#phone.app-open #app>.sub{padding:0 12px 24px;min-height:0}
+#phone.app-open #app>#calls,#phone.app-open #app>#bank,#phone.app-open #app>#photos{padding:0;overflow:hidden}
+#phone #calls .call-panels,#phone #bank .bank-stage{padding:0 12px}
+#phone #call-tabs,#phone #bank .bank-tabs,#phone #photo-nav{margin:0;background:var(--np-page);padding:6px 10px 24px;flex-shrink:0}
+#phone #bank .bank-tabs{background:var(--np-card);padding:6px 10px 24px}
+#phone footer{height:22px!important;background:transparent!important}
+#phone footer #home-button{height:4px!important;max-width:45%;margin-bottom:3px}
+#phone #thread .compose{margin-bottom:0}
+#phone #settings-avatar{cursor:pointer;overflow:hidden;background-position:center;background-size:cover}
+#phone .has-profile-photo{background-size:cover!important;background-position:center!important;color:transparent!important}
+#phone .has-profile-photo svg{visibility:hidden}
+#phone #profile-photo-actions{padding:9px;background:var(--np-card);border-radius:10px;margin-bottom:10px}
+#phone #profile-photo-actions>button{display:block;width:100%;font-size:11px;text-align:left;padding:9px}
+#phone #profile-photo-actions>button[hidden]{display:none!important}
+#phone #profile-photo-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#phone #profile-photo-choices[hidden]{display:none!important}
+#phone #social-profile-info .social-cover{height:76px;background:#e9e9e9;border-radius:8px 8px 0 0;width:100%}
+#phone #social-profile-info .social-profile-photo{position:relative;margin:-26px 0 3px 10px;width:52px;height:52px;border:3px solid var(--np-page);border-radius:50%;display:grid;place-items:center}
+#phone #photos:not([hidden]){display:flex;flex-direction:column}
+#phone #photos .photo-toolbar{padding:0 10px;flex:none;margin-bottom:4px}
+#phone #photo-content{flex:1;min-height:0;overflow-y:auto;padding:0 10px 7px;scrollbar-width:none}
+#phone #photo-content::-webkit-scrollbar{display:none}
+#phone #photo-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#phone #photo-grid .photo-card,#phone #profile-photo-choices .photo-card{border-radius:3px;aspect-ratio:1;overflow:hidden;padding:0}
+#phone #photos .photo-card img{height:100%;width:100%;object-fit:cover;aspect-ratio:1;border-radius:0}
+#phone #photo-grid .photo-timeline{grid-column:1/-1;position:relative;height:135px;padding:0;overflow:hidden;border-radius:10px;background:var(--np-card)}
+#phone .photo-timeline img,#phone .photo-album img{width:100%;height:100%;object-fit:cover}
+#phone .photo-timeline span,#phone .photo-album span{position:absolute;bottom:0;left:0;right:0;padding:8px 6px;color:white;background:linear-gradient(transparent,#000b);text-align:left}
+#phone #photo-albums{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#phone .photo-album{height:98px;position:relative;overflow:hidden;padding:0;border-radius:8px}
+#phone #photo-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--np-divider);gap:2px}
+#phone #photo-nav button{font-size:17px;background:none;color:var(--np-secondary);padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+#phone #photo-nav button span{font-size:8px}
+#phone #photo-nav button.active{color:var(--np-action)}
+#phone .photo-import-label input{padding:2px 4px}
+#phone #photo-search{margin-bottom:6px}
+body.camera-mode #phone{display:none!important}
+#camera-controls{position:fixed;inset:0;z-index:100;cursor:crosshair;background:transparent;text-align:center;color:white;text-shadow:0 1px 3px black;user-select:none}
+#camera-hint{position:absolute;bottom:18px;left:0;right:0;font:13px system-ui,sans-serif;pointer-events:none}
+#camera-feedback{position:absolute;top:10px;left:0;right:0;font:14px system-ui,sans-serif;pointer-events:none}

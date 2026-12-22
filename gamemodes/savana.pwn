@@ -133,7 +133,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.40");
+    SetGameModeText("Savana Roleplay v0.46");
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
@@ -145,6 +145,7 @@ public OnGameModeInit()
     printf("[SAVANA] ADDRESS ready=%d",AddressStart());
     printf("[SAVANA] MAPEDIT ready=%d",MapEditLoad());
     printf("[SAVANA] ATM ready=%d", BankSetup());
+    printf("[SAVANA] SHOP EXITS ready=%d",ShopExitLoad());
     printf("[SAVANA] BINCO ready=%d",BincoStart());
     printf("[SAVANA] ANIM ready=%d",AnimStart());
     printf("[SAVANA] MARKET ready=%d", MarketSetup());
@@ -480,7 +481,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (HouseAdminCommand(playerid,cmdtext)) return 1;
     if (AdminFlyCommand(playerid,cmdtext)) return 1;
     if (MapEditCommand(playerid,cmdtext)) return 1;
-    if (GarageCommand(playerid,cmdtext)) return 1;
+    if (GarageCommand(playerid,cmdtext)||ShopExitCommand(playerid,cmdtext)) return 1;
     if (BankAtmAdmin(playerid,cmdtext)) return 1;
     if (AdminCommand(playerid,cmdtext)) return 1;
     if (!strcmp(cmdtext,"/evim",true)) return HouseOpen(playerid);

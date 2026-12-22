@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id),pages=["calls","contacts","messages","thread","bank","settings","taxi","gps","bills","vehicles","sales","twitter","camera","photos"],titles={calls:"Telefon",contacts:"Rehber",messages:"Mesajlar",thread:"Mesaj",bank:"Savana Bank",settings:"Ayarlar",taxi:"Taksi",gps:"GPS",bills:"Faturalar",vehicles:"Araçlarım",sales:"Auto Market",twitter:"Twitter",camera:"Kamera",photos:"Galeri"};
 let bridge=null,loaded=false,busy=true,closed=false,revision=0,number=0,powered=1,silent=0,theme=0,wallpaper=0,unread=0,balance=0,view="home",peer=0,contacts=new Map(),messages=[],threads=[],bankRows=[],listKind=0,listRows=0,nextBefore=0,retry,busyTimeout,callMode=0,callNumber=0,callSeconds=0,callAlias="",callAliasHex="",clockMinute=-1,clockTimer,liveTimer=0,livePending=false,bankPending=false,keepHistory=false;
-let airplane=0,avatar=0,profileName="Savana Mobil",favorites=new Set(),callRows=[],missedOnly=false;
+let ownPhoto="",airplane=0,avatar=0,profileName="Savana Mobil",favorites=new Set(),callRows=[],missedOnly=false;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const encoder=new TextEncoder(),decoder=new TextDecoder();
 const currencyFormat=new Intl.NumberFormat("tr-TR");
@@ -14,9 +14,9 @@ function num(value){return /^[1-9]\d{6}$/.test(String(value).trim())?Number(Stri
 const money=n=>"$"+currencyFormat.format(n);
 const label=n=>contacts.get(n)||String(n);
 const stamp=n=>stampFormat.format(n*1000);
-function notice(text){$("notice").textContent=text||""}
+function notice(text){$("notice").textContent=text||"";if(view==="camera")setText("camera-feedback",text||"")}
 function setBusy(value){busy=value;clearTimeout(busyTimeout);if(value)busyTimeout=setTimeout(()=>{busy=false;cancelCameraRequest();notice("Yanıt alınamadı. Yenileyip tekrar deneyin.");render()},10000)}
-function send(action,a=0,b=0,hex="",live=false){if(!bridge||!loaded||busy||closed)return false;if(airplane&&action!==9&&action!==10&&!(action>=56&&action<=58)){notice("Uçak modu açık.");return false;}keepHistory=live||action===6;setBusy(true);notice("");bridge.emit("savana:phoneaction",action,a,b,revision,hex);render();return true}
+function send(action,a=0,b=0,hex="",live=false){if(!bridge||!loaded||busy||closed)return false;if(airplane&&action!==9&&action!==10&&!(action>=56&&action<=59)){notice("Uçak modu açık.");return false;}keepHistory=live||action===6;setBusy(true);notice("");bridge.emit("savana:phoneaction",action,a,b,revision,hex);render();return true}
 function setText(id,value){const node=$(id),text=String(value);if(node.textContent!==text)node.textContent=text}
 function setHidden(id,value){const node=$(id);if(node.hidden!==value)node.hidden=value}
 function clock(){if(closed||!powered)return;const d=new Date(),minute=Math.floor(d.getTime()/60000);if(minute===clockMinute)return;clockMinute=minute;setText("clock",timeFormat.format(d));setText("date",dateFormat.format(d))}
@@ -48,13 +48,14 @@ function renderHistory(){const wrap=$("call-history");wrap.replaceChildren();con
 function renderPeople(){const people=$("call-contact-list"),faves=$("favorite-list"),q=normalizeName($("call-contact-search").value);people.replaceChildren();faves.replaceChildren();for(const [n,name] of contacts){const make=()=>{const r=row(name,String(n));r.append(btn("Ara",()=>dial(n)),btn("Mesaj",()=>openThread(n)),btn(favorites.has(n)?"★":"☆",()=>send(42,n,favorites.has(n)?0:1)));return r};if(!q||String(n).includes(q)||normalizeName(name).includes(q))people.append(make());if(favorites.has(n))faves.append(make())}if(!people.children.length)people.append(el("p","",q?"Kişi bulunamadı.":"Kayıtlı kişi yok."));if(!faves.children.length)faves.append(el("p","","Favori kişin yok."));const manage=btn("Kişileri yönet",()=>openPage("contacts"));manage.className="call-link";people.append(manage)}
 $("call-contact-search").oninput=renderPeople;$("call-filter-all").onclick=()=>{missedOnly=false;renderHistory()};$("call-filter-missed").onclick=()=>{missedOnly=true;renderHistory()};
 function render(){
+ const cam=!!powered&&view==="camera"&&!closed;setHidden("camera-controls",!cam);document.body?.classList.toggle("camera-mode",cam);
  $("phone").classList.toggle("app-open",!!powered&&view!=="home");$("phone").classList.toggle("phone-off",!powered);
  $("phone").classList.toggle("light",theme===1);for(let i=0;i<3;i++)$("phone").classList.toggle("wall"+i,wallpaper===i);
  setHidden("home",!powered||view!=="home");setHidden("app",!powered||view==="home");setHidden("off",!!powered);
  setText("title",titles[view]||"");pages.forEach(p=>setHidden(p,view!==p));
  setText("carrier",number?"Savana Mobil":"Hat yok");setText("line-state",airplane?"Uçak modu":number?"Hat aktif":"Hat bulunmuyor");setText("home-hint",number?"":"Devlet marketinden hat satın alabilirsin.");
  setHidden("badge",!unread);setText("badge",unread>99?"99+":String(unread));
- setHidden("home-line",!number);setText("home-number",number?String(number):"");setText("number",number||"Hat yok");setText("active-line",airplane?"Uçak modu":number?"Aktif":"Pasif");setText("airplane",airplane?"Açık":"Kapalı");$("airplane").classList.toggle("on",!!airplane);setText("phone-profile-name",profileName);for(let i=0;i<4;i++){$("settings-avatar").classList.toggle("avatar-"+i,avatar===i);$("avatar-"+i).classList.toggle("selected",avatar===i)}for(let i=0;i<3;i++)$("wall-"+i).classList.toggle("selected",wallpaper===i);socialRender();setText("silent",silent?"Açık":"Kapalı");$("silent").classList.toggle("on",!!silent);
+ setHidden("home-line",!number);setText("home-number",number?String(number):"");setText("number",number||"Hat yok");setText("active-line",airplane?"Uçak modu":number?"Aktif":"Pasif");setText("airplane",airplane?"Açık":"Kapalı");$("airplane").classList.toggle("on",!!airplane);setText("phone-profile-name",profileName);renderProfilePhoto();for(let i=0;i<3;i++)$("wall-"+i).classList.toggle("selected",wallpaper===i);socialRender();setText("silent",silent?"Açık":"Kapalı");$("silent").classList.toggle("on",!!silent);
  setText("theme",theme?"Açık":"Koyu");setText("wall",["Gece","Okyanus","Gün batımı"][wallpaper]||"Gece");setText("balance",money(balance));
  renderCall();clock();
  setText("peer-title",label(peer));setHidden("older",!nextBefore);
@@ -63,10 +64,10 @@ function render(){
 const normalizeName=value=>String(value).trim().toLocaleLowerCase("tr-TR");
 function messageMatches(value){const q=normalizeName(value);if(!q)return [];return Array.from(contacts).filter(([n,name])=>String(n).includes(q)||normalizeName(name).includes(q))}
 function updateMessageMatches(){const wrap=$("message-matches");wrap.replaceChildren();const q=$("message-number").value.trim(),matches=messageMatches(q);wrap.hidden=!q||!matches.length;for(const [n,name] of matches){const b=btn(name,()=>{$("message-number").value=String(n);wrap.hidden=true;openThread(n)});b.className="contact-match";b.append(el("small","",String(n)));wrap.append(b)}}
-function openPage(page){if(busy||!powered||cameraRequest)return;if(airplane&&!["settings","camera","photos"].includes(page)){notice("Uçak modu açık. Ayarlardan kapat.");return}if(!["settings","gps","bank","bills","vehicles","sales","camera","photos"].includes(page)&&!number){notice("Önce devlet marketinden hat satın al.");return}view=page;if(page==="twitter")twitterPane="feed";notice("");render();if(page==="camera"){cameraMode=1;$("camera-angle").value=0;applyCamera();}else refresh()}
+function openPage(page){if(busy||!powered||cameraRequest)return;if(airplane&&!["settings","camera","photos"].includes(page)){notice("Uçak modu açık. Ayarlardan kapat.");return}if(!["settings","gps","bank","bills","vehicles","sales","camera","photos"].includes(page)&&!number){notice("Önce devlet marketinden hat satın al.");return}view=page;if(page==="twitter")twitterPane="feed";if(page!=="settings")closeProfilePhoto();notice("");render();if(page==="camera"){cameraMode=1;$("camera-angle").value=0;applyCamera();}else refresh()}
 function refresh(){if(view==="camera")return;if(view==="photos"){renderPhotos();return}if(view==="calls")send(11);else if(view==="contacts")send(1);else if(view==="messages")send(2);else if(view==="thread")send(3,peer,0);else if(view==="bank")send(7);else if(view==="taxi")send(15);else if(view==="gps")send(24);else if(view==="bills")send(25);else if(view==="vehicles")send(27);else if(view==="sales")send(33);else if(view==="twitter"){if(twitterPane==="feed")send(43);else if(twitterPane==="comments")send(44,selectedPost);else if(twitterPane==="profile")send(49,socialTarget)}else send(10)}
-function home(){if(!powered||busy||cameraRequest)return;clearTimeout(cameraWheelTimer);if(view==="photos")closePhotoDetail();if(view==="camera"&&cameraActive){send(57);cameraActive=false;}view="home";notice("");render()}
-function back(){if(view==="photos"&&photoSelected){closePhotoDetail();return}if(view==="contacts"){openPage("calls");return}if(view==="bills"){openPage("bank");return}if(view==="twitter"&&twitterPane!=="feed"){twitterPane="feed";render();if(!busy)send(43);return}if(view==="thread"){view="messages";render();if(!busy)send(2)}else home()}
+function home(){if(!powered||busy||cameraRequest)return;clearTimeout(cameraWheelTimer);if(view==="photos"){closePhotoDetail();photoGroup="";photoPane="library";}if(view==="camera"&&cameraActive){send(57);cameraActive=false;}view="home";notice("");render()}
+function back(){if(view==="photos"&&photoSelected){closePhotoDetail();renderPhotos();return}if(view==="photos"&&photoGroup){photoGroup="";renderPhotos();return}if(view==="contacts"){openPage("calls");return}if(view==="bills"){openPage("bank");return}if(view==="twitter"&&twitterPane!=="feed"){twitterPane="feed";render();if(!busy)send(43);return}if(view==="thread"){view="messages";render();if(!busy)send(2)}else home()}
 // The ID index belongs to a single conversation. Manual reload replaces its contents.
 const messageIds=new Set(),pendingMessages=[];
 function resetMessages(){messages=[];messageIds.clear();pendingMessages.length=0;nextBefore=0}
@@ -75,7 +76,7 @@ function openThread(n){
  if(busy)return;
  $("message-new").open=false;peer=n;resetMessages();view="thread";$("message-list").replaceChildren();render();send(3,n,0)
 }
-function state(n,s,p,t,w,bank,count,rev,air=0,ava=0,name="Savana Mobil"){if(!Number.isInteger(rev))return;if(cameraRequest&&(n!==number||String(name).replace(/_/g," ")!==profileName))cancelCameraRequest();number=n;silent=s;powered=p;theme=t;wallpaper=w;balance=bank;unread=count;revision=rev;airplane=!!air;avatar=ava;profileName=String(name).replace(/_/g," ");loaded=true;setBusy(false);clearInterval(retry);if(!powered){cancelCameraRequest();cameraActive=false;view="home";}render()}
+function state(n,s,p,t,w,bank,count,rev,air=0,ava=0,name="Savana Mobil"){if(!Number.isInteger(rev))return;if(cameraRequest&&(n!==number||String(name).replace(/_/g," ")!==profileName))cancelCameraRequest();if(n!==number||String(name).replace(/_/g," ")!==profileName){ownPhoto="";socialOwnHandle=""}number=n;silent=s;powered=p;theme=t;wallpaper=w;balance=bank;unread=count;revision=rev;airplane=!!air;avatar=ava;profileName=String(name).replace(/_/g," ");loaded=true;setBusy(false);clearInterval(retry);if(!powered){cancelCameraRequest();cameraActive=false;view="home";}render()}
 function startList(kind,a,b,rows){
  if(kind===3&&a!==peer){listKind=0;return}
  listKind=kind;listRows=rows;
@@ -142,7 +143,7 @@ function endList(kind,count){if(kind!==listKind)return;unread=count;setBusy(fals
 }
 function scheduleLive(){if(airplane||liveTimer||closed||(!livePending&&!bankPending))return;liveTimer=setTimeout(()=>{liveTimer=0;if(closed||!powered){livePending=false;bankPending=false;return}if(busy){scheduleLive();return}if(view==="bank"&&bankPending){bankPending=false;livePending=false;if(!send(7)){bankPending=true;scheduleLive()}return}bankPending=false;if(view!=="thread"&&view!=="messages"){livePending=false;return}if(!livePending)return;livePending=false;if(view==="thread")send(3,peer,0,"",true);else send(2)},450)}
 function alert(count,isMoney,bank,muted,senderNumber){unread=count;balance=bank;if(!muted&&!airplane)notice(isMoney?"Banka transferi geldi.":"Yeni mesaj aldın.");if(isMoney&&view==="bank"){bankPending=true;scheduleLive()}if(!isMoney&&(view==="messages"||(view==="thread"&&(!senderNumber||senderNumber===peer)))){livePending=true;scheduleLive()}render()}
-function close(){if(bridge&&!closed){cancelCameraRequest();closed=true;clearInterval(retry);clearInterval(clockTimer);clearTimeout(liveTimer);clearTimeout(socialLiveTimer);clearTimeout(busyTimeout);$("phone").classList.toggle("phone-leave",true);setTimeout(()=>bridge.emit("savana:close",1),290)}}
+function close(){if(bridge&&!closed){cancelCameraRequest();closed=true;setHidden("camera-controls",true);clearInterval(retry);clearInterval(clockTimer);clearTimeout(liveTimer);clearTimeout(socialLiveTimer);clearTimeout(busyTimeout);$("phone").classList.toggle("phone-leave",true);setTimeout(()=>bridge.emit("savana:close",1),290)}}
 $("dial-form").onsubmit=e=>{e.preventDefault();dial(num($("dial-number").value))};
 document.querySelectorAll("[data-digit]").forEach(b=>b.onclick=()=>{const field=$("dial-number");if(field.value.length<7)field.value+=b.dataset.digit});
 $("dial-delete").onclick=()=>{$("dial-number").value=$("dial-number").value.slice(0,-1)};
@@ -164,7 +165,7 @@ $("message-form").onsubmit=e=>{
 };
 $("transfer-form").onsubmit=e=>{e.preventDefault();const n=num($("transfer-number").value),amount=Number($("amount").value);if(!n||n===number||!Number.isInteger(amount)||amount<1||amount>balance)return notice("Numara veya tutar geçersiz.");if(send(8,n,amount))$("amount").value=""};
 $("older").onclick=()=>{if(nextBefore)send(3,peer,nextBefore)};$("back").onclick=back;$("refresh").onclick=refresh;$("home-button").onclick=()=>view==="home"?close():home();$("close").onclick=close;
-$("airplane").onclick=()=>send(9,5,airplane?0:1);for(let i=0;i<4;i++)$("avatar-"+i).onclick=()=>send(9,6,i);for(let i=0;i<3;i++)$("wall-"+i).onclick=()=>send(9,4,i);$("silent").onclick=()=>send(9,1,silent?0:1);$("theme").onclick=()=>send(9,3,theme?0:1);$("wall").onclick=()=>send(9,4,(wallpaper+1)%3);$("power-off").onclick=()=>send(9,2,0);$("power-on").onclick=()=>send(9,2,1);
+$("airplane").onclick=()=>send(9,5,airplane?0:1);for(let i=0;i<3;i++)$("wall-"+i).onclick=()=>send(9,4,i);$("silent").onclick=()=>send(9,1,silent?0:1);$("theme").onclick=()=>send(9,3,theme?0:1);$("wall").onclick=()=>send(9,4,(wallpaper+1)%3);$("power-off").onclick=()=>send(9,2,0);$("power-on").onclick=()=>send(9,2,1);
 document.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>openPage(b.dataset.app));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close()}else if(callMode&&!e.repeat&&!/INPUT|TEXTAREA/.test(e.target?.tagName||"")){const key=e.key.toLowerCase();if(key==="n"||(key==="y"&&callMode===2)){e.preventDefault();sendCallControl(key==="y"?13:14)}}});document.addEventListener("contextmenu",e=>e.preventDefault(),{capture:true});
 let taxiStatus=0,taxiDuty=false,taxiDestination=null;
@@ -218,8 +219,8 @@ $("sale-search").oninput=saleEnd;
 let twitterPane="feed",selectedPost=0,selectedMedia=0,feedCursor=0,commentCursor=0,socialAdmin=false,socialBatch=null,socialLiveTimer=0;
 const feedTweets=new Map(),detailComments=new Map();
 const initials=name=>String(name).replace(/_/g," ").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toLocaleUpperCase("tr-TR");
-function socialRender(){for(const p of ["feed","post","comments","profile","people"])setHidden("twitter-"+p,twitterPane!==p);setText("twitter-name",profileName);setText("twitter-handle",socialOwnHandle?"@"+socialOwnHandle:"");setText("twitter-avatar",initials(profileName));for(let i=0;i<4;i++)$("twitter-avatar").classList.toggle("avatar-"+i,avatar===i);setHidden("twitter-feed-more",!feedCursor);setHidden("twitter-comment-more",!commentCursor)}
-function socialIdentity(v){const r=el("div","twitter-identity"),a=el("span","twitter-avatar avatar-"+v.avatar,initials(v.name)),n=el("div");n.append(el("strong","",v.name.replace(/_/g," ")));if(v.verified)n.append(el("span","social-verified","✓"));if(v.handle)n.append(el("small","","@"+v.handle));if(v.author){r.style.cursor="pointer";r.onclick=()=>openSocialProfile(v.author)}r.append(a,n,el("time","",stamp(v.at)));return r}
+function socialRender(){for(const p of ["feed","post","comments","profile","people"])setHidden("twitter-"+p,twitterPane!==p);setText("twitter-name",profileName);setText("twitter-handle","@"+(socialOwnHandle||profileName.replace(/[ _]/g,"")));setText("twitter-avatar",initials(profileName));paintAvatar($("twitter-avatar"),ownPhoto);setHidden("twitter-feed-more",!feedCursor);setHidden("twitter-comment-more",!commentCursor)}
+function socialIdentity(v){const r=el("div","twitter-identity"),a=el("span","twitter-avatar",initials(v.name)),n=el("div");paintAvatar(a,v.photo);n.append(el("strong","",v.name.replace(/_/g," ")));if(v.verified)n.append(el("span","social-verified","✓"));if(v.handle)n.append(el("small","","@"+v.handle));if(v.author){r.style.cursor="pointer";r.onclick=()=>openSocialProfile(v.author)}r.append(a,n,el("time","",stamp(v.at)));return r}
 function socialMedia(id){return el("div","twitter-media-card media-"+id)}
 function removeSocial(post,comment){let armed=false;const b=btn("Kaldır",()=>{if(!armed){armed=true;b.textContent="Onayla";return}send(48,post,comment)});return b}
 function openTweet(id){if(busy)return;selectedPost=id;commentCursor=0;detailComments.clear();$("twitter-detail-post").replaceChildren();$("twitter-comment-list").replaceChildren();$("twitter-reply").value="";twitterPane="comments";render();send(44,id)}
@@ -233,11 +234,11 @@ function renderTrends(tweets){const counts=new Map();for(const v of tweets){if(v
 function tweetCard(v,detail){const r=el("article","twitter-tweet");r.append(socialIdentity(v));if(v.body)r.append(socialBody(v.body));if(v.media>=1&&v.media<=6)r.append(socialMedia(v.media));const actions=el("div","twitter-actions");const like=btn((v.liked?"♥ ":"♡ ")+v.likes,()=>send(46,v.id,v.liked?0:1,detail?"1":""));like.className=v.liked?"liked":"";actions.append(like,btn("Yorum "+v.comments,()=>{if(!detail)openTweet(v.id)}));if(v.mine||socialAdmin)actions.append(removeSocial(v.id,0));r.append(actions);return r}
 function commentCard(v){const r=el("article","twitter-tweet twitter-reply-card");r.append(socialIdentity(v),socialBody(v.body));if(v.mine||socialAdmin){const a=el("div","twitter-actions");a.append(removeSocial(selectedPost,v.id));r.append(a)}return r}
 function socialStart(post,before,rows,admin){socialBatch={post,before,rows,admin,tweets:[],comments:[]}}
-function socialTweet(id,name,hex,media,at,likes,liked,comments,mine,ava,author,handle,verified){if(socialBatch)socialBatch.tweets.push({id,name:String(name),body:decode(hex),media,at,likes,liked,comments,mine,avatar:ava,author,handle,verified})}
-function socialComment(id,name,hex,at,mine,ava,author,handle,verified){if(socialBatch)socialBatch.comments.push({id,name:String(name),body:decode(hex),at,mine,avatar:ava,author,handle,verified})}
+function socialTweet(id,name,hex,media,at,likes,liked,comments,mine,ava,author,handle,verified,photo=""){if(socialBatch)socialBatch.tweets.push({id,name:String(name),body:decode(hex),media,at,likes,liked,comments,mine,avatar:ava,author,handle,verified,photo})}
+function socialComment(id,name,hex,at,mine,ava,author,handle,verified,photo=""){if(socialBatch)socialBatch.comments.push({id,name:String(name),body:decode(hex),at,mine,avatar:ava,author,handle,verified,photo})}
 function socialEnd(post,before,rows){const batch=socialBatch;socialBatch=null;setBusy(false);if(!batch||batch.post!==post||batch.before!==before||view!=="twitter"){render();return}socialAdmin=!!batch.admin;if(!post&&twitterPane==="feed")renderTrends(batch.tweets);if(!post&&twitterPane==="profile"){$("social-profile-tweets").replaceChildren(...batch.tweets.map(v=>tweetCard(v,false)));render();return}if(!post&&twitterPane==="feed"){const wrap=$("twitter-feed-list"),top=wrap.scrollTop;if(!before)feedTweets.clear();for(const v of batch.tweets)feedTweets.set(v.id,v);wrap.replaceChildren(...Array.from(feedTweets.values(),v=>tweetCard(v,false)));if(!feedTweets.size)wrap.append(el("p","","Henüz tweet yok."));feedCursor=rows===20&&batch.tweets.length?batch.tweets[batch.tweets.length-1].id:0;wrap.scrollTop=top}else if(post===selectedPost&&twitterPane==="comments"){const wrap=$("twitter-comment-list");if(!batch.tweets.length){$("twitter-detail-post").replaceChildren(el("p","","Tweet artık mevcut değil."));wrap.replaceChildren();commentCursor=0;render();return}$("twitter-detail-post").replaceChildren(tweetCard(batch.tweets[0],true));if(!before)detailComments.clear();for(const v of batch.comments)detailComments.set(v.id,v);wrap.replaceChildren(...Array.from(detailComments.values(),commentCard));if(!detailComments.size)wrap.append(el("p","","Henüz yanıt yok."));commentCursor=rows===20&&batch.comments.length?batch.comments[batch.comments.length-1].id:0}render()}
 function socialAck(action,id){if(action===45){$("twitter-post-content").value="";chooseMedia(0);socialCount();if(view==="twitter")twitterPane="feed"}if(action===47)$("twitter-reply").value="";if(action===48&&!id&&view==="twitter")twitterPane="feed";render()}
-function socialPulse(post,kind){if(closed||!powered||airplane)return;if(kind===1&&!silent&&view!=="twitter")notice("Twitter'da yeni tweet var.");if(view!=="twitter"||twitterPane==="people"||twitterPane==="post"||(twitterPane==="comments"&&selectedPost!==post)||socialLiveTimer)return;function update(){socialLiveTimer=0;if(closed||!powered||airplane||view!=="twitter"||twitterPane==="post")return;if(busy){socialLiveTimer=setTimeout(update,600);return}refresh()}socialLiveTimer=setTimeout(update,600)}
+function socialPulse(post,kind){if(closed||!powered||airplane)return;if(view!=="twitter"||twitterPane==="people"||twitterPane==="post"||(twitterPane==="comments"&&selectedPost!==post)||socialLiveTimer)return;function update(){socialLiveTimer=0;if(closed||!powered||airplane||view!=="twitter"||twitterPane==="post")return;if(busy){socialLiveTimer=setTimeout(update,600);return}refresh()}socialLiveTimer=setTimeout(update,600)}
 function chooseMedia(id){selectedMedia=id;const wrap=$("twitter-media-preview");wrap.replaceChildren();if(id)wrap.append(socialMedia(id));setHidden("twitter-media-preview",!id);setHidden("twitter-media-clear",!id);setHidden("twitter-media-picker",true)}
 function mediaPicker(start){const wrap=$("twitter-media-picker");wrap.replaceChildren();for(let i=start;i<start+3;i++){const b=btn((start===1?"Fotoğraf ":"GIF ")+(i-start+1),()=>chooseMedia(i));b.className="twitter-media-card media-"+i;wrap.append(b)}setHidden("twitter-media-picker",false)}
 function socialCount(){setText("twitter-char-count",Array.from($("twitter-post-content").value).length+"/280")}
@@ -248,17 +249,44 @@ $("twitter-reply-send").onclick=()=>{const hex=socialText($("twitter-reply").val
 $("twitter-feed-more").onclick=()=>{if(feedCursor)send(43,feedCursor)};$("twitter-comment-more").onclick=()=>{if(commentCursor)send(44,selectedPost,commentCursor)};
 let socialTarget=0,socialOwnHandle="";
 function openSocialProfile(id){if(busy)return;socialTarget=id;twitterPane="profile";render();send(49,id)}
-function profileReceived(id,name,handle,bioHex,ava,verified,followers,following,follows,mine,admin){
- socialTarget=id;if(mine)socialOwnHandle=handle;const w=$("social-profile-info");w.replaceChildren(el("span","twitter-avatar avatar-"+ava,initials(name)),el("h2","",name.replace(/_/g," ")+(verified?" ✓":"")),el("p","","@"+handle),el("p","",decode(bioHex)));
+function profileReceived(id,name,handle,bioHex,ava,verified,followers,following,follows,mine,admin,photo=""){
+ socialTarget=id;if(mine)socialOwnHandle=handle;const w=$("social-profile-info"),portrait=el("span","twitter-avatar social-profile-photo",initials(name));paintAvatar(portrait,photo);w.replaceChildren(el("div","social-cover"),portrait,el("h2","",name.replace(/_/g," ")+(verified?" ✓":"")),el("p","","@"+handle));if(decode(bioHex))w.append(el("p","",decode(bioHex)));
  const toolbar=el("div","social-toolbar");toolbar.append(btn(followers+" takipçi",()=>{twitterPane="people";render();send(53,id)}),btn(following+" takip",()=>{twitterPane="people";render();send(54,id)}));if(!mine)toolbar.append(btn(follows?"Takibi bırak":"Takip et",()=>send(51,id,follows?0:1)));if(admin)toolbar.append(btn(verified?"Rozeti kaldır":"Rozet ver",()=>send(55,id,verified?0:1)));w.append(toolbar);
- setHidden("social-edit",!mine);$("social-profile-tweets").replaceChildren();
+ $("social-profile-tweets").replaceChildren();
  render();
 }
 function peopleStart(){ $("social-people-list").replaceChildren(); }
 function personRow(id,name,handle,verified){$("social-people-list").append(btn(name.replace(/_/g," ")+" · @"+handle+(verified?" ✓":""),()=>openSocialProfile(id)))}
 function peopleEnd(){setBusy(false);if(!$("social-people-list").children.length)$("social-people-list").append(el("p","","Kullanıcı bulunamadı."));render()}
 $("social-my").onclick=()=>openSocialProfile(0);
-for(let i=0;i<4;i++)$("social-avatar-options").append(btn("Profil "+(i+1),()=>send(50,3,i)));
+// A profile image is shared only after an explicit selection from the local gallery.
+function safeAvatar(photo){return typeof photo==="string"&&photo.length>=32&&photo.length<=1800&&/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(photo)?photo:""}
+function paintAvatar(node,photo){const raw=safeAvatar(photo);node.style.backgroundImage=raw?'url("data:image/jpeg;base64,'+raw+'")':"";node.classList.toggle("has-profile-photo",!!raw)}
+function renderProfilePhoto(){paintAvatar($("settings-avatar"),ownPhoto);setText("profile-photo-select",ownPhoto?"Fotoğraf değiştir":"Fotoğraf ekle");setHidden("profile-photo-remove",!ownPhoto)}
+function closeProfilePhoto(){setHidden("profile-photo-actions",true);setHidden("profile-photo-choices",true)}
+function receiveProfilePhoto(photo){ownPhoto=safeAvatar(photo);closeProfilePhoto();render()}
+$("settings-avatar").onclick=()=>{if(busy)return;setHidden("profile-photo-actions",!$("profile-photo-actions").hidden);setHidden("profile-photo-choices",true);renderProfilePhoto()};
+$("profile-photo-cancel").onclick=closeProfilePhoto;
+$("profile-photo-remove").onclick=()=>{if(ownPhoto&&send(59))closeProfilePhoto()};
+$("profile-photo-select").onclick=()=>{
+ const wrap=$("profile-photo-choices");wrap.replaceChildren();wrap.hidden=false;const photos=readPhotos();
+ if(!photos.length){wrap.append(el("p","","Galeride fotoğraf yok. Önce fotoğraf çek."));return}
+ for(const p of photos){
+  const card=el("button","photo-card"),img=el("img");img.src=p.src;img.alt="Profil fotoğrafı olarak seç";card.append(img);
+  card.onclick=()=>uploadProfilePhoto(p);wrap.append(card);
+ }
+};
+function uploadProfilePhoto(p){
+ if(busy||!p)return;const key=photoKey(),img=new Image();
+ img.onload=()=>{if(closed||view!=="settings"||key!==photoKey())return;
+  try{const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),side=Math.min(img.width,img.height);let data="";
+   for(const size of [64,48,32,24]){canvas.width=size;canvas.height=size;ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,size,size);data=canvas.toDataURL("image/jpeg",.52).split(",")[1];if(safeAvatar(data))break}
+   if(!safeAvatar(data))return notice("Fotoğraf küçültülemedi.");
+   if(send(59,0,0,data))closeProfilePhoto();
+  }catch{notice("Fotoğraf işlenemedi.")}
+ };
+ img.onerror=()=>notice("Fotoğraf açılamadı.");img.src=p.src;
+}
 let cameraWheelTimer=0,cameraMode=1,cameraActive=false,cameraRequest=null,cameraStartTimer=0,cameraDeadline=0,cameraStopTimer=0,cameraStream=null,cameraResult="";
 function cameraScreen(){
  const api=bridge?.screen;
@@ -280,7 +308,7 @@ function applyCamera(){
  if(send(56,cameraMode,Number($("camera-angle").value)))cameraActive=true;
 }
 $("camera-rear").onclick=()=>{cameraMode=0;applyCamera()};$("camera-front").onclick=()=>{cameraMode=1;applyCamera()};$("camera-apply").onclick=applyCamera;
-$("camera").onwheel=e=>{if(view!=="camera"||cameraRequest||busy)return;e.preventDefault();const field=$("camera-angle");field.value=Math.max(-60,Math.min(60,Number(field.value)+(e.deltaY<0?3:-3)));clearTimeout(cameraWheelTimer);cameraWheelTimer=setTimeout(()=>{if(view==="camera"&&!cameraRequest&&!busy)applyCamera()},100)};
+$("camera-controls").onwheel=e=>{if(view!=="camera"||cameraRequest||busy)return;e.preventDefault();const field=$("camera-angle");field.value=Math.max(-60,Math.min(60,Number(field.value)+(e.deltaY<0?(cameraMode===1?-8:8):(cameraMode===1?8:-8))));clearTimeout(cameraWheelTimer);cameraWheelTimer=setTimeout(()=>{if(view==="camera"&&!cameraRequest&&!busy)applyCamera()},100)};
 $("camera-angle").onchange=applyCamera;
 function requestCameraShot(manual=false){
  if(view!=="camera"||!cameraActive||busy||closed||cameraRequest)return notice("Önce bir kamera seç.");
@@ -289,6 +317,9 @@ function requestCameraShot(manual=false){
  if(!send(58,manual?0:1)){cancelCameraRequest();return;}
 }
 $("camera-shutter").onclick=()=>requestCameraShot(false);
+$("camera-controls").onclick=e=>{if(e.button===0)requestCameraShot(!cameraScreen());};
+$("camera-controls").oncontextmenu=e=>{e.preventDefault();if(view==="camera"&&!busy&&!cameraRequest){cameraMode=1-cameraMode;$("camera-angle").value=0;applyCamera()}};
+
 $("camera-manual").onclick=()=>requestCameraShot(true);
 $("camera-off").onclick=()=>{if(cameraRequest)return;if(send(57))cameraActive=false};
 function saveLocalPhoto(data,key=photoKey()){
@@ -299,7 +330,7 @@ function cameraCapture(){
  const req=cameraRequest;
  // The game server confirms framing; an unsolicited event cannot start or hide anything.
  if(!req||req.phase!=="waiting"||view!=="camera"||closed||!powered||req.key!==photoKey())return;
- req.phase="framing";$("phone").style.visibility="hidden";
+ req.phase="framing";$("phone").style.visibility="hidden";setText("camera-feedback","");
  if(req.manual){cameraResult="manual";return;}
  cameraStartTimer=setTimeout(()=>{
   cameraStartTimer=0;
@@ -334,9 +365,9 @@ function cameraCapture(){
 function cameraRestore(){
  if(!cameraRequest)return;
  const result=cameraResult;
- cancelCameraRequest();cameraActive=false;setBusy(false);
+ cancelCameraRequest();cameraActive=true;setBusy(false);
  if(closed||!powered)return;
- if(result==="saved"){view="photos";renderPhotos();notice("Fotoğraf bu cihazdaki galerine kaydedildi.");}
+ if(result==="saved"){notice("Fotoğraf galerine kaydedildi.");}
  else if(result==="manual")notice("F8 görüntüsünü Galeri uygulamasından seçebilirsin.");
  else notice("Otomatik çekim tamamlanamadı. F8 ile çekip galeriden seçebilirsin.");
  render();
@@ -344,13 +375,13 @@ function cameraRestore(){
 // CEF page teardown and ESC never leave a capture subscription behind.
 if(typeof window.addEventListener==="function")window.addEventListener("pagehide",cancelCameraRequest);
 const photoKey=()=>"savana-local-gallery-"+(number||profileName);
-let photoPeriod="all",photoSelected=null,photoDelete=null;
+let photoPeriod="all",photoSelected=null,photoDelete=null,photoPane="library",photoGroup="";
 function readPhotos(){try{
  const raw=JSON.parse(localStorage.getItem(photoKey())||"[]");
  if(!Array.isArray(raw))return [];
  return raw.map((p,i)=>typeof p==="string"?{id:"legacy-"+i,src:p,at:0}:p)
  .filter(p=>p&&typeof p.id==="string"&&typeof p.src==="string"&&p.src.startsWith("data:image/jpeg;base64,")&&p.src.length<=400000)
- .map(p=>({id:p.id,src:p.src,at:Number.isFinite(p.at)&&p.at>0?p.at:0})).slice(0,12);
+ .map(p=>({id:p.id,src:p.src,at:Number.isFinite(p.at)&&p.at>0?p.at:0,...(p.favorite?{favorite:true}:{})})).slice(0,12);
  }catch{return []}}
 function photoDate(p,period){
  if(!p.at)return "Tarihi bilinmeyen fotoğraflar";
@@ -358,27 +389,42 @@ function photoDate(p,period){
  return new Intl.DateTimeFormat("tr-TR",options).format(p.at);
 }
 function closePhotoDetail(){photoSelected=null;$("photo-detail").hidden=true;$("photo-grid").hidden=false;$("photo-context").hidden=true;photoDelete=null;}
-function showPhoto(p){photoSelected=p.id;$("photo-detail-image").src=p.src;setText("photo-detail-date",photoDate(p,"day"));$("photo-detail").hidden=false;$("photo-grid").hidden=true;}
+function showPhoto(p){photoSelected=p.id;$("photo-detail-image").src=p.src;setText("photo-detail-date",photoDate(p,"day"));setText("photo-favorite",p.favorite?"♥":"♡");$("photo-detail").hidden=false;$("photo-grid").hidden=true;}
 function requestPhotoDelete(id){photoDelete=id;$("photo-context").hidden=false;}
 function renderPhotos(){
- const w=$("photo-grid");w.replaceChildren();const list=readPhotos();
+ const w=$("photo-grid"),albums=$("photo-albums");w.replaceChildren();albums.replaceChildren();
+ const list=readPhotos(),q=String($("photo-search").value||"").toLocaleLowerCase("tr-TR");
  for(const period of ["all","day","month","year"])$("photo-"+period).classList.toggle("active",photoPeriod===period);
- if(!list.length){w.append(el("p","photo-empty","Henüz fotoğraf yok."));return;}
- const groups=new Map();
- for(const p of list){const key=photoPeriod==="all"?"":photoDate(p,photoPeriod);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);}
- for(const [label,photos] of groups){
-  if(label)w.append(el("h3","photo-group",label));
-  for(const p of photos){
-   const card=el("button","photo-card"),img=el("img");card.type="button";img.alt="Oyun fotoğrafı";img.src=p.src;card.append(img);card.onclick=()=>showPhoto(p);
-   card.oncontextmenu=e=>{e.preventDefault();requestPhotoDelete(p.id);};w.append(card);
-  }
+ for(const pane of ["library","faves","albums","search"])$("photo-nav-"+pane).classList.toggle("active",photoPane===pane);
+ setHidden("photo-search",photoPane!=="search");setHidden("photo-albums",photoPane!=="albums"||!!photoGroup);
+ w.hidden=!!photoSelected||(photoPane==="albums"&&!photoGroup);
+ let shown=list;
+ if(photoPane==="faves")shown=list.filter(p=>p.favorite);
+ if(photoPane==="search"&&q)shown=list.filter(p=>[photoDate(p,"day"),photoDate(p,"month"),photoDate(p,"year"),p.favorite?"favoriler":""].join(" ").toLocaleLowerCase("tr-TR").includes(q));
+ const tile=p=>{const card=el("button","photo-card"),img=el("img");card.type="button";img.alt="Oyun fotoğrafı";img.src=p.src;card.append(img);card.onclick=()=>showPhoto(p);card.oncontextmenu=e=>{e.preventDefault();requestPhotoDelete(p.id)};return card};
+ if(photoPane==="albums"&&!photoGroup){
+  const groups=new Map();for(const p of list){const name=photoDate(p,"month");if(!groups.has(name))groups.set(name,[]);groups.get(name).push(p)}
+  const faves=list.filter(p=>p.favorite);if(faves.length)groups.set("Favoriler",faves);
+  for(const [name,items] of groups){const card=tile(items[0]);card.className="photo-album";card.append(el("span","",name+" · "+items.length));card.onclick=()=>{photoGroup=name;renderPhotos()};albums.append(card)}
+  if(!groups.size)albums.append(el("p","photo-empty","Henüz albüm yok."));return
  }
+ if(photoGroup)shown=shown.filter(p=>photoGroup==="Favoriler"?p.favorite:[photoDate(p,"day"),photoDate(p,"month"),photoDate(p,"year")].includes(photoGroup));
+ if(!shown.length){w.append(el("p","photo-empty","Fotoğraf bulunamadı."));return}
+ if(photoPane==="library"&&photoPeriod!=="all"&&!photoGroup){
+  const groups=new Map();for(const p of shown){const name=photoDate(p,photoPeriod);if(!groups.has(name))groups.set(name,[]);groups.get(name).push(p)}
+  for(const [name,items] of groups){const card=tile(items[0]);card.className="photo-timeline";card.append(el("span","",name+" · "+items.length));card.onclick=()=>{photoGroup=name;renderPhotos()};w.append(card)}return
+ }
+ if(photoGroup){const back=btn("‹ "+photoGroup,()=>{photoGroup="";renderPhotos()});back.className="photo-group";w.append(back)}
+ for(const p of shown)w.append(tile(p));
 }
-for(const period of ["all","day","month","year"])$("photo-"+period).onclick=()=>{photoPeriod=period;closePhotoDetail();renderPhotos()};
-$("photo-detail-back").onclick=closePhotoDetail;
+for(const period of ["all","day","month","year"])$("photo-"+period).onclick=()=>{photoPane="library";photoPeriod=period;photoGroup="";closePhotoDetail();renderPhotos()};
+for(const pane of ["library","faves","albums","search"])$("photo-nav-"+pane).onclick=()=>{photoPane=pane;photoGroup="";closePhotoDetail();renderPhotos()};
+$("photo-search").oninput=renderPhotos;
+$("photo-favorite").onclick=()=>{if(!photoSelected)return;try{const list=readPhotos(),p=list.find(p=>p.id===photoSelected);if(!p)return;p.favorite=!p.favorite;localStorage.setItem(photoKey(),JSON.stringify(list));setText("photo-favorite",p.favorite?"♥":"♡")}catch{notice("Favori kaydedilemedi.")}};
+$("photo-detail-back").onclick=()=>{closePhotoDetail();renderPhotos()};
 $("photo-detail-delete").onclick=()=>{if(photoSelected)requestPhotoDelete(photoSelected)};
 $("photo-delete-cancel").onclick=()=>{$("photo-context").hidden=true;photoDelete=null;};
 $("photo-delete-confirm").onclick=()=>{if(!photoDelete)return;try{const list=readPhotos().filter(p=>p.id!==photoDelete);localStorage.setItem(photoKey(),JSON.stringify(list));closePhotoDetail();renderPhotos();}catch{notice("Fotoğraf silinemedi.")}};
 $("photo-import").onchange=e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>8*1024*1024)return notice("PNG, JPEG veya WebP; en fazla 8 MB.");const img=new Image(),url=URL.createObjectURL(file),key=photoKey();img.onload=()=>{try{if(closed||!powered||key!==photoKey())return;const canvas=document.createElement("canvas"),scale=Math.min(1,640/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);saveLocalPhoto(canvas.toDataURL("image/jpeg",0.7),key);renderPhotos()}catch{notice("Galeri depolama alanı kullanılamıyor.")}finally{URL.revokeObjectURL(url);e.target.value=""}};img.onerror=()=>{URL.revokeObjectURL(url);notice("Görüntü açılamadı.")};img.src=url};
-function handshake(){if(loaded||closed)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;if(!bridge){bridge=b;b.on("savana:phone",state);b.on("savana:cameracapture",cameraCapture);b.on("savana:camerarestore",cameraRestore);b.on("savana:socialprofile",profileReceived);b.on("savana:socialpeoplestart",peopleStart);b.on("savana:socialperson",personRow);b.on("savana:socialpeopleend",peopleEnd);b.on("savana:socialstart",socialStart);b.on("savana:socialtweet",socialTweet);b.on("savana:socialcomment",socialComment);b.on("savana:socialend",socialEnd);b.on("savana:socialack",socialAck);b.on("savana:socialpulse",socialPulse);b.on("savana:billsstart",billsStart);b.on("savana:billrow",billRow);b.on("savana:billsend",billsEnd);b.on("savana:myvehicles",myVehicles);b.on("savana:salestart",saleStart);b.on("savana:salerow",saleRow);b.on("savana:saleend",saleEnd);b.on("savana:propertygps",gpsUpdate);b.on("savana:taxi",taxiUpdate);b.on("savana:taximap",taxiMapUpdate);b.on("savana:taxisearchstart",taxiSearchStart);b.on("savana:taxiresult",taxiSearchRow);b.on("savana:taxisearchend",taxiSearchEnd);b.on("savana:call",callUpdate);b.on("savana:callhistory",callHistory);b.on("savana:callrow",callRow);b.on("savana:phlist",startList);b.on("savana:phcontact",contact);b.on("savana:phmessage",message);b.on("savana:phbank",bankRow);b.on("savana:phlistend",endList);b.on("savana:phalert",alert);b.on("savana:notice",m=>{if(cameraRequest?.phase==="waiting")cancelCameraRequest();notice(m);setBusy(false);render()});b.on("savana:phoneclosing",v=>{if(v)close()});b.on("cef:escape_menu",v=>{if(v)close()})}b.emit("savana:ready",1)}
+function handshake(){if(loaded||closed)return;const b=window.cef;if(!b||typeof b.on!=="function"||typeof b.emit!=="function")return;if(!bridge){bridge=b;b.on("savana:phone",state);b.on("savana:profilephoto",receiveProfilePhoto);b.on("savana:socialmention",muted=>{if(!muted&&powered)notice("Twitter’da etiketlendin.")});b.on("savana:cameraready",()=>{if(view==="camera"&&!closed){cameraActive=true;setBusy(false);render()}});b.on("savana:cameracapture",cameraCapture);b.on("savana:camerarestore",cameraRestore);b.on("savana:socialprofile",profileReceived);b.on("savana:socialpeoplestart",peopleStart);b.on("savana:socialperson",personRow);b.on("savana:socialpeopleend",peopleEnd);b.on("savana:socialstart",socialStart);b.on("savana:socialtweet",socialTweet);b.on("savana:socialcomment",socialComment);b.on("savana:socialend",socialEnd);b.on("savana:socialack",socialAck);b.on("savana:socialpulse",socialPulse);b.on("savana:billsstart",billsStart);b.on("savana:billrow",billRow);b.on("savana:billsend",billsEnd);b.on("savana:myvehicles",myVehicles);b.on("savana:salestart",saleStart);b.on("savana:salerow",saleRow);b.on("savana:saleend",saleEnd);b.on("savana:propertygps",gpsUpdate);b.on("savana:taxi",taxiUpdate);b.on("savana:taximap",taxiMapUpdate);b.on("savana:taxisearchstart",taxiSearchStart);b.on("savana:taxiresult",taxiSearchRow);b.on("savana:taxisearchend",taxiSearchEnd);b.on("savana:call",callUpdate);b.on("savana:callhistory",callHistory);b.on("savana:callrow",callRow);b.on("savana:phlist",startList);b.on("savana:phcontact",contact);b.on("savana:phmessage",message);b.on("savana:phbank",bankRow);b.on("savana:phlistend",endList);b.on("savana:phalert",alert);b.on("savana:notice",m=>{if(cameraRequest?.phase==="waiting")cancelCameraRequest();notice(m);setBusy(false);render()});b.on("savana:phoneclosing",v=>{if(v)close()});b.on("cef:escape_menu",v=>{if(v)close()})}b.emit("savana:ready",1)}
 render();clockTimer=setInterval(clock,1000);retry=setInterval(handshake,1000);handshake();

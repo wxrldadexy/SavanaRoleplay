@@ -389,3 +389,11 @@ Yeni CEF kaynağı savana072 otomatik dağıtılır; eski local-data korunmalıd
 Telefon ekranı kısaltıldı, mesaj alıcısı numara ya da rehber adıyla seçilebilir. Aynı isim birden çok numaraya aitse kişi seçimi gerekir. Sunucu önceden kayıtlı numarayı doğrular.
 
 v0.13.1 ile telefon pakete dahil edildi. Model eksikse 18868 ve standart görüşme animasyonu devreye girer.
+
+
+### v0.46 test notes
+- `/mcikis` and `/bcikis` are admin-only. Stand inside the respective public shop facing into the interior; save the shared door pose, and entry remains 1.3 m forward. Individual storefront virtual worlds are unchanged.
+- The migration `043_phone_shop_exits.sql` adds shop exit overrides and a bounded, explicitly chosen JPEG thumbnail for the shared phone/Twitter profile. Camera captures remain local unless the user deliberately selects one as a profile picture. No full-resolution photo upload is performed.
+- Camera opens directly in selfie mode: left click takes one game frame, right click switches cameras, the wheel moves camera distance, ESC closes and restores native HUD. Current CEF v1.4.2 can toggle native HUD components, not the displayed native chat history; use normal client chat visibility controls if necessary. Older clients have the existing manual capture fallback.
+- Native garage entry cannot be removed through the exposed open.mp/CEF server APIs. The static doors remain, with earlier entrance guard and under-floor recovery. Validate all relevant doors in the actual client.
+- Nearby handset tones are synthesized by the CEF HUD, with a distance-based volume and native short positional sound fallback when HUD is unavailable. Test actual audio on the installed CEF client.

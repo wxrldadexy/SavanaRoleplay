@@ -7,7 +7,7 @@ function wait(value){busy=value;clearTimeout(timeout);if(value)timeout=setTimeou
 function send(action,amount=0){if(!bridge||!data||busy||closed||!Number.isInteger(amount)||amount<0||amount>1000000)return;wait(true);render();bridge.emit("savana:economyaction",action,amount,data.rev)}
 let bizPage="main";
 function render(){if(!data)return;
- const mode=data.mode; $("panel").classList.toggle("business-panel",mode===3);
+ const mode=data.mode; $("panel").classList.toggle("business-panel",mode===3);document.body?.classList.toggle("business-view",mode===3);
  $("jobs").hidden=mode!==1;$("summary").hidden=mode!==2;$("business").hidden=mode!==3;
  $("refresh").disabled=busy;text("title",mode===1?"Meslek merkezi":mode===2?"Ekonomi":data.address?data.name+" · #"+data.address:data.name);
  if(mode===1){

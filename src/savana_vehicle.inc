@@ -462,23 +462,31 @@ stock bool:VehicleRepairZoneGuard(playerid)
     new PLAYER_STATE:playerState=GetPlayerState(playerid);
     if(playerState!=PLAYER_STATE_ONFOOT&&playerState!=PLAYER_STATE_DRIVER)return false;
     new now=GetTickCount();
-    if(now-gRepairGuardTick[playerid]<150)return false;
+    if(now-gRepairGuardTick[playerid]<60)return false;
     gRepairGuardTick[playerid]=now;
     new Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     for(new i;i<sizeof gRepairDoors;i++)
     {
         new Float:floorZ=gRepairDoors[i][2]+gRepairDoorBounds[i][2];
-        if(z<floorZ-0.6||z>floorZ+gRepairDoorBounds[i][1]+0.6)continue;
+        if(z<floorZ-12.0||z>floorZ+gRepairDoorBounds[i][1]+0.6)continue;
         new Float:dx=x-gRepairDoors[i][0],Float:dy=y-gRepairDoors[i][1],Float:nx=gRepairNormal[i][0],Float:ny=gRepairNormal[i][1];
         new Float:depth=dx*nx+dy*ny,Float:across=dx*ny-dy*nx;
-        if(depth> -0.25||depth< -7.0||floatabs(across)>gRepairDoorBounds[i][0]*0.5+0.35)continue;
+        new Float:front=0.15;
+        if(playerState==PLAYER_STATE_DRIVER)
+        {
+            new vid=GetPlayerVehicleID(playerid);new Float:vX,Float:vY,Float:vZ;
+            if(!IsValidVehicle(vid))continue;
+            GetVehicleVelocity(vid,vX,vY,vZ);
+            if(vX*nx+vY*ny < -0.005)front=3.0;
+        }
+        if(depth>front||depth< -9.0||floatabs(across)>gRepairDoorBounds[i][0]*0.5+0.55)continue;
         new Float:outX=gRepairDoors[i][0]+nx*5.5,Float:outY=gRepairDoors[i][1]+ny*5.5,Float:outZ=floorZ+1.1;
         if(playerState==PLAYER_STATE_DRIVER)
         {
             new vid=GetPlayerVehicleID(playerid);
             if(!IsValidVehicle(vid))return false;
-            SetVehicleVelocity(vid,0.0,0.0,0.0);SetVehiclePos(vid,outX,outY,outZ);
+            SetVehicleVelocity(vid,0.0,0.0,0.0);SetVehiclePos(vid,outX,outY,outZ);SetCameraBehindPlayer(playerid);
         }
         else SetPlayerPos(playerid,outX,outY,outZ);
         VehicleNotice(playerid,"Tamirhane kapali. Disarida /aractamir kullanin.");

@@ -8,3 +8,9 @@ main.business-panel{width:min(390px,92vw);padding:19px;background:#181a18f9}
 .business-panel #business .stats{grid-template-columns:1fr 1fr}
 .business-panel #business #manage label{display:flex;flex-direction:column;gap:5px}
 .business-panel #business #manage input{width:100%}
+
+body.business-view{display:flex;align-items:center;justify-content:flex-end;padding:3.5vw}
+body.business-view main.business-panel{width:min(345px,38vw);min-width:min(250px,84vw);max-height:88vh;padding:16px;transform-origin:right center;background:#191816f5;border-color:#b99b60}
+.business-panel h1{font-size:20px}.business-panel .stats{margin:10px 0;gap:6px}.business-panel .stats article{padding:9px}
+.business-panel button,.business-panel input{padding:8px 9px}
+@media(max-width:900px),(max-height:700px){body.business-view main.business-panel{width:clamp(250px,38vw,345px);max-width:88vw;padding:12px}}

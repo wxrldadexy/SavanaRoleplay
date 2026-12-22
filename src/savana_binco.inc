@@ -433,7 +433,7 @@ stock BincoInteract(playerid)
     if(BincoWorld(world,interior))
     {
         new i=world-BINCO_WORLD-1;
-        if(IsPlayerInRangeOfPoint(playerid,2.0,BINCO_DOOR_X,BINCO_DOOR_Y,BINCO_Z))
+        if(IsPlayerInRangeOfPoint(playerid,2.0,gShopExit[1][0],gShopExit[1][1],gShopExit[1][2]))
             {BincoMove(playerid,0,0,gBincoDoors[i][0],gBincoDoors[i][1],gBincoDoors[i][2],180.0);return TransitionBegin(playerid);}
         if(IsPlayerInRangeOfPoint(playerid,2.0,BINCO_RACK_X,BINCO_RACK_Y,BINCO_FIT_Z))return BincoOpen(playerid,false);
         return 1;
@@ -441,7 +441,25 @@ stock BincoInteract(playerid)
     if(world!=0 || interior!=0)return 0;
     for(new i;i<PUBLIC_SLOT_LIMIT;i++)
         if(PublicPointActive(1,i)&&IsPlayerInRangeOfPoint(playerid,2.2,gBincoDoors[i][0],gBincoDoors[i][1],gBincoDoors[i][2]))
-            {BincoMove(playerid,BINCO_WORLD+1+i,BINCO_INTERIOR,BINCO_DOOR_X,BINCO_ENTRY_Y,BINCO_Z,1.6453);return TransitionBegin(playerid);}
+            {new Float:x,Float:y,Float:z,Float:a;ShopEntryPose(1,x,y,z,a);BincoMove(playerid,BINCO_WORLD+1+i,BINCO_INTERIOR,x,y,z,a);return TransitionBegin(playerid);}
     return 0;
 }
 
+
+stock ShopExitCommand(playerid,const cmdtext[])
+{
+    new kind=-1;
+    if(!strcmp(cmdtext,"/mcikis",true))kind=0;
+    else if(!strcmp(cmdtext,"/bcikis",true))kind=1;
+    else return 0;
+    if(AdminLevel(playerid)<ADMIN_MOD||!CharacterReady(playerid)||!AdminIdle(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||TransitionActive(playerid)||!DatabaseReady())return AdminNotice(playerid,"Yetkili ve ilgili magaza icinde yaya olmalisin.");
+    if((kind==0&&(!gMarketInside[playerid]||MarketNear(playerid)!=gMarketInside[playerid]))||(kind==1&&!BincoWorld(GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid))))return AdminNotice(playerid,"Ilgili magaza icinde olmalisin.");
+    new Float:x,Float:y,Float:z,Float:a;GetPlayerPos(playerid,x,y,z);GetPlayerFacingAngle(playerid,a);
+    if(!ShopExitValid(kind,x,y,z,a))return AdminNotice(playerid,"Cikis noktasi magaza siniri disinda.");
+    new q[360],detail[128];mysql_format(gDB,q,sizeof q,"INSERT INTO public_shop_exits(kind,x,y,z,angle) VALUES(%d,%f,%f,%f,%f) ON DUPLICATE KEY UPDATE x=VALUES(x),y=VALUES(y),z=VALUES(z),angle=VALUES(angle)",kind,x,y,z,a);
+    format(detail,sizeof detail,"%f %f %f %f",x,y,z,a);
+    if(!InvSQL("START TRANSACTION"))return AdminNotice(playerid,"Veritabani mesgul.");
+    if(!InvSQL(q)||!AdminAudit(playerid,playerid,kind?"bcikis":"mcikis",kind,0,detail)||!InvSQL("COMMIT"))return AdminRollback(playerid,"Cikis kaydedilemedi.");
+    gShopExit[kind][0]=x;gShopExit[kind][1]=y;gShopExit[kind][2]=z;gShopExit[kind][3]=a;
+    return AdminNotice(playerid,"Cikis ve giris yonu kalici kaydedildi; ayri sanal dunyalar korunur.");
+}

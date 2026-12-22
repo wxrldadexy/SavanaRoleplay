@@ -3,6 +3,7 @@
 #define HUD_BROWSER_STRIDE (100)
 #define HUD_PENDING_TICKS (20)
 #define HUD_RETRY_TICKS (10)
+new bool:gPhoneCamera[MAX_PLAYERS];
 new bool:gHudRequested[MAX_PLAYERS], bool:gHudPage[MAX_PLAYERS], bool:gHudDisabled[MAX_PLAYERS];
 new bool:gHudModalKnown[MAX_PLAYERS], bool:gHudModalHidden[MAX_PLAYERS], bool:gHudModalVisible[MAX_PLAYERS];
 new bool:gHudSnapshotKnown[MAX_PLAYERS];
@@ -46,7 +47,7 @@ stock HudModalState(playerid,bool:hidden)
     if (gHudRequested[playerid] && gHudPage[playerid] && CEF_PlayerHasPlugin(playerid))
     {
         if(gHudModalKnown[playerid]&&gHudModalHidden[playerid]&&!hidden){gHudSnapshotKnown[playerid]=false;gHudVehicleKnown[playerid]=false;}
-        new bool:visible = !hidden || CallMode(playerid)!=0;
+        new bool:visible = !gPhoneCamera[playerid] && (!hidden || CallMode(playerid)!=0);
         if (!gHudModalKnown[playerid] || gHudModalVisible[playerid] != visible)
             CEF_SetBrowserVisible(playerid,gHudBrowser[playerid],visible);
         if (!gHudModalKnown[playerid] || gHudModalHidden[playerid] != hidden)
@@ -137,7 +138,7 @@ stock HudTick(playerid,Float:health=-1.0)
     gHudRequested[playerid] = true;
     gHudPending[playerid] = HUD_PENDING_TICKS;
     // First boolean is input focus, not visibility. HUD must never capture game input.
-    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana045/hud.html",false,false);
+    CEF_CreateBrowser(playerid,gHudBrowser[playerid],"http://cef/savana046/hud.html",false,false);
     CEF_SetBrowserLayer(playerid,gHudBrowser[playerid],-10);
     return 1;
 }
