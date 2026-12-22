@@ -843,7 +843,7 @@ stock VehicleSelect(playerid,cat,color,revision)
     {
         if(cat!=gVehSelected[playerid]){
             if(!VehiclePreviewCreate(playerid,cat,color)){VehicleSnapshot(playerid);return VehicleNotice(playerid,"Arac on izlemesi olusturulamadi.");}
-        }else ChangeVehicleColor(gVehNativePreview[playerid],color,color);
+        }else ChangeVehicleColours(gVehNativePreview[playerid],color,color);
         gVehSelected[playerid]=cat;gVehColor[playerid]=color;
     }
     return VehicleSnapshot(playerid);
