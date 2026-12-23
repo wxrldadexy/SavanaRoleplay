@@ -1,0 +1,309 @@
+#include <open.mp>
+#include <a_mysql>
+#include <bcrypt>
+#include <cef>
+
+#include <savana_config>
+#include <savana_database>
+#include <savana_sessions>
+#include <savana_scene>
+#include <savana_auth>
+#include <savana_characters>
+#include <savana_rpchat>
+#include <savana_needs>
+#include <savana_itemanim>
+#include <savana_inventory>
+#include <savana_bank>
+#include <savana_market>
+#include <savana_position>
+#include <savana_vehicle>
+#include <savana_cef>
+#include <savana_hud>
+#include <savana_admin>
+
+main() {}
+
+public OnGameModeInit()
+{
+    SetGameModeText("Savana Roleplay v0.8.0");
+    DisableInteriorEnterExits();
+    print("[SAVANA] Vanilla interior markers disabled=1");
+    ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
+    EnableStuntBonusForAll(false);
+    AddPlayerClass(0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
+    printf("[SAVANA] NPC ready=%d", SceneNPCSmoke());
+    printf("[SAVANA] ATM ready=%d", BankSetup());
+    SavanaCefInit();
+    DatabaseStart();
+    printf("[SAVANA] MARKET ready=%d", MarketSetup());
+    printf("[SAVANA] POSITION ready=%d", PositionStart());
+    printf("[SAVANA] VEHICLES ready=%d",VehicleStart());
+    printf("[SAVANA] ADMIN ready=%d",AdminStart());
+    printf("[SAVANA] GROUND disabled=1");
+    printf("[SAVANA] NEEDS ready=%d", NeedsStart());
+    printf("[SAVANA] CORE v0.8.0 | DB ready=%d", DatabaseReady());
+    return 1;
+}
+public OnGameModeExit()
+{
+    VehicleStop();
+    PositionStop();
+    MarketStop();
+    NeedsStop();
+    for (new i; i < MAX_PLAYERS; i++)
+    {
+        if (!IsPlayerConnected(i) || IsPlayerNPC(i)) continue;
+        VehicleReset(i);
+        MarketReset(i);
+        InvClose(i);
+        BankReset(i);
+        SavanaCefReset(i);
+        HudStop(i);
+        ItemAnimStop(i,true);
+        CharacterReset(i);
+        SessionEnd(i);
+    }
+    DatabaseStop();
+    return 1;
+}
+public OnPlayerConnect(playerid)
+{
+    if (IsPlayerNPC(playerid)) return 1;
+    DisablePlayerCheckpoint(playerid);
+    DisablePlayerRaceCheckpoint(playerid);
+    NeedsReset(playerid);
+    HudReset(playerid);
+    ItemAnimStop(playerid,false);
+    PositionReset(playerid);
+    VehicleReset(playerid);
+    SessionStart(playerid);
+    RPChatReset(playerid);
+    MarketReset(playerid);
+    InvClose(playerid);
+    SavanaCefReset(playerid);
+    BankReset(playerid);
+    CharacterReset(playerid);
+    SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
+    SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z);
+    SetSpawnInfo(playerid, NO_TEAM, 0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
+    TogglePlayerSpectating(playerid, true);
+    CharacterCamera(playerid);
+    AuthStart(playerid);
+    return 1;
+}
+public OnPlayerDisconnect(playerid, reason)
+{
+    if (IsPlayerNPC(playerid)) return 1;
+    #pragma unused reason
+    VehiclePlayerLeave(playerid);
+    PositionSave(playerid);
+    PositionReset(playerid);
+    ItemAnimStop(playerid,false);
+    HudReset(playerid);
+    NeedsReset(playerid);
+    MarketReset(playerid);
+    InvClose(playerid);
+    SavanaCefReset(playerid);
+    BankReset(playerid);
+    CharacterReset(playerid);
+    SessionEnd(playerid);
+    return 1;
+}
+public OnPlayerRequestClass(playerid, classid)
+{
+    if (IsPlayerNPC(playerid)) return 1;
+    #pragma unused classid
+    return CharacterReady(playerid);
+}
+public OnPlayerRequestSpawn(playerid)
+{
+    if (IsPlayerNPC(playerid)) return 1;
+    return CharacterReady(playerid) || (SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE);
+}
+public OnPlayerSpawn(playerid)
+{
+    if (IsPlayerNPC(playerid)) return 1;
+    if (SessionReady(playerid) && gCharPhase[playerid] == CHAR_STAGE) return CharStageSpawn(playerid);
+    if (!CharacterReady(playerid))
+    {
+        TogglePlayerSpectating(playerid, true);
+        return 1;
+    }
+    ItemAnimStop(playerid,true);
+    SetPlayerSpecialAction(playerid,SPECIAL_ACTION_NONE);
+    PositionSpawn(playerid);
+    SetPlayerTime(playerid, 12, 0);
+    ResetPlayerWeapons(playerid);
+    SetPlayerSkin(playerid, gActiveSkin[playerid]);
+    SetCameraBehindPlayer(playerid);
+    TogglePlayerControllable(playerid, true);
+    SendClientMessage(playerid, COLOR_INFO, "Savana | Karakteriniz ile Los Santos'a hos geldiniz.");
+    BankReset(playerid);
+    ResetPlayerMoney(playerid);
+    BankLoad(playerid, false);
+    if (!NeedsLoad(playerid)) SendClientMessage(playerid,COLOR_ERROR,"Savana | Ihtiyac verisi yuklenemedi. /hud ile yeniden deneyin.");
+    ItemAnimPreload(playerid);
+    HudTick(playerid);
+    SetPlayerMapIcon(playerid,35,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,55,0,MAPICON_GLOBAL);
+    SetPlayerMapIcon(playerid,36,VEH_FUEL_X,VEH_FUEL_Y,VEH_FUEL_Z,27,0,MAPICON_GLOBAL);
+    return 1;
+}
+public OnPlayerDeath(playerid, killerid, WEAPON:reason)
+{
+    if (IsPlayerNPC(playerid)) return 1;
+    #pragma unused killerid, reason
+    HudStop(playerid);
+    if (gItemAnimTimer[playerid]) ClearAnimations(playerid,SYNC_ALL);
+    ItemAnimStop(playerid,false);
+    NeedsSave(playerid);
+    VehiclePlayerLeave(playerid);
+    PositionDeath(playerid);
+    MarketReset(playerid);
+    InvClose(playerid);
+    BankReset(playerid);
+    if (SessionReady(playerid) && !CharacterReady(playerid))
+        return AuthClose(playerid, "Sahne oturumu sonlandi. Tekrar baglanin.");
+    return 1;
+}
+public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
+{
+    if (AuthDialog(playerid, dialogid, response, inputtext)) return 1;
+    return CharDialog(playerid, dialogid, response, listitem, inputtext);
+}
+public OnPlayerText(playerid, text[])
+{
+    if (CharacterReady(playerid)) RPChatSend(playerid, RP_IC, text);
+    return 0;
+}
+public OnPlayerCommandText(playerid, cmdtext[])
+{
+    if (!SessionReady(playerid)) return 1;
+    if (AdminCommand(playerid,cmdtext)) return 1;
+    if (!strcmp(cmdtext, "/envanter", true) || !strcmp(cmdtext, "/i", true))
+    {
+        if (gVehicleMode[playerid] || gVehTest[playerid]) return VehicleNotice(playerid,"Once arac islemini bitirin.");
+        if (gMarketBiz[playerid]) return MarketNotice(playerid,"Once marketi kapatin.");
+        if (gBankPhase[playerid] != BANK_CLOSED)
+        {
+            SendClientMessage(playerid, COLOR_ERROR, "Savana | Banka islemi devam ediyor.");
+            return 1;
+        }
+        return InvOpen(playerid);
+    }
+    if (!strcmp(cmdtext, "/hud", true)) return HudToggle(playerid);
+    if (!strcmp(cmdtext, "/cefkontrol", true))
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Savana | CEF init=%d reason=%d ready=%d sent=%d created=%d page=%d fail=%d", gCefInitState[playerid], gCefInitReason[playerid], gCefReady[playerid], gCefRequested[playerid], gCefCreated[playerid], gCefPage[playerid], gCefFailure[playerid]);
+        return 1;
+    }
+    if (VehicleCommand(playerid,cmdtext)) return 1;
+    if (BankCommand(playerid, cmdtext)) return 1;
+    if (RPChatCommand(playerid, cmdtext)) return 1;
+    if (!strcmp(cmdtext, "/sahnetest", true) && !CharacterReady(playerid))
+    {
+        if (gSceneStarted[playerid])
+        {
+            new missing = SceneReport(playerid);
+            new msg[96];
+            format(msg, sizeof msg, "Savana | Sahne tanisi: gorunurluk bekleyen NPC=%d. Konsol logunu kontrol edin.", missing);
+            SendClientMessage(playerid, COLOR_INFO, msg);
+        }
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/sahnekontrol", true) && !CharacterReady(playerid))
+    {
+        if (gCharPhase[playerid] == CHAR_MENU || gCharPhase[playerid] == CHAR_PREVIEW)
+        {
+            SceneReset(playerid);
+            gSceneControl[playerid] = !gSceneControl[playerid];
+            SendClientMessage(playerid, COLOR_INFO, gSceneControl[playerid] ? "Savana | Alternatif eski cati - kontrol." : "Savana | Varsayilan gece terasi.");
+            if (gCharPhase[playerid] == CHAR_MENU) return CharMenu(playerid);
+            return CharPreview(playerid);
+        }
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/sahneyenile", true) && !CharacterReady(playerid))
+    {
+        if (gCharPhase[playerid] == CHAR_MENU || gCharPhase[playerid] == CHAR_PREVIEW)
+        {
+            SceneReset(playerid);
+            if (gCharPhase[playerid] == CHAR_MENU) return CharMenu(playerid);
+            return CharPreview(playerid);
+        }
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/karakter", true) && !CharacterReady(playerid))
+    {
+        if (gCharPhase[playerid] == CHAR_MENU) CharMenu(playerid);
+        else if (gCharPhase[playerid] == CHAR_PREVIEW) CharPreview(playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/durum", true))
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Savana v0.8.0 | Oturum ve whitelist dogrulandi.");
+        if (CharacterReady(playerid)) SendClientMessage(playerid, COLOR_INFO, gCharName[playerid]);
+        return 1;
+    }
+    SendClientMessage(playerid, COLOR_INFO, "Bu komut v0.8.0'da kullanilamiyor.");
+    return 1;
+}
+
+public OnPlayerClickTextDraw(playerid, Text:clickedid)
+{
+    if (clickedid == Text:INVALID_TEXT_DRAW)
+    {
+        return CharCursorCancelled(playerid);
+    }
+    return 0;
+}
+public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
+{
+    return CharClick(playerid, playertextid);
+}
+
+public OnPlayerStreamIn(playerid, forplayerid)
+{
+    if (IsPlayerNPC(playerid)) ShowPlayerNameTagForPlayer(forplayerid, playerid, false);
+    return 1;
+}
+
+public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
+{
+    if (IsPlayerNPC(playerid)) return 1;
+    VehiclePlayerState(playerid,newstate,oldstate);
+    if (newstate != PLAYER_STATE_ONFOOT && gMarketBiz[playerid]) MarketClose(playerid);
+    if (newstate != PLAYER_STATE_ONFOOT) ItemAnimStop(playerid,false);
+    if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);
+    if (newstate != PLAYER_STATE_ONFOOT && (gBankPhase[playerid] == BANK_MENU)) BankClose(playerid);
+    return 1;
+}
+
+
+public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
+{
+    if (!IsPlayerNPC(playerid) && (newkeys & KEY_YES) && !(oldkeys & KEY_YES))
+    {
+        if (!VehicleInteract(playerid)) MarketInteract(playerid);
+    }
+    return 1;
+}
+public OnPlayerUpdate(playerid)
+{
+    if (!IsPlayerNPC(playerid)) PositionCapture(playerid);
+    return 1;
+}
+
+public OnVehicleSpawn(vehicleid)
+{
+    return VehicleSpawn(vehicleid);
+}
+public OnVehicleDeath(vehicleid,killerid)
+{
+    #pragma unused killerid
+    for (new i; i<MAX_PLAYERS; i++)
+    {
+        if (gVehTest[i]==vehicleid) return VehicleTestEnd(i,IsPlayerConnected(i) && GetPlayerState(i)!=PLAYER_STATE_WASTED);
+        if (gVehPreview[i]==vehicleid && gVehicleMode[i]==4) return VehicleClose(i);
+    }
+    return VehicleDeath(vehicleid);
+}
