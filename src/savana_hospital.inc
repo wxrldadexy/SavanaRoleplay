@@ -77,7 +77,12 @@ stock bool:HospitalStart()
     for(new i;i<HOSPITAL_MODEL_COUNT;i++)
     {
         new objectid=CreateObject(HOSPITAL_BASE_MODEL-i,gHospitalModelPositions[i][0],gHospitalModelPositions[i][1],gHospitalModelPositions[i][2],0.0,0.0,0.0,120.0);
-        if(objectid==INVALID_OBJECT_ID){HospitalStop();return false;}gHospitalObjects[i]=objectid+1;
+        if(objectid==INVALID_OBJECT_ID)
+        {
+            HospitalStop();
+            return false;
+        }
+        gHospitalObjects[i]=objectid+1;
     }
     if(!HospitalDefaultExit()){HospitalStop();return false;}
     new Cache:r=mysql_query(gDB,"SELECT point_id,x,y,z,angle FROM hospital_points ORDER BY point_id");
