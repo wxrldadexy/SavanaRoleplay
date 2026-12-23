@@ -417,8 +417,17 @@ stock EmsCommand(playerid,const cmdtext[])
         if(op==7)return EmsAid(playerid,target,1,0);
         return BetaNotice(playerid,"Gecerli ikinci deger gir.");
     }
-    value=AdminNumber(arg,op==11?5000:6);if(value<0)return BetaNotice(playerid,"Gecersiz deger.");
-    if(op==7){if(AdminArg(cmdtext,cursor,arg,sizeof arg)){extra=AdminNumber(arg,7);if(extra<0)return BetaNotice(playerid,"Bolge 0-7 olmali.");}if(AdminEnd(cmdtext,cursor))return EmsAid(playerid,target,value,extra);}
+    value=AdminNumber(arg,op==11?5000:6);
+    if(value<0)return BetaNotice(playerid,"Gecersiz deger.");
+    if(op==7)
+    {
+        if(AdminArg(cmdtext,cursor,arg,sizeof arg))
+        {
+            extra=AdminNumber(arg,7);
+            if(extra<0)return BetaNotice(playerid,"Bolge 0-7 olmali.");
+        }
+        if(AdminEnd(cmdtext,cursor))return EmsAid(playerid,target,value,extra);
+    }
     if(!AdminEnd(cmdtext,cursor))return BetaNotice(playerid,"Gecersiz parametre.");
     if(op==6)return EmsTreatmentOffer(playerid,target,value);
     if(op==8||op==9)return EmsStaffChange(playerid,target,op==8?1:2,value,"");

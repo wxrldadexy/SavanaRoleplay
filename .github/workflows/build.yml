@@ -187,7 +187,7 @@ jobs:
 
 
       - name: Assemble quick upgrade files (existing v0.55 installation)
-        if: env.SAVANA_QUICK == 'true'
+        if: success()
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path build/patch/server/gamemodes,build/patch/server/scriptfiles/cef,build/patch/sql -Force | Out-Null
@@ -199,7 +199,7 @@ jobs:
           Copy-Item scripts/import_gps_roads.py build/patch/
           Copy-Item docs/v0.56-staging.md build/patch/
       - uses: actions/upload-artifact@v4
-        if: env.SAVANA_QUICK == 'true'
+        if: success()
         with:
           name: SavanaRoleplay-v0.56-QuickPatch
           path: build/patch

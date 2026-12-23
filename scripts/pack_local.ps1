@@ -60,6 +60,7 @@ Copy-Item 'sql/*.sql' (Join-Path $pack 'sql')
 Copy-Item 'config.example.json' $pack
 Copy-Item 'README.md' $pack
 Copy-Item 'docs/TEST_PLAN.md' $pack
+Copy-Item 'docs/v0.56-staging.md' $pack
 # Preserve upstream notices supplied in the official packages.
 foreach ($item in @(@{name='open.mp';root='deps/omp'},@{name='mysql';root='deps/mysql'},@{name='bcrypt';root='deps/bcrypt'},@{name='omp-cef';root='deps/cef'})) {
     $dest = Join-Path $notices $item.name
