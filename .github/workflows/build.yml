@@ -94,7 +94,9 @@ jobs:
           node scripts/test_hud.js
           if ($LASTEXITCODE -ne 0) { throw "HUD test failed" }
           node tests/test_dispatch_ui.js
-          if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
+          if ($LASTEXITCODE -ne 0) { throw "Dispatch test failed" }
+          node tests/test_ems_ui.js
+          if ($LASTEXITCODE -ne 0) { throw "EMS test failed" }
           node --check cef/savana/admin.js
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/house.js

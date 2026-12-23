@@ -352,6 +352,7 @@ stock BincoRelease(playerid)
 }
 stock BincoOpen(playerid,bool:home)
 {
+    if(BetaMedicalDuty(playerid))return MarketNotice(playerid,"Once EMS mesaini bitir.");
     if(!InvCanOpen(playerid) || gBincoCharacter[playerid]!=gCharId[playerid] || !gBankReady[playerid] ||
         gBankPhase[playerid]!=BANK_CLOSED || gInvState[playerid]!=INV_CLOSED || gItemAnimTimer[playerid] ||
         gVehicleMode[playerid] || gVehTest[playerid] || gMarketBiz[playerid] || AccessoryEditing(playerid) || CallMode(playerid))

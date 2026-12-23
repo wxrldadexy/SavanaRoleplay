@@ -1,0 +1,18 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const nodes=new Map(),handlers={},events=[];
+function element(){return {textContent:"",hidden:true,disabled:false,value:"0",firstChild:{textContent:""},children:[],setAttribute(){},replaceChildren(){this.children=[]},append(n){this.children.push(n)}}}
+function get(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)}
+const bridge={on:(n,f)=>handlers[n]=f,emit:(...args)=>events.push(args)};
+vm.runInNewContext(fs.readFileSync("cef/savana/faction.js","utf8"),{document:{getElementById:get,createElement:element,addEventListener(){}},window:{cef:bridge},setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){}});
+let rev=0;
+function snapshot(rank,duty=1){handlers["savana:faction"](JSON.stringify({id:2,rank,kind:1,medical:1,duty,rev:++rev,members:[],ems:{state:1,seconds:80,rate:400,cases:1,stock:[10,5,5,4,2,1,1],kit:[1,1,0,0,0,0,1]}}))}
+function tab(name){const b=get("ems-tabs").children.find(x=>x.textContent===name);assert.ok(b,name);b.onclick()}
+function action(name){return get("actions").children.find(x=>x.textContent===name)}
+snapshot(1);assert.match(get("ems-summary").textContent,/Bandaj 1\/10/);assert.equal(get("ems-tabs").children.some(x=>x.textContent==="Hastane"),false);
+tab("Müdahale");assert.ok(action("Sedye ile taşı"));assert.equal(action("Ambulansa al"),undefined);
+snapshot(3);tab("Hastane");assert.ok(action("Hastanede tedavi"));action("Hastanede tedavi").onclick();get("target").value="8";get("value").value="3";get("apply").onclick();assert.deepEqual(events.at(-1),["savana:factionaction",41,8,3,0,rev,""]);
+snapshot(5);tab("Personel");assert.ok(action("Görev ata"));assert.equal(action("Saatlik maaş düzenle"),undefined);
+snapshot(8);tab("Personel");assert.ok(action("Saatlik maaş düzenle"));action("Saatlik maaş düzenle").onclick();get("target").value="3";get("value").value="600";get("apply").onclick();assert.deepEqual(events.at(-1),["savana:factionaction",47,3,600,0,rev,""]);
+snapshot(8,0);assert.equal(get("ems-tabs").children.some(x=>x.textContent==="Hastane"),false);
+console.log("PASS: EMS tabs, rank-gated actions, stock display, consent request and salary event.");

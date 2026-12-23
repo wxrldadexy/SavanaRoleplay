@@ -983,3 +983,13 @@ assert "savana:gpsstate" in gps and "savana:gpsroute" in cef and "OnPlayerClickM
 assert "LockpickHouseTarget" in lockpick and "LockpickVehicleTarget" in lockpick and "!HouseAccess" not in lockpick and "!VehicleHasKey" not in lockpick
 assert "savana:lockack" in lockpick and "pendingPin" in read("cef/savana/lockpick.html")
 print("PASS: bounded road route, map click, GLB model viewer, and RP lock target/ack lifecycle.")
+
+# v0.56 persistent EMS service; preserve the original NPC and timeout rules.
+ems=read("src/savana_ems.inc")
+ems_state=read("src/savana_ems_state.inc")
+assert "{10,5,5,4,2,1,1}" in ems_state and "{10,15,30,40,60,120}" in ems_state and "{100,150,250,350,500,750}" in ems_state
+assert "EmsTreatmentValid" in ems and "EmsTreatmentReply" in ems and "INSERT INTO character_bills(kind,asset_id,payer_id,due_at,amount,reason,officer_id) VALUES(5" in ems
+assert "EmsDutyFlush" in ems and "earned-paid" in ems and "GovernmentPost(playerid,-amount,\"ems_salary\")" in ems
+assert "gEmsTransportGen" in ems and "EmsVehicleClear" in ems and "AttachObjectToVehicle" in ems
+assert "050_ems_service.sql" in read("local-test/LocalTest.ps1") and "EMS_SQL_OK" in read("local-test/LocalTest.ps1")
+print("PASS: EMS consent, persistent service records, treasury salary, fleet and migration contracts.")

@@ -168,7 +168,7 @@ stock PhoneBillAction(playerid,action,id)
         mysql_format(gDB,q,sizeof q,"UPDATE character_wallets SET bank=bank+%d WHERE character_id=%d AND bank<=%d",amount,payee,BANK_MAX-amount);
         if(!InvSQL(q,1)){InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Ev sahibi cuzdanina aktarilamadi.");}
     }
-    else if(!GovernmentPost(playerid,amount,kind>=3?"police_fine":"property_tax",id)){InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Devlet kasasi kaydedilemedi.");}
+    else if(!GovernmentPost(playerid,amount,kind==5?"hospital":kind>=3?"police_fine":"property_tax",id)){InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Devlet kasasi kaydedilemedi.");}
     if(kind==4){mysql_format(gDB,q,sizeof q,"UPDATE city_traffic SET debt=debt-%d WHERE character_id=%d AND debt>=%d",principal,gCharId[playerid],principal);if(!InvSQL(q,1)){InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Trafik borcu eslesmedi.");}}
     mysql_format(gDB,q,sizeof q,"UPDATE character_bills SET paid_at=UNIX_TIMESTAMP() WHERE id=%d AND payer_id=%d AND paid_at=0",id,gCharId[playerid]);
     if(!InvSQL(q,1)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");PhoneBillList(playerid);return PhoneNotice(playerid,"Odeme basarisiz.");}

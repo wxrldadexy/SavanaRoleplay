@@ -13,6 +13,7 @@
 // Character, position and CEF hooks reference the wardrobe before its implementation.
 forward bool:LawRestricted(playerid);
 forward DispatchNew(source,kind);
+forward DispatchCommands(playerid,const cmdtext[]);
 forward BetaFactionRankMax(faction);
 forward PropertyGpsStopDispatch(playerid);
 forward DispatchShot(playerid);
@@ -63,6 +64,21 @@ forward CityTick(playerid);
 forward BetaSnapshot(playerid);
 forward BetaRelease(playerid);
 forward BetaMedicOff(playerid);
+forward bool:EmsStart();
+forward bool:EmsDutyBegin(playerid);
+forward EmsDutyEnd(playerid);
+forward EmsReset(playerid);
+forward EmsTick(playerid,now);
+forward EmsVehicleClear(vehicleid);
+forward EmsVehicleSpawn(playerid,kind);
+forward EmsCommand(playerid,const cmdtext[]);
+forward EmsTreatmentDialog(playerid,dialogid,response);
+forward EmsStretcherRelease(playerid);
+forward EmsTransportDetach(playerid,bool:place=true);
+forward EmsTreatmentClosed(playerid);
+forward EmsPatientHistory(playerid,target);
+forward EmsAid(playerid,target,kind,part);
+forward EmsFacet(playerid,output[],size);
 forward bool:BetaMedicalMember(playerid);
 forward bool:BetaMedicalDuty(playerid);
 forward BetaCommand(playerid,const cmdtext[]);
@@ -87,6 +103,7 @@ forward SavanaCefEcoEvent(playerid,browserid,action,amount,revision);
 forward WeaponHolster(playerid,bool:emote=false);
 forward DocumentShow(playerid,target,item=5);
 forward bool:AdminFlyActive(playerid);
+#include <savana_ems_state>
 #include <savana_characters>
 #include <savana_rpchat>
 #include <savana_needs>
@@ -130,6 +147,7 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_fly>
 #include <savana_transition>
 #include <savana_billing>
+#include <savana_ems>
 #include <savana_vehicle_extra>
 #include <savana_garage_edit>
 #include <savana_vehicle_market>
@@ -146,7 +164,7 @@ main() {}
 
 public OnGameModeInit()
 {
-    SetGameModeText("Savana Roleplay v0.56-dev");
+    SetGameModeText("Savana Roleplay v0.56");
     SavanaTextLoad();
     DisableInteriorEnterExits();
     print("[SAVANA] Vanilla interior markers disabled=1");
@@ -184,7 +202,7 @@ public OnGameModeInit()
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
-    printf("[SAVANA] CORE v0.56-dev | DB ready=%d", DatabaseReady());
+    printf("[SAVANA] CORE v0.56 | DB ready=%d", DatabaseReady());
     return 1;
 }
 public OnGameModeExit()
@@ -273,7 +291,7 @@ public OnPlayerFinishedDownloading(playerid, virtualworld)
 public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
-    MedicalCarryDetach(playerid);RPChatReset(playerid);AdminFlyStop(playerid,false);BankAtmEditCancel(playerid);GarageCancel(playerid);PropertyGpsReset(playerid);
+    EmsTransportDetach(playerid,false);MedicalCarryDetach(playerid);RPChatReset(playerid);AdminFlyStop(playerid,false);BankAtmEditCancel(playerid);GarageCancel(playerid);PropertyGpsReset(playerid);
     printf("[SAVANA][SESSION] disconnect player=%d reason=%d gen=%d char=%d med=%d pending=%d",playerid,reason,gGeneration[playerid],gCharId[playerid],gMedCode[playerid],_:gMedRespawnPending[playerid]);
     TransitionStop(playerid,false);VehicleTimedCancel(playerid,false);
     CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
@@ -380,7 +398,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid
-    MedicalCarryDetach(playerid);AdminFlyStop(playerid,false);GarageCancel(playerid);
+    EmsTransportDetach(playerid);MedicalCarryDetach(playerid);AdminFlyStop(playerid,false);GarageCancel(playerid);
     AnimInterrupt(playerid,false);
     AccessoryCancelEdit(playerid);
     if(CharacterReady(playerid))MedicalHideSpawn(playerid);
@@ -414,6 +432,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if(MapEditDialog(playerid,dialogid,response,listitem))return 1;
     if(BankAtmAdminDialog(playerid,dialogid,response))return 1;
     if(PhoneFitDialog(playerid,dialogid,response,listitem))return 1;
+    if(EmsTreatmentDialog(playerid,dialogid,response))return 1;
     if(MedicalDialog(playerid,dialogid,response))return 1;
     if (AuthDialog(playerid, dialogid, response, inputtext)) return 1;
     return CharDialog(playerid, dialogid, response, listitem, inputtext);
@@ -430,6 +449,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!SessionReady(playerid)) return 1;
     if(MedicalCarryActive(playerid))
     {
+        if(!strcmp(cmdtext,"/sedye",true))return MedicalCarryDetach(playerid);
+        if(!strcmp(cmdtext,"/hastasevk ",true,11)&&EmsCommand(playerid,cmdtext))return 1;
         if(MedicalPlayerCommand(playerid,cmdtext)||RPChatCommand(playerid,cmdtext))return 1;
         return AdminNotice(playerid,"Once /yaralibirak kullanin.");
     }
@@ -473,6 +494,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid,COLOR_INFO,"Binco | Once aksesuar ayarini bitir veya /aksesuariptal yaz.");
         return 1;
     }
+    if(EmsCommand(playerid,cmdtext))return 1;
     if(DispatchCommands(playerid,cmdtext))return 1;
     if(BetaCommand(playerid,cmdtext))return 1;
     if(MedicalAdminCommand(playerid,cmdtext))return 1;

@@ -38,6 +38,7 @@ forward MedicalCarryTick();
 forward MedicalCarryDetach(playerid,bool:save=true);
 stock MedicalWoundClear(playerid)
 {
+    gEmsInterventions[playerid]=0;
     for(new i;i<MED_WOUND_PARTS;i++){gMedWoundDamage[playerid][i]=0;gMedWoundWeapon[playerid][i]=0;}
     return 1;
 }
@@ -207,7 +208,7 @@ stock MedicalGhost(playerid,bool:enable)
 }
 stock MedicalReset(playerid)
 {
-    MedicalCarryDetach(playerid);MedicalWoundClear(playerid);
+    EmsTransportDetach(playerid,false);MedicalCarryDetach(playerid);MedicalWoundClear(playerid);
     MedicalGhost(playerid,false);
     MedicalCancelRespawn(playerid);
     gMedCode[playerid]=0;gMedUntil[playerid]=0;gMedHP[playerid]=100;gMedCause[playerid]=0;
@@ -241,7 +242,7 @@ stock MedicalCarryDetach(playerid,bool:save=true)
     if(carrier<0||carrier>=MAX_PLAYERS||target<0||target>=MAX_PLAYERS)return 1;
     if(gMedCarryTarget[carrier]!=target+1||gMedCarriedBy[target]!=carrier+1)
     {gMedCarryTarget[playerid]=0;gMedCarriedBy[playerid]=0;return 1;}
-    gMedCarryTarget[carrier]=0;gMedCarriedBy[target]=0;
+    gMedCarryTarget[carrier]=0;gMedCarriedBy[target]=0;EmsStretcherRelease(carrier);
     if(IsPlayerConnected(carrier))
     {
         if(GetPlayerSpecialAction(carrier)==SPECIAL_ACTION_CARRY)SetPlayerSpecialAction(carrier,SPECIAL_ACTION_NONE);
@@ -294,7 +295,8 @@ public MedicalCarryTick()
         if(dx*dx+dy*dy+dz*dz>4.0||floatabs(dz)>0.8||!PositionValid(x,y,z,a,gMedCarryWorld[carrier],gMedCarryInterior[carrier]))
         {MedicalCarryDetach(carrier);continue;}
         gMedCarryLast[carrier][0]=x;gMedCarryLast[carrier][1]=y;gMedCarryLast[carrier][2]=z;
-        new Float:px=x-floatsin(a,degrees)*0.55,Float:py=y+floatcos(a,degrees)*0.55;
+        new Float:offset=gEmsStretcher[carrier]?1.2:0.55;
+        new Float:px=x-floatsin(a,degrees)*offset,Float:py=y+floatcos(a,degrees)*offset;
         gMedPos[target][0]=x;gMedPos[target][1]=y;gMedPos[target][2]=z;gMedPos[target][3]=a;
         gMedWorld[target]=gMedCarryWorld[carrier];gMedInterior[target]=gMedCarryInterior[carrier];
         SetPlayerPos(target,px,py,z+0.55);SetPlayerFacingAngle(target,a);
@@ -426,8 +428,10 @@ stock MedicalApply(playerid)
 }
 stock MedicalFinish(playerid,hp,bool:persist=true)
 {
+    EmsTransportDetach(playerid);
     MedicalCarryDetach(playerid);
     if(persist&&!MedicalWrite(playerid,0,0,hp,gMedCause[playerid]))return 0;
+    if(gMedCode[playerid]==MED_TREAT)EmsTreatmentClosed(playerid);
     BetaPatientClear(playerid);MedicalGhost(playerid,false);
     gMedCode[playerid]=0;gMedUntil[playerid]=0;gMedHP[playerid]=hp;MedicalWoundClear(playerid);
     if(GetPlayerState(playerid)!=PLAYER_STATE_WASTED)
@@ -457,7 +461,7 @@ stock MedicalLoad(playerid)
     gMedLoaded[playerid]=true;gMedPose[playerid]=false;
     if(gMedCode[playerid])
     {
-        if(gMedUntil[playerid]<=gettime())return MedicalFinish(playerid,gMedCode[playerid]==MED_DOWN?20:100);
+        if(gMedUntil[playerid]<=gettime())return MedicalFinish(playerid,gMedCode[playerid]==MED_DOWN?20:gMedCause[playerid]==EMS_EXAM_CAUSE?gMedHP[playerid]:100);
         MedicalApply(playerid);
         SendClientMessage(playerid,COLOR_INFO,"Savana | %s: %d saniye kaldi.",gMedCode[playerid]==MED_DOWN?"Yarali":"Tedavi",gMedUntil[playerid]-gettime());
     }
@@ -559,8 +563,9 @@ public MedicalTick()
         }
         if(now>=gMedUntil[i])
         {
-            new hp=gMedCode[i]==MED_DOWN?20:100;
-            if(MedicalFinish(i,hp))SendClientMessage(i,COLOR_INFO,hp==20?"Savana | Ayaga kalktin. Canin 20.":"Savana | Tedavi tamamlandi. Canin 100.");
+            new hp=gMedCode[i]==MED_DOWN?20:gMedCause[i]==EMS_EXAM_CAUSE?gMedHP[i]:100;
+            new bool:down=MedicalIsDown(i);
+            if(MedicalFinish(i,hp))SendClientMessage(i,COLOR_INFO,down?"Savana | Ayaga kalktin. Canin 20.":"Savana | Tedavi tamamlandi.");
         }
         else
         {

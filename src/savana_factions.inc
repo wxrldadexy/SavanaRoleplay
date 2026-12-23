@@ -60,7 +60,7 @@ stock bool:FacValid(playerid)
 stock FacSnapshot(playerid)
 {
     if(!FacValid(playerid))return SavanaCefClose(playerid);
-    new data[1800],entry[96],name[25],n;
+    new data[3000],entry[96],name[25],n;
     gFacRevision[playerid]++;
     format(data,sizeof data,"{\"id\":%d,\"name\":\"%s\",\"kind\":%d,\"rank\":%d,\"admin\":%d,\"duty\":%d,\"invite\":%d,\"medical\":%d,\"rev\":%d,\"members\":[",gFacId[playerid],gFacName[playerid],gFacKind[playerid],gFacRank[playerid],AdminLevel(playerid)==ADMIN_OWNER,BetaMedicalMember(playerid)?BetaMedicalDuty(playerid):LawOnDuty(playerid),FacInviteCurrent(playerid),BetaMedicalMember(playerid),gFacRevision[playerid]);
     if(gFacId[playerid])for(new i,limit=PlayerSlotLimit();i<limit&&n<16;i++)
@@ -68,7 +68,8 @@ stock FacSnapshot(playerid)
         if(gFacId[i]!=gFacId[playerid]||!AdminTarget(i))continue;
         CharDisplayName(gCharName[i],name,sizeof name);format(entry,sizeof entry,"%s{\"id\":%d,\"name\":\"%s\",\"rank\":%d}",n?",":"",i,name,gFacRank[i]);strcat(data,entry,sizeof data);n++;
     }
-    strcat(data,"]}",sizeof data);CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:faction",CEF_STR(data));return 1;
+    strcat(data,"]",sizeof data);if(BetaMedicalMember(playerid)){new ems[500];EmsFacet(playerid,ems,sizeof ems);strcat(data,ems,sizeof data);}
+    strcat(data,"}",sizeof data);CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:faction",CEF_STR(data));return 1;
 }
 stock FacOpen(playerid)
 {
@@ -224,9 +225,29 @@ public SavanaCefFactionEvent(playerid,browserid,op,target,value,extra,revision,c
         case 31:format(cmd,sizeof cmd,"/trafikceza %d %d",target,value);
         case 32:format(cmd,sizeof cmd,"/araccek %d",target);
         case 33:format(cmd,sizeof cmd,"/belediyebutce %d %d",target,value);
+        case 34:format(cmd,sizeof cmd,"/emsarac %d",value);
+        case 35:format(cmd,sizeof cmd,"/ekipman %d",value);
+        case 36:format(cmd,sizeof cmd,"/ekipmandoldur");
+        case 37:format(cmd,sizeof cmd,"/emsaraciade");
+        case 38:format(cmd,sizeof cmd,"/sedye %d",target);
+        case 39:format(cmd,sizeof cmd,"/hastasevk %d",target);
+        case 40:format(cmd,sizeof cmd,"/hastacikar %d",target);
+        case 41:format(cmd,sizeof cmd,"/tedavi %d %d",target,value);
+        case 42:format(cmd,sizeof cmd,"/mudahale %d %d %d",target,value,extra);
+        case 43:format(cmd,sizeof cmd,"/hastasorgula %d",target);
+        case 44:format(cmd,sizeof cmd,"/emsuzmanlik %d %d",target,value);
+        case 45:format(cmd,sizeof cmd,"/emsgorevata %d %d",target,value);
+        case 46:format(cmd,sizeof cmd,"/emsuyari %d %s",target,name);
+        case 47:format(cmd,sizeof cmd,"/emsmaas %d %d",target,value);
+        case 48:format(cmd,sizeof cmd,"/emsmaasal");
+        case 49:format(cmd,sizeof cmd,"/cagrilar");
+        case 50:format(cmd,sizeof cmd,"/muayene %d",target);
         default:return SavanaCefNotice(playerid,"Gecersiz islem.");
     }
     SavanaCefClose(playerid);
+    if(op==49)return DispatchCommands(playerid,cmd);
+    if(op==50)return BetaCommand(playerid,cmd);
+    if(op>=34)return EmsCommand(playerid,cmd);
     if(op>=27)return CityCommand(playerid,cmd);
     if(op>=19)return BetaCommand(playerid,cmd);
     if(op>=10&&op!=16)return LawCommand(playerid,cmd);
