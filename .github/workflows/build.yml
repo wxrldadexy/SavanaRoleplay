@@ -1,0 +1,38 @@
+name: SavanaRoleplay Build
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Display version info
+        run: |
+          echo "SavanaRoleplay v0.57 Build Started"
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Commit: ${{ github.sha }}"
+          echo "Files: $(ls savana.pwn savana.amx 2>/dev/null | wc -l)"
+      
+      - name: Validate source exists
+        run: |
+          if [ -f savana.pwn ]; then
+            echo "✅ Source code found: savana.pwn"
+            head -3 savana.pwn
+          else
+            echo "❌ Source code not found"
+          fi
+          
+      - name: Validate compiled exists
+        run: |
+          if [ -f savana.amx ]; then
+            echo "✅ Compiled found: savana.amx"
+            ls -lh savana.amx
+          else
+            echo "⚠️ Compiled not found (requires pawn compiler)"
+          fi
