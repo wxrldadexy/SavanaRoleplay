@@ -733,7 +733,7 @@ stock HospitalResetMap(playerid, bool:destroy)
 stock HospitalSign(playerid,prop,face,const text[],fontSize)
 {
     new converted[64];format(converted,sizeof converted,"%s",text);RPChatTurkish(converted);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][prop]-1,converted,face,OBJECT_MATERIAL_SIZE_512x256,"Arial",fontSize,true,0xFFF1F5F7,0xFF24434B,OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][prop]-1,converted,face,OBJECT_MATERIAL_SIZE_512x256,"Arial",fontSize,true,0xFFFFFFFF,0x00000000,OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
     return 1;
 }
 stock HospitalApplyMaterials(playerid)
@@ -1378,15 +1378,15 @@ stock HospitalApplyMaterials(playerid)
     HospitalSign(playerid,88,0,"HASTANE",55);
     HospitalSign(playerid,183,0,"Bölüm A",36);
     HospitalSign(playerid,195,0,"Bölüm B",36);
-    HospitalSign(playerid,233,0,"Soyunma Odası",26);
-    HospitalSign(playerid,250,0,"Laboratuvar",26);
+    HospitalSign(playerid,233,0,"Soyunma Odası",34);
+    HospitalSign(playerid,250,0,"Laboratuvar",34);
     HospitalSign(playerid,421,0,"Bölüm C",36);
     HospitalSign(playerid,424,0,"Ana Koridor",31);
     HospitalSign(playerid,427,0,"Bölüm B",36);
-    HospitalSign(playerid,494,0,"Danışma",26);
-    HospitalSign(playerid,495,0,"Yoğun Bakım",32);
-    HospitalSign(playerid,499,0,"Ameliyathane",27);
-    HospitalSign(playerid,501,0,"Ameliyathane",27);
+    HospitalSign(playerid,494,0,"Danışma",34);
+    HospitalSign(playerid,495,0,"Yoğun Bakım",35);
+    HospitalSign(playerid,499,0,"Ameliyathane",35);
+    HospitalSign(playerid,501,0,"Ameliyathane",35);
     HospitalSign(playerid,440,1,"Tıbbi Alan",24);
     HospitalSign(playerid,485,1,"Ameliyathane",24);
     HospitalSign(playerid,492,1,"Ameliyathane",24);

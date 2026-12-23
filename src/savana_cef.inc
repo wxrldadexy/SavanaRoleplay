@@ -78,6 +78,7 @@ public SavanaCefPoolReady(playerid,browserid,version)
 stock SavanaCefInit()
 {
     CEF_AddResource("savana055");
+    CEF_RegisterEvent("savana:hospitalaction","SavanaCefHospitalEvent",Argument_Integer);
     CEF_RegisterEvent("savana:poolready","SavanaCefPoolReady",Argument_Integer);
     CEF_RegisterEvent("savana:cameramove","SavanaCefCameraMove",Argument_Integer);
     CEF_RegisterEvent("savana:animaction","SavanaCefAnimAction",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
@@ -270,6 +271,7 @@ stock SavanaCefSendCurrent(playerid)
         case NEWS_MODE: return NewsSnapshot(playerid);
         case HELP_MODE: return HelpSnapshot(playerid);
         case LOCKPICK_MODE: return LockpickSnapshot(playerid);
+        case HOSPITAL_MENU_MODE: return HospitalMenuSnapshot(playerid);
     }
     return 1;
 }
@@ -303,6 +305,7 @@ stock bool:SavanaCefValid(playerid,browserid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !gCefOpen[playerid] || browserid != gCefBrowser[playerid] || !CharacterReady(playerid)) return false;
     if(MedicalBlocked(playerid)&&gCefMode[playerid]!=6)return false;
+    if(gCefMode[playerid]==HOSPITAL_MENU_MODE)return HospitalMenuValid(playerid);
     if(gCefMode[playerid]==LOCKPICK_MODE)return LockpickValid(playerid);
     if (gCefMode[playerid] == SERVICE_MODE) return ServiceValid(playerid);
     if (gCefMode[playerid] == ECO_MODE) return EcoValid(playerid);
@@ -331,7 +334,8 @@ stock SavanaCefTryCreate(playerid)
     gCefRequested[playerid] = true;
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
     new url[96];
-    if(gCefMode[playerid]==LOCKPICK_MODE)format(url,sizeof url,"%s","http://cef/savana055/lockpick.html");
+    if(gCefMode[playerid]==HOSPITAL_MENU_MODE)format(url,sizeof url,"%s","http://cef/savana055/hospital.html");
+    else if(gCefMode[playerid]==LOCKPICK_MODE)format(url,sizeof url,"%s","http://cef/savana055/lockpick.html");
     else if(gCefMode[playerid]==HELP_MODE)format(url,sizeof url,"%s","http://cef/savana055/help.html");
     else if(gCefMode[playerid]==NEWS_MODE)format(url,sizeof url,"%s","http://cef/savana055/news.html");
     else if (gCefMode[playerid] == CITY_MODE) format(url,sizeof url,"%s","http://cef/savana055/city.html");
@@ -383,7 +387,7 @@ stock SavanaCefShow(playerid) { return SavanaCefOpenMode(playerid,1); }
 stock SavanaCefBankShow(playerid) { return SavanaCefOpenMode(playerid,2); }
 stock SavanaCefEnd(playerid)
 {
-    if(gCefMode[playerid]==LOCKPICK_MODE||gCefMode[playerid]==HELP_MODE||gCefMode[playerid]==NEWS_MODE||gCefMode[playerid]==CITY_MODE||gCefMode[playerid]==BETA_MODE||gCefMode[playerid]==FAC_MODE||gCefMode[playerid]==ECO_MODE||gCefMode[playerid]==SERVICE_MODE||gCefMode[playerid]==ANIM_MODE||gCefMode[playerid]==BINCO_MODE)return SavanaCefClose(playerid);
+    if(gCefMode[playerid]==HOSPITAL_MENU_MODE||gCefMode[playerid]==LOCKPICK_MODE||gCefMode[playerid]==HELP_MODE||gCefMode[playerid]==NEWS_MODE||gCefMode[playerid]==CITY_MODE||gCefMode[playerid]==BETA_MODE||gCefMode[playerid]==FAC_MODE||gCefMode[playerid]==ECO_MODE||gCefMode[playerid]==SERVICE_MODE||gCefMode[playerid]==ANIM_MODE||gCefMode[playerid]==BINCO_MODE)return SavanaCefClose(playerid);
     if (gCefMode[playerid] == 6 || gCefMode[playerid] == 7 || gCefMode[playerid] == 8 || gCefMode[playerid] == 9) return SavanaCefClose(playerid);
     if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5 || gCefMode[playerid]==BUYBACK_MODE) return VehicleClose(playerid);
     if (gCefMode[playerid] == 3) return MarketClose(playerid);

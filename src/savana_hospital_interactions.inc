@@ -1,7 +1,6 @@
 // Hospital player objects are shared by stable map index, not by transient per-player object ID.
 #define HOSPITAL_DOOR_DIALOG (4984)
 #define HOSPITAL_RING_DUTY (-20320)
-#define HOSPITAL_RING_DEPOT (-20321)
 new const gHospitalDoorIndices[]={212,213,268,270,271,272,353,354,556,558,559,560,561,562};
 new const gHospitalBedIndices[]={528,530,534,557,572,573,583,584,585,586,603,679,687};
 new gHospitalDoorRank[HOSPITAL_MODEL_COUNT],gHospitalDoorPair[HOSPITAL_MODEL_COUNT];
@@ -12,7 +11,7 @@ new gHospitalBedOwner[HOSPITAL_MODEL_COUNT],gHospitalBed[MAX_PLAYERS];
 new Float:gHospitalBedReturn[MAX_PLAYERS][4];
 new bool:gHospitalLastValid[MAX_PLAYERS];
 new Float:gHospitalLastXYZ[MAX_PLAYERS][3];
-new gHospitalRing[MAX_PLAYERS][2],gHospitalRingRevision[MAX_PLAYERS],gHospitalMarkerRevision=1;
+new gHospitalRing[MAX_PLAYERS],gHospitalRingRevision[MAX_PLAYERS],gHospitalMarkerRevision=1;
 new bool:gHospitalRingReady;
 stock bool:HospitalDoorProp(prop)
 {
@@ -183,7 +182,7 @@ stock HospitalBedLie(playerid,prop)
     SetPlayerPos(playerid,gHospitalProps[prop][HP_X],gHospitalProps[prop][HP_Y],gHospitalProps[prop][HP_Z]+0.96);
     SetPlayerFacingAngle(playerid,a);
     ApplyAnimation(playerid,"BEACH","Lay_Bac_Loop",4.1,true,true,true,true,0,SYNC_ALL);
-    return BetaNotice(playerid,"Yataktan kalkmak icin grup kontrolu (G/H).");
+    return BetaNotice(playerid,"Yataktan kalkmak icin Y tusuna bas.");
 }
 stock HospitalKey(playerid)
 {
@@ -195,7 +194,7 @@ stock HospitalKey(playerid)
         return HospitalBedRelease(playerid,true);
     }
     if(!AdminIdle(playerid)||MedicalCarryActive(playerid))return 0;
-    new bed=-1,door=-1,Float:bd=2.56,Float:dd=6.25;
+    new bed=-1,door=-1,Float:bd=4.41,Float:dd=6.25;
     for(new n;n<sizeof gHospitalBedIndices;n++){new p=gHospitalBedIndices[n];new Float:d=HospitalPropDistance(playerid,p);if(d<bd){bed=p;bd=d;}}
     for(new n;n<sizeof gHospitalDoorIndices;n++)
     {
@@ -213,10 +212,10 @@ stock HospitalKey(playerid)
 }
 stock HospitalRingsClear(playerid,bool:destroy)
 {
-    for(new i;i<2;i++)if(gHospitalRing[playerid][i])
+    if(gHospitalRing[playerid])
     {
-        if(destroy)DestroyPlayerObject(playerid,gHospitalRing[playerid][i]-1);
-        gHospitalRing[playerid][i]=0;
+        if(destroy)DestroyPlayerObject(playerid,gHospitalRing[playerid]-1);
+        gHospitalRing[playerid]=0;
     }
     gHospitalRingRevision[playerid]=0;return 1;
 }

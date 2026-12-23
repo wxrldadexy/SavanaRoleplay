@@ -1,0 +1,8 @@
+v0.56 - Dispatch test komutlari
+
+/emstest - Yalnizca komutu yazan admine 112 saglik test bildirimi.
+/pdtest - Yalnizca komutu yazan admine 10-31 polis test bildirimi.
+Mesai ve birlik uyeligi gerekli degil. Test bildirimi 90 saniye sonra kaybolur.
+Dis mekanda komutun yazildigi nokta, ic mekanda ilgili kurumun dis konumu kullanilir.
+Y ile dis mekanda GPS isaretlenir. Gercek hasta, vaka veya ekip atamasi olusmaz.
+Aracta Y once dispatch'i kabul eder, sonraki Y normal arac etkileşimine doner.

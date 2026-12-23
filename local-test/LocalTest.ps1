@@ -153,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 52) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 53) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -195,6 +195,7 @@ try {
     if ($installedSchema -lt 50) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/050_ems_service.sql') -Raw) }
     if ($installedSchema -lt 51) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/051_hospital_points.sql') -Raw) }
     if ($installedSchema -lt 52) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/052_hospital_service.sql') -Raw) }
+    if ($installedSchema -lt 53) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/053_hospital_unified.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;

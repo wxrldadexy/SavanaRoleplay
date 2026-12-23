@@ -69,6 +69,9 @@ forward bool:HospitalClientReady(playerid);
 forward bool:HospitalEnsurePlayerMap(playerid);
 forward HospitalExteriorPosition(&Float:x,&Float:y,&Float:z,&Float:a);
 forward bool:HospitalDutyNear(playerid);
+forward bool:HospitalMenuValid(playerid);
+forward HospitalMenuSnapshot(playerid);
+forward SavanaCefHospitalEvent(playerid,browserid,action);
 forward bool:HospitalTreatmentArea(playerid);
 forward bool:HospitalDepotNear(playerid);
 forward HospitalDepotTransfer(playerid,id,item,amount,direction);
@@ -648,7 +651,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
     VehiclePlayerState(playerid,newstate,oldstate);
     CallPoseUpdate(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) AccessoryCancelEdit(playerid);
-    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==LOCKPICK_MODE || gCefMode[playerid]==NEWS_MODE || gCefMode[playerid]==ANIM_MODE || gCefMode[playerid]==BINCO_MODE || gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9 || gCefMode[playerid]==SERVICE_MODE || gCefMode[playerid]==ECO_MODE || gCefMode[playerid]==FAC_MODE || gCefMode[playerid]==BETA_MODE || gCefMode[playerid]==CITY_MODE)) SavanaCefClose(playerid);
+    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==HOSPITAL_MENU_MODE || gCefMode[playerid]==LOCKPICK_MODE || gCefMode[playerid]==NEWS_MODE || gCefMode[playerid]==ANIM_MODE || gCefMode[playerid]==BINCO_MODE || gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9 || gCefMode[playerid]==SERVICE_MODE || gCefMode[playerid]==ECO_MODE || gCefMode[playerid]==FAC_MODE || gCefMode[playerid]==BETA_MODE || gCefMode[playerid]==CITY_MODE)) SavanaCefClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT && gMarketBiz[playerid]) MarketClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) ItemAnimStop(playerid,false);
     if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);
@@ -666,7 +669,6 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     if(TransitionActive(playerid)||VehicleTimedBusy(playerid)||GarageEditing(playerid))return 1;
     if(gAdminFly[playerid])return 1;
     if (IsPlayerNPC(playerid) || LawRestricted(playerid) || ExamActive(playerid) || AccessoryEditing(playerid) || CallKeys(playerid,newkeys,oldkeys)) return 1;
-    if((newkeys & KEY_CTRL_BACK)&&!(oldkeys & KEY_CTRL_BACK)&&HospitalKey(playerid))return 1;
     if(AnimKeys(playerid,newkeys,oldkeys))return 1;
     if ((newkeys & KEY_YES) && !(oldkeys & KEY_YES))
     {
@@ -674,6 +676,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         if(DispatchKey(playerid))return 1;
         if(HospitalInteract(playerid))return 1;
         if(MedicalInteract(playerid))return 1;
+        if(HospitalKey(playerid))return 1;
         if(TollInteract(playerid)||NewsInteract(playerid))return 1;
         if(JobActive(playerid))return EcoJobKey(playerid);
         if(BetaWorkshopNear(playerid))return BetaOpen(playerid,1);

@@ -1,4 +1,4 @@
-"""Original thin, non-solid 1.2m EMS rings. RenderWare PC stream, generated without network."""
+"""Original thin, non-solid 1.2m EMS ring. RenderWare PC stream, generated without network."""
 from pathlib import Path
 from struct import pack as P
 from math import sin,cos,pi
@@ -27,7 +27,7 @@ def dff(name,tex):
  return chunk(16,block('3I',1,0,0),frame,geo,chunk(20,block('4I',0,0,5,0),chunk(3)),chunk(3,chunk(0x253f2ff,col)),chunk(3))
 def txd():
  entries=[]
- for name,(r,g,b,a) in [('sv_duty',(76,220,135,222)),('sv_depot',(74,156,248,222))]:
+ for name,(r,g,b,a) in [('sv_duty',(76,220,135,222))]:
   px=bytes((b,g,r,a))*64
   h=P('<II32s32sIIHH4B',9,0x3302,name.encode(),b'',0x0500,21,8,8,32,1,4,1)
   entries.append(chunk(0x15,chunk(1,h,P('<I',len(px)),px),chunk(3)))
@@ -35,6 +35,5 @@ def txd():
 if __name__=='__main__':
  p=Path(sys.argv[1]);p.mkdir(parents=True,exist_ok=True)
  (p/'sv_ems_duty.dff').write_bytes(dff('sv_ems_duty','sv_duty'))
- (p/'sv_ems_depot.dff').write_bytes(dff('sv_ems_depot','sv_depot'))
  (p/'sv_ems_markers.txd').write_bytes(txd())
- print('Generated two original non-solid EMS rings (1.2m).')
+ print('Generated one original non-solid EMS ring (1.2m).')
