@@ -1,0 +1,124 @@
+/* Shared viewport rules, loaded last. Normal 1920x1080 layout is unchanged.
+   Game preview coordinates and full-screen orbit capture remain viewport-native. */
+/* Hide every CEF scrollbar without disabling wheel, touch or focus scrolling. */
+html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important;scrollbar-gutter:auto!important}
+html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar,
+html::-webkit-scrollbar-thumb,body::-webkit-scrollbar-thumb,*::-webkit-scrollbar-thumb,
+html::-webkit-scrollbar-track,body::-webkit-scrollbar-track,*::-webkit-scrollbar-track,
+html::-webkit-scrollbar-corner,body::-webkit-scrollbar-corner,*::-webkit-scrollbar-corner{display:none!important;width:0!important;height:0!important;background:transparent!important}
+html[data-cef-view] { --sv-density:1; --sv-fit-height:100vh; }
+html[data-cef-view]:not([data-cef-view="hud"]) main { min-width:0; }
+html[data-cef-view="service"] main { max-height:calc(100vh - 24px); overflow:auto; }
+html[data-cef-view="admin"] main { overflow:auto; }
+html[data-cef-view="gallery"] .details { min-width:0; overflow-x:hidden; overflow-y:auto; }
+html[data-cef-view="gallery"] .details > * { flex-shrink:0; }
+html[data-cef-view="market"] .body > * { min-width:0; min-height:0; }
+html[data-cef-view="market"] aside { overflow-y:auto; }
+html[data-cef-view="market"] aside > * { flex-shrink:0; }
+
+/* Viewports larger than the original design reference: retain aspect ratio.
+   HUD anchors and the real, untransformed game-camera hit area are independent. */
+html.sv-large[data-cef-view] main {
+    transform:scale(var(--sv-density)); transform-origin:center; max-height:var(--sv-fit-height);
+}
+html.sv-large[data-cef-view="house"] #house-panel,
+html.sv-large[data-cef-view="document"] #document,
+html.sv-large[data-cef-view="vehicle"] main { transform-origin:right center;max-height:var(--sv-fit-height); }
+html.sv-large[data-cef-view="phone"] #phone { transform-origin:right bottom;max-height:var(--sv-fit-height); }
+html.sv-large[data-cef-view="binco"] #panel,
+html.sv-large[data-cef-view="anim"] #panel {
+    transform:translateY(-50%) scale(var(--sv-density)); transform-origin:right center;
+    max-height:var(--sv-fit-height);
+}
+html.sv-large[data-cef-view="hud"] #hud { transform:scale(var(--sv-density));transform-origin:bottom right; }
+html.sv-large[data-cef-view="hud"] #vehicle-hud { transform:scale(var(--sv-density));transform-origin:bottom left; }
+html.sv-large[data-cef-view="hud"] #rpchat { transform:scale(var(--sv-density));transform-origin:top left;max-width:min(760px,calc(68vw / var(--sv-density))); }
+html.sv-large[data-cef-view="hud"] #call-banner,
+html.sv-large[data-cef-view="hud"] #taximeter { transform:scale(var(--sv-density));transform-origin:top right; }
+
+@media (max-width:900px), (max-height:700px) {
+    html[data-cef-view]:not([data-cef-view="hud"]) main {
+        max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);
+    }
+    html[data-cef-view="admin"] main { width:min(1000px,94vw); }
+    html[data-cef-view="admin"] .layout { min-height:0;grid-template-columns:minmax(0,2fr) minmax(0,3fr); }
+    html[data-cef-view="admin"] .actions { overflow-wrap:anywhere; }
+    html[data-cef-view="house"] main { width:clamp(260px,38vw,345px);padding:14px; }
+    html[data-cef-view="document"] body { padding:8px; }
+    html[data-cef-view="document"] main { overflow:auto; }
+    html[data-cef-view="document"] nav { flex-wrap:wrap; }
+    html[data-cef-view="phone"] body { padding:8px; }
+    html[data-cef-view="phone"] #phone {
+        height:min(500px,calc(100vh - 20px));min-height:0;max-height:calc(100vh - 20px);
+    }
+    html[data-cef-view="binco"] #panel { width:clamp(250px,40vw,352px); }
+    html[data-cef-view="binco"] #list { flex:1;min-height:0;overflow-y:auto; }
+    html[data-cef-view="binco"] #controls,
+    html[data-cef-view="binco"] footer { flex:none; }
+    html[data-cef-view="anim"] #panel { overflow-y:auto; }
+    html[data-cef-view="anim"] #list { min-height:70px; }
+    html[data-cef-view="anim"] #tabs,
+    html[data-cef-view="anim"] #filters,
+    html[data-cef-view="anim"] #extra,
+    html[data-cef-view="anim"] #pages,
+    html[data-cef-view="anim"] footer { flex:none; }
+    html[data-cef-view="gallery"] .wallet,
+    html[data-cef-view="gallery"] .colors { flex-wrap:wrap; }
+    html[data-cef-view="gallery"] .live { min-width:0; }
+    html[data-cef-view="gallery"] .live > * { max-width:calc(100% - 12px);overflow-wrap:anywhere; }
+    html[data-cef-view="gallery"] header nav { min-width:0;gap:3px; }
+    html[data-cef-view="gallery"] header nav button { padding:5px 7px; }
+    html[data-cef-view="market"] .body { gap:8px;padding:10px; }
+    html[data-cef-view="market"] header,
+    html[data-cef-view="market"] footer { flex:none; }
+    html[data-cef-view="market"] .checkout { flex-shrink:0; }
+    html[data-cef-view="index"] .inventory-layout { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px; }
+    html[data-cef-view="index"] .has-storage .inventory-layout { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); }
+    html[data-cef-view="index"] .has-storage .details { grid-column:1/-1;border-left:0;padding-left:0; }
+    html[data-cef-view="index"] #slots,
+    html[data-cef-view="index"] #document-list,
+    html[data-cef-view="index"] #key-list { grid-template-columns:repeat(5,minmax(0,1fr)); }
+    html[data-cef-view="bank"] .wallet { padding:12px; }
+    html[data-cef-view="bank"] .wallet strong { font-size:22px;overflow-wrap:anywhere; }
+    html[data-cef-view="service"] main { overflow:auto; }
+}
+@media (max-width:800px) {
+    html[data-cef-view="market"] .body {
+        grid-template-columns:minmax(0,1fr) minmax(205px,.9fr);
+        grid-template-rows:auto minmax(0,1fr);
+    }
+    html[data-cef-view="market"] #categories {
+        grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;overflow:auto;max-height:100px;
+    }
+    html[data-cef-view="market"] #categories button { margin:0;width:auto; }
+    html[data-cef-view="market"] #products { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    html[data-cef-view="gallery"] .brand { font-size:12px;min-width:0; }
+    html[data-cef-view="gallery"] .details { padding:7px 8px; }
+    html[data-cef-view="hud"] #vehicle-hud { bottom:126px; }
+    html[data-cef-view="hud"] #taximeter { top:40vh;right:8px; }
+    html[data-cef-view="hud"] #call-banner { right:8px; }
+}
+@media (max-height:550px) {
+    html[data-cef-view="market"] header { padding:8px 12px; }
+    html[data-cef-view="market"] footer { padding:6px 12px; }
+    html[data-cef-view="market"] #cart { min-height:48px; }
+    html[data-cef-view="market"] .body { padding:7px; }
+    html[data-cef-view="gallery"] .showroom { height:calc(100vh - 18px); }
+    html[data-cef-view="binco"] #panel { height:calc(100vh - 20px); }
+    html[data-cef-view="admin"] header,
+    html[data-cef-view="admin"] footer { padding:8px 12px; }
+}
+@media (max-width:650px) {
+    html[data-cef-view="market"] #products { grid-template-columns:minmax(0,1fr); }
+    html[data-cef-view="market"] .body { grid-template-columns:minmax(0,1fr) minmax(190px,.9fr); }
+    html[data-cef-view="index"] .inventory-layout { grid-template-columns:minmax(0,1fr); }
+    html[data-cef-view="index"] .details { border-left:0;padding-left:0;border-top:1px solid #383b33;padding-top:10px; }
+    html[data-cef-view="gallery"] header nav button { padding:4px 5px;font-size:11px; }
+    html[data-cef-view="gallery"] .brand { font-size:11px; }
+    html[data-cef-view="gallery"] .wallet { font-size:10px; }
+}
+@media (max-width:520px) {
+    html[data-cef-view="index"] .has-storage .inventory-layout { grid-template-columns:minmax(0,1fr); }
+    html[data-cef-view="market"] .body { grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(100px,1fr) minmax(100px,1fr); }
+    html[data-cef-view="gallery"] .brand { display:none; }
+}

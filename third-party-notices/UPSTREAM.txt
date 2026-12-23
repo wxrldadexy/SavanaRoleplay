@@ -1,0 +1,7 @@
+Official upstream releases (unmodified third-party binaries):
+open.mp v1.5.8.3079 https://github.com/openmultiplayer/open.mp/releases/tag/v1.5.8.3079
+SA-MP MySQL R41-4 https://github.com/pBlueG/SA-MP-MySQL/releases/tag/R41-4
+bcrypt-samp v2.2.3 https://github.com/lassir/bcrypt-samp/releases/tag/v2.2.3
+omp-cef v1.4.2 https://github.com/aurora-mp/omp-cef/releases/tag/v1.4.2
+MariaDB 11.4.14 downloaded separately during local setup: https://mariadb.org/download/
+Savana sources are in the private project repository.

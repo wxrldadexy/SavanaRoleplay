@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="tr" data-cef-view="market"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Savana Market</title><link rel="stylesheet" href="market.css"><link rel="stylesheet" href="ui_guard.css"><link rel="stylesheet" href="ui_resolution.css"><script src="ui_resolution.js" defer></script></head>
+<body><main class="market">
+<header><div><div class="brand">SAVANA <span>DEVLET MARKETİ</span></div><div id="location">Market yükleniyor…</div></div><button id="close" aria-label="Kapat">×</button></header>
+<div class="body">
+<nav id="categories"><button class="active" data-cat="0">Tümü</button><button data-cat="1">Yiyecek</button><button data-cat="2">İçecek</button><button data-cat="3">Sağlık</button><button data-cat="4">Telefon</button></nav>
+<section class="catalog"><div class="section-title">Ürünler <span id="count">3 ürün</span></div><div id="products"></div></section>
+<aside><div class="section-title">Sepetim <span id="units">0 adet</span></div><div id="cart"></div><div class="checkout">
+<div class="split"><span>Toplam</span><strong id="total">$0</strong></div>
+<div class="balance"><span>Nakit <b id="cash">—</b></span><span>Banka <b id="bank">—</b></span></div>
+<div class="payments"><button id="cashpay" class="active">Nakit</button><button id="cardpay">Banka kartı</button></div>
+<button class="buy" id="buy" disabled>Satın al</button><div id="notice" role="status">Market bağlantısı bekleniyor.</div></div></aside></div>
+<footer><span>SAVANA ROLEPLAY</span><span>ESC · Kapat</span></footer>
+</main><script src="icons.js"></script><script src="market.js"></script><script src="ui_guard.js"></script></body></html>
+

@@ -1,0 +1,16 @@
+/* Savana passive dispatch HUD, independent of the phone and modal menus. */
+#dispatch-feed{position:fixed;right:clamp(12px,1.6vw,30px);top:21vh;width:clamp(250px,24vw,390px);display:flex;flex-direction:column;gap:7px;z-index:9;pointer-events:none;font:500 13px/1.4 Arial,sans-serif;color:#eef1ee}
+#dispatch-feed[hidden]{display:none}
+.dispatch-card{background:#1b2223f5;border-left:3px solid #76b29c;border-radius:5px;padding:9px 12px;box-shadow:0 2px 12px #0005;animation:dispatch-in .32s ease both}
+.dispatch-card[data-kind="3"]{border-left-color:#dc997f}
+.dispatch-header{display:flex;align-items:center;gap:8px}
+.dispatch-code{font-size:11px;font-weight:700;color:#9bd4b8;letter-spacing:.3px}
+.dispatch-id{font-size:11px;color:#a2aeaa}
+.dispatch-age{font-size:11px;color:#bcc6c4;margin-left:auto;white-space:nowrap}
+.dispatch-title{font-size:14px;font-weight:700;margin:5px 0 2px}
+.dispatch-location{font-size:12px;color:#d1dbd5}
+.dispatch-location span{color:#9ca8a6}
+.dispatch-key{border-top:1px solid #394546;margin-top:6px;padding-top:6px;display:flex;gap:6px;align-items:center;font-size:11px;color:#c7d6d0}
+.dispatch-key kbd{font:700 11px/1 Arial,sans-serif;border:1px solid #6f8e83;background:#34453f;color:#e7f4ed;padding:3px 6px;border-radius:3px}
+@keyframes dispatch-in{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.dispatch-card{animation:none}}

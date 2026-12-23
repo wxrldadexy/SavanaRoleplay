@@ -1,0 +1,145 @@
+SAVANA ROLEPLAY v0.6.0-dev / WINDOWS YEREL TEST
+-------------------------------------------------
+1. ZIP dosyasinin tamamini ayri bir klasore cikarin.
+2. Baslat.cmd dosyasini calistirin. Ilk sefer internet gerekir:
+   resmi MariaDB ZIP ve SHA256 listesi indirilir, kontrol edilir.
+   Yonetici izni veya Windows hizmeti kurulumu gerekmez.
+3. 0.3.DL istemcisinde (0.3.7 kabul edilmez) 127.0.0.1:7777 adresini ekleyin.
+4. Hesap adi (3-24 ASCII harf/rakam/alt cizgi) ile baglanip
+   12-64 karakterlik, BASKA HICBIR YERDE kullanmadiginiz test parolasi
+   olusturun. Whitelist olmadigi icin sunucudan ayrilirsiniz.
+5. Sunucu hala acikken Whitelist_Onayla.cmd dosyasini acin,
+   az once kaydoldugunuz hesap adini girin.
+6. Tekrar baglanin ve dogru parolayi girin. Iki karakter ayni odada gorunur. Karaktere veya
+   adina tiklayin. Bos yerde + Yeni karakter, sonra Karakter Olustur, sagdaki 7 alani
+   tiklayarak doldurun. Skin secin ve Karakteri Kaydet.
+   Kaydedilen karakteri secerek Los Santos merkezinde dogun.
+   /durum komutu oturumu gosterir. /karakter menuyu yeniden acar.
+   Karakterlere don butonu genel kamera planina doner.
+7. Sunucu penceresi kapaninca yerel DB kapanir. local-data klasoru
+   hesaplari saklar. Klasoru paylasmayin, silmek hesaplari kaybettirir.
+
+Yerel test disinda kullanmayin. Portlar: oyun UDP 7777, model HTTP TCP 7777, DB TCP 33307.
+Guvenlik duvari portu acmaniz gerekmez, internete yayin kapali.
+PowerShell imza politikasi indirilmis betigi engellerse, once betigi
+inceleyin; yalnizca bu bilinen LocalTest.ps1 dosyasinin ozelliklerindeki
+Engellemeyi kaldir secenegini kullanin. Sistem politikasini degistirmeyin.
+VC++ x86 calisma zamani yoksa Microsoft'un resmi Visual C++
+Redistributable x86 paketini kurmak gerekebilir.
+
+V0.1 / V0.2.0 GECISI: Eski sunucu ve MariaDB tamamen kapaliyken local-data
+klasorunu yedekleyin. Yeni ZIP dosyasini ayri klasore acip eski
+local-data klasorunu yeni klasore eksiksiz kopyalayin. Baslat.cmd
+mevcut hesaplari silmeden yeni karakter tablosunu olusturur.
+
+0.3.DL: Bu paket DL istemcisi gerektirir. Model HTTP portu TCP 7777
+ve oyun UDP 7777 sadece 127.0.0.1 uzerinde dinler. Yeni model
+dosyasi dahil degildir, model aktarim altyapisi hazirdir.
+Genel planda karaktere veya adina tikla; yeni karakter icin + Yeni
+karakter dugmesini kullan. Secim sonrasi sagda kimlik bilgileri gelir.
+
+V0.2.11: Gercek NPC modelleri. /sahnekontrol eski konumla teras arasinda
+ gecer; /sahnetest NPC ve kamera loglarini gosterir.
+
+V0.2.11: Kontrol terasi varsayilan; giriste otomatik sahne yenilenir.
+Karakter formu kompakt, her alan ayri dialog ID kullanir.
+
+V0.2.11: Giris sahnesi yukleme maskesi arkasinda yenilenir, karakterlere
+ dogrudan tiklanir. Oyun ici /rpkomutlar ile yerel RP sohbet komutlari.
+
+V0.2.12: /do yesil, /me mor; kamera sag ve sol ok yonleri duzeltildi.
+
+V0.3.0: /envanter veya /i. Karakter basina kalici baslangic esyalari.
+Kullan, At (kalici silme), Kapat. Telefon ve kimlik atilamaz.
+
+V0.4.0: /para nakit; /atm veya /banka Pershing Square ATM yakini.
+Baslangic bakiyesi karakter basina $250 nakit, $1000 banka.
+
+CEF ENVANTER v0.4.7
+0.3.DL-R1 istemcisi icin resmi omp-cef v1.4.2 client-files arsivini kullanin: https://github.com/aurora-mp/omp-cef/releases/tag/v1.4.2
+Oyunu kapatin, GTA klasorunu yedekleyin; cef.asi ve cef klasorunu ASI loader bulunan GTA klasorune yerlestirin. /cefkontrol ve /i ile test edin. CEF zorunludur. Yerel slot siralamasi istemcide tutulur; miktarlar SQL tarafinda saklanir. Yere birakma, yerden alma ve yakin oyuncuya verme CEF uzerinden yapilir. Telefon ve kimlik devredilemez.
+
+v0.4.4: /i CEF envanter; /atm ve /banka Pershing Square ATM yaninda CEF. Esya islemleri 3 metre, ayni interior ve sanal dunya. Yerdeki esyalar SQL de saklanir ve yakin panelinde listelenir, fiziksel 3B obje yoktur. Verme ve alma miktarlari sunucuda dogrulanir. Eski TextDraw envanteri kaldirildi. Mevcut local-data klasorunu yedekleyip koruyun; schema 5 eklemelidir.
+
+V0.4.5 - CEF STABILITY
+- Sunucu ve istemci birlikte omp-cef v1.4.2 olmalidir. Eski istemci ile karistirmayin.
+- Resmi istemci: https://github.com/aurora-mp/omp-cef/releases/download/v1.4.2/client-files-v1.4.2.zip
+- GTA'yi kapatin. Eski cef.asi ve cef klasorunu GTA disinda yedekleyin;
+  yeni paketi GTA kokune yerlestirin. ASI loader ve normal oyun dosyalarini
+  koruyun. GTA'nin baska konumlarinda ikinci aktif CEF kopyasi kalmamali.
+- Sunucu ve MariaDB kapaliyken eski local-data klasorunun bir yedegini alin;
+  yeni surumun kokune kopyalayin. SQL semasi degismedi. Baslat.cmd ile acin.
+- Giriste /cefkontrol: init=1 reason=0 ready=1 beklenir. /i sonrasi
+  sent=1 created=1 page=1 fail=0 beklenir. ESC/Kapat, tekrar acma ve ATM'yi deneyin.
+- reason=2 istemci/sunucu surum uyumsuzlugu, fail=1 CEF hazir degil,
+  fail=2 tarayici olusturma reddi, fail=3 tarayici yaniti yok, fail=4 UI yaniti yok.
+- CEF basarisizsa eski envanter acilmaz. client.log ve sunucu [SAVANA][CEF]
+  loglarini inceleyin. Temiz 0.3.DL-R1 kurulumunda yalniz gerekli CEF/ASI loader
+  ile test etmek, grafik modlariyla olasi cakismalari ayirmaya yardimci olur.
+
+V0.4.6 - Native Chromium context menusu kapatildi. Dolu esya slotu ve yerdeki esya Savana islem menusunu korur; bos alan ve ATM sag tikta tarayici menusu gostermez. CEF v1.4.2 istemcisi degismez; ayni kurulumla kullanin.
+
+V0.4.7 - Fiziksel yer esyalari: SQL kayitlari oyuncu yaklastiginda yeniden goruntulenir (35 metre, oyuncu basina en yakin 32 obje). Yerdeki listede 3 metre icindeki en yakin 12 kayit gorunur. Su, sandvic ve bandaj yere birakilabilir; diger tum esyalar (telefon, kimlik ve gelecekteki silah, uyusturucu, arac anahtari dahil) varsayilan olarak birakilamaz veya devredilemez. Mevcut GTA modelleri kullanilir: sise, yiyecek ve medikal canta. Model yuksekligi oyun icinde test gerektirir. Son adet alininca obje kaldirilir. CEF v1.4.2 ve SQL sema 5 degismedi.
+
+V0.4.8 - Yer modeli Z ofseti duzeltildi: sise 1.05 m, yiyecek/medikal canta 1.10 m. Sadece model konumu degisir; eski yerdeki esyalar da ayni duzeltmeyle gosterilir. Eğimli zeminlerde kesin temas henuz garanti edilmez. CEF istemcisi ve SQL semasi degismedi.
+
+V0.5.0: Eski local-data klasorunu sunucu/DB kapaliyken YEDEKLEYIP yeni
+pakete kopyalayin. Baslat.cmd schema 6'yi otomatik ekler. CEF v1.4.2 ayni.
+HUD karakterle oyuna girince acilir; /hud kapatir/yeniden acar.
+Nakit ve radar GTA'nin kendi HUD'unda kalir. Envanter/ATM acikken HUD gizlenir.
+Aclik 3 dk, susuzluk 2 dk aktif oyunda bir puan azalir.
+Su +30 susuzluk, yemek +25 aclik, bandaj +20 can. Tam doluyken kullanilamaz.
+Kullanim ve yerden alma/birakma sonrasi envanter kapanir; animasyon gorunur.
+Ihtiyaclar cikista ve her 30 sn kaydedilir; cevrimdisi azalma yoktur.
+
+V0.5.1: HUD odak almaz. Oyun kamerasini fareyle kontrol edin; /i ve /atm
+acilinca imlec gelmeli, ESC ile kapaninca oyun kontrolu geri donmeli.
+
+V0.5.2: HUD 288x102 piksel; yerdeki uc esya modeli 0.30 m yukseltilmistir.
+SQL semasi ve CEF istemcisi ayni. Duz ve egimli zeminde test edin.
+
+V0.5.3: HUD ayni. Sifir aclik/susuzluk can eksiltmez. Su sol elde,
+bandaj el hareketi ve daha kucuk canta ile gosterilir. Yer modelleri
+0.15/0.15/0.18 m indirilir. SQL ve CEF istemcisi ayni.
+
+V0.5.4: /me otomatik esya eylemleri, hareket bazli yer sorgulari.
+2 sn yer islemi beklemesi; 3 m icinde 12 yigin varsa yeni birakma reddedilir.
+Mevcut yer esyalari silinmez. [SAVANA][GROUND] 60s sorgu sayisini gosterir.
+
+V0.5.5: Yer esya birakma/alma gecici kapali; eski SQL kayitlari silinmez.
+Su native Sprunk aksiyonu, bandaj model olmadan mevcut hareket. Verme aktif.
+
+
+V0.6.0: Baslat.cmd schema 7'yi otomatik ekler. local-data klasorunu koruyun.
+Dogma noktasi/ATM yakininda Pershing Market (1492.5,-1769,18.3).
+/market CEF sepeti, /gir ve /cik market ici, /isletme bilgi.
+/isletmeal banka $10000, /isletmekasa kasa->banka, /isletmestok $90 kasa.
+
+V0.6.1: Market komutu yok; markerda Y ile gir, ESC ile UI kapat, giris markerinda Y ile cik.
+Marketler devletindir. Konum otomatik kaydolur. local-data'yı koruyun; schema 8 otomatik.
+ME/DO: HUD etkin iken Unicode rol mesajlari ayri CEF alani icinde gorunur.
+
+V0.7.0: Savana Motors Rodeo marker (539,-1292.5,17.2), Y veya /galeri.
+Bravura $900, nakit/banka. /arac veya Y, /araclarim, /anahtarver ID, /anahtaral ID.
+Idlewood benzin/servis (1942.3,-1776,13.4). Schema 9 otomatik. local-data korunmali.
+
+v0.7.1 ADMIN
+Baslat.cmd acikken Admin_Yonet.cmd dosyasini ikinci pencerede calistirin.
+Whitelist onayli GIRIS hesap adinizi yazin (karakter adi degil).
+2: Yonetici, 1: Moderator, 0: Yetki kaldir. E ile onaylayin.
+Oyunda /admin ile komutlari gorun. Tek oyuncu ID 0 ise ornek:
+/paraver 0 100000
+/bankaver 0 50000
+/itemver 0 su 5
+/galerigoto
+Guncellemede local-data klasorunu saklayin. CEF paketi degismedi.
+
+v0.7.2 GALERI
+Galeriye Y ile girin, aracin goruntusunu sol fare tusuyla saga/sola surukleyin.
+CEF sunucudan yeni savana072 kaynagini alir. CEF istemcisini tekrar kurmayin.
+local-data klasorunu yedekleyin; eski verileri koruyarak guncelleyin.
+
+v0.8.0 STABILIZASYON
+GTA'nin orijinal sari interior girisleri kapali, Savana Y market girisleri acik.
+Market/galeri/test surusu, baglanti kesip girme, ESC ve animasyonlari test edin.
+local-data klasorunu koruyun. Yeni SQL semasi ve CEF istemcisi gerekmiyor.

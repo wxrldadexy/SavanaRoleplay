@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr" data-cef-view="gallery">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Savana Motors — Araç Galerisi</title>
+<link rel="stylesheet" href="gallery.css"><link rel="stylesheet" href="ui_guard.css"><link rel="stylesheet" href="ui_resolution.css"><script src="ui_resolution.js" defer></script></head>
+<body class="gallery">
+<main class="showroom">
+<header class="header">
+<div class="brand"><div class="brand-mark" aria-hidden="true">S</div><div>SAVANA<span>MOTORS</span></div></div>
+<nav id="categories" aria-label="Araç kategorileri"><button class="active" data-cat="0">Tümü</button><button data-cat="1">Sedan</button><button data-cat="2">SUV</button><button data-cat="3">Spor</button></nav>
+<button id="close" class="close" title="Galeriyi kapat" aria-label="Galeriyi kapat">×</button>
+</header>
+<section class="showbody">
+<section class="display">
+<div class="viewer">
+<div id="orbit" aria-label="Aracı döndürmek için sol tuşla sürükle"><canvas id="game-scene" aria-label="Üç boyutlu araç"></canvas><div id="model-status" role="status">3B model yükleniyor…</div></div>
+<div class="viewer-head"><div class="mode">360° ön izleme</div><div class="hint">Sol tuşla sürükleyerek döndür</div></div>
+<div class="viewer-bottom"><div class="spin"><button id="rotate-left" aria-label="Sola döndür" title="Sola döndür">‹</button><span class="angle" id="angle">125°</span><button id="rotate-right" aria-label="Sağa döndür" title="Sağa döndür">›</button><button id="zoom-out" aria-label="Uzaklaştır">−</button><span id="zoom-value">100%</span><button id="zoom-in" aria-label="Yakınlaştır">+</button><button id="rotate-reset" aria-label="Açıyı sıfırla" title="Açıyı sıfırla">↺</button></div></div>
+<span id="previewlabel" hidden>Bravura</span>
+</div>
+<div class="catalogue">
+<div class="catalogue-title"><h2>Araçlar</h2><span>Model seç</span></div>
+<div id="models" class="models"></div>
+</div>
+</section>
+<aside class="details">
+<div class="summary"><div class="eyebrow" id="class">Sedan</div><h1 id="name">Bravura</h1><span id="type" hidden></span><div class="price" id="price">$900</div></div>
+<div class="specs"><div class="spec"><span>Yakıt türü</span><b>Benzin</b></div><div class="spec"><span>Bagaj kapasitesi</span><b>50 kg</b></div></div>
+<div class="paint-section"><h2 class="label">Gövde rengi</h2>
+  <div class="paint-row">
+    <div class="colors" id="colors"></div>
+    <button class="custom-paint-button" id="custom-paint" type="button" aria-label="Özel renk ayarla" aria-expanded="false" aria-controls="paint-editor" title="Özel renk ayarla">+</button>
+  </div>
+  <section class="paint-editor" id="paint-editor" hidden>
+    <div class="paint-editor-header"><strong>Özel renk ayarla</strong><button id="paint-close" type="button" aria-label="Renk ayarını kapat" title="Kapat">×</button></div>
+    <label for="paint-hue"><span>Renk tonu</span><input type="range" id="paint-hue" min="0" max="359" step="1" value="0"></label>
+    <label for="paint-sat"><span>Doygunluk</span><input type="range" id="paint-sat" min="0" max="100" step="1" value="0"></label>
+    <label for="paint-light"><span>Açıklık</span><input type="range" id="paint-light" min="0" max="100" step="1" value="50"></label>
+    <div class="paint-hex-row"><span id="paint-sample" aria-hidden="true"></span><label for="paint-hex">HEX</label><input id="paint-hex" type="text" maxlength="7" spellcheck="false" value="#20211F" aria-label="HEX renk kodu"><button id="paint-done" type="button">Tamam</button></div><p class="paint-match" id="paint-match">Oyunda en yakın mevcut renk uygulanır.</p>
+  </section>
+</div>
+<div class="checkout">
+<div class="wallet"><span>Nakit bakiyen<b id="cash">—</b></span><span>Banka bakiyen<b id="bank">—</b></span></div>
+<div class="label" style="margin:0">Ödeme yöntemi</div>
+<div class="payments"><button id="cashpay">Nakit</button><button class="active" id="cardpay">Banka</button></div>
+<button id="buy" class="gold" disabled>Satın al</button><button id="test" class="outline" disabled>Test sürüşü · 60 sn</button>
+<div id="notice" class="notice" role="status">Galeri yükleniyor…</div>
+</div>
+</aside>
+</section>
+<footer><span>Oyun içi araç · Oyun paleti</span><span>ESC · Galeriden çık</span></footer>
+</main>
+
+
+
+
+
+<script src="gallery-palette.js"></script><script src="gallery-model.js"></script><script src="gallery-orbit.js"></script><script src="vehicle.js"></script><script src="ui_guard.js"></script></body></html>

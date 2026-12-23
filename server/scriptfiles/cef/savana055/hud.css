@@ -1,0 +1,88 @@
+:root{color-scheme:dark;--gold:#b99c64;--ink:#e9e3d5;--muted:#acaaa1;--warn:#d9ad64;--critical:#d77870}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;background:transparent;overflow:hidden;pointer-events:none;user-select:none}
+body{font:14px system-ui,"Segoe UI",sans-serif;color:var(--ink)}
+[hidden]{display:none!important}
+/* Original Savana compact status strip. No character identity card. */
+#hud{position:absolute;bottom:16px;right:16px;width:max-content;max-width:calc(100vw - 32px);pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.hud-clock{font-size:11px;line-height:1;color:#fff;font-weight:600;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000,0 0 3px #0008}
+.stats{display:flex;align-items:center;gap:4px}
+.stat{--level:0%;--meter:#50ba88;position:relative;isolation:isolate;display:grid;place-items:center;width:29px;height:25px;overflow:hidden;background:#162526c9;border:1px solid #e1e8e74d;border-radius:4px;box-shadow:0 1px 3px #0005;color:#fff}
+.stat::before{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:0;height:var(--level);background:var(--meter);transition:height .18s ease,width .18s ease}
+#health,#armour{width:78px;justify-items:start;padding-left:6px}
+#health::before,#armour::before{height:100%;right:auto;width:var(--level)}
+#health{--meter:#3ea977;background:#143d31c9}
+#armour{--meter:#5d92c2;background:#192f4ac9}
+#hunger{--meter:#c5a446;background:#413218c9}
+#thirst{--meter:#489fce;background:#143246c9}
+#breath{--meter:#849ba9;background:#263138d9}
+.stat svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #0007)}
+#health svg{fill:#fff;stroke-width:1}
+#armour svg{fill:#ffffff26}
+.stat b{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.stat.warning{border-color:#ffe3a0}
+.stat.critical{border-color:#fa8a7d;box-shadow:0 0 4px #ff71664d}
+@media(max-width:800px){#hud{right:8px;bottom:8px;max-width:calc(100vw - 16px);transform:scale(.9);transform-origin:bottom right}}
+@media(max-width:460px){#health,#armour{width:clamp(48px,17vw,78px)}.stat{height:23px;width:25px}.stats{gap:3px}}
+@media(prefers-reduced-motion:reduce){.stat::before{transition:none}}
+
+#rpchat{position:absolute;left:23px;top:30vh;max-width:min(760px,68vw);display:flex;flex-direction:column;gap:4px;pointer-events:none;font:600 14px "Segoe UI",Arial,sans-serif;text-shadow:0 1px 2px #000,0 0 3px #000,1px 1px #000;overflow-wrap:anywhere}.rp-me{color:#c3a2e8}.rp-do{color:#92d39a}
+
+#call-banner{position:fixed;right:1.4vw;top:18vh;width:clamp(176px,13.8vw,250px);background:rgba(19,22,30,.94);border-left:3px solid #c5ab76;padding:.65rem .85rem;display:grid;gap:.4rem;color:#f6f4ef;pointer-events:none;box-shadow:0 4px 14px #0005}#call-banner[hidden]{display:none}#call-label{color:#cfb984;font-size:.72rem;letter-spacing:.07em}#call-number{font-size:1.15rem}#call-detail{font-size:.72rem;color:#b9c9d7}
+
+#call-banner{width:clamp(190px,13.2vw,245px);gap:.45rem;border-radius:4px}#call-banner.connected{border-left-color:#70c59d}#call-banner.connected #call-label{color:#70c59d}#call-number{overflow-wrap:anywhere;line-height:1.25}#call-duration{color:#e9e3d5;font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:600}.call-bottom{display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap}#call-detail{white-space:nowrap;color:#b9c9d7}
+
+#vehicle-hud{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);min-width:200px;padding:10px 16px;background:#161815e8;border-top:2px solid #c6a66d;color:#e9e3d4;text-align:center;border-radius:4px;pointer-events:none}#speed{font-size:25px;font-variant-numeric:tabular-nums}#vehicle-hud small,#vehicle-stats,#exam-hud{font-size:11px;color:#c6a66d}#vehicle-stats{display:flex;gap:18px;justify-content:center;margin-top:5px}#vehicle-stats b{color:#e9e3d4}#vehicle-hud[hidden],#vehicle-stats[hidden],#exam-hud[hidden]{display:none!important}
+
+#taximeter{position:fixed;right:22px;top:31%;padding:10px 16px;background:#171814e8;border-left:3px solid #c9aa66;color:#f7e8c8;display:grid;gap:5px;font:12px Arial,sans-serif;pointer-events:none}#taximeter strong{font-size:17px}#taximeter[hidden]{display:none}
+
+#vehicle-hud{left:calc(12.5vw + 54px);bottom:4.7vh;transform:none;background:transparent;border:0;border-radius:0;text-align:left;padding:0;min-width:0;color:white;text-shadow:0 1px 3px #000,0 0 3px #000}#vehicle-hud small,#vehicle-stats,#exam-hud{color:#fff}#vehicle-location{display:flex;gap:8px;align-items:center;text-transform:uppercase;font-size:12px;letter-spacing:.06em;margin-top:4px}#vehicle-compass{font-size:16px;border-right:1px solid white;padding-right:8px}
+
+/* HUD v0.44: clear native minimap at supported 16:9 resolutions. */
+#vehicle-hud{left:calc(12.5vw + 84px);bottom:6.4vh}
+#vehicle-hud #speed{font-size:30px}
+#vehicle-hud small,#vehicle-stats,#exam-hud{font-size:13px}
+#vehicle-location{font-size:14px}
+#vehicle-compass{font-size:18px}
+@media(max-width:1000px){#vehicle-hud{left:calc(12.5vw + 50px);bottom:6.4vh}#vehicle-hud #speed{font-size:25px}#vehicle-hud small,#vehicle-stats,#exam-hud,#vehicle-location{font-size:11px}}
+
+/* v0.48 status and vehicle alignment */
+#hud,#vehicle-hud{bottom:clamp(12px,1.8vh,24px)}
+#health,#armour{width:clamp(66px,5vw,96px)}
+.stat{height:clamp(24px,2.8vh,30px);width:clamp(27px,2vw,36px)}
+.stat svg{width:18px;height:18px}
+#vehicle-hud{left:calc(12.5vw + 88px);max-width:36vw}
+#vehicle-hud #speed{font-size:clamp(28px,2vw,36px)}
+#vehicle-hud small,#vehicle-stats,#exam-hud{font-size:clamp(12px,0.9vw,16px)}
+#vehicle-location{font-size:clamp(12px,0.9vw,15px)}
+@media(max-width:1000px){#vehicle-hud{left:calc(12.5vw + 55px);max-width:29vw}#vehicle-stats{gap:7px}#health,#armour{width:clamp(48px,8vw,78px)}}
+
+/* Small, non-interactive top section of the Savana handset. Screen edge is the crop. */
+#phone-peek{position:fixed;right:16px;bottom:0;width:min(320px,calc(100vw - 32px));height:128px;overflow:hidden;pointer-events:none;z-index:15;transform:translateY(100%);opacity:0;transition:none}
+#phone-peek.peek-shown{transform:translateY(0);opacity:1;animation:peek-rise .42s cubic-bezier(.19,.8,.24,1) both}
+@keyframes peek-rise{0%{transform:translateY(100%);opacity:.4}67%{transform:translateY(-3px);opacity:1}100%{transform:translateY(0);opacity:1}}
+#phone-peek.peek-leaving{transform:translateY(100%);animation:peek-lower .42s cubic-bezier(.4,0,.7,1) both}
+@keyframes peek-lower{0%{transform:translateY(0);opacity:1}75%{transform:translateY(75%);opacity:1}100%{transform:translateY(100%);opacity:0}}
+.peek-handset{position:absolute;inset:0 0 auto;height:330px;border:3px solid #cf8968;border-radius:31px;padding:6px;background:#09090a;box-shadow:0 0 0 1px #111,0 9px 24px #0009;overflow:hidden}
+.peek-handset::before{content:"";position:absolute;inset:6px 6px 0;border-radius:23px;background:linear-gradient(141deg,#3b5865 0%,#182b32 55%,#182825 100%);z-index:0}
+.peek-status{position:relative;height:31px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;color:#fff;font:600 10px "Segoe UI",Arial,sans-serif;z-index:1}
+.peek-notch{position:absolute;left:50%;top:-7px;transform:translateX(-50%);width:41%;height:18px;background:#09090a;border-radius:0 0 11px 11px}
+.peek-notch::after{content:"";display:block;width:34%;height:3px;margin:6px auto;border-radius:9px;background:#30343a}
+.peek-signal{letter-spacing:.6px}
+.peek-card{position:relative;margin:0 2px;padding:6px 9px;min-height:78px;background:rgba(17,22,28,.97);border:1px solid #ffffff38;border-radius:12px;color:#f7f9fa;font:13px "Segoe UI",Arial,sans-serif;z-index:1}
+.peek-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;color:#e2e8ec;font-size:12px;line-height:14px;font-weight:650}
+.peek-person{display:flex;align-items:center;gap:8px;min-width:0}
+#peek-icon{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;background:#245e4e;color:#e6fff2;font-size:18px;font-weight:600}
+#phone-peek.twitter #peek-icon{background:#197bb9;color:white}
+#phone-peek.incoming #peek-icon{background:#246e51}
+.peek-content{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#peek-sender{font-size:15px;font-weight:750;line-height:18px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#peek-body{font-size:13px;color:#edf1f4;line-height:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+#peek-actions{display:flex;gap:6px;flex:none}
+.peek-choice{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-size:12px;font-weight:700}
+.peek-choice.answer{background:#2fa879}.peek-choice.reject{background:#db4e5a}
+.peek-choice kbd{font:inherit}
+#phone-peek.peek-shown~#hud,#phone-peek.peek-leaving~#hud{bottom:140px}
+html[data-ui-quality="low"] #phone-peek.peek-shown,html[data-ui-quality="low"] #phone-peek.peek-leaving{animation-duration:.42s!important}
+@media(max-width:900px),(max-height:700px){#phone-peek{right:10px;width:min(286px,calc(100vw - 20px))}}
+@media(prefers-reduced-motion:reduce){#phone-peek,#phone-peek.peek-shown,#phone-peek.peek-leaving{transition:none;animation:none}#phone-peek.peek-leaving{transform:translateY(100%);opacity:0}}

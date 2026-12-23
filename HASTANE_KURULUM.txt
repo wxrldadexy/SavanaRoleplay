@@ -1,0 +1,43 @@
+SAVANA ROLEPLAY v0.56 - EMS HASTANE / Y ETKILESIM GUNCELLEMESI (sema 54)
+
+Kullanicinin verdigi Pillbox.txt, balthazar / Texture Studio 2020-09-17.
+715 orijinal harita objesi korunur. 16 Turkce tabelanin arka plani seffaf; kucuk yazilar buyutuldu.
+Giris spawn: 1266.3938, -1291.5040, 1061.1450, 88.2589 (VW=740001, interior=0).
+Tedavi: 1256.1700, -1284.5033, 1061.1492 (VW=740001, interior=0).
+Dis giris icin eski tedavi noktasina uzaklik siniri kaldirildi.
+Cikis marker ve yazisi gorunmez; kayitli cikis noktasinda Y ile cikilir.
+
+EMS PERSONEL
+/mdekle - Hastanede durdugun yerde tek yesil, ince, 1.2 m halka personel noktasi olusturur veya tasir.
+/mdsil - Personel noktasini siler. /emsnoktalar - Kayitli noktalar.
+Eski mesai ve depo noktalarinin ikisi de sema 53 ile bir kez kaldirilir. Yeni konuma /mdekle yaz.
+Halka 4 cm daha asagida. Y ile EMS personel CEF menusu:
+Mesai disinda Mesai baslangici yap. Mesaide Mesai sonu yap ve Depoya eris.
+Depo; mevcut envanter ile birlikte acilir. Depodan alinan malzemeler dogrudan
+normal envantere eklenir; ayri EMS ekipman cantasi yoktur.
+Hastane deposunda Bandaj, Tibbi canta ve Biber gazi bulunur.
+Tibbi canta yaraliyken 35 can yeniler; biber gazi yakindaki oyunculari gecici sure etkiler.
+Yeni model sunucu paketinde, istemci DL ile yukler. Minimap simgesi yok.
+
+KAPI VE YATAK
+/emskapiekle - Mevcut kapi kanadina mouse ile tikla; minimum rutbe sec.
+/emskapiduzenle - Mevcut kayitli kapinin rutbesini degistir.
+/emskapisil - Kilit kaydini kaldir, obje kalir.
+Kapilar sadece mesaideki yetkili EMS tarafindan Y ile acilir/kilitlenir.
+13 hasta yatagi Y ile yat/kalk. Dolu yatak baskasina kapali. Yaraliyken kalkilamaz.
+G/H gerekmez. /hastaneetkilesim yedek komut.
+Tedavi/servis noktasi once, ardindan yakin yatak veya yetkili kapi kullanilir.
+
+TEST
+/emstest - Sadece komutu yazan admine 112 test cagrisi.
+/pdtest - Sadece komutu yazan admine 10-31 polis test cagrisi.
+Gercek ekip atamasi veya hasta olusmaz. Mesai gerekmez. 90 saniye gecerlidir.
+Dis mekanda Y ile GPS konumu isaretlenir; iceride Y normal hastane islemlerini surdurur.
+Disarida komutun yazildigi yer, ic mekanda ilgili kurumun dis marker konumu kullanilir.
+
+KURULUM
+Eski sunucuyu durdur. local-data ve konfigurasyonu yedekle, yeni paketi ayri klasore ac.
+LocalTest.ps1 sema 54'u otomatik uygular (054_inventory_ems_supplies.sql). Karakter kayitlari, kapilar, giris ve cikis korunur.
+HOSPITAL ready=1 ve ring artwork=1 kontrol et.
+Oyun ici test: tabelalar, halka konumu, Y menusunde iki mesai durumu, depo al/iade,
+kilit/animasyon, 13 yatak, giris-cikis ve iki test cagrisi.
