@@ -564,7 +564,7 @@ public MedicalTick()
         if(now>=gMedUntil[i])
         {
             new hp=gMedCode[i]==MED_DOWN?20:gMedCause[i]==EMS_EXAM_CAUSE?gMedHP[i]:100;
-            new bool:down=MedicalIsDown(i);
+            new bool:down=MedicalIsDown(i)!=0;
             if(MedicalFinish(i,hp))SendClientMessage(i,COLOR_INFO,down?"Savana | Ayaga kalktin. Canin 20.":"Savana | Tedavi tamamlandi.");
         }
         else

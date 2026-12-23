@@ -306,7 +306,17 @@ stock EmsPatientHistory(playerid,target)
     }
     cache_delete(r);
     mysql_format(gDB,q,sizeof q,"SELECT COUNT(*) AS total FROM medical_assistance WHERE patient_id=%d",gCharId[target]);r=mysql_query(gDB,q);
-    if(r!=MYSQL_INVALID_CACHE){if(mysql_errno(gDB)==0&&cache_num_rows()==1){new count;cache_get_value_name_int(0,"total",count);format(line,sizeof line,"\nKayitli saha mudahalesi: %d",count);strcat(body,line,sizeof body);}cache_delete(r);}
+    if(r!=MYSQL_INVALID_CACHE)
+    {
+        if(mysql_errno(gDB)==0&&cache_num_rows()==1)
+        {
+            new count;
+            cache_get_value_name_int(0,"total",count);
+            format(line,sizeof line,"\nKayitli saha mudahalesi: %d",count);
+            strcat(body,line,sizeof body);
+        }
+        cache_delete(r);
+    }
     ShowPlayerDialog(playerid,4984,DIALOG_STYLE_MSGBOX,"All Saints | Hasta sicili",body,"Kapat","");
     return 1;
 }
@@ -333,12 +343,13 @@ stock EmsSalarySet(playerid,rank,rate)
 }
 stock EmsFacet(playerid,output[],size)
 {
+    if(!gEmsSession[playerid]&&gEmsReady)EmsStaffLoad(playerid);
     new v=gMedicVehicle[playerid],stockrow[EMS_EQUIPMENT];
     if(v>0&&v<=MAX_VEHICLES&&IsValidVehicle(v))for(new i;i<EMS_EQUIPMENT;i++)stockrow[i]=gEmsStock[v][i];
-    new state=gMedicDuty[playerid]?1:0;
-    if(state&&gMedicPatient[playerid]){state=2;new patient=gMedicPatient[playerid]-1;if(AdminTarget(patient)&&BetaMedicNear(playerid,patient))state=3;}
-    if(v>0)for(new i,limit=PlayerSlotLimit();i<limit;i++)if(gEmsTransportVehicle[i]==v){state=4;break;}
-    format(output,size,",\"ems\":{\"state\":%d,\"seconds\":%d,\"rate\":%d,\"cases\":%d,\"vehicle\":%d,\"specialty\":%d,\"assignment\":%d,\"warnings\":%d,\"stock\":[%d,%d,%d,%d,%d,%d,%d],\"kit\":[%d,%d,%d,%d,%d,%d,%d]}",state,gEmsSeconds[playerid],gEmsRate[playerid],gMedicDutyCases[playerid],v,gEmsSpecialty[playerid],gEmsAssignment[playerid],gEmsWarnings[playerid],stockrow[0],stockrow[1],stockrow[2],stockrow[3],stockrow[4],stockrow[5],stockrow[6],gEmsKit[playerid][0],gEmsKit[playerid][1],gEmsKit[playerid][2],gEmsKit[playerid][3],gEmsKit[playerid][4],gEmsKit[playerid][5],gEmsKit[playerid][6]);
+    new dutyState=gMedicDuty[playerid]?1:0;
+    if(dutyState&&gMedicPatient[playerid]){dutyState=2;new patient=gMedicPatient[playerid]-1;if(AdminTarget(patient)&&BetaMedicNear(playerid,patient))dutyState=3;}
+    if(v>0)for(new i,limit=PlayerSlotLimit();i<limit;i++)if(gEmsTransportVehicle[i]==v){dutyState=4;break;}
+    format(output,size,",\"ems\":{\"state\":%d,\"seconds\":%d,\"rate\":%d,\"cases\":%d,\"vehicle\":%d,\"specialty\":%d,\"assignment\":%d,\"warnings\":%d,\"stock\":[%d,%d,%d,%d,%d,%d,%d],\"kit\":[%d,%d,%d,%d,%d,%d,%d]}",dutyState,gEmsSeconds[playerid],gEmsRate[playerid],gMedicDutyCases[playerid],v,gEmsSpecialty[playerid],gEmsAssignment[playerid],gEmsWarnings[playerid],stockrow[0],stockrow[1],stockrow[2],stockrow[3],stockrow[4],stockrow[5],stockrow[6],gEmsKit[playerid][0],gEmsKit[playerid][1],gEmsKit[playerid][2],gEmsKit[playerid][3],gEmsKit[playerid][4],gEmsKit[playerid][5],gEmsKit[playerid][6]);
     return 1;
 }
 stock EmsTick(playerid,now)
@@ -367,7 +378,7 @@ stock EmsCommand(playerid,const cmdtext[])
     if(!AdminArg(cmdtext,cursor,cmd,sizeof cmd))return 0;
     if(!strcmp(cmd,"/tedavikabul",true))return EmsTreatmentReply(playerid,true);
     if(!strcmp(cmd,"/tedavireddet",true))return EmsTreatmentReply(playerid,false);
-    if(!strcmp(cmd,"/emsmaasal",true)){if(!BetaMedicalMember(playerid)||!AdminIdle(playerid))return BetaNotice(playerid,"EMS uyeligi gerekli.");EmsPayClaim(playerid,true);return 1;}
+    if(!strcmp(cmd,"/emsmaasal",true)){if(!AdminIdle(playerid))return BetaNotice(playerid,"Once acik islemleri bitir.");EmsPayClaim(playerid,true);return 1;}
     if(!strcmp(cmd,"/emsarac",true))op=1;
     else if(!strcmp(cmd,"/ekipman",true))op=2;
     else if(!strcmp(cmd,"/ekipmandoldur",true))return EmsEquipment(playerid,0,true);
