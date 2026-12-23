@@ -15,7 +15,7 @@ root = Path(__file__).resolve().parents[1]
 ui = root / "cef/savana"
 pages = sorted(p.stem for p in ui.glob("*.html") if p.stem != "menu-idle")
 assert (ui / "menu-idle.html").is_file() and "menu-idle.js" in (ui / "menu-idle.html").read_text(encoding="utf-8")
-expected = "admin anim bank beta binco buyback city document economy faction gallery help house hud index lockpick market news phone service vehicle".split()
+expected = "admin anim bank beta binco buyback city document economy faction gallery help hospital house hud index lockpick market news phone service vehicle".split()
 assert pages == expected, (pages, expected)
 matrix = [(640,480),(800,600),(1024,768),(1280,1024),(1280,720),
           (1366,768),(1600,900),(1920,1080),(1920,1200),(2560,1440),
@@ -70,6 +70,10 @@ harness = r"""
    if(name==='economy'){show(doc,variant==='business'?'business':'jobs');if(variant==='business'){show(doc,'customer');show(doc,'purchase')}}
    if(name==='beta'){show(doc,'workshop')}
    if(name==='service'){show(doc,'weapon')}
+   if(name==='hospital'){
+     for(const id of variant==='duty'?['stop','depot']:['start']){const b=show(doc,id);b.disabled=false;}
+     doc.getElementById('notice').hidden=true;
+   }
    if(name==='phone'&&variant==='default'){
      show(doc,'home-line');doc.getElementById('home-number').textContent='5284106';
    }
@@ -82,7 +86,7 @@ harness = r"""
    }
    if(name==='hud'){for(const id of ['hud','vehicle-hud','call-banner','taximeter'])show(doc,id)}
  }
- const variants={index:['default','storage'],phone:['default','settings','gps','messages','messages-closed','thread','bank','taxi'],economy:['default','business']};
+ const variants={index:['default','storage'],phone:['default','settings','gps','messages','messages-closed','thread','bank','taxi'],economy:['default','business'],hospital:['default','duty']};
  for(const [w,h] of matrix){
    for(const name of Object.keys(fixtures)){
      for(const variant of variants[name]||['default']){
