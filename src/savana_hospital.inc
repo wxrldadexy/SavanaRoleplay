@@ -1,17 +1,16 @@
-// Original All Saints interior. Only account administrators can place service points.
+// All Saints interior: Pillbox map by balthazar. Only account administrators can place service points.
 // Existing exterior treatment, ambulance storage, treatment records and character data stay intact.
 #include <savana_hospital_models>
-#define HOSPITAL_BASE_MODEL (-20300)
 #define HOSPITAL_POINT_COUNT (10)
 #define HOSPITAL_ENTRY (0)
 #define HOSPITAL_EXIT (1)
 #define HOSPITAL_DUTY (2)
 #define HOSPITAL_FIRST_EQUIPMENT (3)
-#define HOSPITAL_SPAWN_X (-2826.0)
-#define HOSPITAL_SPAWN_Y (-2825.6)
-#define HOSPITAL_SPAWN_Z (1201.0)
-new bool:gHospitalReady,bool:gHospitalDownloaded[MAX_PLAYERS];
-new gHospitalObjects[HOSPITAL_MODEL_COUNT],gHospitalGuardTick[MAX_PLAYERS];
+#define HOSPITAL_SPAWN_X (1258.0)
+#define HOSPITAL_SPAWN_Y (-1283.4)
+#define HOSPITAL_SPAWN_Z (1061.05)
+new bool:gHospitalReady;
+new gHospitalGuardTick[MAX_PLAYERS];
 new bool:gHospitalPointActive[HOSPITAL_POINT_COUNT];
 new Float:gHospitalPointPos[HOSPITAL_POINT_COUNT][4];
 new gHospitalPointPickup[HOSPITAL_POINT_COUNT],gHospitalPointLabel[HOSPITAL_POINT_COUNT];
@@ -19,9 +18,10 @@ new const gHospitalPointTitle[HOSPITAL_POINT_COUNT][]={"All Saints - Hastane gir
 
 stock bool:HospitalPosition(world,interior,Float:x,Float:y,Float:z)
 {
-    return gHospitalReady&&world==HOSPITAL_WORLD&&interior==0&&x>=-2850.1&&x<=-2797.9&&y>=-2828.1&&y<=-2799.9&&z>=1200.0&&z<=1204.0;
+    return gHospitalReady&&world==HOSPITAL_WORLD&&interior==0&&x>=1232.5&&x<=1276.5&&y>=-1326.0&&y<=-1268.5&&z>=1059.75&&z<=1064.8;
 }
-stock bool:HospitalClientReady(playerid){return gHospitalReady&&gHospitalDownloaded[playerid];}
+stock bool:HospitalClientReady(playerid){return gHospitalReady&&IsPlayerConnected(playerid);}
+stock bool:HospitalEnsurePlayerMap(playerid){return HospitalClientReady(playerid)&&HospitalBuildMap(playerid);}
 stock HospitalExteriorPosition(&Float:x,&Float:y,&Float:z,&Float:a)
 {
     if(gHospitalPointActive[HOSPITAL_ENTRY])
@@ -40,7 +40,7 @@ stock bool:HospitalPointPositionValid(index,Float:x,Float:y,Float:z,Float:a)
         // Keep the old public NPC treatment marker independently usable.
         return d>=25.0&&d<=6400.0;
     }
-    return x>=-2849.5&&x<=-2798.5&&y>=-2827.5&&y<=-2800.5&&z>=1200.5&&z<=1201.6;
+    return x>=1233.0&&x<=1276.0&&y>=-1325.5&&y<=-1269.0&&z>=1060.5&&z<=1061.7;
 }
 stock bool:HospitalPointVisual(index,const Float:p[4],&pickup,&label)
 {
@@ -59,31 +59,20 @@ stock HospitalAssignPoint(index,const Float:p[4],pickup,label)
 }
 stock bool:HospitalDefaultExit()
 {
-    new Float:p[4]={-2826.0,-2827.1,1201.0,180.0},pickup,label;
+    new Float:p[4]={1258.0,-1285.5,1061.05,180.0},pickup,label;
     if(!HospitalPointVisual(HOSPITAL_EXIT,p,pickup,label))return false;
     HospitalAssignPoint(HOSPITAL_EXIT,p,pickup,label);return true;
 }
 stock HospitalStop()
 {
     for(new i;i<HOSPITAL_POINT_COUNT;i++)HospitalClearPoint(i);
-    for(new i;i<HOSPITAL_MODEL_COUNT;i++)if(gHospitalObjects[i]){DestroyObject(gHospitalObjects[i]-1);gHospitalObjects[i]=0;}
+    for(new i;i<MAX_PLAYERS;i++)if(gHospitalMapLoaded[i])HospitalResetMap(i,IsPlayerConnected(i));
     gHospitalReady=false;return 1;
 }
 stock bool:HospitalStart()
 {
     if(!DatabaseReady()||!fexist("hospital_map.enabled"))return false;
-    // Register artwork for all worlds so DL clients download it before entry.
-    for(new i;i<HOSPITAL_MODEL_COUNT;i++)if(!AddSimpleModel(-1,19379,HOSPITAL_BASE_MODEL-i,gHospitalModelNames[i],"svh_hospital.txd"))return false;
-    for(new i;i<HOSPITAL_MODEL_COUNT;i++)
-    {
-        new objectid=CreateObject(HOSPITAL_BASE_MODEL-i,gHospitalModelPositions[i][0],gHospitalModelPositions[i][1],gHospitalModelPositions[i][2],0.0,0.0,0.0,120.0);
-        if(objectid==INVALID_OBJECT_ID)
-        {
-            HospitalStop();
-            return false;
-        }
-        gHospitalObjects[i]=objectid+1;
-    }
+    // Native models are created for each player entering the hospital, not globally.
     if(!HospitalDefaultExit()){HospitalStop();return false;}
     new Cache:r=mysql_query(gDB,"SELECT point_id,x,y,z,angle FROM hospital_points ORDER BY point_id");
     if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0||cache_num_rows()>HOSPITAL_POINT_COUNT)
@@ -116,18 +105,27 @@ stock bool:HospitalTreatmentArea(playerid)
 {
     if(!HospitalClientReady(playerid)||!AdminTarget(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT)return false;
     new Float:x,Float:y,Float:z;GetPlayerPos(playerid,x,y,z);
-    // Accepted treatment areas: emergency, examination and surgery patient rooms.
-    return HospitalPosition(GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z)&&x<-2818.1&&y>-2811.9;
+    // Treatment near the mapped patient beds and surgery rooms.
+    if(!HospitalPosition(GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z))return false;
+    for(new i;i<HOSPITAL_MODEL_COUNT;i++)if(gHospitalProps[i][HP_MODEL]==1997)
+    {
+        new Float:dx=x-gHospitalProps[i][HP_X],Float:dy=y-gHospitalProps[i][HP_Y];
+        if(dx*dx+dy*dy<=16.0)return true;
+    }
+    return false;
 }
 stock HospitalMovePlayer(playerid,world,Float:x,Float:y,Float:z,Float:a)
 {
+    if(world==HOSPITAL_WORLD&&!HospitalEnsurePlayerMap(playerid))return BetaNotice(playerid,"Hastane objeleri yuklenemedi. Tekrar dene.");
     SetPlayerVirtualWorld(playerid,world);SetPlayerInterior(playerid,0);
     SetPlayerPos(playerid,x,y,z);SetPlayerFacingAngle(playerid,a);SetCameraBehindPlayer(playerid);
-    PositionRemember(playerid,x,y,z,a,world,0);PositionSave(playerid);TransitionBegin(playerid);return 1;
+    PositionRemember(playerid,x,y,z,a,world,0);PositionSave(playerid);TransitionBegin(playerid);
+    if(world!=HOSPITAL_WORLD&&gHospitalMapLoaded[playerid])HospitalResetMap(playerid,true);
+    return 1;
 }
 stock HospitalEnter(playerid)
 {
-    if(!HospitalClientReady(playerid))return BetaNotice(playerid,"Hastane modellerinin indirilmesini bekle.");
+    if(!HospitalClientReady(playerid))return BetaNotice(playerid,"Hastane henuz hazir degil.");
     if(!AdminIdle(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||MedicalCarryActive(playerid))return BetaNotice(playerid,"Once acik islemleri kapat ve yaya ol.");
     return HospitalMovePlayer(playerid,HOSPITAL_WORLD,HOSPITAL_SPAWN_X,HOSPITAL_SPAWN_Y,HOSPITAL_SPAWN_Z,0.0);
 }
@@ -216,12 +214,22 @@ stock HospitalCommand(playerid,const cmdtext[])
     }
     return 1;
 }
-stock HospitalPlayerReset(playerid){gHospitalDownloaded[playerid]=false;gHospitalGuardTick[playerid]=0;return 1;}
+stock HospitalPlayerReset(playerid){HospitalResetMap(playerid,false);gHospitalGuardTick[playerid]=0;return 1;}
 stock HospitalGuard(playerid)
 {
-    if(GetPlayerVirtualWorld(playerid)!=HOSPITAL_WORLD||!CharacterReady(playerid)||MedicalBlocked(playerid)||TransitionActive(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT)return 1;
+    if(GetPlayerVirtualWorld(playerid)!=HOSPITAL_WORLD)
+    {
+        if(gHospitalMapLoaded[playerid])HospitalResetMap(playerid,true);
+        return 1;
+    }
+    if(!CharacterReady(playerid))return 1;
+    if(!HospitalEnsurePlayerMap(playerid))
+    {
+        new Float:ex,Float:ey,Float:ez,Float:ea;HospitalExteriorPosition(ex,ey,ez,ea);
+        return HospitalMovePlayer(playerid,0,ex,ey,ez,ea);
+    }
+    if(MedicalBlocked(playerid)||TransitionActive(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT)return 1;
     new now=GetTickCount();if(gHospitalGuardTick[playerid]&&now-gHospitalGuardTick[playerid]<750)return 1;gHospitalGuardTick[playerid]=now;
-    if(!HospitalClientReady(playerid))return HospitalExit(playerid);
     new Float:x,Float:y,Float:z;GetPlayerPos(playerid,x,y,z);
     if(!HospitalPosition(HOSPITAL_WORLD,GetPlayerInterior(playerid),x,y,z))return HospitalMovePlayer(playerid,HOSPITAL_WORLD,HOSPITAL_SPAWN_X,HOSPITAL_SPAWN_Y,HOSPITAL_SPAWN_Z,0.0);
     return 1;

@@ -93,7 +93,7 @@ stock PositionSpawn(playerid)
             cache_get_value_name_float(0,"angle",a);
             cache_get_value_name_int(0,"world_id",world);
             cache_get_value_name_int(0,"interior_id",interior);
-            if(world==HOSPITAL_WORLD&&!HospitalClientReady(playerid)){HospitalExteriorPosition(x,y,z,a);world=0;interior=0;}
+            if(world==HOSPITAL_WORLD&&(!HospitalPosition(world,interior,x,y,z)||!HospitalEnsurePlayerMap(playerid))){HospitalExteriorPosition(x,y,z,a);world=0;interior=0;}
             if (world!=JAIL_WORLD && PositionValid(x,y,z,a,world,interior) && (HouseWorldSlot(world)<0 || HouseRestore(playerid,world)))
             {
                 gPositionXYZ[playerid][0]=x;

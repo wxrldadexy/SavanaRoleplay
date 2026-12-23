@@ -66,6 +66,7 @@ forward BetaRelease(playerid);
 forward BetaMedicOff(playerid);
 forward bool:HospitalPosition(world,interior,Float:x,Float:y,Float:z);
 forward bool:HospitalClientReady(playerid);
+forward bool:HospitalEnsurePlayerMap(playerid);
 forward HospitalExteriorPosition(&Float:x,&Float:y,&Float:z,&Float:a);
 forward bool:HospitalDutyNear(playerid);
 forward bool:HospitalTreatmentArea(playerid);
@@ -290,7 +291,6 @@ public OnPlayerConnect(playerid)
 }
 public OnPlayerFinishedDownloading(playerid, virtualworld)
 {
-    if(!IsPlayerNPC(playerid)&&gHospitalReady)gHospitalDownloaded[playerid]=true;
     if(!IsPlayerNPC(playerid) && (gPhoneCustomEnabled||gPhoneCallCustomEnabled) && !gPhoneCustomReady[playerid])
     {
         gPhoneCustomReady[playerid]=true;
@@ -314,6 +314,7 @@ public OnPlayerDisconnect(playerid, reason)
     DocumentAbort(playerid);
     VehiclePlayerLeave(playerid);
     PositionSave(playerid);
+    HospitalPlayerReset(playerid);
     BincoReset(playerid);
     PositionReset(playerid);
     ItemAnimStop(playerid,false);

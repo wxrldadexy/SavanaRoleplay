@@ -1,40 +1,43 @@
-SAVANA ROLEPLAY — ALL SAINTS HASTANE MAPİ / v0.56 İÇİN GELİŞTİRME YAMASI
+SAVANA ROLEPLAY v0.56 – PILLBOX / ALL SAINTS HASTANE GUNCELLEMESI
 
-Bu belge, hastane haritası ve EMS yerleştirme komutlarının kullanımını açıklar.
+Harita: balthazar, 2020-09-17, Texture Studio ihraci; kullanici tarafindan verilen Pillbox.txt.
+715 orijinal yerlesim, 636 orijinal materyal, 13 Turkce yazi ve 3 Turkcelestirilmis hastane tabela yuzeyi.
+Eski ozel hastane DFF/TXD modelleri artik kaydedilmez veya paketlenmez.
+Harita, 740001 numarali sanal dunyada, hastaneye giren oyuncuya native GTA objeleriyle yuklenir.
+Haritanin dis girisi ile mevcut NPC tedavi noktasi birbirinden ayridir.
+Eski harita icindeki kayitli mesai/ekipman/cikis noktalarinin koordinatlari gecersiz sayilir.
+Dis giris korunur. Eski hastanede cikis yapmis karakterler dis girise alinir.
+Karakterler, banka, envanter, EMS rutbeleri, ambulanslar ve SQL verileri silinmez.
+Yeni harita ile eski haritanin dekoratif bahcesi/kafeteryasi birlikte tutulmaz.
+Turkce tabela yazilari SA-MP istemcisi karakter kodlamasi icin ASCII harflerle verilmistir.
+GTA yerlesik resim/dokularindaki tum metinler oyun icinde gorsel olarak kontrol edilmelidir.
 
-MAP
-52 x 28 m, tek kat, 11 bölüm (acil, muayene, ameliyathane, başhekim, ambulans garajı, ekipman, resepsiyon, personel, dinlenme, kafeterya, açık bahçe). 13 ayrı model, 25 özgün doku (mipmap), çarpışmalar, çatı, yön tabelaları, mobilya. Bahçe açık. Garajda temsili araç yok; mevcut EMS araçları dışarıdaki mevcut spawn noktalarında kalır. Garajın dışa açılan kenarı ve giriş kapısı düşmeleri engellemek için fiziksel olarak kapalıdır. Kafeterya dekoratif olarak hazır, satış işlevi bu yamanın kapsamına alınmadı.
+KURULUM
+1. Sunucuyu durdur. Mevcut sunucu ve local-data veritabanini yedekle.
+2. Yeni paketi ayri klasore ac; mevcut local-data klasorunu ve konfigurasyonunu koru.
+3. LocalTest.ps1 veritabani sema 51'i destekler; veritabani sifirlanmaz.
+4. Konsolda [SAVANA] HOSPITAL ready=1 satirini kontrol et.
+5. /hastaneincele ile iceri gir. Yeni haritanin zemini/tabelalari/kapilari ve cikisi GTA istemcisinde kontrol et.
+6. Sorun halinde server/scriptfiles/hospital_map.enabled dosyasini kaldirip yeniden baslat. NPC tedavisi korunur.
 
-Kurulum (Windows sunucu paketi)
-1. Çalışan sunucuyu durdur. Mevcut sunucu ve MariaDB verilerini yedekle.
-2. Paketi ayrı klasöre aç; mevcut karakter veritabanını sıfırlama. Sunucu yükseltmesinde mevcut yapılandırma ve veritabanı bilgilerini koru.
-3. Paket server/models içinde 13 DFF, bir TXD ve server/scriptfiles/hospital_map.enabled içerir. artwork.enable açık olmalı; 0.3.DL/uyumlu open.mp istemci gerekir.
-4. LocalTest.ps1 yükseltme yolu sql/051_hospital_points.sql dosyasını uygular ve gerekli tablo izinlerini verir. Var olan tablo/karakterler silinmez. Manuel SQL yönetiminde önce yedek, sonra 051 ve savana_app için hospital_points üzerinde SELECT,INSERT,UPDATE,DELETE grant.
-5. Konsolda [SAVANA] HOSPITAL ready=1 gör. Bütün istemci model indirmelerinin bitmesini bekle. Eğer model/çarpışma sorunu çıkarsa kullanıma açma; hospital_map.enabled dosyasını kaldırıp sunucuyu yeniden başlat. Kullanımdaki eski NPC tedavi noktasına dönülür.
- 
-YERLEŞTİRME (yalnız kurucu / hesap admin seviyesi 2)
-• Dışarıda istediğin hastane giriş noktasına dur: /hastanegirisayarla
-  Mevcut NPC tedavi markerını bozmamak için en az 5 m ve en fazla 80 m uzakta olmalı. Y ile giriş yapılır.
-• /hastaneincele — yönetici için ilk yerleşim ve gezinti; tekrar yazınca dışarı çıkar. İlk giriş noktası henüz konulmamışken de çalışır.
-• /hastanecikisayarla — içerideki çıkış noktasını bulunduğun konuma taşır (resepsiyon kapısının iç tarafında varsayılan zaten var).
-• /emsmesaiekle — bulunduğun yerde mesai başlat/bitir noktası kurar veya taşır.
-• /emsekipmanekle 1 — Bandaj
-• /emsekipmanekle 2 — Tıbbi çanta
-• /emsekipmanekle 3 — Turnike
-• /emsekipmanekle 4 — Atel
-• /emsekipmanekle 5 — Oksijen
-• /emsekipmanekle 6 — Defibrilatör
-• /emsekipmanekle 7 — Sedye
-• /emsnoktalar — hangi noktalar kayıtlı / boş gösterir.
-• /emsnoktasil mesai ya da /emsnoktasil 1-7 — kayıtlı EMS noktasını kaldırır. Tekrar aynı ekleme komutu o noktayı taşır, çoğaltmaz.
-Noktalar arası en az 3,2 m bırak. Her komutu bastığın konumda ve yaya kullan. Başlangıçta mesai ve yedi ekipman noktası boş; yalnız güvenli varsayılan çıkış var. Konumlar SQL'de saklanır. Görev başlatma/bitirme ve ekipman alma oyuncular için Y ile çalışır. Rütbe, mesai ve çanta limitleri v0.56'dan korunur. Ambulans içi ekipman/stok kodu korunur. Mesai noktası kurulana kadar dışarıdaki eski mesai akışı korunur. Dispatch kabul önceliği değişmez. NPC tedavisi dışarıdaki eski markerdadır; EMS muayene/tedavi odalarında mevcut tedavi akışı da kullanılabilir. Kafeterya için işlem menüsü eklenmedi.
+KURUCU YERLESTIRME KOMUTLARI
+/hastaneincele - haritaya gir/cik
+/hastanegirisayarla - dis giris (eski NPC tedavi markerindan 5-80 m uzaklikta)
+/hastanecikisayarla - ic cikis
+/emsmesaiekle - mesai noktasi
+/emsekipmanekle 1 - Bandaj
+/emsekipmanekle 2 - Tibbi canta
+/emsekipmanekle 3 - Turnike
+/emsekipmanekle 4 - Atel
+/emsekipmanekle 5 - Oksijen
+/emsekipmanekle 6 - Defibrilator
+/emsekipmanekle 7 - Sedye
+/emsnoktalar - aktif/bos noktalar
+/emsnoktasil mesai veya 1-7 - belirtilen hizmet noktasi silinir
 
-TEST
-1) Model indirme tamamlanınca /hastaneincele, tüm odaları ve bahçeyi gez; zemin, duvar, mobilya ve geçiş çarpışmasını kontrol et. 
-2) Bir EMT ve Chief ile /emsmesaiekle ve ekipman noktaları kur; Y ile mesai aç/kapat, ekipman al, rütbesi düşük oyuncunun alamadığını, çanta limitini dene.
-3) Sunucu restart sonra /emsnoktalar ve noktaların doğru koordinatta olduğunu doğrula. Aynı komut ile yeniden konumlandır, sil.
-4) NPC dış tedavisi, EMS araç çıkarma ve ambulanstan ekipman alma, maaş, dispatch, telefon/ev/araç menüleri korunuyor mu test et. 
-5) Hastane içindeyken reconnect ve model yüklenememe akışını dene. İçeride model yüklenmemişse güvenli dış konuma dönülür.
-6) Oyun içi kontrol ve uyarısız Pawn derlemesi tamamlanana kadar üretim sunucusuna kurma.
-
-OFFLINE SONUÇ: 13 RenderWare clump, 25 TXD dokusu ve mipmap, yüz ve materyal indeksleri, COL3 kutu boyutları/offset, 11 erişilebilir bölüm ve Y/rol/persistans statik kontrolü başarılı. GTA istemcisi üzerinde FPS/renk/çarpışmalar henüz ölçülmedi.
+Noktalar arasinda en az 3.2 m birak. Komutlari yaya olarak istenen konumda kullan.
+Oyuncular komutsuz Y ile giris, cikis, mesai ve ekipman alma islemlerini yapabilir.
+EMS rutbe ve ekipman limitleri korunur. Mesai noktasi ayarlanana kadar dis mesai noktasi kullanilir.
+Tedaviler, mevcut EMS kurallariyla yeni haritanin hasta yataklari yakininda yapilabilir.
+Yeni haritada varsayilan ic konum ve cikis resepsiyon bolgesine ayarlandi;
+oyun ici yurumeyle dogrulanmali, gerekirse /hastanecikisayarla ile duzeltilmelidir.

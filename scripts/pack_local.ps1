@@ -37,15 +37,7 @@ foreach ($file in @('mobilephone4.dff','mobilephone4_call.dff','mobilephone4.txd
 'Original Savana handset (-20120 reading, -20121 call). Stock fallback 18868.' | Set-Content (Join-Path $models 'README.txt') -Encoding ASCII
 'Savana' | Set-Content (Join-Path $models 'phone_prop.ok') -Encoding ASCII
 'enabled' | Set-Content (Join-Path $server 'scriptfiles/phone_prop.enabled') -Encoding ASCII
-# Original hospital artwork. Copy only the compiled model/texture files.
-$hospitalArchive = 'assets/savana-hospital/models.zip'
-if (Test-Path $hospitalArchive) {
-    Expand-Archive -LiteralPath $hospitalArchive -DestinationPath $models -Force
-} else {
-    Get-ChildItem 'assets/savana-hospital' -File | Where-Object { $_.Extension -in @('.dff','.txd') } | Copy-Item -Destination $models
-}
-$hospitalFiles = @(Get-ChildItem $models -File | Where-Object { $_.Name -like 'svh_*' -and $_.Extension -in @('.dff','.txd') })
-if ($hospitalFiles.Count -ne 14) { throw 'Hospital artwork incomplete.' }
+# Pillbox uses stock GTA objects; no custom hospital artwork is required.
 'enabled' | Set-Content (Join-Path $server 'scriptfiles/hospital_map.enabled') -Encoding ASCII
 Copy-Item $omp.FullName $server
 Get-ChildItem $ompRoot -Filter '*.dll' -File | Copy-Item -Destination $server
