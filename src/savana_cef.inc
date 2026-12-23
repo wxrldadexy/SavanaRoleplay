@@ -217,7 +217,7 @@ stock SavanaCefNearList(playerid,data[],size)
 stock SavanaCefSnapshot(playerid)
 {
     if (!gCefOpen[playerid] || !gCefPage[playerid] || gCefMode[playerid] != 1) return 1;
-    new data[5200], entry[128], nearby[768],model,serial;
+    new data[5200], entry[256], nearby[768],model,serial;
     if(gInvQuantity[playerid][_:INV_WEAPON])WeaponInfo(playerid,model,serial);
     format(data,sizeof data,"{\"id\":%d,\"q\":[%d,%d,%d,%d,%d,%d,%d,%d,%d,%d],\"weaponModel\":%d,\"serial\":%d,\"equipped\":%d,\"weight\":%d,\"cash\":%d,\"near\":",gCharId[playerid],
         gInvQuantity[playerid][0],gInvQuantity[playerid][1],gInvQuantity[playerid][2],gInvQuantity[playerid][3],gInvQuantity[playerid][4],gInvQuantity[playerid][5],gInvQuantity[playerid][6],gInvQuantity[playerid][7],gInvQuantity[playerid][8],gInvQuantity[playerid][9],model,serial,WeaponEquipped(playerid),InvWeight(playerid),gBankCash[playerid]);
@@ -227,8 +227,15 @@ stock SavanaCefSnapshot(playerid)
     if(InvStorageRead(playerid,kind,id,qty)<0){InvNotice(playerid,"Depo okunamadi. Envanteri yeniden ac.");return InvClose(playerid);}
     gInvStorageKind[playerid]=kind;gInvStorageId[playerid]=id;
     format(entry,sizeof entry,",\"storage\":{\"kind\":%d,\"id\":%d,",kind,id);strcat(data,entry,sizeof data);
+    if(kind==3)
+    {
+        format(entry,sizeof entry,"\"q\":[%d,%d,%d,%d,%d,%d,%d],\"kit\":[%d,%d,%d,%d,%d,%d,%d]}",gEmsEquipmentMax[0],gEmsEquipmentMax[1],gEmsEquipmentMax[2],gEmsEquipmentMax[3],gEmsEquipmentMax[4],gEmsEquipmentMax[5],gEmsEquipmentMax[6],gEmsKit[playerid][0],gEmsKit[playerid][1],gEmsKit[playerid][2],gEmsKit[playerid][3],gEmsKit[playerid][4],gEmsKit[playerid][5],gEmsKit[playerid][6]);strcat(data,entry,sizeof data);
+    }
+    else
+    {
     if(!ArmoryStorageRead(kind,id,stashSerial,stashModel,stashAmmo)){InvNotice(playerid,"Ekipman deposu okunamadi.");return InvClose(playerid);}
     format(entry,sizeof entry,"\"q\":[%d,%d,%d,0,0,0,0,%d,%d],\"serial\":%d,\"model\":%d}",qty[0],qty[1],qty[2],stashSerial?1:0,stashAmmo,stashSerial,stashModel);strcat(data,entry,sizeof data);
+    }
     format(entry,sizeof entry,",\"badge\":%d",DocumentBadge(playerid));strcat(data,entry,sizeof data);
     HouseInventoryKeys(playerid,data,sizeof data);strcat(data,"}",sizeof data);
     CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:inventory",CEF_STR(data));

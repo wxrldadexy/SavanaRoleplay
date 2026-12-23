@@ -335,6 +335,7 @@ stock MapEditSave(playerid)
 {
     new kind=gMapEditKind[playerid]-1,index=gMapEditIndex[playerid],Float:old[3],Float:v[3],query[300],pickup,label;
     if(!MapEditSelectionValid(playerid)||!MapEditCoords(kind,index,old))return AdminNotice(playerid,"Secim degisti; yeniden /markerduzenle.");
+    if(kind==4&&HospitalClientReady(playerid))return AdminNotice(playerid,"Tedavi noktasi hastane icinde sabit.");
     GetPlayerPos(playerid,v[0],v[1],v[2]);
     if(!PositionValid(v[0],v[1],v[2],0.0,0,0))return AdminNotice(playerid,"Gecersiz konum.");
     if(MapEditDynamic(kind))

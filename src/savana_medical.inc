@@ -12,6 +12,10 @@
 #define MED_Y (-1323.1)
 #define MED_Z (15.4)
 new Float:gMedMarker[3]={MED_X,MED_Y,MED_Z};
+#define MED_IN_X (1256.1700)
+#define MED_IN_Y (-1284.5033)
+#define MED_IN_Z (1061.1492)
+#define MED_IN_A (267.0381)
 #define MED_DIALOG (1960)
 new gMedCode[MAX_PLAYERS],gMedUntil[MAX_PLAYERS],gMedHP[MAX_PLAYERS],gMedCause[MAX_PLAYERS],gMedWorld[MAX_PLAYERS],gMedInterior[MAX_PLAYERS];
 new Float:gMedPos[MAX_PLAYERS][4];
@@ -374,12 +378,16 @@ stock MedicalCapture(playerid)
 }
 stock MedicalHospitalPos(playerid)
 {
-    gMedPos[playerid][0]=MED_X;gMedPos[playerid][1]=MED_Y;gMedPos[playerid][2]=MED_Z;gMedPos[playerid][3]=90.0;gMedWorld[playerid]=0;gMedInterior[playerid]=0;
+    if(HospitalEnsurePlayerMap(playerid))
+    {
+        gMedPos[playerid][0]=MED_IN_X;gMedPos[playerid][1]=MED_IN_Y;gMedPos[playerid][2]=MED_IN_Z;gMedPos[playerid][3]=MED_IN_A;gMedWorld[playerid]=HOSPITAL_WORLD;gMedInterior[playerid]=0;
+    }
+    else {gMedPos[playerid][0]=MED_X;gMedPos[playerid][1]=MED_Y;gMedPos[playerid][2]=MED_Z;gMedPos[playerid][3]=90.0;gMedWorld[playerid]=0;gMedInterior[playerid]=0;}
     return 1;
 }
 stock MedicalMove(playerid)
 {
-    if(gMedWorld[playerid]==HOSPITAL_WORLD&&!HospitalClientReady(playerid))
+    if(gMedWorld[playerid]==HOSPITAL_WORLD&&!HospitalEnsurePlayerMap(playerid))
     {
         HospitalExteriorPosition(gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3]);
         gMedWorld[playerid]=0;gMedInterior[playerid]=0;
@@ -502,7 +510,9 @@ stock MedicalDown(playerid,cause)
 }
 stock MedicalNear(playerid)
 {
-    return CharacterReady(playerid) && GetPlayerState(playerid)==PLAYER_STATE_ONFOOT && GetPlayerVirtualWorld(playerid)==0 && GetPlayerInterior(playerid)==0 && IsPlayerInRangeOfPoint(playerid,3.5,gMedMarker[0],gMedMarker[1],gMedMarker[2]);
+    if(!CharacterReady(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||GetPlayerInterior(playerid)!=0)return 0;
+    if(HospitalClientReady(playerid))return GetPlayerVirtualWorld(playerid)==HOSPITAL_WORLD&&IsPlayerInRangeOfPoint(playerid,1.6,MED_IN_X,MED_IN_Y,MED_IN_Z);
+    return GetPlayerVirtualWorld(playerid)==0&&IsPlayerInRangeOfPoint(playerid,3.5,gMedMarker[0],gMedMarker[1],gMedMarker[2]);
 }
 stock MedicalInteract(playerid)
 {
@@ -531,6 +541,13 @@ stock MedicalStart()
     gMedTimer=SetTimer("MedicalTick",1000,true);
     gMedCarryTimer=SetTimer("MedicalCarryTick",160,true);
     return gMedTimer!=0&&gMedCarryTimer!=0;
+}
+stock MedicalMarkerInterior()
+{
+    DestroyPickup(gMedPickup);Delete3DTextLabel(gMedLabel);
+    gMedPickup=CreatePickup(1240,1,MED_IN_X,MED_IN_Y,MED_IN_Z,HOSPITAL_WORLD);
+    gMedLabel=Create3DTextLabel("All Saints - Tedavi\nY - Tedavi ($3000 / 5 dk)",0xD8B474FF,MED_IN_X,MED_IN_Y,MED_IN_Z+0.6,6.0,HOSPITAL_WORLD,true);
+    return 1;
 }
 stock MedicalStop()
 {

@@ -1,11 +1,12 @@
 // All Saints interior: Pillbox map by balthazar. Only account administrators can place service points.
 // Existing exterior treatment, ambulance storage, treatment records and character data stay intact.
 #include <savana_hospital_models>
-#define HOSPITAL_POINT_COUNT (10)
+#include <savana_hospital_interactions>
+#define HOSPITAL_POINT_COUNT (4)
 #define HOSPITAL_ENTRY (0)
 #define HOSPITAL_EXIT (1)
 #define HOSPITAL_DUTY (2)
-#define HOSPITAL_FIRST_EQUIPMENT (3)
+#define HOSPITAL_DEPOT (3)
 #define HOSPITAL_SPAWN_X (1258.0)
 #define HOSPITAL_SPAWN_Y (-1283.4)
 #define HOSPITAL_SPAWN_Z (1061.05)
@@ -14,14 +15,34 @@ new gHospitalGuardTick[MAX_PLAYERS];
 new bool:gHospitalPointActive[HOSPITAL_POINT_COUNT];
 new Float:gHospitalPointPos[HOSPITAL_POINT_COUNT][4];
 new gHospitalPointPickup[HOSPITAL_POINT_COUNT],gHospitalPointLabel[HOSPITAL_POINT_COUNT];
-new const gHospitalPointTitle[HOSPITAL_POINT_COUNT][]={"All Saints - Hastane girisi","Hastane cikisi","EMS - Mesai baslat / bitir","EMS - Bandaj","EMS - Tibbi canta","EMS - Turnike","EMS - Atel","EMS - Oksijen","EMS - Defibrilator","EMS - Sedye"};
+new const gHospitalPointTitle[HOSPITAL_POINT_COUNT][]={"All Saints - Hastane girisi","Hastane cikisi","EMS - Mesai baslat / bitir","EMS - Ekipman deposu"};
 
 stock bool:HospitalPosition(world,interior,Float:x,Float:y,Float:z)
 {
     return gHospitalReady&&world==HOSPITAL_WORLD&&interior==0&&x>=1232.5&&x<=1276.5&&y>=-1326.0&&y<=-1268.5&&z>=1059.75&&z<=1064.8;
 }
 stock bool:HospitalClientReady(playerid){return gHospitalReady&&IsPlayerConnected(playerid);}
-stock bool:HospitalEnsurePlayerMap(playerid){return HospitalClientReady(playerid)&&HospitalBuildMap(playerid);}
+stock HospitalRingsSync(playerid)
+{
+    if(!gHospitalMapLoaded[playerid]||gHospitalRingRevision[playerid]==gHospitalMarkerRevision)return 1;
+    HospitalRingsClear(playerid,true);gHospitalRingRevision[playerid]=gHospitalMarkerRevision;
+    if(!gHospitalRingReady)return 1;
+    for(new j;j<2;j++)
+    {
+        new index=HOSPITAL_DUTY+j;if(!gHospitalPointActive[index])continue;
+        new objectid=CreatePlayerObject(playerid,j==0?HOSPITAL_RING_DUTY:HOSPITAL_RING_DEPOT,gHospitalPointPos[index][0],gHospitalPointPos[index][1],gHospitalPointPos[index][2]-0.91,0.0,0.0,0.0,35.0);
+        if(objectid!=INVALID_OBJECT_ID)gHospitalRing[playerid][j]=objectid+1;
+    }
+    return 1;
+}
+stock bool:HospitalEnsurePlayerMap(playerid)
+{
+    if(!HospitalClientReady(playerid))return false;
+    new bool:loaded=gHospitalMapLoaded[playerid];
+    if(!HospitalBuildMap(playerid))return false;
+    if(!loaded)HospitalDoorSync(playerid);
+    HospitalRingsSync(playerid);return true;
+}
 stock HospitalExteriorPosition(&Float:x,&Float:y,&Float:z,&Float:a)
 {
     if(gHospitalPointActive[HOSPITAL_ENTRY])
@@ -45,11 +66,17 @@ stock bool:HospitalPointPositionValid(index,Float:x,Float:y,Float:z,Float:a)
 stock bool:HospitalPointVisual(index,const Float:p[4],&pickup,&label)
 {
     new title[100];format(title,sizeof title,"%s\nY - Etkilesim",gHospitalPointTitle[index]);
+    if(index==HOSPITAL_DUTY||index==HOSPITAL_DEPOT)
+    {
+        new Text3D:l=Create3DTextLabel(title,index==HOSPITAL_DUTY?0x50DC87FF:0x4A9CF8FF,p[0],p[1],p[2]+0.2,5.0,HOSPITAL_WORLD,true);
+        if(l==Text3D:INVALID_3DTEXT_ID)return false;
+        pickup=0;label=_:l+1;return true;
+    }
     return MapEditMakeVisual(1239,p[0],p[1],p[2]-0.45,p[2]+0.42,title,0x8CD3CFFF,5.0,index==HOSPITAL_ENTRY?0:HOSPITAL_WORLD,pickup,label);
 }
 stock HospitalClearPoint(index)
 {
-    MapEditClearVisual(gHospitalPointPickup[index],gHospitalPointLabel[index]);gHospitalPointActive[index]=false;return 1;
+    MapEditClearVisual(gHospitalPointPickup[index],gHospitalPointLabel[index]);gHospitalPointActive[index]=false;gHospitalMarkerRevision++;return 1;
 }
 stock HospitalAssignPoint(index,const Float:p[4],pickup,label)
 {
@@ -66,12 +93,15 @@ stock bool:HospitalDefaultExit()
 stock HospitalStop()
 {
     for(new i;i<HOSPITAL_POINT_COUNT;i++)HospitalClearPoint(i);
-    for(new i;i<MAX_PLAYERS;i++)if(gHospitalMapLoaded[i])HospitalResetMap(i,IsPlayerConnected(i));
+    for(new i;i<MAX_PLAYERS;i++)if(gHospitalMapLoaded[i]){HospitalRingsClear(i,IsPlayerConnected(i));HospitalResetMap(i,IsPlayerConnected(i));}
     gHospitalReady=false;return 1;
 }
 stock bool:HospitalStart()
 {
     if(!DatabaseReady()||!fexist("hospital_map.enabled"))return false;
+    // Register original ring art globally before any clients connect.
+    gHospitalRingReady=AddSimpleModel(-1,1239,HOSPITAL_RING_DUTY,"sv_ems_duty.dff","sv_ems_markers.txd")&&AddSimpleModel(-1,1239,HOSPITAL_RING_DEPOT,"sv_ems_depot.dff","sv_ems_markers.txd");
+    if(!HospitalDoorLoad())return false;
     // Native models are created for each player entering the hospital, not globally.
     if(!HospitalDefaultExit()){HospitalStop();return false;}
     new Cache:r=mysql_query(gDB,"SELECT point_id,x,y,z,angle FROM hospital_points ORDER BY point_id");
@@ -88,7 +118,14 @@ stock bool:HospitalStart()
     }
     cache_delete(r);
     if(!ok){HospitalStop();return false;}
-    gHospitalReady=true;return true;
+    if(!gHospitalPointActive[HOSPITAL_ENTRY])
+    {
+        new Float:p[4],pickup,label;p[0]=gMedMarker[0];p[1]=gMedMarker[1];p[2]=gMedMarker[2];p[3]=90.0;
+        if(!HospitalPointVisual(HOSPITAL_ENTRY,p,pickup,label)){HospitalStop();return false;}
+        HospitalAssignPoint(HOSPITAL_ENTRY,p,pickup,label);
+    }
+    printf("[SAVANA][HOSPITAL] ring artwork=%d",_:gHospitalRingReady);
+    gHospitalReady=true;MedicalMarkerInterior();return true;
 }
 stock bool:HospitalNearPoint(playerid,index,Float:radius=1.6)
 {
@@ -117,38 +154,57 @@ stock bool:HospitalTreatmentArea(playerid)
 stock HospitalMovePlayer(playerid,world,Float:x,Float:y,Float:z,Float:a)
 {
     if(world==HOSPITAL_WORLD&&!HospitalEnsurePlayerMap(playerid))return BetaNotice(playerid,"Hastane objeleri yuklenemedi. Tekrar dene.");
-    SetPlayerVirtualWorld(playerid,world);SetPlayerInterior(playerid,0);
+    gHospitalLastValid[playerid]=false;SetPlayerVirtualWorld(playerid,world);SetPlayerInterior(playerid,0);
     SetPlayerPos(playerid,x,y,z);SetPlayerFacingAngle(playerid,a);SetCameraBehindPlayer(playerid);
     PositionRemember(playerid,x,y,z,a,world,0);PositionSave(playerid);TransitionBegin(playerid);
-    if(world!=HOSPITAL_WORLD&&gHospitalMapLoaded[playerid])HospitalResetMap(playerid,true);
+    if(world!=HOSPITAL_WORLD&&gHospitalMapLoaded[playerid]){HospitalBedRelease(playerid,false);HospitalRingsClear(playerid,true);HospitalResetMap(playerid,true);}
     return 1;
 }
 stock HospitalEnter(playerid)
 {
     if(!HospitalClientReady(playerid))return BetaNotice(playerid,"Hastane henuz hazir degil.");
-    if(!AdminIdle(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||MedicalCarryActive(playerid))return BetaNotice(playerid,"Once acik islemleri kapat ve yaya ol.");
+    if(!AdminIdle(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||MedicalCarryActive(playerid)||gHospitalBed[playerid])return BetaNotice(playerid,"Once acik islemleri kapat ve yaya ol.");
     return HospitalMovePlayer(playerid,HOSPITAL_WORLD,HOSPITAL_SPAWN_X,HOSPITAL_SPAWN_Y,HOSPITAL_SPAWN_Z,0.0);
 }
 stock HospitalExit(playerid)
 {
-    if(!AdminIdle(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||MedicalCarryActive(playerid))return BetaNotice(playerid,"Once acik islemleri kapat ve yaya ol.");
+    if(!AdminIdle(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||MedicalCarryActive(playerid)||gHospitalBed[playerid])return BetaNotice(playerid,"Once acik islemleri kapat ve yaya ol.");
     new Float:x,Float:y,Float:z,Float:a;HospitalExteriorPosition(x,y,z,a);return HospitalMovePlayer(playerid,0,x,y,z,a);
 }
-stock HospitalEquipmentTake(playerid,kind)
+stock bool:HospitalDepotNear(playerid)
 {
-    if(kind<1||kind>EMS_EQUIPMENT||!HospitalNearPoint(playerid,HOSPITAL_FIRST_EQUIPMENT+kind-1)||!gEmsReady||!BetaMedicOn(playerid)||!AdminIdle(playerid))return BetaNotice(playerid,"Ekipman noktasinda ve EMS mesaisinde olmalisin.");
-    if(gFacRank[playerid]<(kind==7?1:kind>=5?3:2))return BetaNotice(playerid,"Bu ekipman icin rutben yetersiz.");
-    if(gEmsKit[playerid][kind-1]>=gEmsEquipmentMax[kind-1])return BetaNotice(playerid,"Cantanda bu ekipmandan yeterince var.");
-    gEmsKit[playerid][kind-1]++;
-    return BetaNotice(playerid,"Ekipman cantana alindi.");
+    return gEmsReady&&BetaMedicOn(playerid)&&HospitalNearPoint(playerid,HOSPITAL_DEPOT)&&!gHospitalBed[playerid];
+}
+stock HospitalDepotTransfer(playerid,id,item,amount,direction)
+{
+    if(id!=1||gInvStorageKind[playerid]!=3||gInvStorageId[playerid]!=1||!HospitalDepotNear(playerid)||item<0||item>=EMS_EQUIPMENT||amount<1||amount>gEmsEquipmentMax[item]||(direction!=1&&direction!=2))
+    {SavanaCefSnapshot(playerid);return InvNotice(playerid,"EMS deposuna erisim yok.");}
+    if(direction==2)
+    {
+        new kind=item+1;
+        if(gFacRank[playerid]<(kind==7?1:kind>=5?3:2)||gEmsKit[playerid][item]+amount>gEmsEquipmentMax[item])
+        {SavanaCefSnapshot(playerid);return InvNotice(playerid,"Rutbe veya ekipman limiti yetersiz.");}
+        gEmsKit[playerid][item]+=amount;
+    }
+    else
+    {
+        if(gEmsKit[playerid][item]<amount){SavanaCefSnapshot(playerid);return InvNotice(playerid,"Cantanda yeterli ekipman yok.");}
+        if(item==EMS_STRETCHER_SLOT-1&&gEmsStretcher[playerid]){SavanaCefSnapshot(playerid);return InvNotice(playerid,"Once sedyeyi kaldir.");}
+        gEmsKit[playerid][item]-=amount;
+    }
+    SavanaCefSnapshot(playerid);return InvNotice(playerid,direction==2?"Ekipman alindi.":"Ekipman iade edildi.");
 }
 stock HospitalInteract(playerid)
 {
-    if(!gHospitalReady||!AdminTarget(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT)return 0;
+    if(!gHospitalReady||!AdminTarget(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||gHospitalBed[playerid])return 0;
     if(HospitalNearPoint(playerid,HOSPITAL_ENTRY))return HospitalEnter(playerid);
     if(HospitalNearPoint(playerid,HOSPITAL_EXIT))return HospitalExit(playerid);
     if(HospitalNearPoint(playerid,HOSPITAL_DUTY))return BetaEMS(playerid,2,0);
-    for(new i=1;i<=EMS_EQUIPMENT;i++)if(HospitalNearPoint(playerid,HOSPITAL_FIRST_EQUIPMENT+i-1))return HospitalEquipmentTake(playerid,i);
+    if(HospitalNearPoint(playerid,HOSPITAL_DEPOT))
+    {
+        if(!HospitalDepotNear(playerid)||!AdminIdle(playerid))return BetaNotice(playerid,"Depo icin EMS mesaisi gerekli.");
+        return InvOpen(playerid);
+    }
     return 0;
 }
 stock HospitalPlace(playerid,index)
@@ -187,17 +243,21 @@ stock HospitalCommand(playerid,const cmdtext[])
     else if(!strcmp(cmd,"/hastanegirisayarla",true))op=2;
     else if(!strcmp(cmd,"/hastanecikisayarla",true))op=3;
     else if(!strcmp(cmd,"/emsmesaiekle",true))op=4;
-    else if(!strcmp(cmd,"/emsekipmanekle",true))op=5;
+    else if(!strcmp(cmd,"/emsdepoekle",true))op=5;
+    else if(!strcmp(cmd,"/emskapiekle",true))op=8;
+    else if(!strcmp(cmd,"/emskapiduzenle",true))op=9;
+    else if(!strcmp(cmd,"/emskapisil",true))op=10;
+    else if(!strcmp(cmd,"/hastaneetkilesim",true))return HospitalKey(playerid);
     else if(!strcmp(cmd,"/emsnoktalar",true))op=6;
     else if(!strcmp(cmd,"/emsnoktasil",true))op=7;
     else return 0;
     if(!gHospitalReady||AdminLevel(playerid)!=ADMIN_OWNER||!AdminIdle(playerid))return AdminNotice(playerid,"Hastane hazir, kurucu yetkisi ve bos menu gerekli.");
-    if(op==5||op==7)
+    if(op==7)
     {
-        if(!AdminArg(cmdtext,cursor,arg,sizeof arg)||!AdminEnd(cmdtext,cursor))return AdminNotice(playerid,op==5?"/emsekipmanekle [1-7]":"/emsnoktasil [mesai veya 1-7]");
-        if(op==7&&!strcmp(arg,"mesai",true))return HospitalRemovePoint(playerid,HOSPITAL_DUTY);
-        new id=AdminNumber(arg,EMS_EQUIPMENT);if(id<1)return AdminNotice(playerid,"Ekipman 1-7 olmali.");
-        return op==5?HospitalPlace(playerid,HOSPITAL_FIRST_EQUIPMENT+id-1):HospitalRemovePoint(playerid,HOSPITAL_FIRST_EQUIPMENT+id-1);
+        if(!AdminArg(cmdtext,cursor,arg,sizeof arg)||!AdminEnd(cmdtext,cursor))return AdminNotice(playerid,"/emsnoktasil [mesai veya depo]");
+        if(!strcmp(arg,"mesai",true))return HospitalRemovePoint(playerid,HOSPITAL_DUTY);
+        if(!strcmp(arg,"depo",true))return HospitalRemovePoint(playerid,HOSPITAL_DEPOT);
+        return AdminNotice(playerid,"/emsnoktasil [mesai veya depo]");
     }
     if(!AdminEnd(cmdtext,cursor))return AdminNotice(playerid,"Bu komut parametre almaz.");
     switch(op)
@@ -206,6 +266,8 @@ stock HospitalCommand(playerid,const cmdtext[])
         case 2:return HospitalPlace(playerid,HOSPITAL_ENTRY);
         case 3:return HospitalPlace(playerid,HOSPITAL_EXIT);
         case 4:return HospitalPlace(playerid,HOSPITAL_DUTY);
+        case 5:return HospitalPlace(playerid,HOSPITAL_DEPOT);
+        case 8,9,10:return HospitalDoorChoose(playerid,op-7);
         case 6:
         {
             for(new i;i<HOSPITAL_POINT_COUNT;i++)SendClientMessage(playerid,COLOR_INFO,"%s | %s",gHospitalPointTitle[i],gHospitalPointActive[i]?"Kayitli":"Bos");
@@ -214,12 +276,17 @@ stock HospitalCommand(playerid,const cmdtext[])
     }
     return 1;
 }
-stock HospitalPlayerReset(playerid){HospitalResetMap(playerid,false);gHospitalGuardTick[playerid]=0;return 1;}
+stock HospitalPlayerReset(playerid)
+{
+    HospitalBedRelease(playerid,false);HospitalRingsClear(playerid,false);HospitalResetMap(playerid,false);
+    gHospitalGuardTick[playerid]=0;gHospitalDoorSelect[playerid]=0;gHospitalDoorChoice[playerid]=0;gHospitalLastValid[playerid]=false;return 1;
+}
 stock HospitalGuard(playerid)
 {
     if(GetPlayerVirtualWorld(playerid)!=HOSPITAL_WORLD)
     {
-        if(gHospitalMapLoaded[playerid])HospitalResetMap(playerid,true);
+        if(gHospitalMapLoaded[playerid]){HospitalBedRelease(playerid,false);HospitalRingsClear(playerid,true);HospitalResetMap(playerid,true);}
+        gHospitalLastValid[playerid]=false;
         return 1;
     }
     if(!CharacterReady(playerid))return 1;
@@ -228,6 +295,11 @@ stock HospitalGuard(playerid)
         new Float:ex,Float:ey,Float:ez,Float:ea;HospitalExteriorPosition(ex,ey,ez,ea);
         return HospitalMovePlayer(playerid,0,ex,ey,ez,ea);
     }
+    if(gHospitalBed[playerid])
+    {
+        if(!MedicalBlocked(playerid)&&HospitalPropDistance(playerid,gHospitalBed[playerid]-1)>3.0){HospitalBedRelease(playerid,false);ClearAnimations(playerid,SYNC_ALL);}
+    }
+    else HospitalDoorBarrier(playerid);
     if(MedicalBlocked(playerid)||TransitionActive(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT)return 1;
     new now=GetTickCount();if(gHospitalGuardTick[playerid]&&now-gHospitalGuardTick[playerid]<750)return 1;gHospitalGuardTick[playerid]=now;
     new Float:x,Float:y,Float:z;GetPlayerPos(playerid,x,y,z);

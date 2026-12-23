@@ -70,6 +70,8 @@ forward bool:HospitalEnsurePlayerMap(playerid);
 forward HospitalExteriorPosition(&Float:x,&Float:y,&Float:z,&Float:a);
 forward bool:HospitalDutyNear(playerid);
 forward bool:HospitalTreatmentArea(playerid);
+forward bool:HospitalDepotNear(playerid);
+forward HospitalDepotTransfer(playerid,id,item,amount,direction);
 forward bool:EmsStart();
 forward bool:EmsDutyBegin(playerid);
 forward EmsDutyEnd(playerid);
@@ -409,6 +411,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid
+    HospitalBedRelease(playerid,false);
     EmsTransportDetach(playerid);MedicalCarryDetach(playerid);AdminFlyStop(playerid,false);GarageCancel(playerid);
     AnimInterrupt(playerid,false);
     AccessoryCancelEdit(playerid);
@@ -436,6 +439,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 }
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(HospitalDoorDialog(playerid,dialogid,response,listitem))return 1;
     if(SavanaCefInputDialog(playerid,dialogid,response,inputtext))return 1;
     if(TollDialog(playerid,dialogid,response))return 1;
     if(VehicleFuelDialog(playerid,dialogid,response,listitem))return 1;
@@ -662,6 +666,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     if(TransitionActive(playerid)||VehicleTimedBusy(playerid)||GarageEditing(playerid))return 1;
     if(gAdminFly[playerid])return 1;
     if (IsPlayerNPC(playerid) || LawRestricted(playerid) || ExamActive(playerid) || AccessoryEditing(playerid) || CallKeys(playerid,newkeys,oldkeys)) return 1;
+    if((newkeys & KEY_CTRL_BACK)&&!(oldkeys & KEY_CTRL_BACK)&&HospitalKey(playerid))return 1;
     if(AnimKeys(playerid,newkeys,oldkeys))return 1;
     if ((newkeys & KEY_YES) && !(oldkeys & KEY_YES))
     {
@@ -733,6 +738,12 @@ public OnPlayerEditAttachedObject(playerid, EDIT_RESPONSE:response, index, model
 }
 
 
+public OnPlayerSelectObject(playerid, SELECT_OBJECT:type, objectid, modelid, Float:fX, Float:fY, Float:fZ)
+{
+    #pragma unused fX,fY,fZ
+    if(type==SELECT_OBJECT_GLOBAL_OBJECT)return 0;
+    return HospitalDoorSelected(playerid,objectid,modelid);
+}
 public OnPlayerEditObject(playerid, playerobject, objectid, EDIT_RESPONSE:response,
     Float:fX, Float:fY, Float:fZ, Float:fRotX, Float:fRotY, Float:fRotZ)
 {

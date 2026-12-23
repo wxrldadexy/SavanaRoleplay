@@ -1,43 +1,35 @@
-SAVANA ROLEPLAY v0.56 – PILLBOX / ALL SAINTS HASTANE GUNCELLEMESI
+SAVANA ROLEPLAY v0.56 - PILLBOX EMS HASTANE GUNCELLEMESI (sema 52)
 
-Harita: balthazar, 2020-09-17, Texture Studio ihraci; kullanici tarafindan verilen Pillbox.txt.
-715 orijinal yerlesim, 636 orijinal materyal, 13 Turkce yazi ve 3 Turkcelestirilmis hastane tabela yuzeyi.
-Eski ozel hastane DFF/TXD modelleri artik kaydedilmez veya paketlenmez.
-Harita, 740001 numarali sanal dunyada, hastaneye giren oyuncuya native GTA objeleriyle yuklenir.
-Haritanin dis girisi ile mevcut NPC tedavi noktasi birbirinden ayridir.
-Eski harita icindeki kayitli mesai/ekipman/cikis noktalarinin koordinatlari gecersiz sayilir.
-Dis giris korunur. Eski hastanede cikis yapmis karakterler dis girise alinir.
-Karakterler, banka, envanter, EMS rutbeleri, ambulanslar ve SQL verileri silinmez.
-Yeni harita ile eski haritanin dekoratif bahcesi/kafeteryasi birlikte tutulmaz.
-Turkce tabela yazilari SA-MP istemcisi karakter kodlamasi icin ASCII harflerle verilmistir.
-GTA yerlesik resim/dokularindaki tum metinler oyun icinde gorsel olarak kontrol edilmelidir.
+Kullanici tarafindan verilen Pillbox.txt, balthazar / Texture Studio 2020-09-17.
+715 orijinal harita objesi korunur. 16 tabela yazi yuzeyi Arial, Turkce kodlama ve okunakli boyutlarla duzenlenir.
+A/B/D koguslari Bolum A/B/C oldu. Tabela gorunumu oyun icinde test edilmelidir.
+Tedavi: X=1256.1700 Y=-1284.5033 Z=1061.1492 A=267.0381 VW=740001 Interior=0.
+Dis NPC tedavi noktasi iceri tasindi. Dis GPS/harita konumu ve kayitli hastane girisi korunur;
+giris henuz ayarlanmadiysa eski dis tedavi konumunda giris olusturulur.
 
-KURULUM
-1. Sunucuyu durdur. Mevcut sunucu ve local-data veritabanini yedekle.
-2. Yeni paketi ayri klasore ac; mevcut local-data klasorunu ve konfigurasyonunu koru.
-3. LocalTest.ps1 veritabani sema 51'i destekler; veritabani sifirlanmaz.
-4. Konsolda [SAVANA] HOSPITAL ready=1 satirini kontrol et.
-5. /hastaneincele ile iceri gir. Yeni haritanin zemini/tabelalari/kapilari ve cikisi GTA istemcisinde kontrol et.
-6. Sorun halinde server/scriptfiles/hospital_map.enabled dosyasini kaldirip yeniden baslat. NPC tedavisi korunur.
+EMS DEPO
+Tek nokta: /emsdepoekle. Y ile mevcut CEF envanterinin yaninda hastane deposu ve EMS ekipman cantasi acilir.
+Bandaj, tibbi canta, turnike, atel, oksijen, defibrilator, sedye. Sinirsiz depo, eski rutbe ve tasima limitleri.
+Surukle-birak veya Al/Iade et. EMS cantasi sivil envanterinden ayridir ve mevcut EMS mesai kurallarina uyar.
+Eski 7 ayri ekipman noktasi sema 52 ile kaldirilir. Karakter verileri korunur.
+Mesai noktasi: /emsmesaiekle; yesil orijinal ince halka. Depo mavi halka, 1.2 m.
+Yeni DFF/TXD'ler sunucu paketinde, istemci DL ile yukler. Halkalar minimap simgesi olusturmaz.
 
-KURUCU YERLESTIRME KOMUTLARI
-/hastaneincele - haritaya gir/cik
-/hastanegirisayarla - dis giris (eski NPC tedavi markerindan 5-80 m uzaklikta)
-/hastanecikisayarla - ic cikis
-/emsmesaiekle - mesai noktasi
-/emsekipmanekle 1 - Bandaj
-/emsekipmanekle 2 - Tibbi canta
-/emsekipmanekle 3 - Turnike
-/emsekipmanekle 4 - Atel
-/emsekipmanekle 5 - Oksijen
-/emsekipmanekle 6 - Defibrilator
-/emsekipmanekle 7 - Sedye
-/emsnoktalar - aktif/bos noktalar
-/emsnoktasil mesai veya 1-7 - belirtilen hizmet noktasi silinir
+KAPI VE YATAK
+/emskapiekle - mevcut kapi objesini mouse ile sec; rutbe sec ve kaydet. Uygun cift kanat otomatik eslenir.
+/emskapiduzenle - kayitli kapiya tikla, minimum EMS rutbesini degistir.
+/emskapisil - mevcut kapi objesine tikla, kilit kaydini kaldir (obje silinmez).
+Kapilar yalniz EMS mesaisinde yetkili personel tarafindan acilir/kilitlenir; DB'de saklanir.
+Standart SA-MP G tusunu Pawn'a iletmez. H (GROUP_CONTROL_BWD) calisir;
+G kullanmak icin GTA tus ayarinda Group Control Backward islevini G'ye ata.
+Alternatif /hastaneetkilesim. Y menulerine dokunulmaz.
+13 adet 1997 model hasta yatagi: grup kontrol tusuyla yat/kalk. Dolu yatak ikinci oyuncuya kapali.
+Yatmak otomatik can yenilemez; yaraliyken kalkilamaz. Konum/animasyon ve kapi cakismalari GTA'da test edilmeli.
 
-Noktalar arasinda en az 3.2 m birak. Komutlari yaya olarak istenen konumda kullan.
-Oyuncular komutsuz Y ile giris, cikis, mesai ve ekipman alma islemlerini yapabilir.
-EMS rutbe ve ekipman limitleri korunur. Mesai noktasi ayarlanana kadar dis mesai noktasi kullanilir.
-Tedaviler, mevcut EMS kurallariyla yeni haritanin hasta yataklari yakininda yapilabilir.
-Yeni haritada varsayilan ic konum ve cikis resepsiyon bolgesine ayarlandi;
-oyun ici yurumeyle dogrulanmali, gerekirse /hastanecikisayarla ile duzeltilmelidir.
+DIGER KOMUTLAR
+/hastaneincele, /hastanegirisayarla, /hastanecikisayarla, /emsnoktalar, /emsnoktasil mesai|depo
+
+KURULUM: Eski sunucuyu durdur. Mevcut local-data ve konfigurasyonu yedekle; yeni paketi ayri klasore ac.
+LocalTest.ps1 sema 52'yi otomatik uygular. Eski veritabani silinmez.
+Konsolda HOSPITAL ready=1 ve ring artwork=1 kontrol et. Oyun ici test: yeni halka yukleme,
+mesai/depo al-iade, rutbe/limit, kilitli/acik cift kapi, restart kilit durumu, 13 yatak, tedavi.

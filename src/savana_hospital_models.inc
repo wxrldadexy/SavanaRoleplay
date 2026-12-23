@@ -730,6 +730,12 @@ stock HospitalResetMap(playerid, bool:destroy)
     }
     gHospitalMapLoaded[playerid]=false;return 1;
 }
+stock HospitalSign(playerid,prop,face,const text[],fontSize)
+{
+    new converted[64];format(converted,sizeof converted,"%s",text);RPChatTurkish(converted);
+    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][prop]-1,converted,face,OBJECT_MATERIAL_SIZE_512x256,"Arial",fontSize,true,0xFFF1F5F7,0xFF24434B,OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+    return 1;
+}
 stock HospitalApplyMaterials(playerid)
 {
     SetPlayerObjectMaterial(playerid,gHospitalObjects[playerid][0]-1,0, 8534, "tikimotel", "sa_wood03_128", 0x00000000);
@@ -1368,22 +1374,22 @@ stock HospitalApplyMaterials(playerid)
     SetPlayerObjectMaterial(playerid,gHospitalObjects[playerid][510]-1,0, 18835, "mickytextures", "whiteforletters", 0x00000000);
     SetPlayerObjectMaterial(playerid,gHospitalObjects[playerid][511]-1,0, 18835, "mickytextures", "whiteforletters", 0x00000000);
     SetPlayerObjectMaterial(playerid,gHospitalObjects[playerid][512]-1,0, 18835, "mickytextures", "whiteforletters", 0x00000000);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][87]-1,"{ffffff} ALL SAINTS", 0, OBJECT_MATERIAL_SIZE_512x256, "Quartz MS", 55, true, 0x00000000, 0x00000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][88]-1,"{ffffff} HASTANE", 0, OBJECT_MATERIAL_SIZE_512x256, "Quartz MS", 70, true, 0x00000000, 0x00000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][183]-1,"{00ffff} | {ffffff} A KOGUSU {00ffff} |", 0, OBJECT_MATERIAL_SIZE_512x256, "Quartz MS", 30, true, 0x00000000, 0x00000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][195]-1,"{00ffff} | {ffffff} B KOGUSU {00ffff} |", 0, OBJECT_MATERIAL_SIZE_512x256, "Quartz MS", 30, true, 0x00000000, 0x00000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][233]-1,"{ffffff} Soyunma Odasi", 0, OBJECT_MATERIAL_SIZE_512x256, "Quartz MS", 8, true, 0x00000000, 0x00000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][250]-1,"{ffffff} Laboratuvar", 0, OBJECT_MATERIAL_SIZE_512x256, "Quartz MS", 10, true, 0x00000000, 0x00000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][421]-1,"{00ffff} | {ffffff} D KOGUSU {00ffff} |", 0, OBJECT_MATERIAL_SIZE_512x256, "Quartz MS", 30, true, 0x00000000, 0x00000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][424]-1,"{00ffff} | {ffffff} ANA KORIDOR {00ffff} |", 0, OBJECT_MATERIAL_SIZE_512x256, "Quartz MS", 30, true, 0x00000000, 0x00000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][427]-1,"{00ffff} | {ffffff} B KOGUSU {00ffff} |", 0, OBJECT_MATERIAL_SIZE_512x256, "Quartz MS", 30, true, 0x00000000, 0x00000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][494]-1,"{ffffff} Danisma", 0, OBJECT_MATERIAL_SIZE_512x256, "Quartz MS", 10, true, 0x00000000, 0x00000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][495]-1,"{ffffff} YOGUN BAKIM", 0, OBJECT_MATERIAL_SIZE_512x256, "Quartz MS", 30, true, 0x00000000, 0x00000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][499]-1,"{ffffff} Ameliyathane", 0, OBJECT_MATERIAL_SIZE_512x256, "Quartz MS", 8, true, 0x00000000, 0x00000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][501]-1,"{ffffff} Ameliyathane", 0, OBJECT_MATERIAL_SIZE_512x256, "Quartz MS", 8, true, 0x00000000, 0x00000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][440]-1,"TIBBI ALAN",1,OBJECT_MATERIAL_SIZE_256x128,"Arial",24,true,0xFF253C48,0xFFF0F4F4,OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][485]-1,"AMELIYATHANE",1,OBJECT_MATERIAL_SIZE_256x128,"Arial",24,true,0xFF253C48,0xFFF0F4F4,OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-    SetPlayerObjectMaterialText(playerid,gHospitalObjects[playerid][492]-1,"AMELIYATHANE",1,OBJECT_MATERIAL_SIZE_256x128,"Arial",24,true,0xFF253C48,0xFFF0F4F4,OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+    HospitalSign(playerid,87,0,"ALL SAINTS",50);
+    HospitalSign(playerid,88,0,"HASTANE",55);
+    HospitalSign(playerid,183,0,"Bölüm A",36);
+    HospitalSign(playerid,195,0,"Bölüm B",36);
+    HospitalSign(playerid,233,0,"Soyunma Odası",26);
+    HospitalSign(playerid,250,0,"Laboratuvar",26);
+    HospitalSign(playerid,421,0,"Bölüm C",36);
+    HospitalSign(playerid,424,0,"Ana Koridor",31);
+    HospitalSign(playerid,427,0,"Bölüm B",36);
+    HospitalSign(playerid,494,0,"Danışma",26);
+    HospitalSign(playerid,495,0,"Yoğun Bakım",32);
+    HospitalSign(playerid,499,0,"Ameliyathane",27);
+    HospitalSign(playerid,501,0,"Ameliyathane",27);
+    HospitalSign(playerid,440,1,"Tıbbi Alan",24);
+    HospitalSign(playerid,485,1,"Ameliyathane",24);
+    HospitalSign(playerid,492,1,"Ameliyathane",24);
     return 1;
 }
 stock bool:HospitalBuildMap(playerid)

@@ -37,7 +37,9 @@ foreach ($file in @('mobilephone4.dff','mobilephone4_call.dff','mobilephone4.txd
 'Original Savana handset (-20120 reading, -20121 call). Stock fallback 18868.' | Set-Content (Join-Path $models 'README.txt') -Encoding ASCII
 'Savana' | Set-Content (Join-Path $models 'phone_prop.ok') -Encoding ASCII
 'enabled' | Set-Content (Join-Path $server 'scriptfiles/phone_prop.enabled') -Encoding ASCII
-# Pillbox uses stock GTA objects; no custom hospital artwork is required.
+# Original thin EMS ring models.
+python scripts/build_hospital_markers.py $models
+if ($LASTEXITCODE -ne 0) { throw "Hospital marker model generation failed." }
 'enabled' | Set-Content (Join-Path $server 'scriptfiles/hospital_map.enabled') -Encoding ASCII
 Copy-Item $omp.FullName $server
 Get-ChildItem $ompRoot -Filter '*.dll' -File | Copy-Item -Destination $server

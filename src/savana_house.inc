@@ -543,6 +543,7 @@ stock InvStorageContext(playerid,&kind,&id)
 {
     kind=0;id=0;
     if(!InvCanOpen(playerid))return -1;
+    if(HospitalDepotNear(playerid)){kind=3;id=1;return 0;}
     new world=GetPlayerVirtualWorld(playerid),s=HouseWorldSlot(world);
     if(s>=0)
     {
@@ -562,6 +563,7 @@ stock InvStorageRead(playerid,&kind,&id,qty[])
 {
     new s=InvStorageContext(playerid,kind,id);
     if(s<0)return 0;
+    if(kind==3)return 1;
     if(kind==1 && HouseStorageRead(s,qty))return 1;
     if(kind==2 && VehicleTrunkRead(s,qty,false))return 1;
     kind=0;id=0;return -1;
@@ -576,6 +578,7 @@ stock InvStorageTick(playerid)
 stock InvStorageTransfer(playerid,kind,id,item,amount,direction)
 {
     if(gInvState[playerid]!=INV_OPEN || !InvCanOpen(playerid))return InvClose(playerid);
+    if(kind==3)return HospitalDepotTransfer(playerid,id,item,amount,direction);
     if(gItemAnimTimer[playerid] || (!InvCanTransfer(item)&&!ArmoryCanMove(item)) || amount<1 || amount>100 || (direction!=1&&direction!=2))return InvNotice(playerid,"Gecersiz depo islemi.");
     new currentKind,currentId,s=InvStorageContext(playerid,currentKind,currentId);
     if(s<0 || kind!=currentKind || id!=currentId || kind!=gInvStorageKind[playerid] || id!=gInvStorageId[playerid])
