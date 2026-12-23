@@ -121,7 +121,7 @@ stock HospitalDoorDialog(playerid,dialogid,response,listitem)
     new pair=gHospitalDoorRank[prop]?gHospitalDoorPair[prop]:HospitalDoorFindPair(prop);
     if(gHospitalDoorOwner[prop]&&gHospitalDoorOwner[prop]!=prop+1)return AdminNotice(playerid,"Kapi baska bir kilide bagli.");
     if(pair>=0&&gHospitalDoorOwner[pair]&&gHospitalDoorOwner[pair]!=prop+1)return AdminNotice(playerid,"Cift kanat baska bir kilide bagli.");
-    new locked=gHospitalDoorRank[prop]?_:gHospitalDoorLocked[prop]:1,q[256];
+    new locked=1,q[256];if(gHospitalDoorRank[prop]&&!gHospitalDoorLocked[prop])locked=0;
     mysql_format(gDB,q,sizeof q,"INSERT INTO hospital_doors(prop_id,pair_id,min_rank,locked) VALUES(%d,%d,%d,%d) ON DUPLICATE KEY UPDATE min_rank=VALUES(min_rank)",prop,pair,listitem+1,locked);
     if(!InvSQL(q))return AdminNotice(playerid,"Kapi kaydedilemedi.");
     gHospitalDoorRank[prop]=listitem+1;gHospitalDoorPair[prop]=pair;gHospitalDoorLocked[prop]=locked!=0;gHospitalDoorOwner[prop]=prop+1;
