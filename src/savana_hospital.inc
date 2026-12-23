@@ -45,7 +45,7 @@ stock bool:HospitalPointPositionValid(index,Float:x,Float:y,Float:z,Float:a)
 stock bool:HospitalPointVisual(index,const Float:p[4],&pickup,&label)
 {
     new title[100];format(title,sizeof title,"%s\nY - Etkilesim",gHospitalPointTitle[index]);
-    return MapEditMakeVisual(1239,p[0],p[1],p[2]-.45,p[2]+.42,title,0x8CD3CFFF,5.0,index==HOSPITAL_ENTRY?0:HOSPITAL_WORLD,pickup,label);
+    return MapEditMakeVisual(1239,p[0],p[1],p[2]-0.45,p[2]+0.42,title,0x8CD3CFFF,5.0,index==HOSPITAL_ENTRY?0:HOSPITAL_WORLD,pickup,label);
 }
 stock HospitalClearPoint(index)
 {
