@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (53)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (54)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -134,12 +134,12 @@ for page in ('inventory.js','bank.js'):
 assert 'cef-omp-v1.4.2-x86.zip' in read('.github/workflows/build.yml')
 print('PASS: pinned CEF v1.4.2, readiness and ESC source contracts.')
 
-assert "InvCanTransfer" in inv and "item == _:INV_WATER || item == _:INV_FOOD || item == _:INV_BANDAGE" in inv
+assert "InvCanTransfer" in inv and "item == _:INV_WATER || item == _:INV_FOOD || item == _:INV_BANDAGE || item == _:INV_MEDBAG || item == _:INV_PEPPER" in inv
 assert "action != 1 && action != 3" in inv
 assert inv.index("action != 1 && action != 3") < inv.index('InvSQL("START TRANSACTION")')
 assert "ground_inventory" not in inv and "ground_inventory" not in cef
 assert "#include <savana_ground>" not in game and "GroundStart()" not in game and "GroundReset(playerid)" not in game
-assert 'const canTransfer=item=>[0,1,2].includes(item)' in read("cef/savana/inventory.js")
+assert 'const canTransfer=item=>[0,1,2,10,11].includes(item)' in read("cef/savana/inventory.js")
 assert 'id="ground"' not in read("cef/savana/index.html") and 'id="drop"' not in read("cef/savana/index.html")
 assert 'operation(2)' not in read("cef/savana/inventory.js") and 'operation(4)' not in read("cef/savana/inventory.js")
 print("PASS: ground feature paused, no runtime queries or models, transfer retained.")
@@ -632,7 +632,9 @@ print("PASS: one-shot phone reading pose, delayed single native editor, pending-
 # v0.15-v0.17: licensed gameplay items, single practical exam, fuel/repair.
 services=read("src/savana_services.inc")
 migration22=read("sql/022_licenses_weapons.sql")
-assert "INV_ITEMS (10)" in read("src/savana_inventory.inc") and "item_id BETWEEN 1 AND 9" in migration22
+assert "INV_ITEMS (12)" in read("src/savana_inventory.inc") and "item_id BETWEEN 1 AND 9" in migration22
+migration54=read("sql/054_inventory_ems_supplies.sql")
+assert "item_id BETWEEN 1 AND 12" in migration54 and "054_inventory_ems_supplies.sql" in local_test
 assert "character_weapons" in migration22 and "character_id INT NOT NULL UNIQUE" in migration22
 assert "022_licenses_weapons.sql" in local_test and "SERVICE_SQL_OK" in local_test and "SERVICE_ROLLBACK_OK" in local_test
 assert "WeaponSpendShot(playerid,weaponid)" in med and "AND native_ammo=%d AND native_ammo>0" in services
@@ -676,7 +678,7 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (53)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (54)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
 
 # v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.
@@ -717,7 +719,7 @@ assert 'FOR UPDATE' in economy and 'AdminLevel(playerid)<ADMIN_OWNER' in biz
 assert 'EcoBusinessPosition(world,interior,x,y,z)' in read('src/savana_position.inc')
 assert 'savana:adminbusiness' in cef and 'savana:adminbusiness' in read('cef/savana/admin.js')
 assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test and 'PHONE_THREAD_INDEX_OK' in local_test
-assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 53' in local_test
+assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 54' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
 
@@ -987,7 +989,12 @@ print("PASS: bounded road route, map click, GLB model viewer, and RP lock target
 # v0.56 persistent EMS service; preserve the original NPC and timeout rules.
 ems=read("src/savana_ems.inc")
 ems_state=read("src/savana_ems_state.inc")
-assert "{10,5,5,4,2,1,1}" in ems_state and "{10,15,30,40,60,120}" in ems_state and "{100,150,250,350,500,750}" in ems_state
+assert "{10,15,30,40,60,120}" in ems_state and "{100,150,250,350,500,750}" in ems_state
+assert "gEmsEquipmentMax" not in ems_state and "gEmsKit" not in ems and "gEmsStock" not in ems
+hospital=read("src/savana_hospital.inc")
+assert "HospitalDepotItem" in hospital and "gEmsKit" not in hospital and "INV_MEDBAG" in hospital and "INV_PEPPER" in hospital
+assert "054_inventory_ems_supplies.sql" in local_test and "EMS_EQUIPMENT" not in ems
+assert "scrollbar-width:none!important" in read("cef/savana/ui_resolution.css") and "*::-webkit-scrollbar" in read("cef/savana/ui_resolution.css")
 assert "EmsTreatmentValid" in ems and "EmsTreatmentReply" in ems and "INSERT INTO character_bills(kind,asset_id,payer_id,due_at,amount,reason,officer_id) VALUES(5" in ems
 assert "EmsDutyFlush" in ems and "earned-paid" in ems and "GovernmentPost(playerid,-amount,\"ems_salary\")" in ems
 assert "gEmsTransportGen" in ems and "EmsVehicleClear" in ems and "AttachObjectToVehicle" in ems

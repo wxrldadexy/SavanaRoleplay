@@ -66,10 +66,8 @@ stock bool:EmsDutyBegin(playerid)
     new q[256];mysql_format(gDB,q,sizeof q,"INSERT INTO ems_sessions(character_id,rank_no,hourly,started_at) VALUES(%d,%d,%d,UNIX_TIMESTAMP())",gCharId[playerid],gFacRank[playerid],gEmsSalary[gFacRank[playerid]]);
     new id=EmsInsert(q);if(!id)return false;
     gEmsSession[playerid]=id;gEmsSeconds[playerid]=0;gEmsRate[playerid]=gEmsSalary[gFacRank[playerid]];gEmsSavedSeconds[playerid]=0;gEmsSavedCases[playerid]=0;
-    for(new i;i<EMS_EQUIPMENT;i++)gEmsKit[playerid][i]=0;
-    // Session-only uniform and basic starter supplies.
+    // Session-only uniform; supplies are taken from the hospital depot into the normal inventory.
     gEmsUniform[playerid]=gGender[playerid]==0;if(gEmsUniform[playerid])SetPlayerSkin(playerid,274);
-    if(gFacRank[playerid]>=2){gEmsKit[playerid][0]=1;gEmsKit[playerid][1]=1;}
     EmsPayClaim(playerid,false);return true;
 }
 stock EmsStretcherRelease(playerid)
@@ -94,7 +92,6 @@ stock EmsVehicleClear(vehicleid)
 {
     if(vehicleid<1||vehicleid>MAX_VEHICLES)return 1;
     for(new i,limit=PlayerSlotLimit();i<limit;i++)if(gEmsTransportVehicle[i]==vehicleid)EmsTransportDetach(i);
-    for(new i;i<EMS_EQUIPMENT;i++)gEmsStock[vehicleid][i]=0;
     if(gEmsLampObject[vehicleid]){DestroyObject(gEmsLampObject[vehicleid]-1);gEmsLampObject[vehicleid]=0;}
     gEmsSiren[vehicleid]=false;
     return 1;
@@ -111,7 +108,6 @@ stock EmsDutyEnd(playerid)
     EmsStretcherRelease(playerid);
     if(gEmsUniform[playerid]&&IsPlayerConnected(playerid)&&gActiveSkin[playerid]>0)SetPlayerSkin(playerid,gActiveSkin[playerid]);
     gEmsUniform[playerid]=false;
-    for(new i;i<EMS_EQUIPMENT;i++)gEmsKit[playerid][i]=0;
     return 1;
 }
 stock EmsReset(playerid)
@@ -137,7 +133,7 @@ stock EmsVehicleSpawn(playerid,kind)
     new vid=CreateVehicle(gEmsFleetModel[kind-1],x,y,13.9,90.0,1,3,-1,kind!=5);
     if(vid<=0||vid>MAX_VEHICLES)return BetaNotice(playerid,"Arac olusturulamadi.");
     gMedicVehicle[playerid]=vid;gMedicVehicleOwner[vid]=playerid+1;gMedicBay[playerid]=bay+1;gMedicBayOwner[bay]=playerid+1;
-    EmsVehicleClear(vid);if(kind==1)for(new i;i<EMS_EQUIPMENT;i++)gEmsStock[vid][i]=gEmsEquipmentMax[i];
+    EmsVehicleClear(vid);
     SetVehicleParamsEx(vid,1,0,0,0,0,0,0);SendClientMessage(playerid,COLOR_INFO,"Savana | %s EMS aracin hazir.",gEmsFleetName[kind-1]);return 1;
 }
 stock EmsVehicleReturn(playerid)
@@ -159,25 +155,6 @@ stock EmsNearbyAmbulance(playerid)
         new Float:d=GetVehicleDistanceFromPoint(v,x,y,z);if(d<distance){best=v;distance=d;}
     }
     return best;
-}
-stock EmsEquipment(playerid,kind,bool:restock=false)
-{
-    if(!BetaMedicOn(playerid)||!AdminIdle(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT)return BetaNotice(playerid,"Gorevde ve yaya olmalisin.");
-    new v=EmsNearbyAmbulance(playerid);
-    if(restock)
-    {
-        if(!MedicalNear(playerid)||!v||gMedicVehicle[playerid]!=v)return BetaNotice(playerid,"Hastane yaninda kendi ambulansin gerekli.");
-        for(new i;i<EMS_EQUIPMENT;i++)gEmsStock[v][i]=gEmsEquipmentMax[i];
-        return BetaNotice(playerid,"Ambulans stogu yenilendi.");
-    }
-    if(kind==0)
-    {
-        for(new i;i<EMS_EQUIPMENT;i++)SendClientMessage(playerid,COLOR_INFO,"%d. %s | Cantada %d | Ambulansta %d",i+1,gEmsEquipmentName[i],gEmsKit[playerid][i],v?gEmsStock[v][i]:0);
-        return 1;
-    }
-    if(kind<1||kind>EMS_EQUIPMENT||!v||gFacRank[playerid]<(kind==7?1:kind>=5?3:2)||gEmsKit[playerid][kind-1]>=gEmsEquipmentMax[kind-1]||gEmsStock[v][kind-1]<=0)return BetaNotice(playerid,"Uygun ambulans, stok ve rutbe gerekli.");
-    gEmsStock[v][kind-1]--;gEmsKit[playerid][kind-1]++;
-    return BetaNotice(playerid,"Ekipman cantana alindi.");
 }
 stock EmsSiren(playerid,bool:lights)
 {
@@ -201,13 +178,12 @@ stock EmsAid(playerid,target,kind,part)
 {
     if(!gEmsReady||!BetaMedicOn(playerid)||!AdminIdle(playerid)||kind<1||kind>6||part<0||part>=MED_WOUND_PARTS||gFacRank[playerid]<(kind>=5?3:2)||!AdminTarget(target)||!MedicalIsDown(target)||!BetaMedicNear(playerid,target)||gMedRespawnPending[target]||gEmsTransportVehicle[target]||gMedCarriedBy[target]||LawRestricted(target))return BetaNotice(playerid,"Yakinda uygun yarali ve yetkili EMS gorevlisi gerekli.");
     if(gMedAssigned[target]&&gMedAssigned[target]!=playerid+1)return BetaNotice(playerid,"Vaka baska bir ekipte.");
-    if(gEmsKit[playerid][kind-1]<=0)return BetaNotice(playerid,"Gerekli ekipmani ambulanstan al.");
     if(gEmsInterventions[target]&(1<<(kind-1)))return BetaNotice(playerid,"Bu vakada ayni mudahale zaten yapildi.");
     new bool:revive=kind==1||kind==6;
     new q[240];mysql_format(gDB,q,sizeof q,"INSERT INTO medical_assistance(patient_id,medic_id) VALUES(%d,%d)",gCharId[target],gCharId[playerid]);
     if(!InvSQL("START TRANSACTION"))return BetaNotice(playerid,"Veritabani mesgul.");
     if((revive&&!MedicalWrite(target,0,0,20,gMedCause[target]))||!InvSQL(q,1)||!EmsLog(playerid,target,1,kind*10+part)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return BetaNotice(playerid,"Mudahale kaydedilemedi.");}
-    gEmsKit[playerid][kind-1]--;gEmsInterventions[target]|=1<<(kind-1);
+    gEmsInterventions[target]|=1<<(kind-1);
     if(revive){MedicalFinish(target,20,false);gMedicDutyCases[playerid]++;BetaPatientClear(target);}
     RPChatSend(playerid,RP_ME,"yaraliya tibbi mudahalede bulunur.",true);
     BetaNotice(target,revive?"EMS ilk yardimi tamamlandi. Canin 20.":"EMS mudahalesi kaydedildi. Yaralanma suren degismedi.");
@@ -215,7 +191,7 @@ stock EmsAid(playerid,target,kind,part)
 }
 stock EmsStretcherStart(playerid,target)
 {
-    if(!BetaMedicOn(playerid)||!AdminIdle(playerid)||gEmsKit[playerid][6]<=0||!MedicalCarryReady(playerid,target)||GetPlayerVirtualWorld(playerid)||GetPlayerInterior(playerid)||IsPlayerAttachedObjectSlotUsed(playerid,EMS_STRETCHER_SLOT))return BetaNotice(playerid,"Sedyeyi ambulanstan al; yakin yarali gerekli.");
+    if(!BetaMedicOn(playerid)||!AdminIdle(playerid)||!MedicalCarryReady(playerid,target)||GetPlayerVirtualWorld(playerid)||GetPlayerInterior(playerid)||IsPlayerAttachedObjectSlotUsed(playerid,EMS_STRETCHER_SLOT))return BetaNotice(playerid,"Yakinda tasinacak yarali gerekli.");
     if(!SetPlayerAttachedObject(playerid,EMS_STRETCHER_SLOT,1997,1,0.10,1.15,-0.65,0.0,0.0,0.0))return BetaNotice(playerid,"Sedye gosterilemedi.");
     gEmsStretcher[playerid]=true;MedicalCarryStart(playerid,target);
     if(gMedCarryTarget[playerid]!=target+1){EmsStretcherRelease(playerid);return 1;}
@@ -344,12 +320,11 @@ stock EmsSalarySet(playerid,rank,rate)
 stock EmsFacet(playerid,output[],size)
 {
     if(!gEmsSession[playerid]&&gEmsReady)EmsStaffLoad(playerid);
-    new v=gMedicVehicle[playerid],stockrow[EMS_EQUIPMENT];
-    if(v>0&&v<=MAX_VEHICLES&&IsValidVehicle(v))for(new i;i<EMS_EQUIPMENT;i++)stockrow[i]=gEmsStock[v][i];
+    new v=gMedicVehicle[playerid];
     new dutyState=gMedicDuty[playerid]?1:0;
     if(dutyState&&gMedicPatient[playerid]){dutyState=2;new patient=gMedicPatient[playerid]-1;if(AdminTarget(patient)&&BetaMedicNear(playerid,patient))dutyState=3;}
     if(v>0)for(new i,limit=PlayerSlotLimit();i<limit;i++)if(gEmsTransportVehicle[i]==v){dutyState=4;break;}
-    format(output,size,",\"ems\":{\"state\":%d,\"seconds\":%d,\"rate\":%d,\"cases\":%d,\"vehicle\":%d,\"specialty\":%d,\"assignment\":%d,\"warnings\":%d,\"stock\":[%d,%d,%d,%d,%d,%d,%d],\"kit\":[%d,%d,%d,%d,%d,%d,%d]}",dutyState,gEmsSeconds[playerid],gEmsRate[playerid],gMedicDutyCases[playerid],v,gEmsSpecialty[playerid],gEmsAssignment[playerid],gEmsWarnings[playerid],stockrow[0],stockrow[1],stockrow[2],stockrow[3],stockrow[4],stockrow[5],stockrow[6],gEmsKit[playerid][0],gEmsKit[playerid][1],gEmsKit[playerid][2],gEmsKit[playerid][3],gEmsKit[playerid][4],gEmsKit[playerid][5],gEmsKit[playerid][6]);
+    format(output,size,",\"ems\":{\"state\":%d,\"seconds\":%d,\"rate\":%d,\"cases\":%d,\"vehicle\":%d,\"specialty\":%d,\"assignment\":%d,\"warnings\":%d}",dutyState,gEmsSeconds[playerid],gEmsRate[playerid],gMedicDutyCases[playerid],v,gEmsSpecialty[playerid],gEmsAssignment[playerid],gEmsWarnings[playerid]);
     return 1;
 }
 stock EmsTick(playerid,now)
@@ -380,8 +355,6 @@ stock EmsCommand(playerid,const cmdtext[])
     if(!strcmp(cmd,"/tedavireddet",true))return EmsTreatmentReply(playerid,false);
     if(!strcmp(cmd,"/emsmaasal",true)){if(!AdminIdle(playerid))return BetaNotice(playerid,"Once acik islemleri bitir.");EmsPayClaim(playerid,true);return 1;}
     if(!strcmp(cmd,"/emsarac",true))op=1;
-    else if(!strcmp(cmd,"/ekipman",true))op=2;
-    else if(!strcmp(cmd,"/ekipmandoldur",true))return EmsEquipment(playerid,0,true);
     else if(!strcmp(cmd,"/emsaraciade",true))return EmsVehicleReturn(playerid);
     else if(!strcmp(cmd,"/emssiren",true))return EmsSiren(playerid,false);
     else if(!strcmp(cmd,"/emslamba",true))return EmsSiren(playerid,true);
@@ -399,14 +372,12 @@ stock EmsCommand(playerid,const cmdtext[])
     if(!AdminTarget(playerid))return 1;
     if(!AdminArg(cmdtext,cursor,arg,sizeof arg))
     {
-        if(op==2)return EmsEquipment(playerid,0);
         if(op==3){if(!BetaMedicOn(playerid))return BetaNotice(playerid,"EMS mesaisi gerekli.");if(gMedCarryTarget[playerid])return MedicalCarryDetach(playerid);for(new i,limit=PlayerSlotLimit();i<limit;i++)if(AdminTarget(i)&&MedicalIsDown(i)&&BetaMedicNear(playerid,i))return EmsStretcherStart(playerid,i);return BetaNotice(playerid,"/sedye [yarali ID]");}
         if(op==11){if(!BetaMedicalMember(playerid))return BetaNotice(playerid,"EMS uyeligi gerekli.");for(new i=1;i<=9;i++)SendClientMessage(playerid,COLOR_INFO,"EMS rutbe %d | Saatlik $%d",i,gEmsSalary[i]);return 1;}
         return BetaNotice(playerid,"Gecerli ID/deger gir.");
     }
     target=AdminNumber(arg,MAX_PLAYERS-1);if(target<0)return BetaNotice(playerid,"Gecersiz deger.");
     if(op==1&&AdminEnd(cmdtext,cursor))return EmsVehicleSpawn(playerid,target);
-    if(op==2&&AdminEnd(cmdtext,cursor))return EmsEquipment(playerid,target);
     if(op==3&&AdminEnd(cmdtext,cursor))return EmsStretcherStart(playerid,target);
     if(op==4&&AdminEnd(cmdtext,cursor))return EmsTransport(playerid,target);
     if(op==5&&AdminEnd(cmdtext,cursor))return EmsTransportUnload(playerid,target);

@@ -36,7 +36,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}button:dis
 .catalogue-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .catalogue-title h2{margin:0;font-size:14px;font-weight:650}
 .catalogue-title span{font-size:12px;color:var(--muted)}
-.models{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(106px,1fr);gap:8px;overflow-x:auto;padding:1px 1px 3px;scrollbar-width:thin;scrollbar-color:#4d4c47 transparent}
+.models{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(106px,1fr);gap:8px;overflow-x:auto;padding:1px 1px 3px;scrollbar-width:none}
 .model{text-align:left;min-width:0;background:#25292b;border:1px solid #363a3c;padding:11px 10px;border-radius:7px;display:flex;flex-direction:column;gap:3px;position:relative}
 .model b{font-weight:650;font-size:13px;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
 .model small{font-size:11px;color:#a8adab}
@@ -44,7 +44,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}button:dis
 .model:hover{border-color:#8e8170;background:#303437}
 .model.active{border-color:var(--gold);background:#e3c69a13}
 .model.active strong{color:var(--gold)}
-.details{min-height:0;padding:25px 23px;display:flex;flex-direction:column;gap:19px;overflow:auto;background:linear-gradient(160deg,#222628,#191c1e 74%);scrollbar-width:thin;scrollbar-color:#505450 transparent}
+.details{min-height:0;padding:25px 23px;display:flex;flex-direction:column;gap:19px;overflow:auto;background:linear-gradient(160deg,#222628,#191c1e 74%);scrollbar-width:none}
 .summary{padding-bottom:17px;border-bottom:1px solid var(--line)}
 .eyebrow{font-size:12px;color:var(--muted);margin:0 0 3px}
 h1{font-size:clamp(25px,2.5vw,36px);font-weight:720;letter-spacing:-1px;margin:0;line-height:1.13}

@@ -1,4 +1,4 @@
-SAVANA ROLEPLAY v0.56 - EMS HASTANE / Y ETKILESIM GUNCELLEMESI (sema 53)
+SAVANA ROLEPLAY v0.56 - EMS HASTANE / Y ETKILESIM GUNCELLEMESI (sema 54)
 
 Kullanicinin verdigi Pillbox.txt, balthazar / Texture Studio 2020-09-17.
 715 orijinal harita objesi korunur. 16 Turkce tabelanin arka plani seffaf; kucuk yazilar buyutuldu.
@@ -13,8 +13,10 @@ EMS PERSONEL
 Eski mesai ve depo noktalarinin ikisi de sema 53 ile bir kez kaldirilir. Yeni konuma /mdekle yaz.
 Halka 4 cm daha asagida. Y ile EMS personel CEF menusu:
 Mesai disinda Mesai baslangici yap. Mesaide Mesai sonu yap ve Depoya eris.
-Depo; mevcut envanter ile birlikte acilir. Ekipman ve rutbe limitleri ayni.
-Bandaj, tibbi canta, turnike, atel, oksijen, defibrilator, sedye.
+Depo; mevcut envanter ile birlikte acilir. Depodan alinan malzemeler dogrudan
+normal envantere eklenir; ayri EMS ekipman cantasi yoktur.
+Hastane deposunda Bandaj, Tibbi canta ve Biber gazi bulunur.
+Tibbi canta yaraliyken 35 can yeniler; biber gazi yakindaki oyunculari gecici sure etkiler.
 Yeni model sunucu paketinde, istemci DL ile yukler. Minimap simgesi yok.
 
 KAPI VE YATAK
@@ -35,7 +37,7 @@ Disarida komutun yazildigi yer, ic mekanda ilgili kurumun dis marker konumu kull
 
 KURULUM
 Eski sunucuyu durdur. local-data ve konfigurasyonu yedekle, yeni paketi ayri klasore ac.
-LocalTest.ps1 sema 53'u otomatik uygular. Karakter kayitlari, kapilar, giris ve cikis korunur.
+LocalTest.ps1 sema 54'u otomatik uygular (054_inventory_ems_supplies.sql). Karakter kayitlari, kapilar, giris ve cikis korunur.
 HOSPITAL ready=1 ve ring artwork=1 kontrol et.
 Oyun ici test: tabelalar, halka konumu, Y menusunde iki mesai durumu, depo al/iade,
 kilit/animasyon, 13 yatak, giris-cikis ve iki test cagrisi.

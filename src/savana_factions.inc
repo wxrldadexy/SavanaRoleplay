@@ -226,8 +226,6 @@ public SavanaCefFactionEvent(playerid,browserid,op,target,value,extra,revision,c
         case 32:format(cmd,sizeof cmd,"/araccek %d",target);
         case 33:format(cmd,sizeof cmd,"/belediyebutce %d %d",target,value);
         case 34:format(cmd,sizeof cmd,"/emsarac %d",value);
-        case 35:format(cmd,sizeof cmd,"/ekipman %d",value);
-        case 36:format(cmd,sizeof cmd,"/ekipmandoldur");
         case 37:format(cmd,sizeof cmd,"/emsaraciade");
         case 38:format(cmd,sizeof cmd,"/sedye %d",target);
         case 39:format(cmd,sizeof cmd,"/hastasevk %d",target);

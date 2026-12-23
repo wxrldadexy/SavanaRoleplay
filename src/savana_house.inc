@@ -563,7 +563,12 @@ stock InvStorageRead(playerid,&kind,&id,qty[])
 {
     new s=InvStorageContext(playerid,kind,id);
     if(s<0)return 0;
-    if(kind==3)return 1;
+    if(kind==3)
+    {
+        for(new i;i<INV_ITEMS;i++)qty[i]=0;
+        qty[_:INV_BANDAGE]=100;qty[_:INV_MEDBAG]=100;qty[_:INV_PEPPER]=100;
+        return 1;
+    }
     if(kind==1 && HouseStorageRead(s,qty))return 1;
     if(kind==2 && VehicleTrunkRead(s,qty,false))return 1;
     kind=0;id=0;return -1;

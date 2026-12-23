@@ -99,6 +99,17 @@ harness = r"""
          prepare(doc,name,variant);
          const density=parseFloat(doc.documentElement.style.getPropertyValue('--sv-density'));
          check(Math.abs(density-Math.max(1,Math.min(2.5,w/1920,h/1080)))<.001,'incorrect scale');
+         check(win.innerWidth-doc.documentElement.clientWidth<=1,'visible root vertical scrollbar');
+         for(const el of doc.querySelectorAll('*')){
+           const st=win.getComputedStyle(el);
+           if(st.display==='none')continue;
+           const borderX=(parseFloat(st.borderLeftWidth)||0)+(parseFloat(st.borderRightWidth)||0);
+           const borderY=(parseFloat(st.borderTopWidth)||0)+(parseFloat(st.borderBottomWidth)||0);
+           if(['auto','scroll'].includes(st.overflowY)&&el.scrollHeight>el.clientHeight+1)
+             check(el.offsetWidth-el.clientWidth-borderX<=1,'visible vertical scrollbar '+el.id+' '+(el.className||el.tagName));
+           if(['auto','scroll'].includes(st.overflowX)&&el.scrollWidth>el.clientWidth+1)
+             check(el.offsetHeight-el.clientHeight-borderY<=1,'visible horizontal scrollbar '+el.id+' '+(el.className||el.tagName));
+         }
          const panels=name==='hud'?Array.from(doc.querySelectorAll('#hud,#vehicle-hud,#call-banner,#taximeter')):[doc.querySelector('main')];
          for(const panel of panels){
            const r=panel.getBoundingClientRect();
@@ -141,7 +152,8 @@ with tempfile.TemporaryDirectory(prefix="savana-resolution-") as directory:
     path = Path(directory) / "test.html"
     path.write_text('<!doctype html><meta charset="utf-8"><body><script>'+harness+'</script></body>',encoding="utf-8")
     cmd=[browser,"--headless=new","--disable-gpu","--disable-background-networking","--no-first-run",
-         "--no-default-browser-check",f"--user-data-dir={Path(directory)/'profile'}","--window-size=1600,1000",
+         "--no-default-browser-check","--force-prefers-reduced-motion",
+         f"--user-data-dir={Path(directory)/'profile'}","--window-size=1600,1000",
          "--virtual-time-budget=45000","--dump-dom",path.as_uri()]
     proc=subprocess.run(cmd,capture_output=True,encoding="utf-8",errors="replace",timeout=130)
     match=re.search(r'<pre id="result">(.*?)</pre>',proc.stdout,re.S)

@@ -153,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 53) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 54) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -196,6 +196,7 @@ try {
     if ($installedSchema -lt 51) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/051_hospital_points.sql') -Raw) }
     if ($installedSchema -lt 52) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/052_hospital_service.sql') -Raw) }
     if ($installedSchema -lt 53) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/053_hospital_unified.sql') -Raw) }
+    if ($installedSchema -lt 54) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/054_inventory_ems_supplies.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -426,12 +427,12 @@ INSERT INTO accounts(account_name,password_hash,whitelist_status) VALUES ('Savan
 SET @a=LAST_INSERT_ID();
 INSERT INTO characters(account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) VALUES (@a,1,'Savana_Probe','2000-01-01',0,'US','LS',180,70,'','','',21);
 SET @c=LAST_INSERT_ID();
-INSERT IGNORE INTO character_inventory VALUES (@c,1,2),(@c,2,2),(@c,3,2),(@c,4,1),(@c,5,1),(@c,6,0),(@c,7,0),(@c,8,0),(@c,9,0),(@c,10,0);
+INSERT IGNORE INTO character_inventory VALUES (@c,1,2),(@c,2,2),(@c,3,2),(@c,4,1),(@c,5,1),(@c,6,0),(@c,7,0),(@c,8,0),(@c,9,0),(@c,10,0),(@c,11,0),(@c,12,0);
 UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND item_id=1 AND quantity=2 AND quantity>0;
 UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND item_id=1 AND quantity=1 AND quantity>0;
 UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND item_id=1 AND quantity=0 AND quantity>0;
-INSERT IGNORE INTO character_inventory VALUES (@c,1,2),(@c,2,2),(@c,3,2),(@c,4,1),(@c,5,1),(@c,6,0),(@c,7,0),(@c,8,0),(@c,9,0),(@c,10,0);
-SELECT IF((SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=0 AND (SELECT COUNT(*) FROM character_inventory WHERE character_id=@c)=10,'INV_SMOKE_OK','INV_SMOKE_FAIL');
+INSERT IGNORE INTO character_inventory VALUES (@c,1,2),(@c,2,2),(@c,3,2),(@c,4,1),(@c,5,1),(@c,6,0),(@c,7,0),(@c,8,0),(@c,9,0),(@c,10,0),(@c,11,0),(@c,12,0);
+SELECT IF((SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=0 AND (SELECT COUNT(*) FROM character_inventory WHERE character_id=@c)=12,'INV_SMOKE_OK','INV_SMOKE_FAIL');
 SAVEPOINT weapon_test;
 UPDATE character_inventory SET quantity=1 WHERE character_id=@c AND item_id IN (6,7,8);
 UPDATE character_inventory SET quantity=10 WHERE character_id=@c AND item_id=9;
@@ -501,7 +502,7 @@ SELECT IF((SELECT COUNT(*) FROM (SELECT id FROM ground_inventory WHERE world_id=
 ROLLBACK TO SAVEPOINT ground_cluster;
 INSERT INTO characters(account_id,slot,character_name,birth_date,gender,nationality,birthplace,height_cm,weight_kg,hair,eyes,background,skin) VALUES (@a,2,'Savana_Recipient','2000-01-01',0,'US','LS',180,70,'','','',21);
 SET @r=LAST_INSERT_ID();
-INSERT IGNORE INTO character_inventory VALUES (@r,1,2),(@r,2,2),(@r,3,2),(@r,4,1),(@r,5,1),(@r,6,0),(@r,7,0),(@r,8,0),(@r,9,0);
+INSERT IGNORE INTO character_inventory VALUES (@r,1,2),(@r,2,2),(@r,3,2),(@r,4,1),(@r,5,1),(@r,6,0),(@r,7,0),(@r,8,0),(@r,9,0),(@r,10,0),(@r,11,0),(@r,12,0);
 UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=@c AND item_id=1 AND quantity=1;
 UPDATE character_inventory SET quantity=quantity+1 WHERE character_id=@r AND item_id=1 AND quantity=2;
 SELECT IF((SELECT quantity FROM character_inventory WHERE character_id=@c AND item_id=1)=0 AND (SELECT quantity FROM character_inventory WHERE character_id=@r AND item_id=1)=3,'GIVE_SMOKE_OK','GIVE_SMOKE_FAIL');

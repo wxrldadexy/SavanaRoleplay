@@ -326,6 +326,7 @@ public OnPlayerDisconnect(playerid, reason)
     HudReset(playerid);
     NeedsReset(playerid);
     MarketReset(playerid);
+    if(gPepperTimer[playerid]){KillTimer(gPepperTimer[playerid]);gPepperTimer[playerid]=0;}
     InvClose(playerid);
     SavanaCefReset(playerid);
     BankReset(playerid);

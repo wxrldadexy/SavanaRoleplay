@@ -1,13 +1,14 @@
 // v0.3 inventory: DB-authoritative, fixed catalogue and persistent per-character stacks.
-#define INV_ITEMS (10)
+#define INV_ITEMS (12)
 #define INV_CAPACITY (10000)
 enum E_INV_STATE { INV_CLOSED, INV_LOADING, INV_OPEN }
-enum E_INV_ITEM { INV_WATER, INV_FOOD, INV_BANDAGE, INV_PHONE, INV_ID, INV_LICENSE, INV_DRIVER, INV_WEAPON, INV_AMMO, INV_LOCKPICK }
-new const gInvGrams[] = {500, 250, 100, 180, 20, 20, 20, 1500, 15, 150};
+enum E_INV_ITEM { INV_WATER, INV_FOOD, INV_BANDAGE, INV_PHONE, INV_ID, INV_LICENSE, INV_DRIVER, INV_WEAPON, INV_AMMO, INV_LOCKPICK, INV_MEDBAG, INV_PEPPER }
+new const gInvGrams[] = {500, 250, 100, 180, 20, 20, 20, 1500, 15, 150, 400, 120};
 new E_INV_STATE:gInvState[MAX_PLAYERS];
 new gInvQuantity[MAX_PLAYERS][INV_ITEMS];
-new gInvToken[MAX_PLAYERS], gInvTimer[MAX_PLAYERS];
+new gInvToken[MAX_PLAYERS], gInvTimer[MAX_PLAYERS], gPepperTimer[MAX_PLAYERS];
 new gInvStorageKind[MAX_PLAYERS],gInvStorageId[MAX_PLAYERS];
+forward PepperRecover(playerid);
 forward InvSeeded(playerid, generation, charid, token);
 forward InvLoaded(playerid, generation, charid, token);
 forward InvTimeout(playerid, generation, token);
@@ -15,7 +16,7 @@ forward InvTimeout(playerid, generation, token);
 // Default-deny: adding a catalogue item does not grant transfer permission.
 stock bool:InvCanTransfer(item)
 {
-    return item == _:INV_WATER || item == _:INV_FOOD || item == _:INV_BANDAGE;
+    return item == _:INV_WATER || item == _:INV_FOOD || item == _:INV_BANDAGE || item == _:INV_MEDBAG || item == _:INV_PEPPER;
 }
 
 stock InvStopTimer(playerid)
@@ -83,9 +84,9 @@ stock InvOpen(playerid)
     gInvState[playerid] = INV_LOADING;
     gInvToken[playerid]++;
     InvWait(playerid);
-    new query[420], id = gCharId[playerid];
+    new query[520], id = gCharId[playerid];
     // Idempotent starter kit; zero-quantity rows are never deleted or replenished.
-    mysql_format(gDB, query, sizeof query, "INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,1,2),(%d,2,2),(%d,3,2),(%d,4,0),(%d,5,1),(%d,6,0),(%d,7,0),(%d,8,0),(%d,9,0),(%d,10,0)", id,id,id,id,id,id,id,id,id,id);
+    mysql_format(gDB, query, sizeof query, "INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,1,2),(%d,2,2),(%d,3,2),(%d,4,0),(%d,5,1),(%d,6,0),(%d,7,0),(%d,8,0),(%d,9,0),(%d,10,0),(%d,11,0),(%d,12,0)", id,id,id,id,id,id,id,id,id,id,id,id);
     mysql_tquery(gDB, query, "InvSeeded", "iiii", playerid, gGeneration[playerid], id, gInvToken[playerid]);
     return 1;
 }
@@ -151,8 +152,8 @@ stock bool:InvReadRows(playerid, bool:lockRows)
 }
 stock bool:InvSeedSync(playerid)
 {
-    new query[420], id = gCharId[playerid];
-    mysql_format(gDB, query, sizeof query, "INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,1,2),(%d,2,2),(%d,3,2),(%d,4,0),(%d,5,1),(%d,6,0),(%d,7,0),(%d,8,0),(%d,9,0),(%d,10,0)", id,id,id,id,id,id,id,id,id,id);
+    new query[520], id = gCharId[playerid];
+    mysql_format(gDB, query, sizeof query, "INSERT IGNORE INTO character_inventory(character_id,item_id,quantity) VALUES (%d,1,2),(%d,2,2),(%d,3,2),(%d,4,0),(%d,5,1),(%d,6,0),(%d,7,0),(%d,8,0),(%d,9,0),(%d,10,0),(%d,11,0),(%d,12,0)", id,id,id,id,id,id,id,id,id,id,id,id);
     return InvSQL(query);
 }
 stock bool:InvNearPlayer(playerid, target)
@@ -184,8 +185,31 @@ stock InvEmote(playerid,item)
         case INV_WATER: return RPChatSend(playerid,RP_ME,"su \xFE;i\xFE;esini a\xF0;z\xFD;na g\xF6;t\xFC;r\xFC;p birka\xE7; yudum i\xE7;er.",true);
         case INV_FOOD: return RPChatSend(playerid,RP_ME,"elindeki hamburgerden bir \xFD;s\xFD;r\xFD;k al\xFD;r.",true);
         case INV_BANDAGE: return RPChatSend(playerid,RP_ME,"bandaj\xFD; yaral\xFD; b\xF6;lgesine sarar.",true);
+        case INV_MEDBAG: return RPChatSend(playerid,RP_ME,"tibbi cantasini acip yaraya mudahale eder.",true);
+        case INV_PEPPER: return RPChatSend(playerid,RP_ME,"biber gazini cevresine sikar.",true);
         default: return 1;
     }
+}
+public PepperRecover(playerid)
+{
+    gPepperTimer[playerid]=0;
+    if(IsPlayerConnected(playerid)&&!IsPlayerNPC(playerid))SetPlayerDrunkLevel(playerid,0);
+    return 1;
+}
+stock PepperSprayApply(playerid)
+{
+    new Float:x,Float:y,Float:z;GetPlayerPos(playerid,x,y,z);
+    for(new i,limit=PlayerSlotLimit();i<limit;i++)
+    {
+        if(i==playerid||!IsPlayerConnected(i)||IsPlayerNPC(i)||!CharacterReady(i))continue;
+        if(GetPlayerVirtualWorld(i)!=GetPlayerVirtualWorld(playerid)||GetPlayerInterior(i)!=GetPlayerInterior(playerid))continue;
+        if(!IsPlayerInRangeOfPoint(i,3.5,x,y,z))continue;
+        if(gPepperTimer[i])KillTimer(gPepperTimer[i]);
+        SetPlayerDrunkLevel(i,4000);
+        gPepperTimer[i]=SetTimerEx("PepperRecover",10000,false,"i",i);
+        SendClientMessage(i,COLOR_ERROR,"Savana | Biber gazi gozlerini yakti.");
+    }
+    return 1;
 }
 stock InvFinish(playerid, bool:ok, const message[], target = INVALID_PLAYER_ID)
 {
@@ -235,6 +259,12 @@ stock InvAction(playerid, action, item, amount, target)
         new Float:health; GetPlayerHealth(playerid,health);
         if (amount != 1 || health <= 0.0 || health >= 100.0) return InvNotice(playerid,"Bandaj birer adet ve yaraliyken kullanilir.");
     }
+    if (action == 1 && item == _:INV_MEDBAG)
+    {
+        new Float:health; GetPlayerHealth(playerid,health);
+        if (amount != 1 || health <= 0.0 || health >= 100.0) return InvNotice(playerid,"Tibbi canta birer adet ve yaraliyken kullanilir.");
+    }
+    if (action == 1 && item == _:INV_PEPPER && amount != 1) return InvNotice(playerid,"Biber gazi birer adet kullanilir.");
     if (action == 3)
     {
         if (!InvNearPlayer(playerid,target))
@@ -275,6 +305,12 @@ stock InvAction(playerid, action, item, amount, target)
             new Float:health; GetPlayerHealth(playerid,health);
             SetPlayerHealth(playerid,health+20.0 > 100.0 ? 100.0 : health+20.0);
         }
+        if (item == _:INV_MEDBAG)
+        {
+            new Float:health; GetPlayerHealth(playerid,health);
+            SetPlayerHealth(playerid,health+35.0 > 100.0 ? 100.0 : health+35.0);
+        }
+        if (item == _:INV_PEPPER) PepperSprayApply(playerid);
         // The locked rows were read before the debit. Reopening always reloads from SQL.
         gInvQuantity[playerid][item] -= amount;
         InvClose(playerid);

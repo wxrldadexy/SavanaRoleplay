@@ -95,9 +95,7 @@ h1{font-size:1.16rem;letter-spacing:-.035em;font-weight:650;margin:0;text-align:
 h2{font-size:.75rem;letter-spacing:.015em;color:var(--muted);font-weight:600;margin:1rem 0 .5rem}
 .plain{min-width:1.75rem;min-height:1.6rem;padding:.2rem .28rem;color:var(--gold);font-size:1.2rem;border-radius:.5rem}
 .plain:hover{background:var(--surface-raised)}
-.sub{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
-.sub::-webkit-scrollbar,#message-list::-webkit-scrollbar{width:3px}
-.sub::-webkit-scrollbar-thumb,#message-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.sub{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
 .sub form{display:flex;flex-direction:column;gap:.65rem;margin-bottom:.9rem}
 .sub label{display:grid;gap:.35rem;font-size:.76rem;font-weight:550;color:var(--muted)}
 .sub input,.sub textarea{
@@ -133,7 +131,7 @@ h2{font-size:.75rem;letter-spacing:.015em;color:var(--muted);font-weight:600;mar
 .conversation #older{font-size:.69rem}
 #thread:not([hidden]){display:flex;flex-direction:column;overflow:hidden}
 #thread .conversation,#thread .compose{flex:none}
-.message-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:.6rem;margin-bottom:.5rem;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.message-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:.6rem;margin-bottom:.5rem;scrollbar-width:none}
 .bubble{max-width:88%;align-self:flex-start;background:var(--surface-raised);color:var(--ink);padding:.62rem .7rem;border-radius:.85rem .85rem .85rem .24rem;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.79rem;line-height:1.42}
 .bubble.mine{align-self:flex-end;background:#3d492f;color:#f4efde;border:1px solid #6e7954;border-radius:.85rem .85rem .24rem .85rem}
 .bubble small{display:block;text-align:right;color:var(--muted);font-size:.6rem;margin-top:.3rem}

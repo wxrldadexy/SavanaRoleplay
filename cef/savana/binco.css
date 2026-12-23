@@ -63,9 +63,7 @@ button:hover:not(:disabled) { background-color:#ffffff0d }
 section { flex:1; display:flex; flex-direction:column; min-height:0 }
 .heading { justify-content:space-between; margin:var(--gap) var(--gap) .7rem }
 #count { font-size:.83rem; color:var(--sub) }
-#list { padding:0 6px 0 var(--gap); margin-right:5px; overflow-y:auto; scrollbar-gutter:stable }
-#list::-webkit-scrollbar { width:5px }
-#list::-webkit-scrollbar-thumb { background:#766750; border-radius:4px }
+#list { padding:0 6px 0 var(--gap); margin-right:5px; overflow-y:auto; }
 .item {
   display:flex; align-items:center; width:100%;
   min-height:var(--row); padding:0 .85rem; margin-bottom:4px;

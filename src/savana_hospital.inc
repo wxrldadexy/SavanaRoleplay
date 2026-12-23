@@ -165,24 +165,24 @@ stock bool:HospitalDepotNear(playerid)
 {
     return gEmsReady&&BetaMedicOn(playerid)&&HospitalNearPoint(playerid,HOSPITAL_DUTY)&&!gHospitalBed[playerid];
 }
+stock bool:HospitalDepotItem(item)
+{
+    return item==_:INV_BANDAGE||item==_:INV_MEDBAG||item==_:INV_PEPPER;
+}
 stock HospitalDepotTransfer(playerid,id,item,amount,direction)
 {
-    if(id!=1||gInvStorageKind[playerid]!=3||gInvStorageId[playerid]!=1||!HospitalDepotNear(playerid)||item<0||item>=EMS_EQUIPMENT||amount<1||amount>gEmsEquipmentMax[item]||(direction!=1&&direction!=2))
+    if(id!=1||gInvStorageKind[playerid]!=3||gInvStorageId[playerid]!=1||!HospitalDepotNear(playerid)||!HospitalDepotItem(item)||amount<1||amount>100||(direction!=1&&direction!=2))
     {SavanaCefSnapshot(playerid);return InvNotice(playerid,"EMS deposuna erisim yok.");}
-    if(direction==2)
-    {
-        new kind=item+1;
-        if(gFacRank[playerid]<(kind==7?1:kind>=5?3:2)||gEmsKit[playerid][item]+amount>gEmsEquipmentMax[item])
-        {SavanaCefSnapshot(playerid);return InvNotice(playerid,"Rutbe veya ekipman limiti yetersiz.");}
-        gEmsKit[playerid][item]+=amount;
-    }
-    else
-    {
-        if(gEmsKit[playerid][item]<amount){SavanaCefSnapshot(playerid);return InvNotice(playerid,"Cantanda yeterli ekipman yok.");}
-        if(item==EMS_STRETCHER_SLOT-1&&gEmsStretcher[playerid]){SavanaCefSnapshot(playerid);return InvNotice(playerid,"Once sedyeyi kaldir.");}
-        gEmsKit[playerid][item]-=amount;
-    }
-    SavanaCefSnapshot(playerid);return InvNotice(playerid,direction==2?"Ekipman alindi.":"Ekipman iade edildi.");
+    if(gItemAnimTimer[playerid])return InvNotice(playerid,"Esya hareketi tamamlanana kadar bekleyin.");
+    if(!InvSQL("START TRANSACTION"))return InvNotice(playerid,"Veritabani mesgul.");
+    if(!InvSeedSync(playerid)||!InvReadRows(playerid,true))
+        return InvStorageResult(playerid,false,"Depo islemi basarisiz.");
+    new delta=direction==2?amount:-amount;
+    if(gInvQuantity[playerid][item]+delta<0||gInvQuantity[playerid][item]+delta>100||(direction==2&&InvWeight(playerid)+amount*gInvGrams[item]>INV_CAPACITY))
+        return InvStorageResult(playerid,false,"Depo islemi basarisiz.");
+    if(!InvAdjust(playerid,item,delta)||!InvSQL("COMMIT"))
+        return InvStorageResult(playerid,false,"Depo islemi basarisiz.");
+    return InvStorageResult(playerid,true,direction==2?"Ekipman envantere alindi.":"Ekipman depoya birakildi.");
 }
 stock bool:HospitalMenuValid(playerid)
 {
