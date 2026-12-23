@@ -1,4 +1,4 @@
-#define SAVANA_SCHEMA_VERSION (48)
+#define SAVANA_SCHEMA_VERSION (50)
 #define LOCKPICK_MODE (20)
 #define BUYBACK_MODE (19)
 #define NEWS_MODE (17)
