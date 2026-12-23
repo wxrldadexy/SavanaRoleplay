@@ -379,6 +379,11 @@ stock MedicalHospitalPos(playerid)
 }
 stock MedicalMove(playerid)
 {
+    if(gMedWorld[playerid]==HOSPITAL_WORLD&&!HospitalClientReady(playerid))
+    {
+        HospitalExteriorPosition(gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3]);
+        gMedWorld[playerid]=0;gMedInterior[playerid]=0;
+    }
     if(!PositionValid(gMedPos[playerid][0],gMedPos[playerid][1],gMedPos[playerid][2],gMedPos[playerid][3],gMedWorld[playerid],gMedInterior[playerid])
         || (HouseWorldSlot(gMedWorld[playerid])>=0 && !HouseRestore(playerid,gMedWorld[playerid])))
     {

@@ -104,7 +104,7 @@ assert "INSERT IGNORE INTO character_inventory" in inv and "AND quantity=%d" in 
 assert "InvMatches(playerid, generation, charid, token" in inv and "cache_affected_rows() == expected" in inv
 assert "InvWeight(playerid) > INV_CAPACITY" in inv and "INV_CAPACITY (10000)" in inv
 assert "sql/003_inventory.sql" in read("local-test/LocalTest.ps1") and "INV_SMOKE_OK" in read("local-test/LocalTest.ps1")
-assert "SAVANA_SCHEMA_VERSION (50)" in read("src/savana_config.inc")
+assert "SAVANA_SCHEMA_VERSION (51)" in read("src/savana_config.inc")
 assert "147.0, 70.0, UI_PANEL" in menu and '147.0, 22.0, "KARAKTER OLUSTUR"' in menu
 bank=read("src/savana_bank.inc")
 banksql=read("sql/004_banking.sql")
@@ -676,7 +676,7 @@ assert "if (pollParked)" in veh_tick and "if (!captured[i] && gVehicles[i][V_DB]
 assert "if (++gVehTicks>=60)" in veh_tick
 assert "distanceSquared<=22500.0" in vehicle_opt and "floatsqroot(distanceSquared)" in vehicle_opt
 assert "distance/1000.0*1.25+0.003" in vehicle_opt
-assert "#define SAVANA_SCHEMA_VERSION (50)" in read("src/savana_config.inc")
+assert "#define SAVANA_SCHEMA_VERSION (51)" in read("src/savana_config.inc")
 print("PASS: phased autosaves, complete shutdown flush, bounded position polling, direct vehicle captures and unchanged fuel formula/schema.")
 
 # v0.20: initial full inventory/authorized storage, smooth preview, server-owned economy.

@@ -1,0 +1,184 @@
+[
+  {
+    "name": "svh_emergency",
+    "id": -20300,
+    "position": [
+      -2843.5,
+      -2806.0,
+      1200.0
+    ],
+    "vertices": 1752,
+    "triangles": 876,
+    "collisionBytes": 1128,
+    "boxes": 73,
+    "collisionBoxes": 36
+  },
+  {
+    "name": "svh_exam",
+    "id": -20301,
+    "position": [
+      -2832.5,
+      -2806.0,
+      1200.0
+    ],
+    "vertices": 1296,
+    "triangles": 648,
+    "collisionBytes": 848,
+    "boxes": 54,
+    "collisionBoxes": 26
+  },
+  {
+    "name": "svh_surgery",
+    "id": -20302,
+    "position": [
+      -2823.0,
+      -2806.0,
+      1200.0
+    ],
+    "vertices": 1248,
+    "triangles": 624,
+    "collisionBytes": 736,
+    "boxes": 52,
+    "collisionBoxes": 22
+  },
+  {
+    "name": "svh_chief",
+    "id": -20303,
+    "position": [
+      -2814.0,
+      -2806.0,
+      1200.0
+    ],
+    "vertices": 1392,
+    "triangles": 696,
+    "collisionBytes": 904,
+    "boxes": 58,
+    "collisionBoxes": 28
+  },
+  {
+    "name": "svh_garage",
+    "id": -20304,
+    "position": [
+      -2844.5,
+      -2822.0,
+      1200.0
+    ],
+    "vertices": 672,
+    "triangles": 336,
+    "collisionBytes": 344,
+    "boxes": 28,
+    "collisionBoxes": 8
+  },
+  {
+    "name": "svh_stock",
+    "id": -20305,
+    "position": [
+      -2835.5,
+      -2822.0,
+      1200.0
+    ],
+    "vertices": 1296,
+    "triangles": 648,
+    "collisionBytes": 456,
+    "boxes": 54,
+    "collisionBoxes": 12
+  },
+  {
+    "name": "svh_reception",
+    "id": -20306,
+    "position": [
+      -2826.0,
+      -2822.0,
+      1200.0
+    ],
+    "vertices": 1992,
+    "triangles": 996,
+    "collisionBytes": 1436,
+    "boxes": 83,
+    "collisionBoxes": 47
+  },
+  {
+    "name": "svh_staff",
+    "id": -20307,
+    "position": [
+      -2817.5,
+      -2822.0,
+      1200.0
+    ],
+    "vertices": 1056,
+    "triangles": 528,
+    "collisionBytes": 568,
+    "boxes": 44,
+    "collisionBoxes": 16
+  },
+  {
+    "name": "svh_break",
+    "id": -20308,
+    "position": [
+      -2812.5,
+      -2822.0,
+      1200.0
+    ],
+    "vertices": 1296,
+    "triangles": 648,
+    "collisionBytes": 848,
+    "boxes": 54,
+    "collisionBoxes": 26
+  },
+  {
+    "name": "svh_cafe",
+    "id": -20309,
+    "position": [
+      -2804.0,
+      -2820.0,
+      1200.0
+    ],
+    "vertices": 2712,
+    "triangles": 1356,
+    "collisionBytes": 1884,
+    "boxes": 113,
+    "collisionBoxes": 63
+  },
+  {
+    "name": "svh_garden",
+    "id": -20310,
+    "position": [
+      -2804.0,
+      -2806.0,
+      1200.0
+    ],
+    "vertices": 2088,
+    "triangles": 1044,
+    "collisionBytes": 1296,
+    "boxes": 87,
+    "collisionBoxes": 42
+  },
+  {
+    "name": "svh_hall_w",
+    "id": -20311,
+    "position": [
+      -2840.0,
+      -2814.0,
+      1200.0
+    ],
+    "vertices": 1080,
+    "triangles": 540,
+    "collisionBytes": 512,
+    "boxes": 45,
+    "collisionBoxes": 14
+  },
+  {
+    "name": "svh_hall_e",
+    "id": -20312,
+    "position": [
+      -2820.0,
+      -2814.0,
+      1200.0
+    ],
+    "vertices": 1056,
+    "triangles": 528,
+    "collisionBytes": 484,
+    "boxes": 44,
+    "collisionBoxes": 13
+  }
+]

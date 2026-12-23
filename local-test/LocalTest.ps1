@@ -193,6 +193,7 @@ try {
     if ($installedSchema -lt 48) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/048_social_badge_cleanup.sql') -Raw) }
     if ($installedSchema -lt 49) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/049_ems_ranks.sql') -Raw) }
     if ($installedSchema -lt 50) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/050_ems_service.sql') -Raw) }
+    if ($installedSchema -lt 51) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/051_hospital_points.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -256,6 +257,7 @@ GRANT SELECT, INSERT, UPDATE ON savana.rp_workshop TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.rp_workshop_ledger TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.medical_assistance TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_salary TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON savana.hospital_points TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_staff TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_sessions TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_treatments TO 'savana_app'@'localhost';
@@ -352,6 +354,7 @@ GRANT SELECT, INSERT, UPDATE ON savana.rp_workshop TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.rp_workshop_ledger TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.medical_assistance TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_salary TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE, DELETE ON savana.hospital_points TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_staff TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_sessions TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_treatments TO 'savana_app'@'127.0.0.1';

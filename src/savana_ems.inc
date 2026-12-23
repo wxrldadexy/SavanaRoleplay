@@ -244,7 +244,7 @@ stock EmsTransportUnload(playerid,target)
 }
 stock bool:EmsTreatmentValid(medic,patient,kind)
 {
-    return gEmsReady&&BetaMedicOn(medic)&&gFacRank[medic]>= (kind==6?4:3)&&AdminIdle(medic)&&MedicalNear(medic)&&AdminTarget(patient)&&patient!=medic&&MedicalNear(patient)&&BetaMedicNear(medic,patient)&&gMedLoaded[patient]&&gMedCode[patient]!=MED_CK&&gMedCode[patient]!=MED_TREAT&&!LawRestricted(patient)&&!gMedRespawnPending[patient]&&!gMedCarriedBy[patient]&&!gEmsTransportVehicle[patient]&&(MedicalIsDown(patient)?kind>1:AdminIdle(patient));
+    return gEmsReady&&BetaMedicOn(medic)&&gFacRank[medic]>= (kind==6?4:3)&&AdminIdle(medic)&&(MedicalNear(medic)||HospitalTreatmentArea(medic))&&AdminTarget(patient)&&patient!=medic&&(MedicalNear(patient)||HospitalTreatmentArea(patient))&&BetaMedicNear(medic,patient)&&gMedLoaded[patient]&&gMedCode[patient]!=MED_CK&&gMedCode[patient]!=MED_TREAT&&!LawRestricted(patient)&&!gMedRespawnPending[patient]&&!gMedCarriedBy[patient]&&!gEmsTransportVehicle[patient]&&(MedicalIsDown(patient)?kind>1:AdminIdle(patient));
 }
 stock EmsTreatmentOffer(medic,patient,kind)
 {

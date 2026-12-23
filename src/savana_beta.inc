@@ -235,8 +235,8 @@ stock BetaEMS(playerid,op,target)
     if(op==7){BetaPatientClear(playerid);return BetaNotice(playerid,"Saglik cagrisi iptal edildi.");}
     if(op==2)
     {
-        if(gMedicDuty[playerid]){if(!MedicalNear(playerid)||!AdminIdle(playerid))return BetaNotice(playerid,"Mesaiyi hastanede bitir.");BetaMedicOff(playerid);return BetaNotice(playerid,"Saglik gorevi bitti.");}
-        if(!AdminIdle(playerid)||!gMedicFaction||gFacId[playerid]!=gMedicFaction||!gFacRank[playerid]||!MedicalNear(playerid))return BetaNotice(playerid,"All Saints hastanesi ve saglik birligi uyeligi gerekli.");
+        if(gMedicDuty[playerid]){if(!HospitalDutyNear(playerid)||!AdminIdle(playerid))return BetaNotice(playerid,"Mesaiyi hastanede bitir.");BetaMedicOff(playerid);return BetaNotice(playerid,"Saglik gorevi bitti.");}
+        if(!AdminIdle(playerid)||!gMedicFaction||gFacId[playerid]!=gMedicFaction||!gFacRank[playerid]||!HospitalDutyNear(playerid))return BetaNotice(playerid,"All Saints mesai noktasi ve saglik birligi uyeligi gerekli.");
         if(!EmsDutyBegin(playerid))return BetaNotice(playerid,"EMS mesai kaydi acilamadi. SQL 050 kontrol edin.");
         gMedicDuty[playerid]=1;gMedicDutySince[playerid]=gettime();gMedicDutyCases[playerid]=0;
         printf("[SAVANA][EMS] duty_start char=%d rank=%d",gCharId[playerid],gFacRank[playerid]);return BetaNotice(playerid,"Saglik gorevi basladi.");

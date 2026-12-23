@@ -15,6 +15,7 @@ stock bool:PositionValid(Float:x,Float:y,Float:z,Float:a,world,interior)
 {
     if (!(x >= -3000.0 && x <= 3000.0 && y >= -3000.0 && y <= 3000.0 && z >= -100.0 && z <= 2000.0 && a >= 0.0 && a <= 360.0)) return false;
     if (world == 0 && interior == 0) return true;
+    if (HospitalPosition(world,interior,x,y,z)) return true;
     if (LawPosition(world,interior,x,y,z)) return true;
     if (BincoPosition(world,interior,x,y,z)) return true;
     if (AmmuPosition(world,interior,x,y,z)) return true;
@@ -92,6 +93,7 @@ stock PositionSpawn(playerid)
             cache_get_value_name_float(0,"angle",a);
             cache_get_value_name_int(0,"world_id",world);
             cache_get_value_name_int(0,"interior_id",interior);
+            if(world==HOSPITAL_WORLD&&!HospitalClientReady(playerid)){HospitalExteriorPosition(x,y,z,a);world=0;interior=0;}
             if (world!=JAIL_WORLD && PositionValid(x,y,z,a,world,interior) && (HouseWorldSlot(world)<0 || HouseRestore(playerid,world)))
             {
                 gPositionXYZ[playerid][0]=x;

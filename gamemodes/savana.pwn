@@ -64,6 +64,11 @@ forward CityTick(playerid);
 forward BetaSnapshot(playerid);
 forward BetaRelease(playerid);
 forward BetaMedicOff(playerid);
+forward bool:HospitalPosition(world,interior,Float:x,Float:y,Float:z);
+forward bool:HospitalClientReady(playerid);
+forward HospitalExteriorPosition(&Float:x,&Float:y,&Float:z,&Float:a);
+forward bool:HospitalDutyNear(playerid);
+forward bool:HospitalTreatmentArea(playerid);
 forward bool:EmsStart();
 forward bool:EmsDutyBegin(playerid);
 forward EmsDutyEnd(playerid);
@@ -148,6 +153,7 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_transition>
 #include <savana_billing>
 #include <savana_ems>
+#include <savana_hospital>
 #include <savana_vehicle_extra>
 #include <savana_garage_edit>
 #include <savana_vehicle_market>
@@ -199,6 +205,7 @@ public OnGameModeInit()
     printf("[SAVANA] PHONEFIT ready=%d",PhoneFitLoad());
     printf("[SAVANA] PHONE ready=%d",DatabaseReady());
     printf("[SAVANA] MEDICAL ready=%d",MedicalStart());
+    printf("[SAVANA] HOSPITAL ready=%d",HospitalStart());
     printf("[SAVANA] CALLS ready=%d",CallStart());
     printf("[SAVANA] GROUND disabled=1");
     printf("[SAVANA] NEEDS ready=%d", NeedsStart());
@@ -233,6 +240,7 @@ public OnGameModeExit()
         CharacterReset(i);
         SessionEnd(i);
     }
+    HospitalStop();
     DatabaseStop();
     return 1;
 }
@@ -264,6 +272,7 @@ public OnPlayerConnect(playerid)
     RPChatReset(playerid);gTollPendingId[playerid]=0;gTollPendingVehicle[playerid]=0;gTollPendingFee[playerid]=0;
     CallReset(playerid);gCallLast[playerid]=0;
     gPhoneCustomReady[playerid]=false;
+    HospitalPlayerReset(playerid);
     PhoneReset(playerid);
     MarketReset(playerid);
     InvClose(playerid);
@@ -281,6 +290,7 @@ public OnPlayerConnect(playerid)
 }
 public OnPlayerFinishedDownloading(playerid, virtualworld)
 {
+    if(!IsPlayerNPC(playerid)&&gHospitalReady)gHospitalDownloaded[playerid]=true;
     if(!IsPlayerNPC(playerid) && (gPhoneCustomEnabled||gPhoneCallCustomEnabled) && !gPhoneCustomReady[playerid])
     {
         gPhoneCustomReady[playerid]=true;
@@ -494,6 +504,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid,COLOR_INFO,"Binco | Once aksesuar ayarini bitir veya /aksesuariptal yaz.");
         return 1;
     }
+    if(HospitalCommand(playerid,cmdtext))return 1;
     if(EmsCommand(playerid,cmdtext))return 1;
     if(DispatchCommands(playerid,cmdtext))return 1;
     if(BetaCommand(playerid,cmdtext))return 1;
@@ -655,6 +666,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     {
         if(gCefOpen[playerid] || MedicalBlocked(playerid))return 1;
         if(DispatchKey(playerid))return 1;
+        if(HospitalInteract(playerid))return 1;
         if(MedicalInteract(playerid))return 1;
         if(TollInteract(playerid)||NewsInteract(playerid))return 1;
         if(JobActive(playerid))return EcoJobKey(playerid);
@@ -670,6 +682,7 @@ public OnPlayerUpdate(playerid)
 {
     if(GetPlayerState(playerid)==PLAYER_STATE_DRIVER)VehicleSafetyCheck(GetPlayerVehicleID(playerid));
     if(!IsPlayerNPC(playerid)){LockpickTick(playerid);PhoneCameraNativeKeys(playerid);if(AdminFlyUpdate(playerid))return 1;if(VehicleRepairZoneGuard(playerid))return 1;PhoneFitTick(playerid);AnimUpdate(playerid);MapEditTick(playerid);BankAtmEditTick(playerid);GarageTick(playerid);PropertyGpsUpdate(playerid);}
+    if(!IsPlayerNPC(playerid))HospitalGuard(playerid);
     if (gPositionArmed[playerid]) PositionCapture(playerid);
     return 1;
 }
