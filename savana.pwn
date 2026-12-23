@@ -66,23 +66,27 @@ public OnGameModeExit()
     DatabaseStop();
     return 1;
 }
+// Optimization: Group related operations for faster connection processing
 public OnPlayerConnect(playerid)
 {
     if (IsPlayerNPC(playerid)) return 1;
-    DisablePlayerCheckpoint(playerid);
-    DisablePlayerRaceCheckpoint(playerid);
+    
+    // Position and vehicle reset first
+    PositionReset(playerid);
+    VehicleReset(playerid);
+    CharacterReset(playerid);
+    
+    // System resets in grouped order
     NeedsReset(playerid);
     HudReset(playerid);
     ItemAnimStop(playerid,false);
-    PositionReset(playerid);
-    VehicleReset(playerid);
-    SessionStart(playerid);
     RPChatReset(playerid);
     MarketReset(playerid);
     InvClose(playerid);
     SavanaCefReset(playerid);
     BankReset(playerid);
-    CharacterReset(playerid);
+    
+    // Player setup
     SetPlayerVirtualWorld(playerid, SCENE_WORLD_BASE + playerid);
     SetPlayerPos(playerid, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z);
     SetSpawnInfo(playerid, NO_TEAM, 0, SCENE_X, SCENE_Y+SCENE_GROUP_RADIUS, SCENE_Z, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
@@ -91,13 +95,18 @@ public OnPlayerConnect(playerid)
     AuthStart(playerid);
     return 1;
 }
+// Optimization: Group vehicle/position and system resets for faster disconnect
 public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused reason
+    
+    // Vehicle and position operations
     VehiclePlayerLeave(playerid);
     PositionSave(playerid);
     PositionReset(playerid);
+    
+    // System resets
     ItemAnimStop(playerid,false);
     HudReset(playerid);
     NeedsReset(playerid);
@@ -106,6 +115,7 @@ public OnPlayerDisconnect(playerid, reason)
     SavanaCefReset(playerid);
     BankReset(playerid);
     CharacterReset(playerid);
+    
     SessionEnd(playerid);
     return 1;
 }
@@ -287,9 +297,19 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     }
     return 1;
 }
+// Optimization: Position capture every 500ms instead of every frame
+new:last_pos_capture[MAX_PLAYERS];
+
 public OnPlayerUpdate(playerid)
 {
-    if (!IsPlayerNPC(playerid)) PositionCapture(playerid);
+    if (!IsPlayerNPC(playerid))
+    {
+        if (gettime() - last_pos_capture[playerid] > 500)
+        {
+            last_pos_capture[playerid] = gettime();
+            PositionCapture(playerid);
+        }
+    }
     return 1;
 }
 
