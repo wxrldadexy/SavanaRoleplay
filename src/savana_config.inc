@@ -1,5 +1,6 @@
 #define SAVANA_SCHEMA_VERSION (54)
 #define HOSPITAL_MENU_MODE (21)
+#define MDT_MODE (23)
 #define HOSPITAL_WORLD (740001)
 #define LOCKPICK_MODE (20)
 #define BUYBACK_MODE (19)

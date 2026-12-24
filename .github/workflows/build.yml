@@ -10,6 +10,7 @@ on:
       - 'assets/savana-phone/**'
       - 'sql/**'
       - 'scripts/**'
+      - 'tests/**'
       - 'local-test/**'
       - 'config.example.json'
       - '.github/workflows/build.yml'
@@ -101,6 +102,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Dispatch test failed" }
           node tests/test_ems_ui.js
           if ($LASTEXITCODE -ne 0) { throw "EMS test failed" }
+          node --check cef/savana/mdt.js
+          if ($LASTEXITCODE -ne 0) { throw "EMS MDT UI parse failed" }
+          node tests/test_mdt_ui.js
+          if ($LASTEXITCODE -ne 0) { throw "EMS MDT UI test failed" }
           node --check cef/savana/admin.js
           if ($LASTEXITCODE -ne 0) { throw "Source test failed" }
           node --check cef/savana/house.js

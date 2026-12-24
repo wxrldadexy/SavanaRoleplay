@@ -81,6 +81,26 @@ stock DispatchRefresh(playerid,force=0)
     CEF_EmitEvent(playerid,gHudBrowser[playerid],"savana:dispatch",CEF_STR(body));
     return 1;
 }
+stock DispatchMdtSnapshot(playerid)
+{
+    if(gCefMode[playerid]!=MDT_MODE||!gCefPage[playerid])return 1;
+    new body[1200],row[192],zone[32],last,count,slot;
+    format(body,sizeof body,"{\"calls\":[");
+    for(new i;i<DISPATCH_VISIBLE;i++)
+    {
+        slot=DispatchPick(playerid,last);
+        if(slot<0)break;
+        last=gDispatchNumber[slot];
+        AddressZone(gDispatchPosition[slot][0],gDispatchPosition[slot][1],zone,sizeof zone);
+        for(new j;zone[j];j++)if(zone[j]=='"'||zone[j]==92||zone[j]<32)zone[j]=' ';
+        format(row,sizeof row,"%s{\"id\":%d,\"kind\":%d,\"age\":%d,\"target\":%d,\"zone\":\"%s\",\"test\":%d}",count?",":"",gDispatchNumber[slot],gDispatchKind[slot],gettime()-gDispatchTime[slot],gDispatchSource[slot],zone,_:gDispatchTest[slot]);
+        strcat(body,row,sizeof body);
+        count++;
+    }
+    strcat(body,"]}",sizeof body);
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:mdtcalls",CEF_STR(body));
+    return 1;
+}
 stock DispatchReset(playerid)
 {
     for(new i;i<DISPATCH_CAPACITY;i++)gDispatchPending[playerid][i]=0;
@@ -110,6 +130,7 @@ stock DispatchNew(source,kind)
         gDispatchPending[i][slot]=gDispatchNumber[slot];recipients++;
         if(!gHudPage[i])SendClientMessage(i,COLOR_INFO,"Dispatch | Cagri #%d | %s | Y - Konumu isaretle",gDispatchNumber[slot],zone);
         DispatchRefresh(i);
+        if(gCefMode[i]==MDT_MODE&&gCefPage[i])MdtSnapshot(i);
     }
     printf("[SAVANA][DISPATCH] id=%d kind=%d source=%d recipients=%d",gDispatchNumber[slot],kind,gCharId[source],recipients);
     return recipients;
@@ -152,10 +173,15 @@ stock DispatchShot(playerid)
     if(gDispatchShotLast[playerid]&&now-gDispatchShotLast[playerid]<30)return 1;
     gDispatchShotLast[playerid]=now;DispatchNew(playerid,2);return 1;
 }
-stock DispatchKey(playerid)
+stock DispatchAcceptSlot(playerid,slot)
 {
-    new slot=DispatchPick(playerid);
-    if(slot<0)return 0;
+    if(slot<0||slot>=DISPATCH_CAPACITY||!gDispatchPending[playerid][slot]||gDispatchPending[playerid][slot]!=gDispatchNumber[slot]||!DispatchLive(slot,gettime()))return 0;
+    new role=DispatchRole(playerid);
+    if(gDispatchTest[slot])
+    {
+        if(!gDispatchTestLast[playerid]||gDispatchSource[slot]!=playerid||gDispatchSourceGen[slot]!=gGeneration[playerid])return 0;
+    }
+    else if(!(gDispatchMask[slot]&role))return 0;
     // Inside a building, keep Y available to exit; GPS acceptance remains outdoors.
     if(GetPlayerInterior(playerid)!=0||GetPlayerVirtualWorld(playerid)!=0)return 0;
     if(JobActive(playerid)||ExamActive(playerid))
@@ -183,6 +209,35 @@ stock DispatchKey(playerid)
     BetaNotice(playerid,"Dispatch konumu isaretlendi.");
     printf("[SAVANA][DISPATCH] accepted id=%d char=%d test=%d",gDispatchNumber[slot],gCharId[playerid],_:gDispatchTest[slot]);
     return 1;
+}
+stock DispatchKey(playerid)
+{
+    return DispatchAcceptSlot(playerid,DispatchPick(playerid));
+}
+stock DispatchMdtAccept(playerid,id)
+{
+    if(id<1)return BetaNotice(playerid,"Gecersiz cagri.");
+    new role=DispatchRole(playerid),now=gettime();
+    for(new s;s<DISPATCH_CAPACITY;s++)
+    {
+        if(gDispatchNumber[s]!=id||gDispatchPending[playerid][s]!=id||!DispatchLive(s,now))continue;
+        if(gDispatchTest[s])
+        {
+            if(!gDispatchTestLast[playerid]||gDispatchSource[s]!=playerid||gDispatchSourceGen[s]!=gGeneration[playerid])continue;
+        }
+        else if(!(gDispatchMask[s]&role))continue;
+        return DispatchAcceptSlot(playerid,s);
+    }
+    return BetaNotice(playerid,"Cagri artik musait degil.");
+}
+public SavanaCefMdtEvent(playerid,browserid,action,id)
+{
+    if(!SavanaCefValid(playerid,browserid)||gCefMode[playerid]!=MDT_MODE||!gCefPage[playerid])return 1;
+    if(action==0)return MdtSnapshot(playerid);
+    if(action!=1)return SavanaCefNotice(playerid,"Gecersiz tablet islemi.");
+    new result=DispatchMdtAccept(playerid,id);
+    MdtSnapshot(playerid);
+    return result;
 }
 stock DispatchCommands(playerid,const cmdtext[])
 {

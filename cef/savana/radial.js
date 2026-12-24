@@ -7,7 +7,6 @@
       {id:"put-in-car",title:"Araca Bindir",icon:"↗",note:"Bu eylem bu sunucu sürümünde bağlı değil."},
       {id:"out-of-car",title:"Araçtan İndir",icon:"↙",note:"Bu eylem bu sunucu sürümünde bağlı değil."}
     ]},
-    {id:"mdt",title:"MDW",icon:"▣",action:"mdt"},
     {id:"ems",title:"EMS İşlemleri",icon:"✚",items:[
       {id:"treatment",title:"Tedavi",icon:"＋",items:[
         {id:"exam",title:"Muayene",icon:"⌕",kind:1,operation:"treatment"},
@@ -81,7 +80,6 @@
       if(bridge)bridge.emit("savana:radialaction",4,target,entry.kind,0);
       return;
     }
-    if(entry.action==="mdt"){if(bridge)bridge.emit("savana:radialaction",1,0,0,0);return}
     notice.textContent=entry.note||"Bu işlem bu sunucu sürümünde bağlı değil.";
   }
 

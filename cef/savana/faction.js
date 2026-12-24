@@ -32,6 +32,7 @@ function choose(n){
 function draw(){
  if(!data||closed)return;
  $("panel").hidden=false;$("title").textContent=data.name||"Birlik";
+ $("info").hidden=false;$("members").hidden=false;
  $("info").textContent=data.id?(data.medical?emsRanks:ranks)[data.rank]+(data.kind===2||data.medical?(data.duty?" · Görevde":" · Görev dışında"):""):"Herhangi bir birliğe üye değilsin.";
  let ids=[];if(data.invite)ids.push(2,3);if(data.id)ids.push(16,27,28);if(data.rank>=(data.medical?6:2))ids.push(1);if(data.rank>=(data.medical?8:3))ids.push(4,5);if(data.rank===(data.medical?9:3))ids.push(29);if(data.rank>0&&data.rank<(data.medical?9:3))ids.push(6);if(data.kind===2&&data.rank){ids.push(10);if(data.duty)ids.push(11,12,13,14,15,19,20,21,31,32)}if(data.medical)ids=emsActions();else {$("ems-summary").hidden=true;$("ems-tabs").hidden=true}if(data.admin)ids.push(7,8,9,17,18,30,33);
  $("members").replaceChildren();

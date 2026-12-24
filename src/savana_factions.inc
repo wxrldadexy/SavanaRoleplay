@@ -71,16 +71,25 @@ stock FacSnapshot(playerid)
     strcat(data,"]",sizeof data);if(BetaMedicalMember(playerid)){new ems[500];EmsFacet(playerid,ems,sizeof ems);strcat(data,ems,sizeof data);}
     strcat(data,"}",sizeof data);CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:faction",CEF_STR(data));return 1;
 }
-stock FacOpen(playerid)
+stock FacOpenMode(playerid,bool:mdt)
 {
     if(!AdminIdle(playerid)||!FacValid(playerid))return FacNotice(playerid,"Once mevcut islemi bitir.");
-    return SavanaCefOpenMode(playerid,FAC_MODE);
+    if(mdt&&!BetaMedicalMember(playerid))return FacNotice(playerid,"EMS uyeligi gerekli.");
+    return SavanaCefOpenMode(playerid,mdt?MDT_MODE:FAC_MODE);
+}
+stock FacOpen(playerid){return FacOpenMode(playerid,false);}
+stock MdtSnapshot(playerid)
+{
+    if(gCefMode[playerid]!=MDT_MODE||!BetaMedicalMember(playerid)||!SavanaCefValid(playerid,gCefBrowser[playerid]))return SavanaCefClose(playerid);
+    FacSnapshot(playerid);
+    return DispatchMdtSnapshot(playerid);
 }
 stock FacRollback(playerid){InvSQL("ROLLBACK");return FacNotice(playerid,"Islem kaydedilemedi.");}
 stock FacChanged(target)
 {
     if(!FacLoad(target))FacNotice(target,"Birlik kaydi okunamadi; tekrar baglan.");
     if(gCefMode[target]==FAC_MODE&&gCefPage[target])FacSnapshot(target);
+    else if(gCefMode[target]==MDT_MODE&&gCefPage[target])MdtSnapshot(target);
     return 1;
 }
 stock FacJoin(playerid)
@@ -114,7 +123,8 @@ stock FacCommand(playerid,const cmdtext[])
 {
     new cursor,cmd[24],a[24],b[24],c[24],name[97],op;
     if(!AdminArg(cmdtext,cursor,cmd,sizeof cmd))return 0;
-    if(!strcmp(cmd,"/birlik",true)||!strcmp(cmd,"/mdt",true))return FacOpen(playerid);
+    if(!strcmp(cmd,"/birlik",true))return FacOpen(playerid);
+    else if(!strcmp(cmd,"/mdt",true))return FacOpenMode(playerid,true);
     else if(!strcmp(cmd,"/birlikkabul",true))return FacJoin(playerid);
     else if(!strcmp(cmd,"/birlikred",true)){FacInviteClear(playerid);return FacNotice(playerid,"Davet reddedildi.");}
     else if(!strcmp(cmd,"/birlikdavet",true))op=1;
@@ -183,11 +193,11 @@ stock FacCommand(playerid,const cmdtext[])
 }
 public SavanaCefFactionEvent(playerid,browserid,op,target,value,extra,revision,const name[])
 {
-    if(!SavanaCefValid(playerid,browserid)||gCefMode[playerid]!=FAC_MODE||!gCefPage[playerid])return 1;
+    if(!SavanaCefValid(playerid,browserid)||(gCefMode[playerid]!=FAC_MODE&&gCefMode[playerid]!=MDT_MODE)||!gCefPage[playerid])return 1;
     new t=GetTickCount();
     if(gFacLastAction[playerid]&&t-gFacLastAction[playerid]<400)return SavanaCefNotice(playerid,"Biraz bekleyip tekrar deneyin.");
     gFacLastAction[playerid]=t;
-    if(revision!=gFacRevision[playerid]||op==0)return FacSnapshot(playerid);
+    if(revision!=gFacRevision[playerid]||op==0)return gCefMode[playerid]==MDT_MODE?MdtSnapshot(playerid):FacSnapshot(playerid);
     if(target<0||target>1000000||value<0||value>1000000||extra<0||extra>1000000||strlen(name)>96)return SavanaCefNotice(playerid,"Gecersiz deger.");
     new cmd[144];
     switch(op)

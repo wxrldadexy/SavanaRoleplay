@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="tr" data-cef-view="mdt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>EMS MDT</title>
+  <link rel="stylesheet" href="mdt.css">
+  <link rel="stylesheet" href="ui_resolution.css">
+  <script src="ui_resolution.js" defer></script>
+</head>
+<body>
+  <main id="app" class="app" hidden>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">+</span>
+        <div><strong>EMS MDT</strong><small>ALL SAINTS MEDICAL</small></div>
+      </div>
+      <nav class="navigation" aria-label="Tablet bölümleri">
+        <button class="nav-item active" data-page="calls"><span class="nav-icon">01</span> Çağrılar <span id="call-count" class="nav-count">0</span></button>
+        <button class="nav-item" data-page="patients"><span class="nav-icon">02</span> Hasta kayıtları</button>
+        <button class="nav-item" data-page="personnel"><span class="nav-icon">03</span> Personel</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="connection"><span class="live-dot"></span><span>Sunucu bağlantısı</span><strong>AKTİF</strong></div>
+        <button id="close" class="close-button">Tableti kapat <span>ESC</span></button>
+      </div>
+    </aside>
+
+    <section class="workspace">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">SAĞLIK HİZMETLERİ · LOS SANTOS</p>
+          <h1 id="page-title">Aktif çağrılar</h1>
+        </div>
+        <div class="top-actions">
+          <div id="duty-state" class="duty-state"><span class="live-dot"></span><span>Mesai durumu yükleniyor</span></div>
+          <button id="duty-toggle" class="button secondary">Mesai</button>
+          <button id="refresh" class="icon-button" aria-label="Yenile">↻</button>
+        </div>
+      </header>
+
+      <div id="notice" class="notice" role="status"></div>
+      <section id="calls-page" class="page">
+        <div class="stats-row">
+          <article class="stat-card"><span class="stat-label">BEKLEYEN ÇAĞRI</span><strong id="stat-calls">0</strong><span>Görevdeki ekibinize atanmış</span></article>
+          <article class="stat-card"><span class="stat-label">MESAI SÜRESİ</span><strong id="stat-time">--</strong><span id="stat-rank">EMS personeli</span></article>
+          <article class="stat-card"><span class="stat-label">TAMAMLANAN VAKA</span><strong id="stat-cases">0</strong><span>Bu mesai döneminde</span></article>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">CANLI OPERASYON</p><h2>Çağrı kuyruğu</h2></div><span class="live-label"><span class="live-dot"></span> CANLI</span></div>
+        <div id="calls" class="calls-grid"></div>
+        <div id="empty-calls" class="empty-state" hidden><span class="empty-cross">+</span><strong>Bekleyen çağrı yok</strong><p>Yeni 112 ve destek çağrıları burada görünecek. Aktif çağrılar yalnızca EMS mesaisindeki personele gösterilir.</p></div>
+        <div class="archive-note"><strong>Çağrı arşivi</strong><span>Bu sunucu sürümünde geçmiş çağrı arşivi tutulmuyor.</span></div>
+      </section>
+
+      <section id="patients-page" class="page" hidden>
+        <div class="section-heading"><div><p class="eyebrow">TIBBİ ARŞİV</p><h2>Hasta kayıtları</h2><p>Hasta işlemleri mevcut EMS yetki, mesafe ve onay kontrollerini kullanır.</p></div></div>
+        <div class="patient-panel">
+          <div class="panel-heading"><div><span class="panel-icon">+</span><div><strong>Hasta işlemi</strong><small>Oyuncu ID'si ile çevrimiçi hasta seç</small></div></div></div>
+          <label class="field-label" for="patient-id">Hasta oyuncu ID</label>
+          <input id="patient-id" type="number" min="0" max="999" inputmode="numeric" placeholder="Örn. 12">
+          <label class="field-label" for="treatment-type">Tedavi türü</label>
+          <select id="treatment-type">
+            <option value="1">Muayene</option><option value="2">Hafif tedavi</option><option value="3">Orta tedavi</option>
+            <option value="4">Kırık tedavisi</option><option value="5">Ağır tedavi</option><option value="6">Ameliyat</option>
+          </select>
+          <div class="patient-actions">
+            <button id="offer-treatment" class="button primary">Tedavi teklif et</button>
+            <button id="patient-history" class="button secondary">Hasta sicilini aç</button>
+          </div>
+          <p class="panel-footnote">Tedavi yalnızca uygun EMS personelince başlatılır; hasta onayı ve mevcut sunucu kontrolleri geçerlidir.</p>
+        </div>
+      </section>
+
+      <section id="personnel-page" class="page" hidden>
+        <div class="section-heading"><div><p class="eyebrow">EMS EKİBİ</p><h2>Çevrimiçi personel</h2><p>Yalnızca şu anda sunucuda bulunan birlik üyeleri listelenir.</p></div></div>
+        <div id="personnel" class="personnel-list"></div>
+        <div id="empty-personnel" class="empty-state" hidden><strong>Çevrimiçi personel yok</strong><p>Birlik üyeleri bağlandığında bu listede görünür.</p></div>
+      </section>
+    </section>
+  </main>
+  <script src="mdt.js"></script>
+  <script src="ui_guard.js"></script>
+</body>
+</html>

@@ -16,4 +16,5 @@ snapshot(5);tab("Personel");assert.ok(action("Görev ata"));assert.equal(action(
 snapshot(8);tab("Personel");assert.ok(action("Saatlik maaş düzenle"));action("Saatlik maaş düzenle").onclick();get("target").value="3";get("value").value="600";get("apply").onclick();assert.deepEqual(events.at(-1),["savana:factionaction",47,3,600,0,rev,""]);
 snapshot(2);tab("Filo");assert.ok(action("EMS araç filosu"));assert.equal(action("Ekipman al"),undefined);assert.equal(action("Ambulans stoklarını doldur"),undefined);
 snapshot(8,0);assert.equal(get("ems-tabs").children.some(x=>x.textContent==="Hastane"),false);
-console.log("PASS: EMS tabs, rank-gated actions, kit removal, consent request and salary event.");
+snapshot(3);assert.equal(get("title").textContent,"Birlik");assert.equal(get("info").hidden,false);assert.equal(get("members").hidden,false);assert.ok(action("Sağlık görevi aç / kapat"));
+console.log("PASS: EMS faction tabs, rank-gated actions, kit removal, consent request and salary event.");
