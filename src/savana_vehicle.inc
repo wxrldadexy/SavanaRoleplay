@@ -23,10 +23,10 @@
 #define gFuelStations gPublicPos[2]
 #define gRepairStations gPublicPos[5]
 // The fixed physical garage blockers are independent of public service points.
-new const Float:gRepairDoors[][4]={{2071.4800,-1831.4200,14.5625,0.0000},{1024.9800,-1029.3500,33.1953,90.0000},{488.2800,-1734.7000,12.3906,90.0000},{-1904.5300,277.9000,42.9531,90.0000},{-1786.8100,1209.4200,25.8359,0.0000},{-2425.7300,1027.9900,52.2812,90.0000},{1968.7400,2162.4900,12.0938,90.0000},{-1420.5500,2591.1600,57.7422,90.0000},{-100.0000,1111.4100,21.6406,0.0000},{720.0200,-462.5200,16.8594,0.0000},{2644.8600,-2039.2300,14.0391,90.0000},{1041.3500,-1025.9300,32.6719,0.0000},{-2716.3500,217.4800,5.3828,0.0000},{-1935.8600,239.5300,35.3516,90.0000},{2386.6600,1043.6000,11.5938,0.0000},{1843.37,-1856.32,13.875,90.0},{2006.0,2303.73,11.3125,90.0},{2006.0,2317.60,11.3125,90.0}};
+new const Float:gRepairDoors[][4]={{2071.4800,-1831.4200,14.5625,0.0000},{1024.9800,-1029.3500,33.1953,90.0000},{488.2800,-1734.7000,12.3906,90.0000},{-1904.5300,277.9000,42.9531,90.0000},{-1786.8100,1209.4200,25.8359,0.0000},{-2425.7300,1027.9900,52.2812,90.0000},{1968.7400,2162.4900,12.0938,90.0000},{-1420.5500,2591.1600,57.7422,90.0000},{-100.0000,1111.4100,21.6406,0.0000},{720.0200,-462.5200,16.8594,0.0000},{2644.8600,-2039.2300,14.0391,90.0000},{1041.3500,-1025.9300,32.6719,0.0000},{-2716.3500,217.4800,5.3828,0.0000},{-1935.8600,239.5300,35.3516,90.0000},{2386.6600,1043.6000,11.5938,0.0000},{1843.37,-1856.32,13.875,90.0}};
 
 // Outward-facing normal for each fixed doorway; marker moves never move the blocker.
-new const Float:gRepairNormal[][2]={{1.0,0.0},{0.0,-1.0},{0.0,1.0},{0.0,-1.0},{1.0,0.0},{0.0,1.0},{0.0,1.0},{0.0,1.0},{1.0,0.0},{1.0,0.0},{0.0,1.0},{1.0,0.0},{1.0,0.0},{0.0,-1.0},{1.0,0.0},{0.0,1.0},{0.0,-1.0},{0.0,1.0}};
+new const Float:gRepairNormal[][2]={{1.0,0.0},{0.0,-1.0},{0.0,1.0},{0.0,-1.0},{1.0,0.0},{0.0,1.0},{0.0,1.0},{0.0,1.0},{1.0,0.0},{1.0,0.0},{0.0,1.0},{1.0,0.0},{1.0,0.0},{0.0,-1.0},{1.0,0.0},{0.0,1.0}};
 new gRepairGuardTick[MAX_PLAYERS];
 new const gVehModels[VEH_CATALOGUE]={401,405,426,489,560,562};
 new const gVehPrices[VEH_CATALOGUE]={900,4500,6500,11000,18500,22000};
@@ -310,7 +310,7 @@ stock VehicleAllocatePlate(id)
     return 0;
 }
 // Actual stock door model IDs, in the same order as the map coordinates above.
-new const gRepairOriginalModels[]={5422,5856,6400,11319,10182,9625,7891,3294,3294,13028,5340,5779,10575,11313,9093,5043,7709,7707};
+new const gRepairOriginalModels[]={5422,5856,6400,11319,10182,9625,7891,3294,3294,13028,5340,5779,10575,11313,9093,5043};
 // Physical opening sizes (width, height, floor offset) from model collision AABBs.
 // Replacement models have independent IDs; no removed native door is recreated.
 // Position offsets compensate for each model's different local origin. Oversized
@@ -331,9 +331,9 @@ new const Float:gRepairDoorBounds[][3]={
     {6.9278,3.9555,-1.9763}, // 10575
     {6.9278,3.9555,-1.9687}, // 11313
     {7.3750,3.5547,-1.7734}, // 9093
-    {4.0,3.0,-1.50},{5.0,3.0,-1.50},{5.0,3.0,-1.50}
+    {4.0,3.0,-1.50}
 };
-new const gRepairStaticModels[]={10150,10150,10154,8957,10246,2885,8957,8957,8957,11416,5061,1508,3055,3055,8948,1508,1508,1508};
+new const gRepairStaticModels[]={10150,10150,10154,8957,10246,2885,8957,8957,8957,11416,5061,1508,3055,3055,8948,1508};
 new const Float:gRepairStaticPlacement[][4]={
     {0.0117,-0.0039,0.0156,0.0}, // 5422 -> 10150
     {0.0117,0.0156,0.0234,90.0}, // 5856 -> 10150
@@ -350,7 +350,7 @@ new const Float:gRepairStaticPlacement[][4]={
     {-0.1678,-0.0287,0.2218,90.0}, // 10575 -> 3055
     {0.0327,0.0772,0.2294,180.0}, // 11313 -> 3055
     {0.0078,-0.0039,0.0000,0.0}, // 9093 -> 8948
-    {0.0,0.0,0.185,90.0},{0.0,0.0,0.185,90.0},{0.0,0.0,0.185,90.0}
+    {0.0,0.0,0.185,90.0}
 };
 new gGarageObjects[sizeof gRepairDoors],gGarageRevision[sizeof gRepairDoors];
 new Float:gGaragePose[sizeof gRepairDoors][6];
@@ -375,7 +375,9 @@ stock bool:VehicleGarageBlockers()
     if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return false;}
     for(new row,rows=cache_num_rows();row<rows;row++)
     {
-        new id,Float:v[6];cache_get_value_name_int(row,"door_id",id);id--;
+        new id,Float:v[6];cache_get_value_name_int(row,"door_id",id);
+        if(id==17||id==18)continue;
+        id--;
         cache_get_value_name_float(row,"x",v[0]);cache_get_value_name_float(row,"y",v[1]);cache_get_value_name_float(row,"z",v[2]);
         cache_get_value_name_float(row,"rx",v[3]);cache_get_value_name_float(row,"ry",v[4]);cache_get_value_name_float(row,"rz",v[5]);
         if(!GaragePoseValid(id,v[0],v[1],v[2],v[3],v[4],v[5])){cache_delete(r);return false;}

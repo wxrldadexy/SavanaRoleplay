@@ -790,7 +790,9 @@ def garage_rows(name):
     return [tuple(map(float,row.split(","))) for row in re.findall(r"\{([^{}]+)\}",garage_array(name))]
 openings = garage_rows("gRepairDoorBounds")
 placements = garage_rows("gRepairStaticPlacement")
-assert len(originals)==len(replacements)==len(openings)==len(placements)==len(garage_rows("gRepairDoors"))==18
+assert len(originals)==len(replacements)==len(openings)==len(placements)==len(garage_rows("gRepairDoors"))==16
+assert 7709 not in originals and 7707 not in originals
+assert "if(id==17||id==18)continue;" in vehicle
 assert not set(originals).intersection(replacements)
 assert replacements[0]==10150 and abs(placements[0][2]-0.0156)<0.0001
 # Collision extents of the chosen models. Allow only tiny differences in nearly
@@ -804,7 +806,7 @@ for model,(width,height,base) in zip(replacements,openings):
     assert w+0.04>=width and h+0.04>=height and base<0
 assert "gRepairDoorBounds[i][0]*0.5+0.55" in vehicle and "floorZ+gRepairDoorBounds[i][1]+0.6" in vehicle
 assert "CreateObject(19861" not in vehicle and "gRepairStaticPlacement[i][j]" in vehicle
-print("PASS: 18 independent full-height garage shutters; dimension-aware passage guard.")
+print("PASS: 16 independent full-height garage shutters; LV bomb-shop doors restored.")
 
 # v0.40.8: daily bills, timed RP and persistent parking.
 billing=read("src/savana_billing.inc")
