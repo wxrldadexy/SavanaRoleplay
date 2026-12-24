@@ -2,6 +2,7 @@
 #define SAVANA_CEF_FIRST_BROWSER (410)
 #define SAVANA_CEF_BROWSER_STRIDE (900)
 #define SAVANA_CEF_TIMEOUT_MS (30000)
+#define RADIAL_MODE (22)
 new bool:gCefReady[MAX_PLAYERS], bool:gCefOpen[MAX_PLAYERS], bool:gCefPage[MAX_PLAYERS], bool:gCefCreated[MAX_PLAYERS], bool:gCefRequested[MAX_PLAYERS];
 // One reusable empty browser per player; no hidden app documents or input focus.
 new gCefPool[MAX_PLAYERS], bool:gCefPoolReady[MAX_PLAYERS], gCefOpenTick[MAX_PLAYERS], bool:gCefReused[MAX_PLAYERS];
@@ -21,6 +22,7 @@ forward SavanaCefKeyEvent(playerid,browserid,id,target);
 forward SavanaCefRefreshEvent(playerid, browserid, version);
 forward SavanaCefNearbyEvent(playerid,browserid,version);
 forward SavanaCefBankEvent(playerid, browserid, operation, amount);
+forward SavanaCefRadialEvent(playerid,browserid,action,target,kind,part);
 
 forward SavanaCefPhoneMedia(playerid,browserid,op,a,b,c,const value[]);
 forward SavanaCefPhoneEvent(playerid,browserid,action,a,b,revision,const hex[]);
@@ -121,6 +123,7 @@ stock SavanaCefInit()
     CEF_RegisterEvent("savana:vehtest","SavanaCefVehicleTestEvent",Argument_Integer);
     CEF_RegisterEvent("savana:vehcontrol","SavanaCefVehicleControlEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
     CEF_RegisterEvent("savana:bank","SavanaCefBankEvent",Argument_Integer,Argument_Integer);
+    CEF_RegisterEvent("savana:radialaction","SavanaCefRadialEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer);
 }
 new gCefEditField[MAX_PLAYERS],gCefEditBrowser[MAX_PLAYERS];
 forward SavanaCefEditInput(playerid,browserid,field);
@@ -307,6 +310,7 @@ stock bool:SavanaCefValid(playerid,browserid)
     if (playerid < 0 || playerid >= MAX_PLAYERS || !gCefOpen[playerid] || browserid != gCefBrowser[playerid] || !CharacterReady(playerid)) return false;
     if(MedicalBlocked(playerid)&&gCefMode[playerid]!=6)return false;
     if(gCefMode[playerid]==HOSPITAL_MENU_MODE)return HospitalMenuValid(playerid);
+    if(gCefMode[playerid]==RADIAL_MODE)return CharacterReady(playerid)&&GetPlayerState(playerid)==PLAYER_STATE_ONFOOT&&!MedicalBlocked(playerid)&&!LawRestricted(playerid)&&FacValid(playerid);
     if(gCefMode[playerid]==LOCKPICK_MODE)return LockpickValid(playerid);
     if (gCefMode[playerid] == SERVICE_MODE) return ServiceValid(playerid);
     if (gCefMode[playerid] == ECO_MODE) return EcoValid(playerid);
@@ -336,6 +340,7 @@ stock SavanaCefTryCreate(playerid)
     printf("[SAVANA][CEF] player=%d request browser=%d",playerid,gCefBrowser[playerid]);
     new url[96];
     if(gCefMode[playerid]==HOSPITAL_MENU_MODE)format(url,sizeof url,"%s","http://cef/savana055/hospital.html");
+    else if(gCefMode[playerid]==RADIAL_MODE)format(url,sizeof url,"%s","http://cef/savana055/radial.html");
     else if(gCefMode[playerid]==LOCKPICK_MODE)format(url,sizeof url,"%s","http://cef/savana055/lockpick.html");
     else if(gCefMode[playerid]==HELP_MODE)format(url,sizeof url,"%s","http://cef/savana055/help.html");
     else if(gCefMode[playerid]==NEWS_MODE)format(url,sizeof url,"%s","http://cef/savana055/news.html");
@@ -386,9 +391,42 @@ stock SavanaCefRecover(playerid)
 }
 stock SavanaCefShow(playerid) { return SavanaCefOpenMode(playerid,1); }
 stock SavanaCefBankShow(playerid) { return SavanaCefOpenMode(playerid,2); }
+stock SavanaCefRadialOpen(playerid)
+{
+    if(!CharacterReady(playerid)||gCefOpen[playerid]||GetPlayerState(playerid)!=PLAYER_STATE_ONFOOT||MedicalBlocked(playerid)||LawRestricted(playerid)||!AdminIdle(playerid)||!FacValid(playerid))
+        return SendClientMessage(playerid,COLOR_INFO,"Savana | Radial menuyu acmak icin yaya ve uygun durumda olmalisin.");
+    return SavanaCefOpenMode(playerid,RADIAL_MODE);
+}
+public SavanaCefRadialEvent(playerid,browserid,action,target,kind,part)
+{
+    if(!SavanaCefValid(playerid,browserid)||gCefMode[playerid]!=RADIAL_MODE||!gCefPage[playerid])return 1;
+    if(action==1)
+    {
+        SavanaCefClose(playerid);
+        return FacOpen(playerid);
+    }
+    if(action==2)
+    {
+        SavanaCefClose(playerid);
+        return AnimCommand(playerid,"/anim");
+    }
+    if(action==3)
+    {
+        if(target<0||target>=MAX_PLAYERS||kind<1||kind>6)return SavanaCefNotice(playerid,"Gecersiz hasta veya tedavi secimi.");
+        SavanaCefClose(playerid);
+        return EmsTreatmentOffer(playerid,target,kind);
+    }
+    if(action==4)
+    {
+        if(target<0||target>=MAX_PLAYERS||kind<1||kind>6||part<0||part>7)return SavanaCefNotice(playerid,"Gecersiz hasta, mudahale veya bolge secimi.");
+        SavanaCefClose(playerid);
+        return EmsAid(playerid,target,kind,part);
+    }
+    return 1;
+}
 stock SavanaCefEnd(playerid)
 {
-    if(gCefMode[playerid]==HOSPITAL_MENU_MODE||gCefMode[playerid]==LOCKPICK_MODE||gCefMode[playerid]==HELP_MODE||gCefMode[playerid]==NEWS_MODE||gCefMode[playerid]==CITY_MODE||gCefMode[playerid]==BETA_MODE||gCefMode[playerid]==FAC_MODE||gCefMode[playerid]==ECO_MODE||gCefMode[playerid]==SERVICE_MODE||gCefMode[playerid]==ANIM_MODE||gCefMode[playerid]==BINCO_MODE)return SavanaCefClose(playerid);
+    if(gCefMode[playerid]==HOSPITAL_MENU_MODE||gCefMode[playerid]==LOCKPICK_MODE||gCefMode[playerid]==HELP_MODE||gCefMode[playerid]==NEWS_MODE||gCefMode[playerid]==CITY_MODE||gCefMode[playerid]==BETA_MODE||gCefMode[playerid]==FAC_MODE||gCefMode[playerid]==ECO_MODE||gCefMode[playerid]==SERVICE_MODE||gCefMode[playerid]==ANIM_MODE||gCefMode[playerid]==BINCO_MODE||gCefMode[playerid]==RADIAL_MODE)return SavanaCefClose(playerid);
     if (gCefMode[playerid] == 6 || gCefMode[playerid] == 7 || gCefMode[playerid] == 8 || gCefMode[playerid] == 9) return SavanaCefClose(playerid);
     if (gCefMode[playerid] == 4 || gCefMode[playerid] == 5 || gCefMode[playerid]==BUYBACK_MODE) return VehicleClose(playerid);
     if (gCefMode[playerid] == 3) return MarketClose(playerid);

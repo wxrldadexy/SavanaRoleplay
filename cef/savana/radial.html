@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Savana Radial Menü</title>
+  <link rel="stylesheet" href="radial.css">
+</head>
+<body>
+  <main id="panel">
+    <header>
+      <strong>SAVANA ROLEPLAY</strong>
+      <button id="close" type="button" aria-label="Kapat">×</button>
+    </header>
+    <div id="wheel" aria-label="Radial menü">
+      <div id="items"></div>
+      <button id="center" type="button"><span id="center-icon">S</span><small id="center-label">MENÜ</small></button>
+    </div>
+    <div id="input-controls" hidden>
+      <label id="patient-control">
+        <span>Hasta oyuncu ID</span>
+        <input id="patient-id" type="number" min="0" max="999" value="0">
+      </label>
+    </div>
+    <p id="notice" role="status" aria-live="polite">Bir işlem seçin · ESC ile kapat</p>
+    <footer>/radial · ESC kapat</footer>
+  </main>
+  <script src="radial.js"></script>
+</body>
+</html>

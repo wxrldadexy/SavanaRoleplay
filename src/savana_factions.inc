@@ -114,7 +114,7 @@ stock FacCommand(playerid,const cmdtext[])
 {
     new cursor,cmd[24],a[24],b[24],c[24],name[97],op;
     if(!AdminArg(cmdtext,cursor,cmd,sizeof cmd))return 0;
-    if(!strcmp(cmd,"/birlik",true))return FacOpen(playerid);
+    if(!strcmp(cmd,"/birlik",true)||!strcmp(cmd,"/mdt",true))return FacOpen(playerid);
     else if(!strcmp(cmd,"/birlikkabul",true))return FacJoin(playerid);
     else if(!strcmp(cmd,"/birlikred",true)){FacInviteClear(playerid);return FacNotice(playerid,"Davet reddedildi.");}
     else if(!strcmp(cmd,"/birlikdavet",true))op=1;

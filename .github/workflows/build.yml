@@ -51,6 +51,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Beta UI test failed" }
           node scripts/test_faction.js
           if ($LASTEXITCODE -ne 0) { throw "Faction UI test failed" }
+          node --check cef/savana/radial.js
+          if ($LASTEXITCODE -ne 0) { throw "Radial UI parse failed" }
+          node scripts/test_radial.js
+          if ($LASTEXITCODE -ne 0) { throw "Radial UI test failed" }
           node scripts/test_economy.js
           if ($LASTEXITCODE -ne 0) { throw "Economy UI test failed" }
           node scripts/test_admin_business.js

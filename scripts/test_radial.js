@@ -1,0 +1,57 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+
+const cefSource=fs.readFileSync("src/savana_cef.inc","utf8");
+const factionSource=fs.readFileSync("src/savana_factions.inc","utf8");
+const gamemodeSource=fs.readFileSync("gamemodes/savana.pwn","utf8");
+const radialHtml=fs.readFileSync("cef/savana/radial.html","utf8");
+assert.doesNotMatch(radialHtml,/region-control|body-part/);
+assert.match(cefSource,/CEF_RegisterEvent\("savana:radialaction","SavanaCefRadialEvent",Argument_Integer,Argument_Integer,Argument_Integer,Argument_Integer\)/);
+assert.match(cefSource,/#define RADIAL_MODE \(22\)/);
+assert.match(cefSource,/EmsTreatmentOffer\(playerid,target,kind\)/);
+assert.match(cefSource,/EmsAid\(playerid,target,kind,part\)/);
+assert.match(cefSource,/return FacOpen\(playerid\)/);
+assert.match(factionSource,/!strcmp\(cmd,"\/mdt",true\).*FacOpen\(playerid\)/);
+assert.match(gamemodeSource,/!strcmp\(cmdtext,"\/radial",true\).*SavanaCefRadialOpen\(playerid\)/);
+const elements=new Map(),handlers={},sent=[];
+function element(){
+  return {children:[],style:{},dataset:{},hidden:false,value:"0",textContent:"",append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},setAttribute(name,value){this[name]=value}};
+}
+function get(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)}
+const bridge={on:(name,fn)=>handlers[name]=fn,emit:(...args)=>sent.push(args)};
+const document={getElementById:get,createElement:element,addEventListener(){}};
+vm.runInNewContext(fs.readFileSync("cef/savana/radial.js","utf8"),{document,window:{cef:bridge},setTimeout(){}});
+assert.deepEqual(sent[0],["savana:ready",1]);
+const buttons=()=>get("items").children;
+const find=title=>buttons().find(button=>button.children[1].textContent===title);
+assert.equal(find("Animasyonlar"),undefined);
+assert.equal(find("Polis Eylemleri"),undefined);
+assert.equal(find("Yürüyüş Stilleri"),undefined);
+find("EMS İşlemleri").onclick();
+assert.ok(find("Tedavi"));
+assert.ok(find("Müdahale"));
+find("Tedavi").onclick();
+assert.equal(get("input-controls").hidden,false);
+get("patient-id").value="";
+find("Ameliyat").onclick();
+assert.equal(sent.some(event=>event[0]==="savana:radialaction"&&event[1]===3),false);
+assert.match(get("notice").textContent,/hasta oyuncu ID/i);
+get("patient-id").value="8";
+find("Ameliyat").onclick();
+assert.deepEqual(sent.at(-1),["savana:radialaction",3,8,6,0]);
+get("center").onclick();
+assert.ok(find("Müdahale"));
+find("Müdahale").onclick();
+assert.equal(get("input-controls").hidden,false);
+assert.deepEqual(buttons().map(button=>button.children[1].textContent),["Bandaj","Tıbbi Çanta"]);
+find("Tıbbi Çanta").onclick();
+assert.deepEqual(sent.at(-1),["savana:radialaction",4,8,2,0]);
+get("center").onclick();
+assert.ok(find("Tedavi"));
+get("center").onclick();
+assert.equal(get("input-controls").hidden,true);
+find("MDW").onclick();
+assert.deepEqual(sent.at(-1),["savana:radialaction",1,0,0,0]);
+console.log("PASS: radial EMS submenu, treatment/intervention selection without region input, and MDT action.");

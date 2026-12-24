@@ -35,8 +35,12 @@ forward TaxiPhoneAction(playerid,action,a,b);
 forward bool:TaxiPhoneInCar(playerid);
 forward TaxiHud(playerid);
 forward bool:FacValid(playerid);
+forward bool:AdminIdle(target);
 forward SavanaCefFactionEvent(playerid,browserid,op,target,value,extra,revision,const name[]);
 forward SavanaCefFactionAdminOpen(playerid,browserid,version);
+forward FacOpen(playerid);
+forward AnimCommand(playerid,const cmdtext[]);
+forward EmsTreatmentOffer(medic,patient,kind);
 forward bool:BincoLoad(playerid);
 forward bool:BincoPosition(world,interior,Float:x,Float:y,Float:z);
 forward bool:BincoValid(playerid);
@@ -527,6 +531,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if(!strcmp(cmdtext,"/admin",true)&&AdminLevel(playerid)>0)return AdminCommand(playerid,cmdtext);
         SendClientMessage(playerid,COLOR_ERROR,"Savana | Yarali veya tedavideyken bu islemi yapamazsin.");return 1;
     }
+    if (!strcmp(cmdtext,"/radial",true)) return SavanaCefRadialOpen(playerid);
     if(NewsCommand(playerid,cmdtext)||TollCommand(playerid,cmdtext)||HelpCommand(playerid,cmdtext))return 1;
     if (CityCommand(playerid,cmdtext))return 1;
     if (FacCommand(playerid,cmdtext))return 1;
@@ -652,7 +657,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
     VehiclePlayerState(playerid,newstate,oldstate);
     CallPoseUpdate(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) AccessoryCancelEdit(playerid);
-    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==HOSPITAL_MENU_MODE || gCefMode[playerid]==LOCKPICK_MODE || gCefMode[playerid]==NEWS_MODE || gCefMode[playerid]==ANIM_MODE || gCefMode[playerid]==BINCO_MODE || gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9 || gCefMode[playerid]==SERVICE_MODE || gCefMode[playerid]==ECO_MODE || gCefMode[playerid]==FAC_MODE || gCefMode[playerid]==BETA_MODE || gCefMode[playerid]==CITY_MODE)) SavanaCefClose(playerid);
+    if (newstate != PLAYER_STATE_ONFOOT && (gCefMode[playerid]==HOSPITAL_MENU_MODE || gCefMode[playerid]==LOCKPICK_MODE || gCefMode[playerid]==NEWS_MODE || gCefMode[playerid]==ANIM_MODE || gCefMode[playerid]==BINCO_MODE || gCefMode[playerid]==RADIAL_MODE || gCefMode[playerid]==6 || gCefMode[playerid]==7 || gCefMode[playerid]==9 || gCefMode[playerid]==SERVICE_MODE || gCefMode[playerid]==ECO_MODE || gCefMode[playerid]==FAC_MODE || gCefMode[playerid]==BETA_MODE || gCefMode[playerid]==CITY_MODE)) SavanaCefClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT && gMarketBiz[playerid]) MarketClose(playerid);
     if (newstate != PLAYER_STATE_ONFOOT) ItemAnimStop(playerid,false);
     if (newstate != PLAYER_STATE_ONFOOT && gInvState[playerid] != INV_CLOSED) InvClose(playerid);
