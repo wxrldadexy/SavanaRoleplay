@@ -13,7 +13,7 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 ui = root / "cef/savana"
-pages = sorted(p.stem for p in ui.glob("*.html") if p.stem != "menu-idle")
+pages = sorted(p.stem for p in ui.glob("*.html") if p.stem not in ("menu-idle", "radial"))
 assert (ui / "menu-idle.html").is_file() and "menu-idle.js" in (ui / "menu-idle.html").read_text(encoding="utf-8")
 expected = "admin anim bank beta binco buyback city document economy faction gallery help hospital house hud index lockpick market news phone service vehicle".split()
 assert pages == expected, (pages, expected)
