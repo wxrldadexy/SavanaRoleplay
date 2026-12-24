@@ -979,6 +979,8 @@ assert "HospitalDepotItem" in hospital and "gEmsKit" not in hospital and "INV_ME
 assert "054_inventory_ems_supplies.sql" in local_test and "EMS_EQUIPMENT" not in ems
 assert "scrollbar-width:none!important" in read("cef/savana/ui_resolution.css") and "*::-webkit-scrollbar" in read("cef/savana/ui_resolution.css")
 assert "EmsTreatmentValid" in ems and "EmsTreatmentReply" in ems and "INSERT INTO character_bills(kind,asset_id,payer_id,due_at,amount,reason,officer_id) VALUES(5" in ems
+treatment_reply=ems.split("stock EmsTreatmentReply",1)[1].split("stock EmsTreatmentDialog",1)[0]
+assert treatment_reply.index("INSERT INTO ems_treatments") < treatment_reply.index("INSERT INTO character_bills") < treatment_reply.index('InvSQL("COMMIT")')
 assert "EmsDutyFlush" in ems and "earned-paid" in ems and "GovernmentPost(playerid,-amount,\"ems_salary\")" in ems
 assert "gEmsTransportGen" in ems and "EmsVehicleClear" in ems and "AttachObjectToVehicle" in ems
 assert "050_ems_service.sql" in read("local-test/LocalTest.ps1") and "EMS_SQL_OK" in read("local-test/LocalTest.ps1")

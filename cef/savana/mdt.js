@@ -93,7 +93,7 @@ $("duty-toggle").onclick=()=>sendFaction(22);
 $("refresh").onclick=()=>{setPending(true);emit("savana:mdtaction",0,0)};
 $("offer-treatment").onclick=()=>{const id=patientId();if(id>=0)sendFaction(41,id,Number($("treatment-type").value))};
 $("patient-history").onclick=()=>{const id=patientId();if(id>=0)sendFaction(43,id)};
-function close(){if(!closed){closed=true;setPending(false);emit("savana:close",1)}}
+function close(){if(!closed){setPending(false);emit("savana:close",1);closed=true}}
 $("close").onclick=close;
 document.addEventListener("keydown",event=>{if(event.key==="Escape")close()});
 function handshake(){
