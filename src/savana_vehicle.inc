@@ -27,7 +27,6 @@ new const Float:gRepairDoors[][4]={{2071.4800,-1831.4200,14.5625,0.0000},{1024.9
 
 // Outward-facing normal for each fixed doorway; marker moves never move the blocker.
 new const Float:gRepairNormal[][2]={{1.0,0.0},{0.0,-1.0},{0.0,1.0},{0.0,-1.0},{1.0,0.0},{0.0,1.0},{0.0,1.0},{0.0,1.0},{1.0,0.0},{1.0,0.0},{0.0,1.0},{1.0,0.0},{1.0,0.0},{0.0,-1.0},{1.0,0.0},{0.0,1.0}};
-new gRepairGuardTick[MAX_PLAYERS];
 new const gVehModels[VEH_CATALOGUE]={401,405,426,489,560,562};
 new const gVehPrices[VEH_CATALOGUE]={900,4500,6500,11000,18500,22000};
 new const gVehNames[VEH_CATALOGUE][]={"Bravura","Sentinel","Premier","Rancher","Sultan","Elegy"};
@@ -309,88 +308,6 @@ stock VehicleAllocatePlate(id)
     }
     return 0;
 }
-// Actual stock door model IDs, in the same order as the map coordinates above.
-new const gRepairOriginalModels[]={5422,5856,6400,11319,10182,9625,7891,3294,3294,13028,5340,5779,10575,11313,9093,5043};
-// Physical opening sizes (width, height, floor offset) from model collision AABBs.
-// Replacement models have independent IDs; no removed native door is recreated.
-// Position offsets compensate for each model's different local origin. Oversized
-// panels sit behind the facade and align their lower edge with the opening.
-new const Float:gRepairDoorBounds[][3]={
-    {4.2031,4.0391,-2.0156}, // 5422
-    {4.2031,4.0391,-2.0078}, // 5856
-    {4.5234,4.6484,-2.3203}, // 6400
-    {7.2375,5.8195,-2.9060}, // 11319
-    {6.5078,3.4219,-1.7109}, // 10182
-    {7.4688,5.7891,-2.8906}, // 9625
-    {7.2375,4.5547,-2.2715}, // 7891
-    {7.2375,5.8195,-2.9046}, // 3294
-    {7.2375,5.8195,-2.9046}, // 3294
-    {4.5320,3.8237,-1.9172}, // 13028
-    {7.0234,3.1094,-1.5469}, // 5340
-    {5.2420,3.1463,-1.5697}, // 5779
-    {6.9278,3.9555,-1.9763}, // 10575
-    {6.9278,3.9555,-1.9687}, // 11313
-    {7.3750,3.5547,-1.7734}, // 9093
-    {4.0,3.0,-1.50}
-};
-new const gRepairStaticModels[]={10150,10150,10154,8957,10246,2885,8957,8957,8957,11416,5061,1508,3055,3055,8948,1508};
-new const Float:gRepairStaticPlacement[][4]={
-    {0.0117,-0.0039,0.0156,0.0}, // 5422 -> 10150
-    {0.0117,0.0156,0.0234,90.0}, // 5856 -> 10150
-    {0.0000,-0.0639,0.4688,90.0}, // 6400 -> 10154
-    {0.0108,0.0050,-0.0002,90.0}, // 11319 -> 8957
-    {-0.0248,0.0039,0.0234,0.0}, // 10182 -> 10246
-    {0.0131,-0.3295,3.8202,180.0}, // 9625 -> 2885
-    {0.0247,-0.2630,0.6191,90.0}, // 7891 -> 8957
-    {0.0010,-0.0033,0.0012,90.0}, // 3294 -> 8957
-    {-0.0033,-0.0010,0.0012,0.0}, // 3294 -> 8957
-    {-0.1148,0.0031,0.1825,0.0}, // 13028 -> 11416
-    {-0.0078,-0.0078,0.0703,90.0}, // 5340 -> 5061
-    {0.0,0.0,0.115,0.0}, // 5779 -> independent solid shutter
-    {-0.1678,-0.0287,0.2218,90.0}, // 10575 -> 3055
-    {0.0327,0.0772,0.2294,180.0}, // 11313 -> 3055
-    {0.0078,-0.0039,0.0000,0.0}, // 9093 -> 8948
-    {0.0,0.0,0.185,90.0}
-};
-new gGarageObjects[sizeof gRepairDoors],gGarageRevision[sizeof gRepairDoors];
-new Float:gGaragePose[sizeof gRepairDoors][6];
-stock bool:GaragePoseValid(i,Float:x,Float:y,Float:z,Float:rx,Float:ry,Float:rz)
-{
-    return i>=0&&i<sizeof gRepairDoors&&PositionValid(x,y,z,rz,0,0)&&rx>=-360.0&&rx<=360.0&&ry>=-360.0&&ry<=360.0&&floatabs(x-gRepairDoors[i][0])<=5.0&&floatabs(y-gRepairDoors[i][1])<=5.0&&floatabs(z-gRepairDoors[i][2])<=5.0;
-}
-stock VehicleRemoveVanillaGarageDoors(playerid)
-{
-    for(new i;i<sizeof gRepairDoors;i++)
-        RemoveBuildingForPlayer(playerid,gRepairOriginalModels[i],gRepairDoors[i][0],gRepairDoors[i][1],gRepairDoors[i][2],5.0);
-    return 1;
-}
-stock bool:VehicleGarageBlockers()
-{
-    for(new i;i<sizeof gRepairDoors;i++)
-    {
-        for(new j;j<3;j++)gGaragePose[i][j]=gRepairDoors[i][j]+gRepairStaticPlacement[i][j];
-        gGaragePose[i][3]=0.0;gGaragePose[i][4]=0.0;gGaragePose[i][5]=gRepairStaticPlacement[i][3];
-    }
-    new Cache:r=mysql_query(gDB,"SELECT door_id,x,y,z,rx,ry,rz FROM garage_door_overrides");
-    if(r==MYSQL_INVALID_CACHE||mysql_errno(gDB)!=0){if(r!=MYSQL_INVALID_CACHE)cache_delete(r);return false;}
-    for(new row,rows=cache_num_rows();row<rows;row++)
-    {
-        new id,Float:v[6];cache_get_value_name_int(row,"door_id",id);
-        if(id==17||id==18)continue;
-        id--;
-        cache_get_value_name_float(row,"x",v[0]);cache_get_value_name_float(row,"y",v[1]);cache_get_value_name_float(row,"z",v[2]);
-        cache_get_value_name_float(row,"rx",v[3]);cache_get_value_name_float(row,"ry",v[4]);cache_get_value_name_float(row,"rz",v[5]);
-        if(!GaragePoseValid(id,v[0],v[1],v[2],v[3],v[4],v[5])){cache_delete(r);return false;}
-        for(new j;j<6;j++)gGaragePose[id][j]=v[j];
-    }
-    cache_delete(r);
-    for(new i;i<sizeof gRepairDoors;i++)
-    {
-        gGarageObjects[i]=CreateObject(gRepairStaticModels[i],gGaragePose[i][0],gGaragePose[i][1],gGaragePose[i][2],gGaragePose[i][3],gGaragePose[i][4],gGaragePose[i][5],80.0);
-        if(gGarageObjects[i]==INVALID_OBJECT_ID)return false;
-    }
-    return true;
-}
 stock VehicleStart()
 {
     gVehReady=false;
@@ -423,7 +340,6 @@ stock VehicleStart()
     Create3DTextLabel(buybackLabel,0xD2B578FF,VEH_BUYBACK_X,VEH_BUYBACK_Y,VEH_BUYBACK_Z+0.6,12.0,0);
     CreatePickup(1239,1,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z,0);
     Create3DTextLabel("Savana Motors | Y - Galeri",0xD2B578FF,VEH_DEALER_X,VEH_DEALER_Y,VEH_DEALER_Z+0.5,25.0,0);
-    if(!VehicleGarageBlockers())return 0;
     gVehTimer=SetTimer("VehicleTick",1000,true);
     gVehSafetyTimer=SetTimer("VehicleSafetyTick",250,true);
     gVehReady=gVehTimer!=0&&gVehSafetyTimer!=0;
@@ -461,45 +377,6 @@ stock bool:VehicleStationary(slot)
     if(slot<0||slot>=VEH_LIMIT||!gVehicles[slot][V_DB]||!IsValidVehicle(gVehicles[slot][V_ID]))return false;
     new Float:x,Float:y,Float:z;GetVehicleVelocity(gVehicles[slot][V_ID],x,y,z);
     return floatabs(x)+floatabs(y)+floatabs(z)<=0.01;
-}
-stock bool:VehicleRepairZoneGuard(playerid)
-{
-    if(!CharacterReady(playerid)||GetPlayerVirtualWorld(playerid)!=0||GetPlayerInterior(playerid)!=0)return false;
-    new PLAYER_STATE:playerState=GetPlayerState(playerid);
-    if(playerState!=PLAYER_STATE_ONFOOT&&playerState!=PLAYER_STATE_DRIVER)return false;
-    new now=GetTickCount();
-    if(now-gRepairGuardTick[playerid]<60)return false;
-    gRepairGuardTick[playerid]=now;
-    new Float:x,Float:y,Float:z;
-    GetPlayerPos(playerid,x,y,z);
-    for(new i;i<sizeof gRepairDoors;i++)
-    {
-        if(floatabs(x-gRepairDoors[i][0])>16.0||floatabs(y-gRepairDoors[i][1])>16.0)continue;
-        new Float:floorZ=gRepairDoors[i][2]+gRepairDoorBounds[i][2];
-        if(z<floorZ-12.0||z>floorZ+gRepairDoorBounds[i][1]+0.6)continue;
-        new Float:dx=x-gRepairDoors[i][0],Float:dy=y-gRepairDoors[i][1],Float:nx=gRepairNormal[i][0],Float:ny=gRepairNormal[i][1];
-        new Float:depth=dx*nx+dy*ny,Float:across=dx*ny-dy*nx;
-        new Float:front=0.15;
-        if(playerState==PLAYER_STATE_DRIVER)
-        {
-            new vid=GetPlayerVehicleID(playerid);new Float:vX,Float:vY,Float:vZ;
-            if(!IsValidVehicle(vid))continue;
-            GetVehicleVelocity(vid,vX,vY,vZ);
-            if(vX*nx+vY*ny < -0.005)front=3.0;
-        }
-        if(depth>front||depth< -9.0||floatabs(across)>gRepairDoorBounds[i][0]*0.5+0.55)continue;
-        new Float:outX=gRepairDoors[i][0]+nx*5.5,Float:outY=gRepairDoors[i][1]+ny*5.5,Float:outZ=floorZ+1.1;
-        if(playerState==PLAYER_STATE_DRIVER)
-        {
-            new vid=GetPlayerVehicleID(playerid);
-            if(!IsValidVehicle(vid))return false;
-            SetVehicleVelocity(vid,0.0,0.0,0.0);SetVehiclePos(vid,outX,outY,outZ);SetCameraBehindPlayer(playerid);
-        }
-        else SetPlayerPos(playerid,outX,outY,outZ);
-        VehicleNotice(playerid,"Tamirhane kapali. Disarida /aractamir kullanin.");
-        return true;
-    }
-    return false;
 }
 stock bool:VehicleFuelNear(playerid,slot)
 {
@@ -617,7 +494,7 @@ stock VehicleReset(playerid)
 {
     VehicleTestEnd(playerid,false);
     VehicleClose(playerid,false);
-    gVehReturnReady[playerid]=false;gVehFuelDialogId[playerid]=0;gVehSellId[playerid]=0;gRepairGuardTick[playerid]=0;
+    gVehReturnReady[playerid]=false;gVehFuelDialogId[playerid]=0;gVehSellId[playerid]=0;
     gVehDriverSlot[playerid]=-1;gVehManaged[playerid]=-1;gVehSelected[playerid]=0;gVehColor[playerid]=0;
 }
 stock bool:VehicleBuybackNear(playerid)

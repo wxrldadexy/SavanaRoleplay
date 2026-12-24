@@ -1,7 +1,6 @@
 // v0.12.2: server-authoritative two-party text calls. No voice transport.
 #define CALL_RING_SECONDS (30)
 #define CALL_COLOR (0x8AD5E6FF)
-forward bool:GarageEditing(playerid);
 new gCallMode[MAX_PLAYERS],gCallPeer[MAX_PLAYERS],gCallGen[MAX_PLAYERS],gCallId[MAX_PLAYERS],gCallNumber[MAX_PLAYERS],gCallUntil[MAX_PLAYERS],gCallSince[MAX_PLAYERS],gCallSilent[MAX_PLAYERS],gCallRing[MAX_PLAYERS],gCallLast[MAX_PLAYERS];
 new bool:gCallPose[MAX_PLAYERS],bool:gCallAttached[MAX_PLAYERS];
 // Per-participant contact alias; only that character's own address book is used.

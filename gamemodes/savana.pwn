@@ -165,7 +165,6 @@ forward SavanaCefAnimSearch(playerid,browserid,page,revision,const query[]);
 #include <savana_ems>
 #include <savana_hospital>
 #include <savana_vehicle_extra>
-#include <savana_garage_edit>
 #include <savana_vehicle_market>
 #include <savana_news>
 #include <savana_tolls>
@@ -260,7 +259,7 @@ public OnPlayerConnect(playerid)
     // Remove Sprunk world and interior vending model instances once per connection.
     RemoveBuildingForPlayer(playerid,955,0.0,0.0,0.0,6000.0);
     RemoveBuildingForPlayer(playerid,1775,0.0,0.0,0.0,6000.0);
-    FuelProtectionPlayer(playerid);VehicleRemoveVanillaGarageDoors(playerid);MapEditReset(playerid);BankAtmEditCancel(playerid);GarageCancel(playerid);PropertyGpsReset(playerid);
+    FuelProtectionPlayer(playerid);MapEditReset(playerid);BankAtmEditCancel(playerid);PropertyGpsReset(playerid);
     CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
     LawReset(playerid);FacReset(playerid);
     ExamEnd(playerid,false,"");WeaponClearNative(playerid);ServiceRelease(playerid);
@@ -310,7 +309,7 @@ public OnPlayerFinishedDownloading(playerid, virtualworld)
 public OnPlayerDisconnect(playerid, reason)
 {
     if (IsPlayerNPC(playerid)) return 1;
-    EmsTransportDetach(playerid,false);MedicalCarryDetach(playerid);RPChatReset(playerid);AdminFlyStop(playerid,false);BankAtmEditCancel(playerid);GarageCancel(playerid);PropertyGpsReset(playerid);
+    EmsTransportDetach(playerid,false);MedicalCarryDetach(playerid);RPChatReset(playerid);AdminFlyStop(playerid,false);BankAtmEditCancel(playerid);PropertyGpsReset(playerid);
     printf("[SAVANA][SESSION] disconnect player=%d reason=%d gen=%d char=%d med=%d pending=%d",playerid,reason,gGeneration[playerid],gCharId[playerid],gMedCode[playerid],_:gMedRespawnPending[playerid]);
     TransitionStop(playerid,false);VehicleTimedCancel(playerid,false);
     CityReset(playerid);BetaReset(playerid);EcoReset(playerid);
@@ -420,7 +419,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     if (IsPlayerNPC(playerid)) return 1;
     #pragma unused killerid
     HospitalBedRelease(playerid,false);
-    EmsTransportDetach(playerid);MedicalCarryDetach(playerid);AdminFlyStop(playerid,false);GarageCancel(playerid);
+    EmsTransportDetach(playerid);MedicalCarryDetach(playerid);AdminFlyStop(playerid,false);
     AnimInterrupt(playerid,false);
     AccessoryCancelEdit(playerid);
     if(CharacterReady(playerid))MedicalHideSpawn(playerid);
@@ -497,15 +496,6 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if(!strcmp(cmdtext,"/atmiptal",true)){BankAtmEditCancel(playerid);return AdminNotice(playerid,"ATM duzenleme iptal.");}
         return AdminNotice(playerid,"Once ATM duzenleyiciyi bitir veya /atmiptal yaz.");
     }
-    if(GarageEditing(playerid))
-    {
-        if(!strcmp(cmdtext,"/kapiiptal",true))
-        {
-            GarageCancel(playerid);
-            return AdminNotice(playerid,"Kapi duzenleme iptal.");
-        }
-        return AdminNotice(playerid,"Once kapi duzenlemeyi bitir veya /kapiiptal yaz.");
-    }
     if(PhoneFitEditing(playerid))
     {
         if(!strcmp(cmdtext,"/telefonayariptal",true)||gPhoneFitPreview[playerid]){if(PhoneFitCommand(playerid,cmdtext))return 1;}
@@ -545,7 +535,6 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (HouseAdminCommand(playerid,cmdtext)) return 1;
     if (AdminFlyCommand(playerid,cmdtext)) return 1;
     if (MapEditCommand(playerid,cmdtext)) return 1;
-    if (GarageCommand(playerid,cmdtext)) return 1;
     if (BankAtmAdmin(playerid,cmdtext)) return 1;
     if (AdminCommand(playerid,cmdtext)) return 1;
     if (!strcmp(cmdtext,"/evim",true)) return HouseOpen(playerid);
@@ -672,7 +661,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     if(gPhoneCameraKeysMode[playerid]&&(newkeys & KEY_YES)&&!(oldkeys & KEY_YES))return PhoneCameraKeyboard(playerid,false);
     if(MedicalCarryKeys(playerid,newkeys))return 1;
     if(gBincoPending[playerid])return 1;
-    if(TransitionActive(playerid)||VehicleTimedBusy(playerid)||GarageEditing(playerid))return 1;
+    if(TransitionActive(playerid)||VehicleTimedBusy(playerid))return 1;
     if(gAdminFly[playerid])return 1;
     if (IsPlayerNPC(playerid) || LawRestricted(playerid) || ExamActive(playerid) || AccessoryEditing(playerid) || CallKeys(playerid,newkeys,oldkeys)) return 1;
     if(AnimKeys(playerid,newkeys,oldkeys))return 1;
@@ -696,7 +685,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 public OnPlayerUpdate(playerid)
 {
     if(GetPlayerState(playerid)==PLAYER_STATE_DRIVER)VehicleSafetyCheck(GetPlayerVehicleID(playerid));
-    if(!IsPlayerNPC(playerid)){LockpickTick(playerid);PhoneCameraNativeKeys(playerid);if(AdminFlyUpdate(playerid))return 1;if(VehicleRepairZoneGuard(playerid))return 1;PhoneFitTick(playerid);AnimUpdate(playerid);MapEditTick(playerid);BankAtmEditTick(playerid);GarageTick(playerid);PropertyGpsUpdate(playerid);}
+    if(!IsPlayerNPC(playerid)){LockpickTick(playerid);PhoneCameraNativeKeys(playerid);if(AdminFlyUpdate(playerid))return 1;PhoneFitTick(playerid);AnimUpdate(playerid);MapEditTick(playerid);BankAtmEditTick(playerid);PropertyGpsUpdate(playerid);}
     if(!IsPlayerNPC(playerid))HospitalGuard(playerid);
     if (gPositionArmed[playerid]) PositionCapture(playerid);
     return 1;
@@ -756,7 +745,6 @@ public OnPlayerSelectObject(playerid, SELECT_OBJECT:type, objectid, modelid, Flo
 public OnPlayerEditObject(playerid, playerobject, objectid, EDIT_RESPONSE:response,
     Float:fX, Float:fY, Float:fZ, Float:fRotX, Float:fRotY, Float:fRotZ)
 {
-    if(GarageEditing(playerid))return GarageEdited(playerid,playerobject,objectid,response,fX,fY,fZ,fRotX,fRotY,fRotZ);
     return BankAtmEdited(playerid,playerobject,objectid,response,fX,fY,fZ,fRotZ);
 }
 
