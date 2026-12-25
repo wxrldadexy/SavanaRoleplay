@@ -250,8 +250,12 @@ public SavanaCefFactionEvent(playerid,browserid,op,target,value,extra,revision,c
         case 48:format(cmd,sizeof cmd,"/emsmaasal");
         case 49:format(cmd,sizeof cmd,"/cagrilar");
         case 50:format(cmd,sizeof cmd,"/muayene %d",target);
+        case 51:format(cmd,sizeof cmd,"/hastakayit %d %s",target,name);
+        case 52:format(cmd,sizeof cmd,"/hastasorgula %d",target);
         default:return SavanaCefNotice(playerid,"Gecersiz islem.");
     }
+    if(op==51&&gCefMode[playerid]==MDT_MODE)return EmsPatientRecordSave(playerid,target,name);
+    if(op==52&&gCefMode[playerid]==MDT_MODE)return EmsPatientHistoryEmit(playerid,target);
     SavanaCefClose(playerid);
     if(op==49)return DispatchCommands(playerid,cmd);
     if(op==50)return BetaCommand(playerid,cmd);

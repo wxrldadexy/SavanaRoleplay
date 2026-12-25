@@ -267,6 +267,62 @@ stock EmsTreatmentClosed(playerid)
     new q[256];mysql_format(gDB,q,sizeof q,"UPDATE ems_treatments SET status=IF(ends_at<=UNIX_TIMESTAMP(),1,2),finished_at=UNIX_TIMESTAMP() WHERE patient_id=%d AND status=0",gCharId[playerid]);
     InvSQL(q);return 1;
 }
+stock EmsJsonText(const input[],output[],size)
+{
+    new n;output[0]=EOS;
+    for(new i;input[i]&&n+2<size;i++)
+    {
+        if(input[i]=='"'||input[i]=='\\'){if(n+3>=size)break;output[n++]='\\';output[n++]=input[i];}
+        else if(input[i]<32)continue;
+        else output[n++]=input[i];
+    }
+    output[n]=EOS;
+    return 1;
+}
+stock EmsPatientRecordSave(playerid,target,const recordText[])
+{
+    if(!BetaMedicOn(playerid)||gFacRank[playerid]<3||!AdminTarget(target)||target==playerid||strlen(recordText)<3||strlen(recordText)>255||!gCharId[target])return BetaNotice(playerid,"Paramedic+ ve gecerli aktif hasta gerekli.");
+    new q[512];mysql_format(gDB,q,sizeof q,"INSERT INTO ems_patient_records(patient_id,created_by,updated_by,record_text,created_at,updated_at) VALUES(%d,%d,%d,'%e',UNIX_TIMESTAMP(),UNIX_TIMESTAMP()) ON DUPLICATE KEY UPDATE updated_by=VALUES(updated_by),record_text=VALUES(record_text),updated_at=UNIX_TIMESTAMP()",gCharId[target],gCharId[playerid],gCharId[playerid],recordText);
+    if(!InvSQL("START TRANSACTION"))return BetaNotice(playerid,"Veritabani mesgul.");
+    if(!InvSQL(q,1)||!EmsLog(playerid,target,10,0,recordText)||!InvSQL("COMMIT")){InvSQL("ROLLBACK");return BetaNotice(playerid,"Hasta kaydi kaydedilemedi.");}
+    EmsPatientHistoryEmit(playerid,target);
+    return BetaNotice(playerid,"Hasta kaydi olusturuldu veya guncellendi.");
+}
+stock EmsPatientHistoryEmit(playerid,target)
+{
+    if(!BetaMedicOn(playerid)||gFacRank[playerid]<3||!AdminTarget(target)||!gCharId[target])return BetaNotice(playerid,"Paramedic+ ve gecerli hasta gerekli.");
+    new q[320],body[2600],row[220],recordText[256],name[25],safeName[96],safeRecord[512];
+    mysql_format(gDB,q,sizeof q,"SELECT record_text FROM ems_patient_records WHERE patient_id=%d LIMIT 1",gCharId[target]);
+    new Cache:r=mysql_query(gDB,q);
+    new bool:exists=false;
+    if(r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0&&cache_num_rows())
+    {
+        exists=true;
+        cache_get_value_name(0,"record_text",recordText,sizeof recordText);
+    }
+    if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
+    CharDisplayName(gCharName[target],name,sizeof name);EmsJsonText(name,safeName,sizeof safeName);EmsJsonText(recordText,safeRecord,sizeof safeRecord);
+    format(body,sizeof body,"{\"patient\":%d,\"name\":\"%s\",\"record\":\"%s\",\"treatments\":[",gCharId[target],safeName,exists?safeRecord:"");
+    mysql_format(gDB,q,sizeof q,"SELECT t.id,t.treatment,t.fee,t.status,t.medic_id FROM ems_treatments t WHERE t.patient_id=%d ORDER BY t.id DESC LIMIT 10",gCharId[target]);
+    r=mysql_query(gDB,q);
+    new count;
+    if(r!=MYSQL_INVALID_CACHE&&mysql_errno(gDB)==0)
+    {
+        for(new i,rows=cache_num_rows();i<rows;i++)
+        {
+            new id,kind,fee,status,medic;
+            cache_get_value_name_int(i,"id",id);cache_get_value_name_int(i,"treatment",kind);
+            cache_get_value_name_int(i,"fee",fee);cache_get_value_name_int(i,"status",status);cache_get_value_name_int(i,"medic_id",medic);
+            if(kind<1||kind>6)continue;
+            format(row,sizeof row,"%s{\"id\":%d,\"treatment\":%d,\"fee\":%d,\"status\":%d,\"medic\":%d}",count?",":"",id,kind,fee,status,medic);
+            strcat(body,row,sizeof body);count++;
+        }
+    }
+    if(r!=MYSQL_INVALID_CACHE)cache_delete(r);
+    strcat(body,"]}",sizeof body);
+    CEF_EmitEvent(playerid,gCefBrowser[playerid],"savana:patienthistory",CEF_STR(body));
+    return 1;
+}
 stock EmsPatientHistory(playerid,target)
 {
     if(!BetaMedicOn(playerid)||gFacRank[playerid]<3||!AdminTarget(target))return BetaNotice(playerid,"Paramedic+ ve aktif hasta gerekli.");

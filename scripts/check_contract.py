@@ -719,7 +719,7 @@ assert 'FOR UPDATE' in economy and 'AdminLevel(playerid)<ADMIN_OWNER' in biz
 assert 'EcoBusinessPosition(world,interior,x,y,z)' in read('src/savana_position.inc')
 assert 'savana:adminbusiness' in cef and 'savana:adminbusiness' in read('cef/savana/admin.js')
 assert 'DYNAMIC_BIZ_OK' in local_test and 'DYNAMIC_BIZ_ARCHIVE_OK' in local_test and 'PHONE_THREAD_INDEX_OK' in local_test
-assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 54' in local_test
+assert '$installedSchema -eq 23' in local_test and '$installedSchema -gt 55' in local_test
 assert 'UNION ALL SELECT sender_id AS peer' in read('src/savana_phone.inc')
 print('PASS: dynamic business IDs, cached snapshots, owner-only administration, interior position validation, non-destructive migration and indexed conversations.')
 
@@ -981,6 +981,8 @@ assert "scrollbar-width:none!important" in read("cef/savana/ui_resolution.css") 
 assert "EmsTreatmentValid" in ems and "EmsTreatmentReply" in ems and "INSERT INTO character_bills(kind,asset_id,payer_id,due_at,amount,reason,officer_id) VALUES(5" in ems
 treatment_reply=ems.split("stock EmsTreatmentReply",1)[1].split("stock EmsTreatmentDialog",1)[0]
 assert treatment_reply.index("INSERT INTO ems_treatments") < treatment_reply.index("INSERT INTO character_bills") < treatment_reply.index('InvSQL("COMMIT")')
+assert "EmsPatientRecordSave" in ems and "EmsPatientHistoryEmit" in ems
+assert "055_ems_patient_records.sql" in local_test
 assert "EmsDutyFlush" in ems and "earned-paid" in ems and "GovernmentPost(playerid,-amount,\"ems_salary\")" in ems
 assert "gEmsTransportGen" in ems and "EmsVehicleClear" in ems and "AttachObjectToVehicle" in ems
 assert "050_ems_service.sql" in read("local-test/LocalTest.ps1") and "EMS_SQL_OK" in read("local-test/LocalTest.ps1")

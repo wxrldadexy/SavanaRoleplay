@@ -54,20 +54,33 @@
 
       <section id="patients-page" class="page" hidden>
         <div class="section-heading"><div><p class="eyebrow">TIBBİ ARŞİV</p><h2>Hasta kayıtları</h2><p>Hasta işlemleri mevcut EMS yetki, mesafe ve onay kontrollerini kullanır.</p></div></div>
-        <div class="patient-panel">
-          <div class="panel-heading"><div><span class="panel-icon">+</span><div><strong>Hasta işlemi</strong><small>Oyuncu ID'si ile çevrimiçi hasta seç</small></div></div></div>
-          <label class="field-label" for="patient-id">Hasta oyuncu ID</label>
-          <input id="patient-id" type="number" min="0" max="999" inputmode="numeric" placeholder="Örn. 12">
-          <label class="field-label" for="treatment-type">Tedavi türü</label>
-          <select id="treatment-type">
-            <option value="1">Muayene</option><option value="2">Hafif tedavi</option><option value="3">Orta tedavi</option>
-            <option value="4">Kırık tedavisi</option><option value="5">Ağır tedavi</option><option value="6">Ameliyat</option>
-          </select>
-          <div class="patient-actions">
-            <button id="offer-treatment" class="button primary">Tedavi teklif et</button>
-            <button id="patient-history" class="button secondary">Hasta sicilini aç</button>
+        <div class="patient-layout">
+          <div class="patient-panel">
+            <div class="panel-heading"><div><span class="panel-icon">+</span><div><strong>Hasta işlemi</strong><small>Oyuncu ID'si ile çevrimiçi hasta seç</small></div></div></div>
+            <label class="field-label" for="patient-id">Hasta oyuncu ID</label>
+            <input id="patient-id" type="number" min="0" max="999" inputmode="numeric" placeholder="Örn. 12">
+            <button id="load-patient" class="button secondary patient-load">Kayıt ve geçmişi yükle</button>
+            <div class="patient-record">
+              <label class="field-label" for="patient-record-notes">Yeni hasta kaydı / tanı notu</label>
+              <textarea id="patient-record-notes" maxlength="255" rows="4" placeholder="Tanı, alerji veya önemli hasta bilgileri"></textarea>
+              <button id="save-patient-record" class="button primary">Hasta kaydı oluştur</button>
+            </div>
+            <label class="field-label" for="treatment-type">Tedavi türü</label>
+            <select id="treatment-type">
+              <option value="1">Muayene</option><option value="2">Hafif tedavi</option><option value="3">Orta tedavi</option>
+              <option value="4">Kırık tedavisi</option><option value="5">Ağır tedavi</option><option value="6">Ameliyat</option>
+            </select>
+            <div class="patient-actions">
+              <button id="offer-treatment" class="button primary">Tedavi teklif et</button>
+              <button id="patient-history" class="button secondary">Geçmişi yenile</button>
+            </div>
+            <p class="panel-footnote">Hasta onaylayınca tedavi kaydı otomatik oluşur ve mevcut ücret tarifesine göre fatura hastanın banka fatura listesine eklenir.</p>
           </div>
-          <p class="panel-footnote">Hasta onaylayınca kayıt otomatik oluşturulur; ardından mevcut ücret tarifesine göre fatura hastanın banka fatura listesine eklenir. Sunucu yetki, mesafe ve onay kontrolleri geçerlidir.</p>
+          <aside class="history-panel">
+            <div class="history-heading"><div><p class="eyebrow">HASTA GEÇMİŞİ</p><h2 id="history-name">Kayıt seçilmedi</h2></div><span id="history-status" class="history-status">-</span></div>
+            <div id="patient-record-view" class="record-view">Hasta ID girip kaydı yükleyin.</div>
+            <div id="patient-history-list" class="history-list"></div>
+          </aside>
         </div>
       </section>
 

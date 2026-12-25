@@ -153,7 +153,7 @@ try {
     $hasSchema = Invoke-Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='savana' AND table_name='schema_migrations';"
     $installedSchema = 0
     if ([string]$hasSchema -eq '1') { $installedSchema = [int](Invoke-Sql "SELECT COALESCE(MAX(version),0) FROM savana.schema_migrations;") }
-    if ($installedSchema -gt 54) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
+    if ($installedSchema -gt 55) { throw 'Veritabani daha yeni bir surumde; eski kodla acilmadi.' }
     $schema = ''
     if ($installedSchema -eq 23) {
         $schema = Get-Content (Join-Path $PSScriptRoot 'sql/024_dynamic_businesses.sql') -Raw
@@ -197,6 +197,7 @@ try {
     if ($installedSchema -lt 52) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/052_hospital_service.sql') -Raw) }
     if ($installedSchema -lt 53) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/053_hospital_unified.sql') -Raw) }
     if ($installedSchema -lt 54) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/054_inventory_ems_supplies.sql') -Raw) }
+    if ($installedSchema -lt 55) { $schema += "`n" + (Get-Content (Join-Path $PSScriptRoot 'sql/055_ems_patient_records.sql') -Raw) }
     $app = $credentials.app
     $init = @"
 CREATE DATABASE IF NOT EXISTS savana CHARACTER SET utf8mb4;
@@ -265,6 +266,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON savana.hospital_doors TO 'savana_app'@'l
 GRANT SELECT, INSERT, UPDATE ON savana.ems_staff TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_sessions TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_treatments TO 'savana_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON savana.ems_patient_records TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_events TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT ON savana.law_fines TO 'savana_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON savana.support_tickets TO 'savana_app'@'localhost';
@@ -363,6 +365,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON savana.hospital_doors TO 'savana_app'@'1
 GRANT SELECT, INSERT, UPDATE ON savana.ems_staff TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_sessions TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_treatments TO 'savana_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON savana.ems_patient_records TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.ems_events TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON savana.law_fines TO 'savana_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON savana.support_tickets TO 'savana_app'@'127.0.0.1';
@@ -707,7 +710,8 @@ INSERT INTO ems_sessions(character_id,rank_no,hourly,started_at,ended_at,active_
 INSERT INTO ems_treatments(patient_id,medic_id,treatment,fee,started_at,ends_at) VALUES(@r,@c,3,250,123456,123486);
 SET @ems_id=LAST_INSERT_ID();
 INSERT INTO character_bills(kind,asset_id,payer_id,due_at,amount,reason,officer_id) VALUES(5,@ems_id,@r,123456,250,'Orta tedavi',@c);
-SELECT IF((SELECT COUNT(*) FROM ems_salary)=9 AND (SELECT earned FROM ems_sessions WHERE character_id=@c)=400 AND (SELECT COUNT(*) FROM character_bills WHERE kind=5 AND asset_id=@ems_id AND payer_id=@r AND amount=250)=1,'EMS_SQL_OK','EMS_SQL_FAIL');
+INSERT INTO ems_patient_records(patient_id,created_by,updated_by,record_text,created_at,updated_at) VALUES(@r,@c,@c,'Alerji testi',123456,123456);
+SELECT IF((SELECT COUNT(*) FROM ems_salary)=9 AND (SELECT earned FROM ems_sessions WHERE character_id=@c)=400 AND (SELECT COUNT(*) FROM character_bills WHERE kind=5 AND asset_id=@ems_id AND payer_id=@r AND amount=250)=1 AND (SELECT COUNT(*) FROM ems_patient_records WHERE patient_id=@r)=1,'EMS_SQL_OK','EMS_SQL_FAIL');
 ROLLBACK TO SAVEPOINT ems_test;
 SAVEPOINT beta_test;
 INSERT INTO character_weapons(character_id,model) VALUES(@c,22);

@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const ranks=["","Trainee","EMT","Paramedic","Senior Paramedic","Lieutenant","Captain","Battalion Chief","Deputy Chief","Chief"];
 const callTypes={1:"112 ACİL",2:"ATEŞLİ SİLAH",3:"YARALI GÖREVLİ",4:"DESTEK"};
 let bridge=null,data=null,calls=[],acceptButtons=[],bound=false,closed=false,pending=false;
+const treatmentNames=["","Muayene","Hafif tedavi","Orta tedavi","Kırık tedavisi","Ağır tedavi","Ameliyat"];
 function showNotice(message){$("notice").textContent=message||""}
 function emit(name,...args){if(bridge&&!closed)bridge.emit(name,...args)}
 function setPending(value){
@@ -11,6 +12,8 @@ function setPending(value){
  $("duty-toggle").disabled=value||!data;
  $("offer-treatment").disabled=value||!data||!data.duty||Number(data.rank)<2;
  $("patient-history").disabled=value||!data||!data.duty||Number(data.rank)<3;
+ $("load-patient").disabled=value||!data||!data.duty||Number(data.rank)<3;
+ $("save-patient-record").disabled=value||!data||!data.duty||Number(data.rank)<3;
  for(const button of acceptButtons)button.disabled=value||!data||!data.duty;
 }
 function sendFaction(op,target=0,value=0,extra=0,name=""){
@@ -75,6 +78,26 @@ function drawPersonnel(){
   status.append(dot,state);info.append(name,rank);row.append(avatar,info,status);host.append(row);
  }
 }
+function drawPatientHistory(payload){
+  if(!payload||closed)return;
+  $("history-name").textContent=payload.name?payload.name:`Hasta #${payload.patient||""}`;
+  $("history-status").textContent=payload.record?"Kayıt mevcut":"Yeni kayıt";
+  $("patient-record-view").textContent=payload.record||"Bu hasta için kalıcı kayıt bulunmuyor.";
+  const host=$("patient-history-list");host.replaceChildren();
+  const rows=Array.isArray(payload.treatments)?payload.treatments:[];
+  if(!rows.length){
+   const empty=document.createElement("div");empty.className="record-view";empty.textContent="Geçmiş tedavi kaydı bulunmuyor.";host.append(empty);return;
+  }
+  for(const row of rows){
+   const item=document.createElement("article");item.className="history-row";
+   const info=document.createElement("div");
+   const title=document.createElement("strong");title.textContent=treatmentNames[Number(row.treatment)]||"Tedavi";
+   const meta=document.createElement("small");meta.textContent=`#${row.id} · ${row.status===1?"Tamamlandı":row.status===2?"Erken sonlandı":"Devam ediyor"} · Personel #${row.medic}`;
+   info.append(title,meta);
+   const fee=document.createElement("span");fee.className="history-fee";fee.textContent=`$${Number(row.fee)||0}`;
+   item.append(info,fee);host.append(item);
+  }
+}
 function draw(){
  if(!data||closed)return;
  $("app").hidden=false;
@@ -92,7 +115,14 @@ page("calls");
 $("duty-toggle").onclick=()=>sendFaction(22);
 $("refresh").onclick=()=>{setPending(true);emit("savana:mdtaction",0,0)};
 $("offer-treatment").onclick=()=>{const id=patientId();if(id>=0)sendFaction(41,id,Number($("treatment-type").value))};
-$("patient-history").onclick=()=>{const id=patientId();if(id>=0)sendFaction(43,id)};
+$("patient-history").onclick=()=>{const id=patientId();if(id>=0)sendFaction(52,id)};
+$("load-patient").onclick=()=>{const id=patientId();if(id>=0)sendFaction(52,id)};
+$("save-patient-record").onclick=()=>{
+ const id=patientId();if(id<0)return;
+ const notes=$("patient-record-notes").value.trim();
+ if(notes.length<3){showNotice("Hasta kaydı için en az 3 karakterlik not gir.");return}
+ sendFaction(51,id,0,0,notes);
+};
 function close(){if(!closed){setPending(false);emit("savana:close",1);closed=true}}
 $("close").onclick=close;
 document.addEventListener("keydown",event=>{if(event.key==="Escape")close()});
@@ -104,6 +134,7 @@ function handshake(){
  if(!bound){
   bridge.on("savana:faction",raw=>{try{const next=JSON.parse(raw);if(!Number.isInteger(next.rev)||!Array.isArray(next.members))throw new Error("Invalid EMS snapshot");data=next;setPending(false);showNotice("");draw()}catch{showNotice("EMS verisi okunamadı.");setPending(false)}});
   bridge.on("savana:mdtcalls",raw=>{try{const next=JSON.parse(raw);if(!Array.isArray(next.calls))throw new Error("Invalid dispatch snapshot");calls=next.calls;setPending(false);drawCalls()}catch{showNotice("Çağrı listesi okunamadı.");setPending(false)}});
+  bridge.on("savana:patienthistory",raw=>{try{const next=typeof raw==="string"?JSON.parse(raw):raw;drawPatientHistory(next);setPending(false);showNotice("")}catch{showNotice("Hasta kaydı okunamadı.");setPending(false)}});
   bridge.on("savana:notice",message=>{showNotice(message);setPending(false)});
   bridge.on("cef:escape_menu",value=>{if(value)close()});
   bound=true;
